@@ -926,3 +926,23 @@ html.lowfx .stage * {
     bottom: calc(146px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* request form disabled */
+.req-off .field,
+.req-off .sub {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.req-off .sub {
+  pointer-events: none;
+}
+.reqnote {
+  padding: 12px 16px;
+  border-radius: 16px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffd28a;
+  background: rgba(255, 210, 138, 0.1);
+  border: 1px solid rgba(255, 210, 138, 0.35);
+}

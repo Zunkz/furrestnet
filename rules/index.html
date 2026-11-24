@@ -206,14 +206,27 @@
                   >
                 </div>
               </section>
-              <div id="request" class="form off">
+              <div id="request" class="form off req-off" aria-disabled="true">
                 <div style="display: flex; flex-direction: column; gap: 8px">
-                  <h3>Requests <span class="grad">closed</span></h3>
+                  <h3>Request a <span class="grad">track</span></h3>
                 </div>
-                <p>
-                  Track requests are currently disabled. Check back later!
-                </p>
+                <div class="reqnote" role="status">
+                  Track requests are currently disabled.
+                </div>
+                <div class="fg">
+                  <input class="field" type="text" placeholder="Your Name" aria-label="Your Name" disabled />
+                </div>
+                <div class="fg">
+                  <input class="field" type="text" placeholder="Username" aria-label="Username" disabled />
+                </div>
+                <div class="fg">
+                  <textarea class="field" rows="3" placeholder="Tracks &amp; Social Links" aria-label="Tracks &amp; Social Links" disabled></textarea>
+                </div>
+                <button class="btn btn-primary sub" type="button" disabled>
+                  Requests closed
+                </button>
               </div>
+            </div>
             <div
               class="seg"
               id="seg"
