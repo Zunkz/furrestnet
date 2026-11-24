@@ -3,6 +3,37 @@
   <head>
     <meta charset="utf-8" />
 <script>
+/* Unknown address (e.g. /asdsadas or /a/b/c) that the host answered with this page: show 404.html instead.
+   Known pages: /, /home, /radio, /rules (and their index.html). Skipped when opened from disk. */
+(function () {
+  if (location.protocol === "file:") return;
+  var seg = location.pathname.replace(/^\/+|\/+$/g, "").split("/"),
+    first = (seg[0] || "").replace(/\.html?$/i, "").toLowerCase(),
+    views = ["home", "radio", "rules", "dist"],
+    ok =
+      (seg.length === 1 && (first === "" || first === "index" || views.indexOf(first) > -1)) ||
+      (seg.length === 2 && views.indexOf(first) > -1 && /^index\.html?$/i.test(seg[1]));
+  if (ok) return;
+  document.documentElement.style.visibility = "hidden";
+  fetch("/404.html", { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+    .then(function (t) {
+      function show() {
+        var d = new DOMParser().parseFromString(t, "text/html");
+        document.title = d.title;
+        document.head.innerHTML = d.head.innerHTML;
+        document.body.innerHTML = d.body.innerHTML;
+        document.body.removeAttribute("class");
+        document.documentElement.style.visibility = "";
+      }
+      if (document.readyState === "loading")
+        document.addEventListener("DOMContentLoaded", show);
+      else show();
+    })
+    .catch(function () { location.replace("/404.html"); });
+})();
+</script>
+<script>
 /* ============================================================
    Path routing: /home, /radio and /rules instead of #home, #radio, #rules.
    Works from the domain root or a sub-folder (e.g. /Furrest/).
