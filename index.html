@@ -207,67 +207,12 @@
               </section>
               <div id="request" class="form off">
                 <div style="display: flex; flex-direction: column; gap: 8px">
-                  <h3>Request a <span class="grad">track</span></h3>
+                  <h3>Requests <span class="grad">closed</span></h3>
                 </div>
-                <div class="fg">
-                  <input
-                    class="field"
-                    id="rr-name"
-                    type="text"
-                    maxlength="80"
-                    placeholder="Your Name"
-                    aria-label="Your Name"
-                    autocomplete="name"
-                  />
-                </div>
-                <div class="fg">
-                  <input
-                    class="field"
-                    id="rr-user"
-                    type="text"
-                    placeholder="Discord/Fluxer Username"
-                    aria-label="Discord/Fluxer Username"
-                    autocomplete="off"
-                    maxlength="80"
-                  />
-                </div>
-                <div class="fg">
-                  <textarea
-                    class="field"
-                    id="rr-links"
-                    rows="3"
-                    maxlength="900"
-                    placeholder="Tracks &amp; Social Links"
-                    aria-label="Tracks &amp; Social Links"
-                    aria-describedby="rr-cc"
-                  ></textarea>
-                  <div class="cc" id="rr-cc">0 / 900</div>
-                </div>
-                <button class="btn btn-primary sub" id="rrSend" type="button">
-                  Submit request
-                </button>
-                <div
-                  id="rrMsg"
-                  role="alert"
-                  style="
-                    display: none;
-                    white-space: pre-line;
-                    font-size: 14px;
-                    color: #ffb4c8;
-                    text-align: center;
-                  "
-                ></div>
-                <div class="rrh">
-                  Something not working?
-                  <a
-                    href="https://discord.gg/YJfU7mBxf9"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    >Report a problem</a
-                  >
-                </div>
+                <p>
+                  Track requests are currently disabled. Check back later!
+                </p>
               </div>
-            </div>
             <div
               class="seg"
               id="seg"
@@ -543,30 +488,7 @@
         <ol id="npHistList"></ol>
       </div>
     </div>
-
-    <div id="rrModal" role="dialog" aria-modal="true" aria-labelledby="rrTitle">
-      <div class="box">
-        <h3 id="rrTitle">Request <span class="grad">sent</span></h3>
-        <p>
-          Your request has been sent to the requests channel in our Discord
-          server!
-        </p>
-        <div class="acts">
-          <a
-            class="btn btn-primary"
-            href="https://discord.gg/YJfU7mBxf9"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Join Server</a
-          ><button class="btn btn-ghost" id="rrClose" type="button">
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-    <script src="js/request-form.js"></script>
     <script src="js/sounds-and-music.js"></script>
-    <script src="js/char-counter.js"></script>
     <script src="js/spotlight-request-switch.js"></script>
   </body>
 </html>

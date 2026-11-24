@@ -3,7 +3,7 @@
    Rules here come after main.css so they override it.
    ============================================================ */
 
-/* v5.7: listen shortcuts + recently played (now-playing bar), artist spotlight, character counter, Discord / report links */
+/* v5.7: listen shortcuts + recently played (now-playing bar), artist spotlight, character counter */
 #npBox .npl,
 #npHistBtn {
   flex: none;
@@ -417,29 +417,6 @@ html.lowfx .stage * {
       transparent
     );
   mask-composite: intersect;
-}
-.cc {
-  align-self: flex-end;
-  font-size: 12px;
-  line-height: 1;
-  color: var(--mute);
-  font-variant-numeric: tabular-nums;
-}
-.cc.warn {
-  color: #ffd28a;
-}
-.cc.full {
-  color: #ffb4c8;
-}
-.rrh {
-  text-align: center;
-  font-size: 13px;
-  color: var(--mute);
-}
-.rrh a {
-  color: var(--cyan);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 /* phones: the counter, report line and switch add ~64px to the request area, so the text area gives that back */
 @media (max-width: 640px) {
