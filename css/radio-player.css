@@ -946,3 +946,10 @@ html.lowfx .stage * {
   background: rgba(255, 210, 138, 0.1);
   border: 1px solid rgba(255, 210, 138, 0.35);
 }
+.reqnote a {
+  display: block;
+  margin-top: 6px;
+  color: var(--cyan);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
