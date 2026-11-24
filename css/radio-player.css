@@ -1,9 +1,5 @@
-/* ============================================================
-   Later additions: recently-played / track picker panel, artist spotlight, character counter, mobile player layout.
-   Rules here come after main.css so they override it.
-   ============================================================ */
 
-/* v5.7: listen shortcuts + recently played (now-playing bar), artist spotlight, character counter */
+
 #npBox .npl,
 #npHistBtn {
   flex: none;
@@ -162,7 +158,7 @@
     gap: 10px;
   }
 }
-/* the switch: same pill, jelly bubble and drag as the nav */
+
 .seg {
   position: relative;
   align-self: center;
@@ -281,7 +277,6 @@ body:has(#radio.on) .seg {
   cursor: grab;
 }
 
-/* artist spotlight icon: the avatar grows to fill all the room above the text (a square that fits the space, so it reaches up to the top), with a gradient ring and soft glow */
 #spot .spav {
   position: relative;
   flex: 1 1 0;
@@ -359,7 +354,7 @@ html.lowfx #spot .spai::before {
 html.lowfx #spot .spai::after {
   filter: none;
 }
-/* low-effects mode: the Radio/Request switch is click-only (no dragging the pill or swiping the panel) and nothing glides when it changes */
+
 html.lowfx .seg,
 html.lowfx #spot {
   cursor: auto;
@@ -380,7 +375,7 @@ html.lowfx .stage * {
   user-select: none;
   -webkit-user-select: none;
 }
-/* while screens slide: clip to the card column plus room for the glow, and fade out toward the clipped edges instead of cutting hard */
+
 .stage.clip {
   overflow: hidden;
   margin: -100px -80px;
@@ -418,7 +413,7 @@ html.lowfx .stage * {
     );
   mask-composite: intersect;
 }
-/* phones: the counter, report line and switch add ~64px to the request area, so the text area gives that back */
+
 @media (max-width: 640px) {
   #request textarea.field {
     height: calc(3 * clamp(44px, 6vh, 54px) + 2 * 16px - 36px);
@@ -426,7 +421,7 @@ html.lowfx .stage * {
   #radio:has(#npBox.show) #request textarea.field {
     height: calc(3 * clamp(44px, 6vh, 54px) + 2 * 16px - 90px);
   }
-  /* phones: the switch stands up on the right side of the card as a slim vertical pill (labels stay in the DOM for screen readers), and the screens swipe up/down */
+
   #rside {
     position: relative;
   }
@@ -521,7 +516,7 @@ html.lowfx .stage * {
       );
   }
 }
-/* Discord icon in the socials row: 5 across on desktop; on phones 2 + 2 with the Discord icon centred underneath */
+
 @media (min-width: 561px) {
   #home .socials {
     width: min(600px, 100%);
@@ -542,7 +537,6 @@ html.lowfx .stage * {
   }
 }
 
-/* v5.8: recently played rows (tap = play, copy button), mobile: now-playing + mute top-right opposite the logo */
 #npHistList .hrow {
   display: flex;
   align-items: center;
@@ -771,7 +765,6 @@ html.lowfx .stage * {
   }
 }
 
-/* desktop: the volume slider stands up above the speaker button */
 @media (min-width: 641px) {
   #volBox {
     left: 17px;
@@ -819,7 +812,6 @@ html.lowfx .stage * {
   }
 }
 
-/* ---------- debug: download counter (js/debug-downloads.js) ---------- */
 #dbgBtn {
   position: fixed;
   right: 16px;
@@ -927,7 +919,6 @@ html.lowfx .stage * {
   }
 }
 
-/* request form disabled */
 .req-off .field,
 .req-off .sub {
   opacity: 0.45;

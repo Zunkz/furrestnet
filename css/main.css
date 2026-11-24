@@ -1,6 +1,4 @@
-/* ============================================================
-   Main stylesheet: colour variables (:root), layout, nav, Home, Radio, Rules, request form, sound controls.
-   ============================================================ */
+
 
 :root {
   --bg: #140f43;
@@ -713,7 +711,6 @@ a.card:hover .sico {
   }
 }
 
-/* ---- v1.1 visual polish ---- */
 .pill {
   background: rgba(28, 22, 96, 0.62);
   box-shadow:
@@ -900,7 +897,7 @@ a.card:hover {
     padding: 28px;
   }
 }
-/* v1.3: borderless social cards */
+
 #socials a.card,
 #socials a.card:hover {
   border: 0;
@@ -909,7 +906,7 @@ a.card:hover {
 #socials a.card:hover {
   box-shadow: 0 28px 60px -24px rgba(43, 200, 215, 0.35);
 }
-/* v1.4: logo-only social links */
+
 #socials a.card,
 #socials a.card:hover {
   background: none;
@@ -934,7 +931,7 @@ a.card:hover {
   filter: drop-shadow(0 0 12px rgba(201, 246, 254, 0.8))
     drop-shadow(0 0 30px rgba(127, 31, 234, 0.75));
 }
-/* v1.8: tighter social logos, slower zoom */
+
 #home .socials {
   width: min(480px, 100%);
   gap: 4px;
@@ -952,8 +949,7 @@ a.card:hover {
     transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
     filter 0.8s ease;
 }
-/* v1.9: per-logo glow colors, softer */
-/* twinkling stars: each star is its own dot with its own timing, so they flash at random instead of washing across the sky */
+
 #stars {
   position: fixed;
   inset: 0;
@@ -979,7 +975,7 @@ a.card:hover {
     transform: scale(1.35);
   }
 }
-/* the Furrest logo keeps its movement animations even with reduced motion on */
+
 @media (prefers-reduced-motion: reduce) {
   #logo:not(.nt0) {
     transition:
@@ -1009,7 +1005,7 @@ a.card:hover {
   filter: drop-shadow(0 0 7px rgba(var(--g), 0.5))
     drop-shadow(0 0 16px rgba(var(--g), 0.28));
 }
-/* v2.0: draggable nav, bottom nav on mobile */
+
 .pill {
   touch-action: none;
   user-select: none;
@@ -1066,7 +1062,7 @@ a.card:hover {
     padding-bottom: 140px;
   }
 }
-/* v2.2: footer removed */
+
 #home .hero {
   min-height: calc(100vh - 82px);
 }
@@ -1078,7 +1074,7 @@ a.card:hover {
     min-height: calc(100vh - 82px - 110px);
   }
 }
-/* v2.4: Furry Radio background built from the playlist's album art */
+
 .mosaic div {
   overflow: hidden;
   background: #201b68;
@@ -1087,9 +1083,9 @@ a.card:hover {
   display: block;
   width: 100%;
   height: 100%;
-  background-repeat: no-repeat; /* the sheet and the window onto it are set per cover by js/cover-mosaic.js */
+  background-repeat: no-repeat;
 }
-/* a cover that is fading in over the one it replaces */
+
 .mosaic .mc.mf {
   position: absolute;
   left: 0;
@@ -1101,11 +1097,11 @@ a.card:hover {
   opacity: 0 !important;
   transition: opacity 0.6s ease;
 }
-/* radio background: the grid re-flows as the window resizes (tile count and size adapt), and tiles glide to their new spots instead of snapping */
+
 .mosaic div {
   transform-origin: 0 0;
 }
-/* theme consistency: Radio ends in the same deep purple as Home and Rules (no stars on this page) */
+
 .veil {
   background: linear-gradient(
     180deg,
@@ -1122,18 +1118,17 @@ a.card:hover {
     transition-duration: 0.01s;
   }
 }
-/* v2.6: Radio background always fills the full screen */
+
 #radio {
   min-height: 100vh;
   min-height: 100dvh;
 }
-/* v2.8: line the FURREST wordmark (not the fox's ears) up with the nav pill's centre */
+
 #navLogo {
   position: relative;
   top: 2px;
 }
-/* v3.0: "Request a track" themed to match the site (dark glass instead of a white card) */
-/* v4.0: smoothness. On Radio the glass panels (nav pill, request form, outline buttons) no longer use backdrop-filter blur: the covers drift underneath them, so the blur had to be recomputed every frame. They get a slightly more solid fill instead, which looks nearly the same. Other pages keep the blur. */
+
 body:has(#radio.on) .pill {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -1156,14 +1151,7 @@ body:has(#radio.on) #radio .btn-ghost {
 body:has(#radio.on) #radio .btn-ghost:hover {
   background: rgba(66, 68, 168, 0.92);
 }
-/* v3.9: drifting rows are driven by browser (compositor) animations instead of a JS frame loop, so the motion stays smooth even when the page is busy */
-/* v3.8: back to the original 140px tiles / row count (360 covers now, so no repeats on screen), and the original resize feel: everything holds still while the window is being resized, then new tiles ease in as a soft wave from the top-left */
-/* v3.7: Radio background is now slow drifting rows (alternating directions); covers enter at the edges and the same cover is never on screen twice */
-/* v3.6: freeze uses the grid width from before the drag started (the first resize event already arrives after the layout changed) */
-/* v3.5: fixed the freeze (measure the grid before pinning it, otherwise it collapsed to one column while scaling) */
-/* v3.4: tiles stay put while the window is being resized and only re-flow once resizing has stopped */
-/* v3.3: tile glide is staggered in a soft wave from the top-left and only covers tiles on screen, so fewer tiles move at the same moment */
-/* v3.2: Radio album-art tiles keep a fixed size (no more stretching/squashing as the window changes) but still re-flow and glide to their new spots when the column count changes */
+
 #radio .mosaic {
   display: block;
   animation: none;
@@ -1247,7 +1235,7 @@ body:has(#radio.on) #radio .btn-ghost:hover {
     right: 28px;
   }
 }
-/* v3.1: request panel brought fully in line with the site's cards, badges and gradients */
+
 .form {
   border-radius: 28px;
   padding: 40px 40px 40px 44px;
@@ -1355,7 +1343,7 @@ body:has(#radio.on) #radio .btn-ghost:hover {
     right: auto;
   }
 }
-/* v3.2: big logo can be picked up and thrown */
+
 #logo {
   user-select: none;
   -webkit-user-select: none;
@@ -1389,7 +1377,7 @@ html.lg * {
   filter: drop-shadow(0 26px 32px rgba(0, 0, 0, 0.5))
     drop-shadow(0 0 30px rgba(43, 200, 215, 0.5));
 }
-/* v3.3: rule cards shrink to fit their text */
+
 .rule {
   flex: 0 0 auto;
   min-width: 0;
@@ -1405,7 +1393,7 @@ html.lg * {
     flex-basis: auto;
   }
 }
-/* v3.4: Digitalt (SIL OFL) for headings */
+
 @font-face {
   font-family: "Digitalt";
   src: url(../assets/fonts/Digitalt.woff) format("woff");
@@ -1436,7 +1424,7 @@ h1 {
 .form h3 {
   font-size: clamp(34px, 4.4vw, 44px);
 }
-/* v3.5: Digitalt on every page (nav, buttons, labels, chips) */
+
 .navlink,
 .btn,
 .nt,
@@ -1470,7 +1458,7 @@ h1 {
     font-size: 19px;
   }
 }
-/* v3.3: every page fits the screen (no scrollbar); Radio is two columns */
+
 html {
   scrollbar-width: none;
 }
@@ -1709,7 +1697,7 @@ html::-webkit-scrollbar {
 .zt h2 {
   color: #fff !important;
 }
-/* rules page on phones: one full-width card per rule, bigger numbers and text, and the zero-tolerance chips in a tidy two-column grid */
+
 @media (max-width: 640px) {
   .rhead h1 {
     font-size: clamp(38px, 12.5vw, 54px) !important;
@@ -1780,7 +1768,7 @@ html::-webkit-scrollbar {
   user-select: none;
   -webkit-touch-callout: none;
 }
-/* bottom nav on phones sits higher (about where it feels natural for a thumb) and pages leave room for it */
+
 @media (max-width: 640px) {
   :root {
     --navb: calc(env(safe-area-inset-bottom, 0px) + clamp(56px, 7.8dvh, 104px));
@@ -1793,7 +1781,7 @@ html::-webkit-scrollbar {
     padding-bottom: var(--navclear);
   }
 }
-/* rules on phones: sit centered between the logo and the nav (like desktop) and scale card sizes and spacing with screen height so there is no dead gap at the bottom */
+
 @media (max-width: 640px) {
   #rules.view {
     box-sizing: border-box;
@@ -1856,7 +1844,7 @@ html::-webkit-scrollbar {
   -webkit-user-select: text;
   user-select: text;
 }
-/* radio on phones: clear the logo and bottom nav, tidy button grid, comfy touch targets */
+
 @media (max-width: 640px) {
   #radio.view {
     box-sizing: border-box;
@@ -1958,7 +1946,7 @@ html::-webkit-scrollbar {
   pointer-events: auto;
   will-change: transform;
 }
-/* v4.1: smoother Radio background with many tiles. The old build faded the whole mosaic with opacity:.5 (forcing every row to be re-blended through an offscreen surface each frame) and clipped every tile with overflow:hidden + rounded corners (one mask per tile). Now: no group opacity (a single dim layer fades instead) and the rounding is on the image itself, so the rows are plain moving textures. */
+
 #radio .mosaic,
 #radio .mosaic.rdy {
   opacity: 1 !important;
@@ -1999,7 +1987,7 @@ html::-webkit-scrollbar {
     transition-duration: 0.01s;
   }
 }
-/* v4.2: Radio album covers can be picked up. Held / flying / returning covers sit above the purple veil. */
+
 #radio {
   isolation: isolate;
   -webkit-touch-callout: none;
@@ -2069,7 +2057,7 @@ html.lg * {
   -webkit-user-select: none;
   user-select: none;
 }
-/* v5.9: dragging a cover that has not unlocked yet removes the purple background in step with the drag: no movement = fully tinted, and it is completely clear right before it unlocks. */
+
 .mosaic .mtile.tlift.tdrag:not(.mclone) {
   animation: none;
   box-shadow:
@@ -2086,14 +2074,7 @@ html.lg * {
     opacity 0.5s ease,
     box-shadow 0.5s ease;
 }
-/* v5.6: the overlay crack is quicker (lines draw in about 0.04 s, pieces let go after about 0.23 s and fall faster) and no longer uses white lines: the cracks are thicker dark fissures with a soft violet glow so they stand out against the overlay. */
-/* v5.5: (1) covers that are lifted above the purple veil (dropped covers, and covers fading back to purple) now sit just above the veil but UNDER the page UI (z-index 1 = the same level as the UI wrapper, which comes later), so the text, buttons and form never get hidden behind them. (2) The cracks now appear the instant the button is pressed: the real overlay is switched off at the same moment the shards take over (before, both were stacked and the covers vanished for a moment), and the crack lines draw in with almost no delay. */
-/* v5.1: when a cover is let go it now fades back to purple (the veil tint comes back) before it drops under the overlay. The fade is only as long as the cover had been out: let go early (before it had fully come out) and it is quick, let go after a full 1.8 s and it takes about 0.4 s. */
-/* v5.0: a cover that is picked up no longer jumps out in front of the purple veil the instant you drag it. It is lifted, but wears a copy of the veil colour that slowly fades away (and its shadow slowly fades in), so it appears to come out from behind the overlay gradually. */
-/* v4.9: covers that are going back home no longer ride above the purple veil (or the form and buttons): the moment they start the trip home they drop back under the veil, and the bright fade-out copy is skipped, so they never overlap the purple on the way back or when they land at full size. */
-/* v4.6: reverted the v4.5 faster lag detection. Starting the watcher during page load made slow load frames look like lag, which switched on low-fx mode, and low-fx mode (by design) pauses the random cover swaps on Radio. Timings are back to the v4.4 values. */
-/* v4.4: performance pass. Digitalt font subset to the characters the page uses (116 KB -> ~32 KB), Google Fonts CSS no longer blocks first paint (+ preconnect to the font host), and the resize handlers for the nav pill and page-height check run at most once per frame and no longer visit the cover tiles. */
-/* v4.3: low-effects mode (no hardware acceleration, or the page is lagging) */
+
 html.lowfx *,
 html.lowfx *::before,
 html.lowfx *::after {
@@ -2143,21 +2124,21 @@ html.lowfx #stars i:nth-child(n + 25) {
 html.lowfx *:not(.bubble) {
   transition-duration: 0.15s !important;
 }
-/* low-effects mode: no CSS keyframe animation of any kind (background drift, spinning ring, entrances, lift/veil effects, track-info slide-in). Anything that matters is already at its final state without them. */
+
 html.lowfx *,
 html.lowfx *::before,
 html.lowfx *::after {
   animation: none !important;
   will-change: auto !important;
 }
-/* the Furrest logo no longer glides between the hero and the nav: it just snaps to its place */
+
 html.lowfx #logo,
 html.lowfx #logo.nt0,
 html.lowfx #logo:not(.nt0),
 html.lowfx #logo img {
   transition: none !important;
 }
-/* mobile social icons: one tidy 2x2 cluster, every glyph the same visual size, soft colour glow, comfy tap targets */
+
 @media (max-width: 560px) {
   #home .socials {
     width: min(264px, 78vw);
@@ -2201,8 +2182,6 @@ html.lowfx #logo img {
   font-family: inherit;
 }
 
-
-/* throw sounds toggle */
 #sfxBtn {
   position: fixed;
   left: 16px;
@@ -2254,7 +2233,6 @@ html.lowfx #logo img {
   }
 }
 
-/* volume slider (appears beside the speaker button while sounds are on) */
 #volBox {
   position: fixed;
   left: 66px;
@@ -2341,7 +2319,7 @@ html.lowfx #logo img {
   border: 0;
   box-shadow: 0 0 0 3px rgba(43, 200, 215, 0.25);
 }
-/* mobile: the slider stands up (vertical), centred right above the speaker button (button: 12px from the left, 100px up, 38px wide) */
+
 @media (max-width: 640px) {
   #volBox {
     left: 11px;
@@ -2385,7 +2363,7 @@ html.lowfx #logo img {
     height: 18px;
   }
 }
-/* now playing + skip (Radio page, while music plays) */
+
 #npBox {
   --sh: 0px;
   position: fixed;
@@ -2471,8 +2449,7 @@ html.lowfx #logo img {
 #npCopy.ok {
   background: rgba(43, 200, 215, 0.45);
 }
-/* mobile: track info lives inside #listen, right above the Furry Radio heading. It only takes room while a track is showing,
-   and the request box's text area gives back the same height so the page still fits above the nav. */
+
 @keyframes npIn {
   from {
     opacity: 0;
@@ -2508,7 +2485,6 @@ html.lowfx #logo img {
   }
 }
 
-/* back to old site link */
 #oldSite {
   position: fixed;
   left: 50%;

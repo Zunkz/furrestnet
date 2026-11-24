@@ -1,9 +1,4 @@
-/* ============================================================
-   Spotlight / Request switch: the pill that flips between the artist spotlight and the request form (drag, snap, slide).
-   ============================================================ */
 
-/* Spotlight / Request switch: same jelly bubble, drag, snap and slide as the nav pill.
-   Desktop: the bar sits under the card and everything runs left/right. Phones (max-width:640px): the bar stands up on the right of the card and the screens swipe up/down. */
 (function () {
   var seg = document.getElementById("seg"),
     bub = document.getElementById("segBubble"),
@@ -24,14 +19,12 @@
     reduceMq =
       window.matchMedia &&
       matchMedia("(prefers-reduced-motion:reduce)").matches,
-    /* instant panel switches when the user asks for reduced motion OR low-effects mode is on (checked live: it can switch on at any time) */
     lite = function () {
       return reduceMq || window.__lowfx();
     },
     mq = window.matchMedia
       ? matchMedia("(max-width:640px)")
       : { matches: false };
-  /* axis helpers: one set of code, run along x on desktop and along y on phones */
   function V() {
     return mq.matches;
   }
@@ -83,7 +76,6 @@
     GAP = 28,
     pend = null,
     lastQ = 0;
-  /* the screens sit on one strip (slot i = i*step apart). settle() glides the whole strip so screen nv ends up in view; ms/curve match the switch bubble's own timing (400ms for clicks, 260ms for a drag release) so they land together */
   function rub(px) {
     return (px * 0.5) / (1 + px / 220);
   }
@@ -236,7 +228,6 @@
     e.preventDefault();
   });
   seg.addEventListener("pointerdown", function (e) {
-    /* low-effects mode: no dragging the pill, clicks only */
     if (e.button > 0 || window.__lowfx()) return;
     down = true;
     drag = false;
@@ -317,7 +308,6 @@
     },
     true,
   );
-  /* jelly bubble: stretches along its motion, squashes against the ends, wobbles back (bOrg: which end it is pinned to: 'start' | 'end' | 'mid') */
   var bV = 0,
     bR = 0,
     bX = null,
@@ -328,7 +318,6 @@
     bSv = 0,
     bTarget = 0,
     bOrg = "mid";
-  /* low-effects mode: no jelly physics, the bubble just slides */
   function calm() {
     if (bRaf) cancelAnimationFrame(bRaf);
     bRaf = 0;
@@ -422,7 +411,6 @@
       snap();
     });
   }
-  /* switching between the phone and desktop layouts: put every screen back at rest and re-seat the bubble */
   function relayout() {
     ++tok;
     pend = null;
@@ -445,7 +433,6 @@
   });
   if (window.ResizeObserver) new ResizeObserver(again).observe(seg);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
-  /* drag (or swipe) the panel itself to swap: left/right on desktop, up/down on phones. The whole strip follows the finger, the bubble glides in step, and past either end (even after crossing into the other screen) it rubber-bands and the bubble squashes against that end */
   if (stage) {
     var sd = false,
       sdrag = false,
@@ -460,7 +447,6 @@
       e.preventDefault();
     });
     stage.addEventListener("pointerdown", function (e) {
-      /* low-effects mode: no swiping the panel */
       if (
         e.button > 0 ||
         window.__lowfx() ||
@@ -544,7 +530,7 @@
       bub.style[pk()] = l + "px";
       bub.style[sk()] = w + "px";
       bTarget = ex ? (0.42 * (ex * step)) / (ex * step + 220) : 0;
-      /* same curve as rub(): the screen and the squish both reach their max together */ bOrg =
+ bOrg =
         ex ? (q < 0 ? "start" : "end") : "mid";
       paint(order[Math.round(qc)]);
       kick();

@@ -1,6 +1,3 @@
-/* ============================================================
-   Stars: the twinkling star field behind the pages.
-   ============================================================ */
 
 (function () {
   var box = document.createElement("div");

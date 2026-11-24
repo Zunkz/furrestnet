@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Pack the album covers into a few sprite sheets (an "atlas").
 
     python3 tools/make-atlas.py
@@ -20,7 +19,7 @@ import re
 import sys
 
 try:
-    from PIL import Image, ImageOps  # noqa
+    from PIL import Image, ImageOps
 except ImportError:
     sys.exit("This needs Pillow:  pip install pillow")
 
@@ -29,11 +28,11 @@ SRC_DIR = os.path.join(ROOT, "assets", "covers")
 OUT_DIR = os.path.join(ROOT, "assets", "atlas")
 DATA_JS = os.path.join(ROOT, "js", "data", "covers.js")
 
-SIZE = 176          # every cover is stored at 176 x 176
-PAD = 2             # border around each cover that repeats its edge pixels, so scaled tiles never pick up a neighbour's colours
-COLS = 11           # covers per row: 11 * (176 + 4) = 1980 px, well inside the 4096 px every device can draw
-MAX_PER_SHEET = 121  # 11 x 11
-QUALITY = 55        # WebP quality. The covers are already small, heavily compressed images, so 55 keeps the sheets about the same total size as the separate files and looks identical; raising it only makes the sheets bigger
+SIZE = 176
+PAD = 2
+COLS = 11
+MAX_PER_SHEET = 121
+QUALITY = 55
 CELL = SIZE + 2 * PAD
 
 
@@ -54,7 +53,7 @@ def load_covers():
     for f in files:
         im = Image.open(f).convert("RGB")
         if im.size != (SIZE, SIZE):
-            im = ImageOps.fit(im, (SIZE, SIZE), Image.LANCZOS)   # centre-crop + resize anything that is not already 176 x 176
+            im = ImageOps.fit(im, (SIZE, SIZE), Image.LANCZOS)
         covers.append(im)
     return files, covers
 
@@ -73,10 +72,10 @@ def extrude(c):
     nn = Image.NEAREST
     out = Image.new("RGB", (CELL, CELL))
     out.paste(c, (PAD, PAD))
-    out.paste(c.crop((0, 0, SIZE, 1)).resize((SIZE, PAD), nn), (PAD, 0))                    # top
-    out.paste(c.crop((0, SIZE - 1, SIZE, SIZE)).resize((SIZE, PAD), nn), (PAD, PAD + SIZE))  # bottom
-    out.paste(out.crop((PAD, 0, PAD + 1, CELL)).resize((PAD, CELL), nn), (0, 0))            # left (corners included)
-    out.paste(out.crop((PAD + SIZE - 1, 0, PAD + SIZE, CELL)).resize((PAD, CELL), nn), (PAD + SIZE, 0))  # right
+    out.paste(c.crop((0, 0, SIZE, 1)).resize((SIZE, PAD), nn), (PAD, 0))
+    out.paste(c.crop((0, SIZE - 1, SIZE, SIZE)).resize((SIZE, PAD), nn), (PAD, PAD + SIZE))
+    out.paste(out.crop((PAD, 0, PAD + 1, CELL)).resize((PAD, CELL), nn), (0, 0))
+    out.paste(out.crop((PAD + SIZE - 1, 0, PAD + SIZE, CELL)).resize((PAD, CELL), nn), (PAD + SIZE, 0))
     return out
 
 
@@ -84,7 +83,7 @@ def main():
     files, covers = load_covers()
     n = len(covers)
     nsheets = math.ceil(n / MAX_PER_SHEET)
-    per = math.ceil(n / nsheets)             # spread them evenly: no tiny last sheet
+    per = math.ceil(n / nsheets)
     os.makedirs(OUT_DIR, exist_ok=True)
     for old in glob.glob(os.path.join(OUT_DIR, "covers-*.webp")):
         os.remove(old)

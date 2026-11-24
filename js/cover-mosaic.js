@@ -1,21 +1,16 @@
-/* ============================================================
-   Cover mosaic: the grid of album covers behind the Radio page (covers come from js/data/covers.js).
-   ============================================================ */
 
 (function () {
   var rd = document.getElementById("radio"),
     m = document.getElementById("mosaic");
   if (!rd || !m) return;
-  /* The covers live in a few sprite sheets (the "atlas", made by tools/make-atlas.py). A tile is a plain box whose background is a window onto one sheet: the sheet's width is set to (sheet width / cover size) x the tile's own width, and the window is placed with a percentage, so tiles of any size (and tiles that glide between sizes while the window is resized) always show exactly their cover with no per-tile maths. */
   var CFG = window.FURREST_ART,
     SH = (CFG && CFG.sheets) || [],
     SIZE = CFG ? CFG.size : 0,
     CELL = CFG ? CFG.size + 2 * CFG.pad : 0,
-    ART = [], // ART[a] = { s: sheet number, p: background-position of cover a }
+    ART = [],
     tok = 0,
     GAP = 10,
     reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
-  /* background-position percentages: offset / (sheet size - cover size), so the cover's own pixels (past its pad) line up with the tile's edges */
   function pct(off, span) {
     return +((off / (span - SIZE || 1)) * 100).toFixed(4) + "%";
   }
@@ -29,7 +24,6 @@
           pct(Math.floor(k / CFG.cols) * CELL + CFG.pad, sh.h),
       });
   });
-  /* one rule per sheet: which file it is and how big it is drawn (written again if a download has to be retried) */
   var urlOf = SH.map(function (sh) {
       return sh.src;
     }),
@@ -54,16 +48,14 @@
     writeCss();
     document.head.appendChild(st);
   }
-  /* Sheets arrive one at a time. A page visit starts from one random sheet (so one request, and a different set of covers each time); the others are fetched quietly afterwards and only then do covers from them start swapping in. */
-  var ready = [], // ready[s]: sheet s is downloaded and decoded, safe to show
+  var ready = [],
     loading = [],
-    cur = 0, // the sheet the current grid was built from
+    cur = 0,
     preloading = false;
   function loadSheet(s) {
     if (ready[s]) return Promise.resolve(true);
     if (!loading[s])
       loading[s] = new Promise(function (res) {
-        /* a failed download is retried (1 s, 3 s, 8 s later) under a fresh address, because the browser remembers a failed one and would keep the tiles blank */
         (function attempt(n) {
           var im = new Image();
           im.decoding = "async";
@@ -93,7 +85,7 @@
         })(0);
       }).then(function (ok) {
         if (ok) ready[s] = true;
-        else loading[s] = 0; /* gave up: allow another try next time */
+        else loading[s] = 0;
         return ok;
       });
     return loading[s];
@@ -113,7 +105,6 @@
     if (preloading || (c && c.saveData)) return;
     preloading = true;
     (function next(s) {
-      /* the cheap-effects mode never swaps covers, so it never needs the other sheets */
       if (s >= SH.length || window.__lowfx() || !rd.classList.contains("on")) {
         preloading = false;
         return;
@@ -143,7 +134,6 @@
       });
     });
   }
-  /* Static grid of album covers (no drifting). Every so often one random tile crossfades to a different random cover that is not on screen anywhere else. */
   var tiles = [],
     inUse = {},
     size = 0,
@@ -176,7 +166,6 @@
     for (i = 0; i < ART.length; i++) if (!inUse[i] && usable(i)) free.push(i);
     return free.length ? free[Math.floor(Math.random() * free.length)] : -1;
   }
-  /* one cover: a box showing its window of the sheet (the sheet itself comes from the .s0 / .s1 / ... class, see the stylesheet written above) */
   function mkImg(a) {
     var im = document.createElement("div");
     im.className = "mc s" + ART[a].s;
@@ -195,7 +184,6 @@
   function layout(done) {
     if (!ART.length || !measure()) return false;
     var my = ++bt;
-    /* a fresh grid starts from one sheet: a random one, or one that is already downloaded */
     var rs = [],
       s0;
     for (s0 = 0; s0 < SH.length; s0++) if (ready[s0]) rs.push(s0);
@@ -257,13 +245,12 @@
     t.busy = 1;
     var im = mkImg(a);
     inUse[a] = 1;
-    /* the sheet is already downloaded and decoded (pick() only returns covers from ready sheets), so the new cover can fade in straight away */
     if (!t.el.isConnected) {
       inUse[a] = 0;
       t.busy = 0;
       return;
     }
-    im.classList.add("mf"); /* absolutely positioned on top, starts transparent */
+    im.classList.add("mf");
     t.el.appendChild(im);
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
@@ -308,7 +295,6 @@
     },
     true,
   );
-  /* never compete with the drag/throw physics for frames: no cover swaps while anything is held, flying or tumbling */
   function busy() {
     return (
       down ||
@@ -336,7 +322,6 @@
   function start() {
     if (!timer) timer = setTimeout(loop, 1500);
   }
-  /* random swaps only pick covers that are actually on screen (at least ~60% inside the window) and not hidden behind the request form */
   function visible(t) {
     var r = t.el.getBoundingClientRect(),
       vw = innerWidth,
@@ -359,7 +344,6 @@
     });
     return v.length ? v[Math.floor(Math.random() * v.length)] : null;
   }
-  /* resize: old tiles shrink away in a diagonal wave from the top-left, then the new grid blooms in with the same wave */
   function wave(list, from, to, dur, step, cap, done) {
     var n = list.length,
       fin = 0;
@@ -437,7 +421,6 @@
           fresh.push(t);
         }
       }
-    /* tiles that no longer fit leave quietly; everything that stays just keeps showing */
     tiles = tiles.filter(function (x) {
       if (keep[x.r + "," + x.c] || fresh.indexOf(x) >= 0) return true;
       gone.push(x);

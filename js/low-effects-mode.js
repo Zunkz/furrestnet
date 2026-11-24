@@ -1,11 +1,4 @@
-/* ============================================================
-   Low-effects mode: detects a slow device (no GPU acceleration / laggy) and adds the "lowfx" class to <html>,
-   which the CSS and other scripts use to switch off heavy visuals. Runs first, in <head>.
-   ============================================================ */
 
-/* Low-effects mode: switched on when the browser has no hardware acceleration (software / missing WebGL) or when the page is clearly lagging.
-   It turns off the draggable/throwable objects and the heaviest visuals.
-   ?fx=low forces it, ?fx=high forces it off, ?fx=debug shows a small status box (mode, reason, GPU renderer, fps). */
 (function () {
   var de = document.documentElement,
     on = false,
@@ -45,7 +38,6 @@
     }
   }
   function detect() {
-    /* 1) hardware acceleration: a WebGL context that is refused if it would be software-rendered, then the renderer name as a second opinion */
     try {
       var c = document.createElement("canvas"),
         o = { failIfMajorPerformanceCaveat: true },
@@ -85,7 +77,6 @@
       if (r) set(r);
     }
   }
-  /* 2) lag: sample frame times for a few seconds after load and around every drag; two seconds in a row under ~25fps flips the switch */
   if (!on && force !== "high") {
     var raf = 0,
       endAt = 0,

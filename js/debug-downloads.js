@@ -1,21 +1,11 @@
-/* ============================================================
-   Debug: download counter.
-   A small button in the corner opens a panel showing how much data this page has downloaded since you opened it.
-   To remove it: set SHOW_DEBUG_BUTTON to false (or delete this file and its <script> tag in index.html).
-   Notes:
-   - Sizes come from the browser's Performance API, so they are "bytes over the network" (compressed).
-   - Files opened straight from disk (file://) report 0, so open the site through a web server to see real numbers.
-   - Songs are streamed; a song is counted once its request finishes or is cut off.
-   ============================================================ */
 (function () {
   var SHOW_DEBUG_BUTTON = true;
   if (!SHOW_DEBUG_BUTTON || !window.PerformanceObserver) return;
 
-  /* ---------- collect every request (the browser's own list is capped, so we keep our own tally) ---------- */
   try {
     performance.setResourceTimingBufferSize(5000);
   } catch (_) {}
-  var seen = []; // { url, type, bytes, cached, hidden }
+  var seen = [];
   var CATEGORIES = [
     ["page", "Page & code"],
     ["img", "Images"],
@@ -42,8 +32,8 @@
       url: e.name,
       cat: e.entryType === "navigation" ? "page" : categoryOf(e),
       bytes: net,
-      cached: net === 0 && body > 0, // served from the browser cache: nothing downloaded
-      hidden: net === 0 && body === 0, // the browser did not tell us the size (cross-site, or file://)
+      cached: net === 0 && body > 0,
+      hidden: net === 0 && body === 0,
     });
   }
 
@@ -64,7 +54,6 @@
     return (n / 1048576).toFixed(2) + " MB";
   }
 
-  /* ---------- the button + panel (built once the page exists) ---------- */
   function build() {
     var btn = document.createElement("button");
     btn.id = "dbgBtn";

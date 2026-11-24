@@ -3,8 +3,6 @@
   <head>
     <meta charset="utf-8" />
 <script>
-/* Unknown address (e.g. /asdsadas or /a/b/c) that the host answered with this page: show 404.html instead.
-   Known pages: /, /home, /radio, /rules (and their index.html). Skipped when opened from disk. */
 (function () {
   if (location.protocol === "file:") return;
   var seg = location.pathname.replace(/^\/+|\/+$/g, "").split("/"),
@@ -34,14 +32,6 @@
 })();
 </script>
 <script>
-/* ============================================================
-   Path routing: /home, /radio and /rules instead of #home, #radio, #rules.
-   Works from the domain root or a sub-folder (e.g. /Furrest/).
-   When the page is opened straight from disk (file://) it loads radio/index.html
-   etc. instead, because browsers block URL changes there (no animation, no #).
-   Must be the FIRST script in <head>: it sets <base> so relative assets load
-   from the site folder even on /radio/ or /rules/. Exposes __route() and __go(view).
-   ============================================================ */
 (function () {
   var views = ["home", "radio", "rules"];
   var fileMode = location.protocol === "file:";
@@ -65,7 +55,6 @@
   function go(v) {
     if (views.indexOf(v) < 0) v = "home";
     if (fileMode) {
-      /* opened from disk: browsers block URL changes, so load the real folder page (no #) */
       if (route() !== v) location.href = base + v + "/index.html";
       return;
     }
@@ -80,7 +69,6 @@
   window.__route = route;
   window.__go = go;
 
-  /* legacy links like /#radio -> /radio */
   var old = (location.hash || "").slice(1);
   if (!fileMode && views.indexOf(old) > -1) {
     try {
@@ -302,7 +290,7 @@ if (!SHOW_DEBUG_BUTTON || !window.PerformanceObserver) return;
 try {
 performance.setResourceTimingBufferSize(5000);
 } catch (_) {}
-var seen = []; // { url, type, bytes, cached, hidden }
+var seen = [];
 var CATEGORIES = [
 ["page", "Page & code"],
 ["img", "Images"],
@@ -327,8 +315,8 @@ seen.push({
 url: e.name,
 cat: e.entryType === "navigation" ? "page" : categoryOf(e),
 bytes: net,
-cached: net === 0 && body > 0, // served from the browser cache: nothing downloaded
-hidden: net === 0 && body === 0, // the browser did not tell us the size (cross-site, or file://)
+cached: net === 0 && body > 0,
+hidden: net === 0 && body === 0,
 });
 }
 try {
@@ -561,9 +549,7 @@ else document.addEventListener("DOMContentLoaded", build);
           </div>
           <div id="rside">
             <div class="stage">
-              <!-- ARTIST SPOTLIGHT: edit the month, name, blurb and the two links below each week/month -->
               <section id="spot" class="form" aria-labelledby="spotH">
-                <!-- artist icon: swap the src below for the artist's picture (square image works best) -->
                 <div class="spav">
                   <div class="spai">
                     <img
@@ -1247,7 +1233,7 @@ raf = 0,
 restT = 0,
 UNLOCK = 170,
 suppressLogo = false,
-HOLD_G = 2400 /* gravity while held: same pull as in flight, so the logo hangs from the grab point */,
+HOLD_G = 2400,
 RAD = Math.PI / 180,
 MASK = null,
 HULL = [
@@ -1489,7 +1475,7 @@ fy = 900 * (held.py - (phys.cy + ry)) - 36 * (phys.vy + om * rx);
 phys.vx += fx * dt;
 phys.vy += (fy + HOLD_G) * dt;
 om += ((rx * fy - ry * fx) / I) * dt;
-om *= Math.exp(-5 * dt); /* swing settles quickly while held */
+om *= Math.exp(-5 * dt);
 om = clamp(om, -26, 26);
 phys.cx += phys.vx * dt;
 phys.cy += phys.vy * dt;
@@ -2002,7 +1988,7 @@ fit();
     <script>
 (function () {
 var RAD = Math.PI / 180,
-HOLD_G = 2400 /* gravity while held: same pull as when flying, so the card hangs from the grab point */,
+HOLD_G = 2400,
 UNLOCK = 170,
 bodies = [],
 raf = 0,
@@ -2129,7 +2115,7 @@ fy = 900 * (h.py - (P.cy + ry)) - 36 * (P.vy + om * rx);
 P.vx += fx * dt;
 P.vy += (fy + HOLD_G) * dt;
 om += ((rx * fy - ry * fx) / I) * dt;
-om *= Math.exp(-5 * dt); /* swing settles quickly while held */
+om *= Math.exp(-5 * dt);
 om = clamp(om, -26, 26);
 P.cx += P.vx * dt;
 P.cy += P.vy * dt;
@@ -3364,7 +3350,7 @@ var CFG = window.FURREST_ART,
 SH = (CFG && CFG.sheets) || [],
 SIZE = CFG ? CFG.size : 0,
 CELL = CFG ? CFG.size + 2 * CFG.pad : 0,
-ART = [], // ART[a] = { s: sheet number, p: background-position of cover a }
+ART = [],
 tok = 0,
 GAP = 10,
 reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -3405,9 +3391,9 @@ if (ART.length) {
 writeCss();
 document.head.appendChild(st);
 }
-var ready = [], // ready[s]: sheet s is downloaded and decoded, safe to show
+var ready = [],
 loading = [],
-cur = 0, // the sheet the current grid was built from
+cur = 0,
 preloading = false;
 function loadSheet(s) {
 if (ready[s]) return Promise.resolve(true);
@@ -3442,7 +3428,7 @@ im.src = urlOf[s];
 })(0);
 }).then(function (ok) {
 if (ok) ready[s] = true;
-else loading[s] = 0; /* gave up: allow another try next time */
+else loading[s] = 0;
 return ok;
 });
 return loading[s];
@@ -3607,7 +3593,7 @@ inUse[a] = 0;
 t.busy = 0;
 return;
 }
-im.classList.add("mf"); /* absolutely positioned on top, starts transparent */
+im.classList.add("mf");
 t.el.appendChild(im);
 requestAnimationFrame(function () {
 requestAnimationFrame(function () {

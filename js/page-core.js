@@ -1,7 +1,3 @@
-/* ============================================================
-   Page core: the Home / Radio / Rules views and hash routing, the FURREST logo (hero <-> nav animation, drag), the nav pill bubble.
-   Needs js/data/logo.js and js/data/covers.js loaded first.
-   ============================================================ */
 
 (function () {
   var views = ["home", "radio", "rules"];
@@ -209,7 +205,6 @@
     if (__route() !== v)
       __go(v);
   }
-  /* jelly bubble: the faster it moves (dragging or sliding between tabs) the more it stretches along its motion and flattens; edge pushes squash it and it wobbles back */
   var bV = 0,
     bR = 0,
     bX = null,
@@ -220,7 +215,6 @@
     bSv = 0,
     bTarget = 0,
     bOrg = "50% 50%";
-  /* low-effects mode: no jelly physics, the bubble just slides */
   function bubCalm() {
     if (bRaf) cancelAnimationFrame(bRaf);
     bRaf = 0;
@@ -275,7 +269,6 @@
       cc = L0 + W / 2,
       ax = bBase * sx * (1 - s),
       ay = bBase * sy * (1 + s * 0.55);
-    /* never let the squish or stretch poke out of the pill, however fast it is thrown around */
     if (bOrg === "50% 50%")
       ax = Math.min(ax, Math.max(1, (2 * Math.min(cc, pw - cc) - 2) / W));
     else
@@ -325,7 +318,6 @@
     });
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(snap);
-  /* the page transition is driven by the nav bubble: as it slides toward the new word the old page fades/slides out, and the new page fades/slides in as it lands. The swap happens at the halfway point. */
   var swapTok = 0,
     scrubbed = [];
   function clearScrub() {
@@ -335,7 +327,6 @@
     });
     scrubbed = [];
   }
-  /* same easing curve the nav bubble uses, so a dragged swap feels exactly like a clicked one */
   function bez(x1, y1, x2, y2) {
     return function (x) {
       if (x <= 0) return 0;
@@ -357,7 +348,6 @@
     };
   }
   var barEase = bez(0.65, 0, 0.2, 1);
-  /* one page transition for everything: old page fades/slides out, swap at halfway, new page fades/slides in. getP() gives progress 0..1 (click: the bubble's travel; drag: the same curve over the same time) */
   function pageTransition(tok, v, dir, getP) {
     var old = document.querySelector(".view.on"),
       reduce =
@@ -367,7 +357,6 @@
       window.scrollTo({ top: 0, behavior: "instant" });
       show();
     }
-    /* low-effects mode: no fade/slide between pages, just switch */
     if (reduce || window.__lowfx() || !old || old.id === v) {
       swapNow();
       return;
@@ -478,14 +467,13 @@
       setTimeout(go, 60);
     } else go();
   });
-  /* pick up and throw the logo. Grabbing and collisions both use the image's alpha, not its rectangle. */
   var phys = null,
     held = null,
     raf = 0,
     restT = 0,
     UNLOCK = 170,
     suppressLogo = false,
-    HOLD_G = 2400 /* gravity while held: same pull as in flight, so the logo hangs from the grab point */,
+    HOLD_G = 2400,
     RAD = Math.PI / 180,
     MASK = null,
     HULL = [
@@ -498,7 +486,6 @@
   function clamp(v, a, b) {
     return Math.max(a, Math.min(b, v));
   }
-  /* read the logo's alpha channel once: a per-pixel mask for grabbing + a convex hull of the visible pixels for collisions */
   function buildMask(src) {
     var im = new Image();
     im.onload = function () {
@@ -643,7 +630,6 @@
     }, 460);
     placeLogo();
   }
-  /* is this screen point on a visible pixel of the logo? (accounts for position, rotation and squish) */
   function hitLogo(x, y) {
     var cx,
       cy,
@@ -692,7 +678,6 @@
       }
     return false;
   }
-  /* while held: the logo is pulled by a spring from the point you grabbed, so it trails, swings and spins freely; walls squish it */
   function holdStep(t) {
     if (!held || !phys) return;
     var frame = Math.min((t - holdStep.last) / 1000, 0.05) || 0.016;
@@ -730,7 +715,7 @@
       phys.vx += fx * dt;
       phys.vy += (fy + HOLD_G) * dt;
       om += ((rx * fy - ry * fx) / I) * dt;
-      om *= Math.exp(-5 * dt); /* swing settles quickly while held */
+      om *= Math.exp(-5 * dt);
       om = clamp(om, -26, 26);
       phys.cx += phys.vx * dt;
       phys.cy += phys.vy * dt;
@@ -763,7 +748,6 @@
     draw();
     raf = requestAnimationFrame(holdStep);
   }
-  /* in flight: the visible outline (convex hull of the alpha) tumbles off the screen edges */
   function step(t) {
     if (!phys || held) return;
     var dt = Math.min((t - step.last) / 1000, 0.05) || 0.016,
@@ -814,7 +798,6 @@
       });
       if (!con.length) continue;
       if (k === 0) floorHit = true;
-      /* every point touching the edge pushes back, so it can lie flat on a side and tip over by gravity alone, never auto-righting */
       for (var it = 0; it < 4; it++)
         for (p = 0; p < con.length; p++) {
           var om = phys.om * RAD,
@@ -871,7 +854,6 @@
     step.last = performance.now();
     raf = requestAnimationFrame(step);
   }
-  /* the logo element ignores the pointer; we hit-test its alpha ourselves so transparent areas pass clicks through */
   window.addEventListener(
     "pointerdown",
     function (e) {
@@ -970,7 +952,6 @@
     if (!held.unlocked) {
       if (d < 6 && !held.moved) return;
       held.moved = true;
-      /* same unlock as the cards and icons: stretch first, break free past UNLOCK px */
       if (d < UNLOCK) {
         var ang = Math.atan2(dy, dx),
           sc = d / UNLOCK;
@@ -1067,7 +1048,6 @@
       if (__route() !== "home") __go("home");
     } else fly();
   }
-  /* bridge so the card/icon physics can collide with the logo: a free logo is a normal body, a resting one is a stand-in that wakes on impact */
   window.__logoBody = function () {
     if (phys) {
       phys.held = held || null;
@@ -1148,7 +1128,6 @@
     },
     true,
   );
-  /* keep touch screens from scrolling while the logo is grabbed */
   window.addEventListener(
     "touchstart",
     function (e) {

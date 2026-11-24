@@ -1,6 +1,3 @@
-/* ============================================================
-   Scroll fit: turns page scrolling on only when the current view is taller than the window.
-   ============================================================ */
 
 (function () {
   var de = document.documentElement;

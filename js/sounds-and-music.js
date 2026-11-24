@@ -1,10 +1,4 @@
-/* ============================================================
-   Sounds and music: throw sounds (synthesised), the speaker button + volume slider, background radio playback,
-   now-playing pill (previous / pause / skip / copy) and the track picker.
-   Music settings (repo, volume) are in the MUSIC object near the top of the music section.
-   ============================================================ */
 
-/* throw sounds: tiny synthesized sounds (no audio files), OFF until the speaker button is pressed; the choice is remembered */
 (function () {
   var btn = document.getElementById("sfxBtn");
   if (!btn) return;
@@ -22,7 +16,6 @@
     if (!A) return null;
     try {
       ac = new A();
-      /* master chain: gentle lowpass (no harsh highs) -> compressor (no clipping when several things hit at once) */
       master = ac.createGain();
       master.gain.value = 0.14 * (typeof sfxMul === "function" ? sfxMul() : 1);
       var lp = ac.createBiquadFilter();
@@ -58,7 +51,6 @@
     var t = "Throw sounds: " + (on ? "on" : "off");
     btn.setAttribute("aria-label", t);
   }
-  /* smooth envelope: soft attack, then an exponential-style fade (setTargetAtTime) so there is never a click at the start or end */
   function env(g, t, att, vol, tau) {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + att);
@@ -106,7 +98,6 @@
       var f = jit(523);
       tone("sine", f, f * 1.2, 0.14, 0.12);
     } else if (kind === "hit") {
-    /* no whoosh on throw; edge hits are a short, soft, un-swept "tap" (a flat pitch, so it never sounds like a chirp) */
       if (v < 170 || now - lastHit < 100) return;
       lastHit = now;
       var k = Math.min(1, v / 1800),
@@ -116,9 +107,6 @@
     }
   };
 
-  /* Background music (Radio page only): short pre-cut clips from the GitHub repo, played in random order, very quiet, no ads.
-   Fades in when sounds are on and you're on Radio; fades out and pauses when sounds go off, you leave Radio, or the tab is hidden.
-   (Each clip already has its own fade in/out baked in by make_clips.py.) Playlist = playlist.json in the repo, loaded via jsDelivr. */
   var MUSIC = {
     repo: "Zunkz/furrest-songs",
     branch: "main",
@@ -749,7 +737,6 @@
     if (!v) spPaused(false);
     if (v && !sp.loading) spLoad();
   }
-  /* slider auto-hide: shows while hovering/using the speaker button or slider, hides 2 s after the pointer leaves */
   (function () {
     var box = document.getElementById("volBox");
     if (!box || !rng) return;
@@ -832,7 +819,6 @@
     spSet(on);
     paint();
   });
-  /* if it was left on, wake the audio on the first click/touch anywhere (browsers only allow sound after a gesture) */
   function wake() {
     if (on) {
       var a = ctx();

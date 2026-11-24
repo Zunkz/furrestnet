@@ -1,11 +1,7 @@
-/* ============================================================
-   Throw physics: drag a rule card or social icon far enough and it breaks free, bounces off the screen edges, then settles back.
-   ============================================================ */
 
-/* drag a rule card or a social icon far enough and it breaks free: it can be thrown, bounces off the screen edges, then settles back home */
 (function () {
   var RAD = Math.PI / 180,
-    HOLD_G = 2400 /* gravity while held: same pull as when flying, so the card hangs from the grab point */,
+    HOLD_G = 2400,
     UNLOCK = 170,
     bodies = [],
     raf = 0,
@@ -60,7 +56,6 @@
       ox = 0,
       oy = 0,
       h = P.held;
-    /* the squash is anchored at the grab point: that spot stays under the mouse while the rest of the card squashes around it */
     if (h && h.gx != null) {
       var a = P.th * RAD,
         c = Math.cos(a),
@@ -133,7 +128,7 @@
       P.vx += fx * dt;
       P.vy += (fy + HOLD_G) * dt;
       om += ((rx * fy - ry * fx) / I) * dt;
-      om *= Math.exp(-5 * dt); /* swing settles quickly while held */
+      om *= Math.exp(-5 * dt);
       om = clamp(om, -26, 26);
       P.cx += P.vx * dt;
       P.cy += P.vy * dt;
@@ -379,7 +374,6 @@
       if (P.ret) cleanup(P);
     }, 580);
   }
-  /* body-vs-body: convex SAT on the same hulls used for the walls (circles for icons, boxes for rule cards), then an impulse with spin + friction. A held body acts as immovable. */
   function wpoly(P) {
     var a = P.th * RAD,
       c = Math.cos(a),
@@ -526,7 +520,6 @@
       }
     }
   }
-  /* anything that is moving wakes whatever it touches that is still resting at home, so everything can knock into everything */
   function circ(r) {
     var a = [],
       i;
@@ -607,7 +600,6 @@
       hit(A, wake(el));
     }
   }
-  /* rules and zero-tolerance chips sit on the page until something that is falling or flying (never something being held) touches them: that knocks them loose and they fall too */
   function wakeChips(A) {
     if (A.held) return;
     var va = view(A);
@@ -649,8 +641,6 @@
       hit(bodies[i], L);
     }
   }
-  /* solid scenery for the small nav logo: every line of text, buttons/fields/badges, the nav pill, and any object still resting at home. Immovable, and it never wakes anything. */
-  /* landing on scenery: every point of the logo that touches pushes back (like the screen edges do), so it can lie flat instead of spinning on one corner */
   function pin(poly, x, y, tol) {
     var cx = 0,
       cy = 0,
@@ -1015,7 +1005,6 @@
         "rad)";
       return;
     }
-    /* far enough: unlock and let the spring pull it toward the pointer */
     window.__sfx && window.__sfx("pop");
     P.free = true;
     P.cx = P.hx + dx * 0.5;
@@ -1121,7 +1110,6 @@
   }
   window.addEventListener("hashchange", resetAll);
   window.addEventListener("resize", resetAll);
-  /* low-effects mode just switched on: drop whatever is held or flying and put every object straight back home, no animation */
   window.addEventListener("fxlow", function () {
     var els = targets.concat(
       [].slice.call(document.querySelectorAll("#mosaic .mtile")),
@@ -1159,7 +1147,6 @@
         true,
       );
     });
-  /* Radio album covers: grab one through the purple veil and it joins the same drag / throw physics. While it is held, flying or on its way home it is lifted above the veil, then it drops back under it. */
   var rd = document.getElementById("radio"),
     BLOCK =
       "a,button,input,textarea,select,label,summary,.form,.btn,.field,#pill,#logo,header,#npBox,#volBox,#spot,.seg",
@@ -1176,7 +1163,6 @@
     }
     return f;
   }
-  /* the purple a cover sits under at rest (the .mdim layer at .36 plus the .veil gradient at this height) as ONE colour + alpha, so a lifted cover can wear exactly that tint and hand over to the real overlay with no visible jump */
   function tintAt(el) {
     var vl = document.querySelector("#radio .veil"),
       r = el.getBoundingClientRect(),
