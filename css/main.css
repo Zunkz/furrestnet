@@ -2507,3 +2507,30 @@ html.lowfx #logo img {
     height: calc(3 * clamp(44px, 6vh, 54px) + 2 * 16px - 54px);
   }
 }
+
+/* back to old site link */
+#oldSite {
+  position: fixed;
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 55;
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #fff;
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+#oldSite:hover,
+#oldSite:focus-visible {
+  opacity: 0.9;
+}
+@media (max-width: 640px) {
+  #oldSite {
+    bottom: auto;
+    top: calc(6px + env(safe-area-inset-top, 0px));
+  }
+}
