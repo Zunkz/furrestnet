@@ -1,0 +1,849 @@
+/* ============================================================
+   Sounds and music: throw sounds (synthesised), the speaker button + volume slider, background radio playback,
+   now-playing pill (previous / pause / skip / copy) and the track picker.
+   Music settings (repo, volume) are in the MUSIC object near the top of the music section.
+   ============================================================ */
+
+/* throw sounds: tiny synthesized sounds (no audio files), OFF until the speaker button is pressed; the choice is remembered */
+(function () {
+  var btn = document.getElementById("sfxBtn");
+  if (!btn) return;
+  var ac = null,
+    master = null,
+    on = false,
+    lastHit = 0,
+    nbuf = null;
+  try {
+    on = localStorage.getItem("furrest-sfx") === "1";
+  } catch (_) {}
+  function ctx() {
+    if (ac) return ac;
+    var A = window.AudioContext || window.webkitAudioContext;
+    if (!A) return null;
+    try {
+      ac = new A();
+      /* master chain: gentle lowpass (no harsh highs) -> compressor (no clipping when several things hit at once) */
+      master = ac.createGain();
+      master.gain.value = 0.14 * (typeof sfxMul === "function" ? sfxMul() : 1);
+      var lp = ac.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 4800;
+      lp.Q.value = 0.4;
+      var cp = ac.createDynamicsCompressor();
+      cp.threshold.value = -18;
+      cp.knee.value = 24;
+      cp.ratio.value = 4;
+      cp.attack.value = 0.004;
+      cp.release.value = 0.2;
+      master.connect(lp);
+      lp.connect(cp);
+      cp.connect(ac.destination);
+      var n = ac.sampleRate * 1,
+        b = ac.createBuffer(1, n, ac.sampleRate),
+        d = b.getChannelData(0),
+        y = 0;
+      for (var i = 0; i < n; i++) {
+        y = y * 0.6 + (Math.random() * 2 - 1) * 0.4;
+        d[i] = y * 1.6;
+      }
+      nbuf = b;
+    } catch (_) {
+      ac = null;
+    }
+    return ac;
+  }
+  function paint() {
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    var t = "Throw sounds: " + (on ? "on" : "off");
+    btn.setAttribute("aria-label", t);
+  }
+  /* smooth envelope: soft attack, then an exponential-style fade (setTargetAtTime) so there is never a click at the start or end */
+  function env(g, t, att, vol, tau) {
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + att);
+    g.gain.setTargetAtTime(0, t + att, tau);
+  }
+  function tone(type, f0, f1, dur, vol, delay, att) {
+    var t = ac.currentTime + (delay || 0),
+      o = ac.createOscillator(),
+      g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    env(g, t, att || 0.012, vol, dur / 4);
+    o.connect(g);
+    g.connect(master);
+    o.start(t);
+    o.stop(t + dur * 2 + 0.05);
+  }
+  function whoosh(f0, f1, dur, vol) {
+    var t = ac.currentTime,
+      s = ac.createBufferSource(),
+      fl = ac.createBiquadFilter(),
+      g = ac.createGain();
+    s.buffer = nbuf;
+    fl.type = "bandpass";
+    fl.Q.value = 0.6;
+    fl.frequency.setValueAtTime(f0, t);
+    fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + dur * 0.4);
+    g.gain.setTargetAtTime(0, t + dur * 0.4, dur * 0.22);
+    s.connect(fl);
+    fl.connect(g);
+    g.connect(master);
+    s.start(t);
+    s.stop(t + dur * 1.6);
+  }
+  function jit(f) {
+    return f * (1 + (Math.random() - 0.5) * 0.1);
+  }
+  window.__sfx = function (kind, v) {
+    if (!on || !ac || ac.state !== "running" || document.hidden) return;
+    var now = performance.now();
+    if (kind === "pop") {
+      var f = jit(523);
+      tone("sine", f, f * 1.2, 0.14, 0.12);
+    } else if (kind === "hit") {
+    /* no whoosh on throw; edge hits are a short, soft, un-swept "tap" (a flat pitch, so it never sounds like a chirp) */
+      if (v < 170 || now - lastHit < 100) return;
+      lastHit = now;
+      var k = Math.min(1, v / 1800),
+        f = jit(190 + k * -30);
+      tone("sine", f, f * 0.96, 0.07 + k * 0.05, 0.12 + k * 0.3, 0, 0.004);
+      tone("sine", f * 2.3, f * 2.2, 0.04, 0.02 + k * 0.05, 0, 0.003);
+    }
+  };
+
+  /* Background music (Radio page only): short pre-cut clips from the GitHub repo, played in random order, very quiet, no ads.
+   Fades in when sounds are on and you're on Radio; fades out and pauses when sounds go off, you leave Radio, or the tab is hidden.
+   (Each clip already has its own fade in/out baked in by make_clips.py.) Playlist = playlist.json in the repo, loaded via jsDelivr. */
+  var MUSIC = {
+    repo: "Zunkz/furrest-songs",
+    branch: "main",
+    folders: ["clips/", ""],
+    vol: 0.06,
+    fadeIn: 0.25,
+    fadeOut: 0.7,
+  };
+  var VMAX = 0.6;
+  try {
+    var sv = parseFloat(localStorage.getItem("furrest-vol2"));
+    if (sv >= 0 && sv <= 100) MUSIC.vol = (sv / 100) * VMAX;
+  } catch (_) {}
+  function sfxMul() {
+    return Math.min(3, MUSIC.vol / 0.06);
+  }
+  var rng = document.getElementById("volRng");
+  if (rng) {
+    rng.value = Math.round((MUSIC.vol / VMAX) * 100);
+    var pc = document.getElementById("volPct");
+    if (pc) pc.textContent = rng.value + "%";
+    rng.style.setProperty("--p", rng.value + "%");
+    rng.addEventListener("input", function () {
+      var v = +rng.value;
+      MUSIC.vol = (v / 100) * VMAX;
+      rng.style.setProperty("--p", v + "%");
+      if (pc) pc.textContent = v + "%";
+      try {
+        localStorage.setItem("furrest-vol2", String(v));
+      } catch (_) {}
+      if (master) master.gain.value = 0.14 * sfxMul();
+      if (sp.gain && ac && spActive())
+        sp.gain.gain.setTargetAtTime(MUSIC.vol, ac.currentTime, 0.05);
+      rng.setAttribute("aria-valuetext", v + "%");
+    });
+  }
+  var sp = {
+    paused: false,
+    a: null,
+    gain: null,
+    prev: null,
+    pt: 0,
+    list: [],
+    i: 0,
+    loading: false,
+    want: false,
+    g: 0,
+    timer: 0,
+    base: "",
+    errs: 0,
+  };
+  function spActive() {
+    return sp.want && !document.hidden && __route() === "radio";
+  }
+  function spShuffle() {
+    var l = sp.list,
+      j,
+      t,
+      i;
+    for (i = l.length - 1; i > 0; i--) {
+      j = Math.floor(Math.random() * (i + 1));
+      t = l[i];
+      l[i] = l[j];
+      l[j] = t;
+    }
+  }
+  function spNice(x) {
+    x = x.replace(/\s+/g, " ").trim();
+    return /^[a-z0-9 _.-]+$/.test(x)
+      ? x
+          .replace(/[-_]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .replace(/\b([a-z])/g, function (c) {
+            return c.toUpperCase();
+          })
+      : x;
+  }
+  function spEntry(n) {
+    var f,
+      t = "",
+      a = "",
+      tag = false;
+    if (typeof n === "string") f = n;
+    else if (n && typeof n.file === "string") {
+      f = n.file;
+      t = n.title || "";
+      a = n.artist || "";
+      tag = !!(t && a);
+    } else return null;
+    if (!t) {
+      var b = f
+          .replace(/^.*\//, "")
+          .replace(/\.[^.]+$/, "")
+          .replace(/[\s_-]*[(\[]?\d{2,3}\s?k(?:bps)?[)\]]?$/i, "")
+          .replace(/[\s_-]+$/, ""),
+        m = /^(.+?)(?:\s+[-–—]\s+|\s+by\s+)(.+)$/i.exec(b);
+      if (m) {
+        a = a || m[1];
+        b = m[2];
+      }
+      t = b;
+    }
+    return { f: f, t: spNice(t), a: spNice(a), tag: tag };
+  }
+  function spTags(e) {
+    if (e.tag || e.tried) return e.pr || Promise.resolve();
+    e.tried = true;
+    e.pr = fetch(sp.base + encodeURIComponent(e.f).replace(/%2F/g, "/"), {
+      headers: { Range: "bytes=0-32767" },
+    })
+      .then(function (r) {
+        return r.arrayBuffer();
+      })
+      .then(function (buf) {
+        var d = new Uint8Array(buf);
+        if (d[0] !== 73 || d[1] !== 68 || d[2] !== 51) return;
+        var v = d[3],
+          flags = d[5],
+          sz =
+            ((d[6] & 127) << 21) |
+            ((d[7] & 127) << 14) |
+            ((d[8] & 127) << 7) |
+            (d[9] & 127),
+          p = 10,
+          end = Math.min(d.length, 10 + sz),
+          T = "",
+          A = "";
+        if (flags & 64) {
+          var es =
+            v === 4
+              ? ((d[10] & 127) << 21) |
+                ((d[11] & 127) << 14) |
+                ((d[12] & 127) << 7) |
+                (d[13] & 127)
+              : ((d[10] << 24) | (d[11] << 16) | (d[12] << 8) | d[13]) + 4;
+          p += es;
+        }
+        while (p + 10 < end) {
+          var id = String.fromCharCode(d[p], d[p + 1], d[p + 2], d[p + 3]);
+          if (!/^[A-Z0-9]{4}$/.test(id)) break;
+          var fs =
+            v === 4
+              ? ((d[p + 4] & 127) << 21) |
+                ((d[p + 5] & 127) << 14) |
+                ((d[p + 6] & 127) << 7) |
+                (d[p + 7] & 127)
+              : (d[p + 4] << 24) |
+                (d[p + 5] << 16) |
+                (d[p + 6] << 8) |
+                d[p + 7];
+          if (fs <= 0 || p + 10 + fs > d.length) break;
+          if (id === "TIT2" || id === "TPE1" || id === "TPE2") {
+            var enc = d[p + 10],
+              body = d.subarray(p + 11, p + 10 + fs),
+              txt = "";
+            try {
+              txt = new TextDecoder(
+                enc === 0
+                  ? "iso-8859-1"
+                  : enc === 1
+                    ? "utf-16"
+                    : enc === 2
+                      ? "utf-16be"
+                      : "utf-8",
+              )
+                .decode(body)
+                .replace(/\0+$/, "")
+                .replace(/\0.*/, "")
+                .trim();
+            } catch (_) {}
+            if (id === "TIT2") T = txt;
+            else if (id === "TPE1" || !A) A = txt;
+          }
+          p += 10 + fs;
+        }
+        if (T || A) {
+          if (T) e.t = T;
+          if (A) e.a = A;
+          e.tag = true;
+          if (sp.list[sp.i] === e) spNow();
+          hRow(e);
+        }
+      })
+      .catch(function () {});
+    return e.pr;
+  }
+  var HIST = [],
+    HCUR = null;
+  function hCopy(txt, el) {
+    function done() {
+      el.classList.add("ok");
+      setTimeout(function () {
+        el.classList.remove("ok");
+      }, 1200);
+    }
+    function fb() {
+      try {
+        var t = document.createElement("textarea");
+        t.value = txt;
+        t.style.cssText = "position:fixed;opacity:0;left:-999px";
+        document.body.appendChild(t);
+        t.select();
+        document.execCommand("copy");
+        t.remove();
+        done();
+      } catch (_) {}
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(txt).then(done, fb);
+    else fb();
+  }
+  function hRow(e) {
+    var li = e._li;
+    if (!li || !li.isConnected) return;
+    var bt = li.firstChild,
+      b = bt.querySelector("b"),
+      a = bt.querySelector("span");
+    if (b) b.textContent = e.t;
+    if (e.a) {
+      if (!a) {
+        a = document.createElement("span");
+        b.after(a);
+      }
+      a.textContent = e.a;
+    }
+  }
+  var hIO = null,
+    hQ = 0;
+  function hLoadAll() {
+    if (hQ) return;
+    var q = sp.list.filter(function (e) {
+      return !e.tag && !e.tried;
+    });
+    if (!q.length) return;
+    hQ = 1;
+    var n = 0;
+    function nx() {
+      var e = q.shift();
+      if (!e) {
+        if (--n === 0) hQ = 0;
+        return;
+      }
+      spTags(e).then(nx, nx);
+    }
+    for (var i = 0; i < 4; i++) {
+      n++;
+      nx();
+    }
+  }
+  function hDraw() {
+    var l = document.getElementById("npHistList"),
+      b = document.getElementById("npHistBtn"),
+      nb = document.getElementById("npBox");
+    if (!l) return;
+    var all = sp.list.slice().sort(function (x, y) {
+        return x.t.localeCompare(y.t, undefined, { sensitivity: "base" });
+      }),
+      q = "",
+      last = HIST[0],
+      cur = sp.list[sp.i],
+      st = l.parentNode.scrollTop;
+    if (b) b.hidden = !all.length;
+    if (!all.length && nb) {
+      nb.classList.remove("hist");
+      if (b) b.setAttribute("aria-expanded", "false");
+    }
+    l.textContent = "";
+    all.forEach(function (x) {
+      var txt = (x.a ? x.a + " - " : "") + x.t;
+      if (q && txt.toLowerCase().indexOf(q) < 0) return;
+      var li = document.createElement("li"),
+        bt = document.createElement("button"),
+        t = document.createElement("b"),
+        cp = document.createElement("button");
+      li._e = x;
+      x._li = li;
+      li.className =
+        "hrow" + (x === last ? " last" : "") + (x === cur ? " cur" : "");
+      bt.type = "button";
+      bt.className = "hplay";
+      t.textContent = x.t;
+      bt.appendChild(t);
+      if (x.a) {
+        var a = document.createElement("span");
+        a.textContent = x.a;
+        bt.appendChild(a);
+      }
+      if (x === last) {
+        var tg = document.createElement("i");
+        tg.className = "tag";
+        tg.textContent = "Last played";
+        bt.appendChild(tg);
+      }
+      if (x === cur) {
+        var tc = document.createElement("i");
+        tc.className = "tag now";
+        tc.textContent = "Now playing";
+        bt.appendChild(tc);
+      }
+      bt.addEventListener("click", function () {
+        spPlay(x);
+      });
+      cp.type = "button";
+      cp.className = "hcopy";
+      cp.setAttribute("aria-label", "Copy song name");
+      cp.innerHTML =
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>';
+      cp.addEventListener("click", function (e) {
+        e.stopPropagation();
+        spTags(x).then(function () {
+          hCopy((x.a ? x.a + " - " : "") + x.t, cp);
+        });
+      });
+      li.appendChild(bt);
+      li.appendChild(cp);
+      l.appendChild(li);
+      if (hIO && !x.tag && !x.tried) hIO.observe(li);
+    });
+    l.parentNode.scrollTop = st;
+  }
+  function hTrack(e) {
+    if (HCUR && HCUR !== e) {
+      HIST = HIST.filter(function (x) {
+        return x !== HCUR && x !== e;
+      });
+      HIST.unshift(HCUR);
+      if (HIST.length > 10) HIST.length = 10;
+    }
+    HCUR = e;
+    var pv = document.getElementById("npPrev");
+    if (pv) pv.disabled = !HIST.length;
+    hDraw();
+  }
+  (function () {
+    var b = document.getElementById("npHistBtn"),
+      nb = document.getElementById("npBox");
+    if (!b || !nb) return;
+    function set(v) {
+      nb.classList.toggle("hist", v);
+      b.setAttribute("aria-expanded", v ? "true" : "false");
+      if (v) {
+        hDraw();
+        hLoadAll();
+        var h = document.querySelector("#npHistList .last");
+        if (h) h.scrollIntoView({ block: "center" });
+      }
+    }
+    if (window.IntersectionObserver) {
+      hIO = new IntersectionObserver(
+        function (en) {
+          en.forEach(function (x) {
+            if (x.isIntersecting) {
+              hIO.unobserve(x.target);
+              if (x.target._e) spTags(x.target._e);
+            }
+          });
+        },
+        { root: document.getElementById("npHistList") },
+      );
+    }
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      set(!nb.classList.contains("hist"));
+    });
+    document.addEventListener("click", function (e) {
+      if (nb.classList.contains("hist") && !nb.contains(e.target)) set(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && nb.classList.contains("hist")) {
+        set(false);
+        b.focus();
+      }
+    });
+  })();
+  function spPaused(v) {
+    sp.paused = v;
+    var b = document.getElementById("npPause");
+    if (b) {
+      b.classList.toggle("isp", v);
+      b.setAttribute("aria-label", v ? "Play" : "Pause");
+    }
+  }
+  (function () {
+    var b = document.getElementById("npPause"),
+      pv = document.getElementById("npPrev");
+    if (b)
+      b.addEventListener("click", function () {
+        if (!sp.a || !sp.list.length) return;
+        if (sp.paused) {
+          spPaused(false);
+          if (spActive()) sp.a.play().catch(function () {});
+        } else {
+          spPaused(true);
+          sp.a.pause();
+        }
+      });
+    if (pv)
+      pv.addEventListener("click", function () {
+        if (HIST[0]) spPlay(HIST[0]);
+      });
+  })();
+  var npTm = 0;
+  function npSize(fn) {
+    var nb = document.getElementById("npBox");
+    if (
+      !nb ||
+      !nb.classList.contains("show") ||
+      matchMedia("(prefers-reduced-motion:reduce)").matches ||
+      (window.__lowfx && window.__lowfx())
+    ) {
+      fn();
+      return;
+    }
+    clearTimeout(npTm);
+    var w0 = nb.getBoundingClientRect().width;
+    nb.style.width = "";
+    fn();
+    var w1 = nb.getBoundingClientRect().width;
+    if (Math.abs(w0 - w1) < 1) return;
+    nb.style.width = w0 + "px";
+    void nb.offsetWidth;
+    nb.style.width = w1 + "px";
+    npTm = setTimeout(function () {
+      nb.style.width = "";
+    }, 420);
+  }
+  function spNow() {
+    var e = sp.list[sp.i],
+      T = document.getElementById("npTitle"),
+      A = document.getElementById("npArt");
+    if (!e || !T) return;
+    npSize(function () {
+      T.textContent = e.t;
+      A.textContent = e.a;
+      A.style.display = e.a ? "" : "none";
+    });
+    hTrack(e);
+    spTags(e);
+  }
+  function spPlay(e) {
+    var i = sp.list.indexOf(e);
+    if (i < 0 || !sp.a) return;
+    sp.i = i;
+    sp.errs = 0;
+    sp.a.src = sp.base + encodeURIComponent(e.f).replace(/%2F/g, "/");
+    spNow();
+    spPaused(false);
+    if (sp.gain && ac && ac.state === "suspended") ac.resume();
+    if (spActive()) sp.a.play().catch(function () {});
+  }
+  function spNext() {
+    if (!sp.list.length) return;
+    sp.i++;
+    if (sp.i >= sp.list.length) {
+      var last = sp.list[sp.list.length - 1];
+      spShuffle();
+      if (sp.list.length > 1 && sp.list[0] === last) {
+        sp.list.push(sp.list.shift());
+      }
+      sp.i = 0;
+    }
+    sp.a.src =
+      sp.base + encodeURIComponent(sp.list[sp.i].f).replace(/%2F/g, "/");
+    spNow();
+    spPaused(false);
+    try {
+      var nx = sp.list[(sp.i + 1) % sp.list.length];
+      fetch(sp.base + encodeURIComponent(nx.f).replace(/%2F/g, "/")).catch(
+        function () {},
+      );
+    } catch (_) {}
+    if (spActive()) sp.a.play().catch(function () {});
+  }
+  function spRamp(up) {
+    var g = sp.gain.gain,
+      c = ac.currentTime,
+      cur = g.value;
+    g.cancelScheduledValues(c);
+    g.setValueAtTime(cur, c);
+    g.setTargetAtTime(
+      up ? MUSIC.vol : 0,
+      c,
+      (up ? MUSIC.fadeIn : MUSIC.fadeOut) / 4,
+    );
+  }
+  function spKick() {
+    if (!sp.a || !sp.list.length || !spActive() || sp.paused) return;
+    if (sp.gain && ac && ac.state === "suspended") ac.resume();
+    if (sp.a.paused) sp.a.play().catch(function () {});
+  }
+  function spTick() {
+    if (!sp.a) return;
+    var act = spActive();
+    if (act !== sp.prev) {
+      sp.prev = act;
+      clearTimeout(sp.pt);
+      var nb = document.getElementById("npBox");
+      if (nb) nb.classList.toggle("show", act);
+      if (act) {
+        if (sp.gain && ac.state === "suspended") ac.resume();
+        if (sp.a.paused && !sp.paused) sp.a.play().catch(function () {});
+        if (sp.gain) spRamp(true);
+      } else {
+        if (sp.gain) spRamp(false);
+        sp.pt = setTimeout(
+          function () {
+            if (!spActive()) sp.a.pause();
+          },
+          MUSIC.fadeOut * 1000 * 1.3,
+        );
+      }
+    }
+    if (!sp.gain) {
+      sp.g += ((act ? 1 : -1) * 0.1) / (act ? MUSIC.fadeIn : MUSIC.fadeOut);
+      sp.g = Math.max(0, Math.min(1, sp.g));
+      sp.a.volume = MUSIC.vol * sp.g;
+      if (!act && sp.g === 0 && !sp.a.paused) sp.a.pause();
+    }
+    if (act && sp.a.paused && !sp.paused && sp.list.length)
+      sp.a.play().catch(function () {});
+  }
+  function spInit(list, base) {
+    sp.list = list.map(spEntry).filter(function (e) {
+      return e && /\.(mp3|ogg|m4a|wav|opus|aac)$/i.test(e.f);
+    });
+    if (!sp.list.length) return;
+    sp.base = base;
+    spShuffle();
+    var a = new Audio();
+    a.preload = "auto";
+    a.crossOrigin = "anonymous";
+    a.setAttribute("aria-hidden", "true");
+    a.style.display = "none";
+    document.body.appendChild(a);
+    sp.a = a;
+    try {
+      var c = ctx();
+      if (c) {
+        sp.gain = c.createGain();
+        sp.gain.gain.value = 0;
+        c.createMediaElementSource(a).connect(sp.gain);
+        sp.gain.connect(c.destination);
+        if (c.state === "suspended") c.resume();
+      }
+    } catch (_) {
+      sp.gain = null;
+    }
+    a.addEventListener("ended", function () {
+      sp.errs = 0;
+      spNext();
+    });
+    a.addEventListener("error", function () {
+      if (++sp.errs <= sp.list.length) spNext();
+    });
+    sp.i = -1;
+    sp.timer = setInterval(spTick, 100);
+    spNext();
+    hDraw();
+  }
+  function spLoad() {
+    if (sp.loading) return;
+    sp.loading = true;
+    var CDN =
+        "https://cdn.jsdelivr.net/gh/" + MUSIC.repo + "@" + MUSIC.branch + "/",
+      k = 0;
+    (function tryNext() {
+      if (k >= MUSIC.folders.length) {
+        sp.loading = false;
+        return;
+      }
+      var base = CDN + MUSIC.folders[k++];
+      fetch(base + "playlist.json")
+        .then(function (r) {
+          if (!r.ok) throw 0;
+          return r.json();
+        })
+        .then(function (l) {
+          if (!Array.isArray(l) || !l.length) throw 0;
+          spInit(l, base);
+        })
+        .catch(tryNext);
+    })();
+  }
+  (function () {
+    var c = document.getElementById("npCopy");
+    if (c)
+      c.addEventListener("click", function () {
+        var e = sp.list[sp.i];
+        if (!e) return;
+        var txt = (e.a ? e.a + " - " : "") + e.t;
+        function done() {
+          c.classList.add("ok");
+          setTimeout(function () {
+            c.classList.remove("ok");
+            0;
+          }, 1400);
+        }
+        function fb() {
+          try {
+            var t = document.createElement("textarea");
+            t.value = txt;
+            t.style.cssText = "position:fixed;opacity:0;left:-999px";
+            document.body.appendChild(t);
+            t.select();
+            document.execCommand("copy");
+            t.remove();
+            done();
+          } catch (_) {}
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText)
+          navigator.clipboard.writeText(txt).then(done, fb);
+        else fb();
+      });
+  })();
+  (function () {
+    var k = document.getElementById("npSkip");
+    if (k)
+      k.addEventListener("click", function () {
+        if (sp.a && sp.list.length > 1) {
+          sp.errs = 0;
+          spNext();
+        }
+      });
+  })();
+  function spSet(v) {
+    sp.want = v;
+    if (!v) spPaused(false);
+    if (v && !sp.loading) spLoad();
+  }
+  /* slider auto-hide: shows while hovering/using the speaker button or slider, hides 2 s after the pointer leaves */
+  (function () {
+    var box = document.getElementById("volBox");
+    if (!box || !rng) return;
+    var tm = 0,
+      drag = false,
+      hov = 0;
+    var nb = document.getElementById("npBox");
+    function vis(v) {
+      box.classList.toggle("show", v);
+      if (nb) nb.classList.toggle("shift", v);
+    }
+    function show() {
+      if (!btn.classList.contains("on")) return;
+      clearTimeout(tm);
+      vis(true);
+    }
+    function later() {
+      clearTimeout(tm);
+      tm = setTimeout(function () {
+        if (drag || hov > 0) return;
+        vis(false);
+      }, 200);
+    }
+    function enter() {
+      hov++;
+      show();
+    }
+    function leave() {
+      hov = Math.max(0, hov - 1);
+      later();
+    }
+    [btn, box].forEach(function (el) {
+      el.addEventListener("pointerenter", enter);
+      el.addEventListener("pointerleave", leave);
+    });
+    rng.addEventListener("pointerdown", function () {
+      drag = true;
+      show();
+    });
+    addEventListener(
+      "pointerup",
+      function () {
+        if (drag) {
+          drag = false;
+          later();
+        }
+      },
+      true,
+    );
+    rng.addEventListener("input", function () {
+      show();
+      if (!drag && !hov) later();
+    });
+    rng.addEventListener("focus", show);
+    rng.addEventListener("blur", later);
+    btn.addEventListener("click", function () {
+      setTimeout(function () {
+        if (btn.classList.contains("on")) {
+          show();
+          later();
+        } else {
+          clearTimeout(tm);
+          vis(false);
+        }
+      }, 0);
+    });
+  })();
+  btn.addEventListener("click", function () {
+    on = !on;
+    try {
+      localStorage.setItem("furrest-sfx", on ? "1" : "0");
+    } catch (_) {}
+    if (on) {
+      var a = ctx();
+      if (a && a.state === "suspended") a.resume();
+      setTimeout(function () {
+        window.__sfx && window.__sfx("pop");
+      }, 60);
+    }
+    spSet(on);
+    paint();
+  });
+  /* if it was left on, wake the audio on the first click/touch anywhere (browsers only allow sound after a gesture) */
+  function wake() {
+    if (on) {
+      var a = ctx();
+      if (a && a.state === "suspended") a.resume();
+      if (!sp.want) spSet(true);
+      spKick();
+    }
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+    addEventListener(ev, wake, { capture: true, passive: true });
+  });
+  paint();
+  if (on) spSet(true);
+})();

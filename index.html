@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script src="js/router.js"></script>
+    <script src="js/low-effects-mode.js"></script>
+    <script src="js/debug-downloads.js"></script>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="version" content="5.6" />
+    <meta name="theme-color" content="#140F43" />
+    <meta name="color-scheme" content="dark" />
+    <title>The Furrest</title>
+    <meta
+      name="description"
+      content="The Furrest: Furry Radio, a community playlist of furry artists. Request a track, follow the artists, and join the community."
+    />
+    <link rel="canonical" href="https://furrest.net/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="The Furrest" />
+    <meta property="og:title" content="The Furrest" />
+    <meta
+      property="og:description"
+      content="Furry Radio: a community playlist of furry artists. Request a track, follow the artists, and join the community."
+    />
+    <meta property="og:url" content="https://furrest.net/" />
+    <meta property="og:image" content="https://furrest.net/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="The Furrest logo with links to its social pages"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="The Furrest" />
+    <meta
+      name="twitter:description"
+      content="Furry Radio: a community playlist of furry artists. Request a track, follow the artists, and join the community."
+    />
+    <meta name="twitter:image" content="https://furrest.net/preview.png" />
+    <link rel="icon" type="image/png" href="assets/icons/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
+    />
+    <noscript
+      ><link
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap"
+        rel="stylesheet"
+    /></noscript>
+    <link rel="stylesheet" href="css/main.css" />
+    <link rel="stylesheet" href="css/radio-player.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap nav">
+        <span id="navLogo" aria-hidden="true"></span>
+        <nav class="pill" id="pill" aria-label="Main">
+          <span class="bubble nt0" id="bubble" aria-hidden="true"></span
+          ><a class="navlink" href="home" data-v="home">Home</a
+          ><a class="navlink" href="radio" data-v="radio">Radio</a
+          ><a class="navlink" href="rules" data-v="rules">Rules</a>
+        </nav>
+      </div>
+    </header>
+    <a id="logo" class="nt0" href="home" aria-label="The Furrest"
+      ><img data-logo alt=""
+    /></a>
+
+    <main id="home" class="view">
+      <div class="wrap hero">
+        <div class="col">
+          <div id="heroLogo" aria-hidden="true"></div>
+        </div>
+        <div id="socials" class="socials">
+          <a
+            class="card"
+            href="https://fluxer.gg/Furry"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Fluxer"
+            ><img class="sico" src="assets/icons/social-fluxer.png" alt=""
+          /></a>
+          <a
+            class="card"
+            href="https://bsky.app/profile/did:plc:2rmltcv7tsflhhf4usre77tf"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Bluesky"
+            ><img class="sico" src="assets/icons/social-bluesky.png" alt=""
+          /></a>
+          <a
+            class="card"
+            href="https://vrchat.com/home/group/grp_eab8f35d-932d-4420-8559-0e5610336d4e"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="VRChat"
+            ><img class="sico" src="assets/icons/social-vrchat.png" alt=""
+          /></a>
+          <a
+            class="card"
+            href="https://x.com/FurrestNet"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Twitter"
+            ><img class="sico" src="assets/icons/social-twitter.png" alt=""
+          /></a>
+          <a
+            class="card"
+            href="https://discord.gg/YJfU7mBxf9"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Discord"
+            ><img class="sico" src="assets/icons/social-discord.svg" alt=""
+          /></a>
+        </div>
+      </div>
+    </main>
+
+    <main id="radio" class="view">
+      <div class="mosaic" id="mosaic" aria-hidden="true"></div>
+      <div class="mdim" aria-hidden="true"></div>
+      <div class="veil" aria-hidden="true"></div>
+      <div class="up">
+        <div class="wrap hero">
+          <div id="listen" class="col">
+            <h1
+              style="
+                font-size: clamp(48px, 7vw, 100px);
+                line-height: 0.94;
+                font-weight: 800;
+                letter-spacing: -0.04em;
+              "
+            >
+              Furry <span class="grad">Radio</span>
+            </h1>
+            <div class="row">
+              <a
+                class="btn btn-ghost"
+                href="https://open.spotify.com/playlist/3DkoXgQ0hZhKSNaeqCQZqZ"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Spotify</a
+              ><a
+                class="btn btn-ghost"
+                href="https://music.youtube.com/playlist?list=PLT98pCwKH6RU"
+                target="_blank"
+                rel="noopener noreferrer"
+                >YouTube Music</a
+              ><a
+                class="btn btn-ghost"
+                href="https://bsky.app/starter-pack/furrest.net/3lckbydkjhl2f"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Follow the artists</a
+              >
+            </div>
+          </div>
+          <div id="rside">
+            <div class="stage">
+              <!-- ARTIST SPOTLIGHT: edit the month, name, blurb and the two links below each week/month -->
+              <section id="spot" class="form" aria-labelledby="spotH">
+                <!-- artist icon: swap the src below for the artist's picture (square image works best) -->
+                <div class="spav">
+                  <div class="spai">
+                    <img
+                      src="assets/icons/spotlight-avatar.webp"
+                      alt="Artist icon"
+                      width="96"
+                      height="96"
+                      draggable="false"
+                    />
+                  </div>
+                </div>
+                <div class="spl">
+                  Artist spotlight &middot; <span>November 2026</span>
+                </div>
+                <h3 id="spotH" class="spn">
+                  <span class="grad">Artist Name</span>
+                </h3>
+                <p class="spb">
+                  Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed
+                  do eiusmod tempor incididunt ut labore et dolore magna aliqua,
+                  ut enim ad minim veniam quis nostrud.
+                </p>
+                <div class="row">
+                  <a
+                    class="btn btn-primary"
+                    href="https://open.spotify.com/user/31hz2yfgw2xoynzyygidjdlxeivm?si=8d0733240ad24090"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Listen</a
+                  ><a
+                    class="btn btn-ghost"
+                    href="https://bsky.app/profile/did:plc:2rmltcv7tsflhhf4usre77tf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Follow</a
+                  >
+                </div>
+              </section>
+              <div id="request" class="form off">
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <h3>Request a <span class="grad">track</span></h3>
+                </div>
+                <div class="fg">
+                  <input
+                    class="field"
+                    id="rr-name"
+                    type="text"
+                    maxlength="80"
+                    placeholder="Your Name"
+                    aria-label="Your Name"
+                    autocomplete="name"
+                  />
+                </div>
+                <div class="fg">
+                  <input
+                    class="field"
+                    id="rr-user"
+                    type="text"
+                    placeholder="Discord/Fluxer Username"
+                    aria-label="Discord/Fluxer Username"
+                    autocomplete="off"
+                    maxlength="80"
+                  />
+                </div>
+                <div class="fg">
+                  <textarea
+                    class="field"
+                    id="rr-links"
+                    rows="3"
+                    maxlength="900"
+                    placeholder="Tracks &amp; Social Links"
+                    aria-label="Tracks &amp; Social Links"
+                    aria-describedby="rr-cc"
+                  ></textarea>
+                  <div class="cc" id="rr-cc">0 / 900</div>
+                </div>
+                <button class="btn btn-primary sub" id="rrSend" type="button">
+                  Submit request
+                </button>
+                <div
+                  id="rrMsg"
+                  role="alert"
+                  style="
+                    display: none;
+                    white-space: pre-line;
+                    font-size: 14px;
+                    color: #ffb4c8;
+                    text-align: center;
+                  "
+                ></div>
+                <div class="rrh">
+                  Something not working?
+                  <a
+                    href="https://discord.gg/YJfU7mBxf9"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Report a problem</a
+                  >
+                </div>
+              </div>
+            </div>
+            <div
+              class="seg"
+              id="seg"
+              role="group"
+              aria-label="Spotlight or request"
+            >
+              <span class="bubble nt0" id="segBubble" aria-hidden="true"></span
+              ><button
+                type="button"
+                class="segbtn act"
+                data-p="spot"
+                aria-pressed="true"
+                aria-controls="spot"
+              >
+                Spotlight</button
+              ><button
+                type="button"
+                class="segbtn"
+                data-p="request"
+                aria-pressed="false"
+                aria-controls="request"
+              >
+                Request
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <main id="rules" class="view">
+      <div class="wrap rhead">
+        <h1
+          style="
+            font-size: clamp(48px, 7vw, 100px);
+            line-height: 0.94;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+          "
+        >
+          Community <span class="grad">Rules</span>
+        </h1>
+      </div>
+      <div class="wrap rules">
+        <div class="card rule">
+          <span class="num">1</span
+          ><span style="display: flex; flex-direction: column; gap: 6px"
+            ><span class="rt">Respect</span></span
+          >
+        </div>
+        <div class="card rule">
+          <span class="num">2</span
+          ><span style="display: flex; flex-direction: column; gap: 6px"
+            ><span class="rt">No self promo</span></span
+          >
+        </div>
+        <div class="card rule">
+          <span class="num">3</span
+          ><span style="display: flex; flex-direction: column; gap: 6px"
+            ><span class="rt">No public venting</span></span
+          >
+        </div>
+        <div class="card rule">
+          <span class="num">4</span
+          ><span style="display: flex; flex-direction: column; gap: 6px"
+            ><span class="rt">No drama</span></span
+          >
+        </div>
+        <div class="card rule">
+          <span class="num">5</span
+          ><span style="display: flex; flex-direction: column; gap: 6px"
+            ><span class="rt">No spam</span></span
+          >
+        </div>
+      </div>
+      <div class="wrap zt">
+        <h2 style="font-size: 34px; font-weight: 800; letter-spacing: -0.02em">
+          Zero tolerance
+        </h2>
+        <div class="chips">
+          <a
+            class="nt"
+            href="https://www.merriam-webster.com/dictionary/discrimination"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Discrimination</a
+          ><a
+            class="nt"
+            href="https://www.merriam-webster.com/dictionary/bullying"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Bullying</a
+          ><a
+            class="nt"
+            href="https://www.merriam-webster.com/dictionary/harassment"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Harassment</a
+          ><a
+            class="nt"
+            href="https://www.merriam-webster.com/dictionary/NSFW"
+            target="_blank"
+            rel="noopener noreferrer"
+            >NSFW content</a
+          ><a
+            class="nt"
+            href="https://www.merriam-webster.com/dictionary/artificial%20intelligence"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Generative images/videos</a
+          ><a
+            class="nt"
+            href="https://www.merriam-webster.com/dictionary/racism"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Racism</a
+          ><a
+            class="nt"
+            href="https://www.merriam-webster.com/dictionary/homophobia"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Homophobia</a
+          ><a
+            class="nt"
+            href="https://www.merriam-webster.com/dictionary/transphobia"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Transphobia</a
+          >
+        </div>
+      </div>
+    </main>
+
+    <script src="js/data/logo.js"></script>
+    <script src="js/data/covers.js"></script>
+    <script src="js/page-core.js"></script>
+    <script src="js/scroll-fit.js"></script>
+    <script src="js/throw-physics.js"></script>
+    <script src="js/stars.js"></script>
+    <script src="js/cover-mosaic.js"></script>
+    <button
+      id="sfxBtn"
+      type="button"
+      aria-pressed="false"
+      aria-label="Throw sounds: off"
+    >
+      <svg
+        class="on"
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" />
+        <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /></svg
+      ><svg
+        class="off"
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" />
+        <path d="M16 9l5 6M21 9l-5 6" />
+      </svg>
+    </button>
+    <div id="volBox">
+      <input
+        id="volRng"
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value="10"
+        aria-label="Volume"
+      /><output id="volPct" for="volRng">10%</output>
+    </div>
+    <div id="npBox" aria-live="polite">
+      <div id="npTxt"><b id="npTitle"></b><span id="npArt"></span></div>
+      <button id="npPrev" type="button" aria-label="Previous song" disabled>
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M18 6l-8.5 6L18 18z" />
+          <rect x="5.4" y="6" width="2.6" height="12" rx="1" />
+        </svg></button
+      ><button id="npPause" type="button" aria-label="Pause">
+        <svg
+          class="ip"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <rect x="6.5" y="5.5" width="3.8" height="13" rx="1.2" />
+          <rect x="13.7" y="5.5" width="3.8" height="13" rx="1.2" /></svg
+        ><svg
+          class="il"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M8 5.5l11 6.5-11 6.5z" />
+        </svg></button
+      ><button id="npCopy" type="button" aria-label="Copy song name">
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="9" y="9" width="11" height="11" rx="2.5" />
+          <path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" />
+        </svg></button
+      ><button id="npSkip" type="button" aria-label="Skip song">
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M6 6l8.5 6L6 18z" />
+          <rect x="16" y="6" width="2.6" height="12" rx="1" />
+        </svg></button
+      ><button
+        id="npHistBtn"
+        type="button"
+        aria-label="Pick a track"
+        aria-expanded="false"
+        aria-controls="npHistPanel"
+        hidden
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="16"
+          height="16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M8 6h12M8 12h12M8 18h12" />
+          <circle cx="4" cy="6" r="1" fill="currentColor" />
+          <circle cx="4" cy="12" r="1" fill="currentColor" />
+          <circle cx="4" cy="18" r="1" fill="currentColor" />
+        </svg>
+      </button>
+      <div id="npHistPanel" role="region" aria-label="Pick a track">
+        <div class="hh">Pick a track</div>
+        <ol id="npHistList"></ol>
+      </div>
+    </div>
+
+    <div id="rrModal" role="dialog" aria-modal="true" aria-labelledby="rrTitle">
+      <div class="box">
+        <h3 id="rrTitle">Request <span class="grad">sent</span></h3>
+        <p>
+          Your request has been sent to the requests channel in our Discord
+          server!
+        </p>
+        <div class="acts">
+          <a
+            class="btn btn-primary"
+            href="https://discord.gg/YJfU7mBxf9"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Join Server</a
+          ><button class="btn btn-ghost" id="rrClose" type="button">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+    <script src="js/request-form.js"></script>
+    <script src="js/sounds-and-music.js"></script>
+    <script src="js/char-counter.js"></script>
+    <script src="js/spotlight-request-switch.js"></script>
+  </body>
+</html>
