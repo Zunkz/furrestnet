@@ -810,7 +810,8 @@
     if (v && !sp.loading) spLoad();
   }
   var LONGPRESS = 500,
-    tch = { mode: false, fired: false, t: 0 };
+    tch = { mode: false, fired: false, t: 0 },
+    mobMq = matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)");
   (function () {
     var box = document.getElementById("volBox");
     if (!box || !rng) return;
@@ -929,7 +930,7 @@
     if (!tch.mode) toggleSound();
   });
   btn.addEventListener("pointerdown", function (e) {
-    tch.mode = e.pointerType === "touch";
+    tch.mode = e.pointerType === "touch" || mobMq.matches;
     tch.fired = false;
     clearTimeout(tch.t);
     if (!tch.mode) return;
