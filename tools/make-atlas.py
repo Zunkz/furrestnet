@@ -36,8 +36,10 @@ MAX_PER_SHEET = 121
 QUALITY = 55
 CELL = SIZE + 2 * PAD
 
+
 def natural(s):
     return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", s)]
+
 
 def load_covers():
     files = [
@@ -56,6 +58,7 @@ def load_covers():
         covers.append(im)
     return files, covers
 
+
 def make_sheet(covers):
     rows = math.ceil(len(covers) / COLS)
     w, h = COLS * CELL, rows * CELL
@@ -63,6 +66,7 @@ def make_sheet(covers):
     for k, c in enumerate(covers):
         sheet.paste(extrude(c), ((k % COLS) * CELL, (k // COLS) * CELL))
     return sheet, w, h
+
 
 def extrude(c):
     """the cover plus PAD pixels all round that repeat its nearest edge pixel"""
@@ -74,6 +78,7 @@ def extrude(c):
     out.paste(out.crop((PAD, 0, PAD + 1, CELL)).resize((PAD, CELL), nn), (0, 0))
     out.paste(out.crop((PAD + SIZE - 1, 0, PAD + SIZE, CELL)).resize((PAD, CELL), nn), (PAD + SIZE, 0))
     return out
+
 
 def main():
     files, covers = load_covers()
@@ -113,6 +118,7 @@ def main():
     with open(DATA_JS, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print("%d covers -> %d sheets, %.2f MB in total. Wrote js/data/covers.js" % (n, nsheets, total / 1e6))
+
 
 if __name__ == "__main__":
     main()

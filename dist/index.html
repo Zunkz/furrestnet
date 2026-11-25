@@ -429,7 +429,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="version" content="5.6" />
+    <meta name="version" content="5.7" />
     <meta name="theme-color" content="#140F43" />
     <meta name="color-scheme" content="dark" />
     <title>The Furrest</title>
@@ -1531,7 +1531,7 @@ a.card:hover {
   display: block;
   width: 100%;
   height: 100%;
-  background-repeat: no-repeat;
+  background-repeat: no-repeat; 
 }
 .mosaic .mc.mf {
   position: absolute;
@@ -2614,6 +2614,7 @@ html.lowfx #logo img {
   line-height: 1.4;
   font-family: inherit;
 }
+
 
 #sfxBtn {
   position: fixed;
@@ -3926,6 +3927,7 @@ html.lowfx .stage * {
   }
 }
 
+
 #npBox,
 #npBox.shift {
   flex-direction: column;
@@ -4010,6 +4012,33 @@ html.lowfx #npBox.hist #npHistPanel {
   }
 }
 
+
+.reqmsg[hidden] {
+  display: none;
+}
+.reqmsg.ok {
+  color: #9af0c4;
+  background: rgba(90, 220, 150, 0.1);
+  border-color: rgba(90, 220, 150, 0.35);
+}
+.reqmsg.err {
+  color: #ffb4b4;
+  background: rgba(255, 120, 120, 0.1);
+  border-color: rgba(255, 120, 120, 0.35);
+}
+.req-trap {
+  position: absolute !important;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+#request .sub:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
 </style>
   </head>
   <body>
@@ -4119,7 +4148,9 @@ html.lowfx #npBox.hist #npHistPanel {
           </div>
           <div id="rside">
             <div class="stage">
+              
               <section id="spot" class="form" aria-labelledby="spotH">
+                
                 <div class="spav">
                   <div class="spai">
                     <img
@@ -4153,25 +4184,25 @@ html.lowfx #npBox.hist #npHistPanel {
                   >
                 </div>
               </section>
-              <div id="request" class="form off req-off" aria-disabled="true">
+              <div id="request" class="form off">
                 <div style="display: flex; flex-direction: column; gap: 8px">
                   <h3 style="text-align: center">Request a <span class="grad">track</span></h3>
                 </div>
-                <div class="reqnote" role="status">
-                  Track requests are currently disabled here.
-                  <a href="https://furrest.net/#request" target="_blank" rel="noopener noreferrer">Request a track on the old site</a>
+                <div class="reqnote reqmsg" data-req="msg" role="status" aria-live="polite" hidden></div>
+                <div class="fg">
+                  <input class="field" type="text" placeholder="Your Name" aria-label="Your Name" data-req="name" maxlength="64" autocomplete="nickname" />
                 </div>
                 <div class="fg">
-                  <input class="field" type="text" placeholder="Your Name" aria-label="Your Name" disabled />
+                  <input class="field" type="text" placeholder="Username" aria-label="Username" data-req="username" maxlength="64" autocomplete="off" />
                 </div>
                 <div class="fg">
-                  <input class="field" type="text" placeholder="Username" aria-label="Username" disabled />
+                  <textarea class="field" rows="3" placeholder="Tracks &amp; Social Links" aria-label="Tracks &amp; Social Links" data-req="text" maxlength="1800"></textarea>
                 </div>
-                <div class="fg">
-                  <textarea class="field" rows="3" placeholder="Tracks &amp; Social Links" aria-label="Tracks &amp; Social Links" disabled></textarea>
+                <div class="req-trap" aria-hidden="true">
+                  <label>Leave this empty <input type="text" tabindex="-1" autocomplete="off" data-req="website" /></label>
                 </div>
-                <button class="btn btn-primary sub" type="button" disabled>
-                  Requests disabled
+                <button class="btn btn-primary sub" type="button" data-req="send">
+                  Send request
                 </button>
               </div>
             </div>
@@ -9166,6 +9197,84 @@ window.FURREST_MOBILE_MQ =
   snap();
 })();
 
+</script>
+    <script>
+(function () {
+  var box = document.getElementById("request");
+  if (!box) return;
+  var name = box.querySelector("[data-req=name]"),
+    user = box.querySelector("[data-req=username]"),
+    text = box.querySelector("[data-req=text]"),
+    trap = box.querySelector("[data-req=website]"),
+    btn = box.querySelector("[data-req=send]"),
+    msg = box.querySelector("[data-req=msg]");
+  if (!name || !text || !btn || !msg) return;
+  var label = btn.textContent,
+    busy = false,
+    COOLDOWN = 30000,
+    KEY = "furrest-req-last";
+
+  function say(kind, t) {
+    msg.className = "reqnote reqmsg " + kind;
+    msg.textContent = t;
+    msg.hidden = !t;
+  }
+  function wait() {
+    var last = 0;
+    try {
+      last = +localStorage.getItem(KEY) || 0;
+    } catch (_) {}
+    return Math.max(0, COOLDOWN - (Date.now() - last));
+  }
+  function endpoint() {
+    try {
+      return new URL("api/request", document.baseURI).href;
+    } catch (_) {
+      return "/api/request";
+    }
+  }
+  function send() {
+    if (busy) return;
+    var n = name.value.trim(),
+      t = text.value.trim();
+    if (!n) return say("err", "Please add your name."), name.focus();
+    if (!t) return say("err", "Please add a track or a link."), text.focus();
+    var w = wait();
+    if (w > 0) return say("err", "Please wait " + Math.ceil(w / 1000) + "s before sending another request.");
+    if (location.protocol === "file:") return say("err", "Requests only work on the live site.");
+    busy = true;
+    btn.disabled = true;
+    btn.textContent = "Sending...";
+    say("", "");
+    fetch(endpoint(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: n, username: user ? user.value.trim() : "", request: t, website: trap ? trap.value : "" }),
+    })
+      .then(function (r) {
+        return r.json().catch(function () {
+          return {};
+        }).then(function (d) {
+          if (r.ok && d.ok) {
+            try {
+              localStorage.setItem(KEY, String(Date.now()));
+            } catch (_) {}
+            text.value = "";
+            say("ok", "Request sent. Thank you!");
+          } else say("err", d.error || "Couldn't send your request. Try again later.");
+        });
+      })
+      .catch(function () {
+        say("err", "Couldn't send your request. Check your connection and try again.");
+      })
+      .then(function () {
+        busy = false;
+        btn.disabled = false;
+        btn.textContent = label;
+      });
+  }
+  btn.addEventListener("click", send);
+})();
 </script>
   <a id="oldSite" href="https://furrest.net/" rel="noopener">Back to old site</a>
   </body>

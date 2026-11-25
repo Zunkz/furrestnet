@@ -972,6 +972,7 @@ html.lowfx .stage * {
   }
 }
 
+
 #npBox,
 #npBox.shift {
   flex-direction: column;
@@ -1054,4 +1055,31 @@ html.lowfx #npBox.hist #npHistPanel {
   html.lowfx #npBox.hist #npHistPanel {
     animation: none;
   }
+}
+
+.reqmsg[hidden] {
+  display: none;
+}
+.reqmsg.ok {
+  color: #9af0c4;
+  background: rgba(90, 220, 150, 0.1);
+  border-color: rgba(90, 220, 150, 0.35);
+}
+.reqmsg.err {
+  color: #ffb4b4;
+  background: rgba(255, 120, 120, 0.1);
+  border-color: rgba(255, 120, 120, 0.35);
+}
+.req-trap {
+  position: absolute !important;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+#request .sub:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }

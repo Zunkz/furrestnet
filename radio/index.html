@@ -39,7 +39,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="version" content="5.6" />
+    <meta name="version" content="5.7" />
     <meta name="theme-color" content="#140F43" />
     <meta name="color-scheme" content="dark" />
     <title>The Furrest</title>
@@ -172,7 +172,9 @@
           </div>
           <div id="rside">
             <div class="stage">
+              
               <section id="spot" class="form" aria-labelledby="spotH">
+                
                 <div class="spav">
                   <div class="spai">
                     <img
@@ -206,25 +208,25 @@
                   >
                 </div>
               </section>
-              <div id="request" class="form off req-off" aria-disabled="true">
+              <div id="request" class="form off">
                 <div style="display: flex; flex-direction: column; gap: 8px">
                   <h3 style="text-align: center">Request a <span class="grad">track</span></h3>
                 </div>
-                <div class="reqnote" role="status">
-                  Track requests are currently disabled here.
-                  <a href="https://furrest.net/#request" target="_blank" rel="noopener noreferrer">Request a track on the old site</a>
+                <div class="reqnote reqmsg" data-req="msg" role="status" aria-live="polite" hidden></div>
+                <div class="fg">
+                  <input class="field" type="text" placeholder="Your Name" aria-label="Your Name" data-req="name" maxlength="64" autocomplete="nickname" />
                 </div>
                 <div class="fg">
-                  <input class="field" type="text" placeholder="Your Name" aria-label="Your Name" disabled />
+                  <input class="field" type="text" placeholder="Username" aria-label="Username" data-req="username" maxlength="64" autocomplete="off" />
                 </div>
                 <div class="fg">
-                  <input class="field" type="text" placeholder="Username" aria-label="Username" disabled />
+                  <textarea class="field" rows="3" placeholder="Tracks &amp; Social Links" aria-label="Tracks &amp; Social Links" data-req="text" maxlength="1800"></textarea>
                 </div>
-                <div class="fg">
-                  <textarea class="field" rows="3" placeholder="Tracks &amp; Social Links" aria-label="Tracks &amp; Social Links" disabled></textarea>
+                <div class="req-trap" aria-hidden="true">
+                  <label>Leave this empty <input type="text" tabindex="-1" autocomplete="off" data-req="website" /></label>
                 </div>
-                <button class="btn btn-primary sub" type="button" disabled>
-                  Requests disabled
+                <button class="btn btn-primary sub" type="button" data-req="send">
+                  Send request
                 </button>
               </div>
             </div>
@@ -507,6 +509,7 @@
     </div>
     <script src="js/sounds-and-music.js"></script>
     <script src="js/spotlight-request-switch.js"></script>
+    <script src="js/request-form.js"></script>
   <a id="oldSite" href="https://furrest.net/" rel="noopener">Back to old site</a>
   </body>
 </html>
