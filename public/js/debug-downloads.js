@@ -1,4 +1,3 @@
-
 (function () {
   var SHOW_DEBUG_BUTTON = true;
   if (!SHOW_DEBUG_BUTTON || !window.PerformanceObserver) return;

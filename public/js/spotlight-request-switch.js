@@ -1,5 +1,4 @@
 
-
 (function () {
   var seg = document.getElementById("seg"),
     bub = document.getElementById("segBubble"),
@@ -20,14 +19,12 @@
     reduceMq =
       window.matchMedia &&
       matchMedia("(prefers-reduced-motion:reduce)").matches,
-
     lite = function () {
       return reduceMq || window.__lowfx();
     },
     mq = window.matchMedia
       ? matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)")
       : { matches: false };
-
   function V() {
     return mq.matches;
   }
@@ -79,7 +76,6 @@
     GAP = 28,
     pend = null,
     lastQ = 0;
-
   function rub(px) {
     return (px * 0.5) / (1 + px / 220);
   }
@@ -232,7 +228,6 @@
     e.preventDefault();
   });
   seg.addEventListener("pointerdown", function (e) {
-
     if (e.button > 0 || window.__lowfx()) return;
     down = true;
     drag = false;
@@ -313,7 +308,6 @@
     },
     true,
   );
-
   var bV = 0,
     bR = 0,
     bX = null,
@@ -324,7 +318,6 @@
     bSv = 0,
     bTarget = 0,
     bOrg = "mid";
-
   function calm() {
     if (bRaf) cancelAnimationFrame(bRaf);
     bRaf = 0;
@@ -418,7 +411,6 @@
       snap();
     });
   }
-
   function relayout() {
     ++tok;
     pend = null;
@@ -441,7 +433,6 @@
   });
   if (window.ResizeObserver) new ResizeObserver(again).observe(seg);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
-
   if (stage) {
     var sd = false,
       sdrag = false,
@@ -456,7 +447,6 @@
       e.preventDefault();
     });
     stage.addEventListener("pointerdown", function (e) {
-
       if (
         e.button > 0 ||
         window.__lowfx() ||
@@ -540,7 +530,7 @@
       bub.style[pk()] = l + "px";
       bub.style[sk()] = w + "px";
       bTarget = ex ? (0.42 * (ex * step)) / (ex * step + 220) : 0;
-       bOrg =
+ bOrg =
         ex ? (q < 0 ? "start" : "end") : "mid";
       paint(order[Math.round(qc)]);
       kick();

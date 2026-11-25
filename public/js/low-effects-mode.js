@@ -1,5 +1,4 @@
 
-
 (function () {
   var de = document.documentElement,
     on = false,
@@ -39,7 +38,6 @@
     }
   }
   function detect() {
-
     try {
       var c = document.createElement("canvas"),
         o = { failIfMajorPerformanceCaveat: true },
@@ -79,7 +77,6 @@
       if (r) set(r);
     }
   }
-
   if (!on && force !== "high") {
     var raf = 0,
       endAt = 0,

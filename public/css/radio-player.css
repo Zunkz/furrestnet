@@ -1176,3 +1176,35 @@ html.lowfx #npBox.hist #npHistPanel {
     transition: none;
   }
 }
+
+@media (max-width: 460px) {
+  :root {
+    --npH: 108px;
+  }
+  #npCtl {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 4px;
+    margin-left: auto;
+    width: calc(3 * 28px + 2 * 4px);
+  }
+  body:has(#npBox.show) #radio.view {
+    padding-top: calc(var(--npH) + 32px + env(safe-area-inset-top, 0px));
+  }
+}
+@media (max-width: 381px) {
+  :root {
+    --npH: 140px;
+  }
+  #npCtl {
+    width: calc(2 * 28px + 4px);
+  }
+}
+@media (max-width: 349px) {
+  :root {
+    --npH: 204px;
+  }
+  #npCtl {
+    width: 28px;
+  }
+}

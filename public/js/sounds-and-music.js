@@ -1,5 +1,4 @@
 
-
 (function () {
   var btn = document.getElementById("sfxBtn");
   if (!btn) return;
@@ -17,7 +16,6 @@
     if (!A) return null;
     try {
       ac = new A();
-
       master = ac.createGain();
       master.gain.value = 0.14 * (typeof sfxMul === "function" ? sfxMul() : 1);
       var lp = ac.createBiquadFilter();
@@ -53,7 +51,6 @@
     var t = "Throw sounds: " + (on ? "on" : "off");
     btn.setAttribute("aria-label", t);
   }
-
   function env(g, t, att, vol, tau) {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + att);
@@ -101,7 +98,6 @@
       var f = jit(523);
       tone("sine", f, f * 1.2, 0.14, 0.12);
     } else if (kind === "hit") {
-
       if (v < 170 || now - lastHit < 100) return;
       lastHit = now;
       var k = Math.min(1, v / 1800),
@@ -538,7 +534,6 @@
       nb.style.width = "";
     }, 420);
   }
-
   (function () {
     var nb = document.getElementById("npBox"),
       tx = document.getElementById("npTxt"),
@@ -548,8 +543,8 @@
       calm = matchMedia("(prefers-reduced-motion:reduce)"),
       els = [document.getElementById("npTitle"), document.getElementById("npArt")],
       tm = 0,
-      PAUSE = 1400 ,
-      SPEED = 0.035 ;
+      PAUSE = 1400,
+      SPEED = 0.035;
     if (!nb || !tx) return;
     function fit() {
       if (!nl) return;
@@ -814,20 +809,17 @@
     if (!v) spPaused(false);
     if (v && !sp.loading) spLoad();
   }
-
   var LONGPRESS = 500,
     tch = { mode: false, fired: false, t: 0 },
-
     mobMq = matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)");
-
   (function () {
     var box = document.getElementById("volBox");
     if (!box || !rng) return;
     var tm = 0,
       drag = false,
       hov = 0,
-      dly = 200 ,
-      pinned = false ;
+      dly = 200,
+      pinned = false;
     var nb = document.getElementById("npBox");
     function vis(v) {
       if (!v) pinned = false;
@@ -846,7 +838,6 @@
         vis(false);
       }, dly);
     }
-
     function enter(e) {
       if (e && e.pointerType === "touch") return;
       hov++;
@@ -899,7 +890,6 @@
     rng.addEventListener("blur", later);
     btn.addEventListener("click", function () {
       if (tch.mode) {
-
         if (tch.fired) return;
         clearTimeout(tm);
         if (box.classList.contains("show")) vis(false);
@@ -937,7 +927,6 @@
     paint();
   }
   btn.addEventListener("click", function () {
-
     if (!tch.mode) toggleSound();
   });
   btn.addEventListener("pointerdown", function (e) {
@@ -959,11 +948,9 @@
   btn.addEventListener("keydown", function () {
     tch.mode = false;
   });
-
   btn.addEventListener("contextmenu", function (e) {
     if (tch.mode) e.preventDefault();
   });
-
   function wake() {
     if (on) {
       var a = ctx();

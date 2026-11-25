@@ -1,4 +1,3 @@
-
 (function () {
   var views = ["home", "radio", "rules"];
   var fileMode = location.protocol === "file:";
@@ -22,7 +21,6 @@
   function go(v) {
     if (views.indexOf(v) < 0) v = "home";
     if (fileMode) {
-
       if (route() !== v) location.href = base + v + "/index.html";
       return;
     }

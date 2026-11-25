@@ -1,5 +1,4 @@
 
-
 const MAX = { name: 64, username: 64, text: 1800, links: 8, title: 80 };
 const COLOR = 0x7f1fea;
 
@@ -68,7 +67,6 @@ function classify(u) {
   const parts = u.pathname.split("/").filter(Boolean);
 
   if (h === "open.spotify.com") {
-
     while (parts[0] && (/^intl-/.test(parts[0]) || parts[0] === "embed")) parts.shift();
     const kind = parts[0] || "";
     const label = { track: "Spotify Track", album: "Spotify Album", artist: "Spotify Artist", playlist: "Spotify Playlist", episode: "Spotify Episode", show: "Spotify Show" }[kind] || "Spotify";
@@ -127,7 +125,6 @@ async function lookup(u, info) {
 const safeUrl = (u) => u.href.replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/</g, "%3C").replace(/>/g, "%3E");
 
 export async function onRequestPost({ request, env }) {
-
   const hook = String(env.DISCORD_WEBHOOK_URL || "")
     .trim()
     .replace(/^["'\u201c\u2018]+|["'\u201d\u2019]+$/g, "")
@@ -229,7 +226,7 @@ export async function onRequestPost({ request, env }) {
       body: JSON.stringify({
         username: "The Furrest Requests",
         embeds: [embed],
-        allowed_mentions: { parse: [] } ,
+        allowed_mentions: { parse: [] },
       }),
     });
   } catch (e) {
