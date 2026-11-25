@@ -23,7 +23,7 @@
       return reduceMq || window.__lowfx();
     },
     mq = window.matchMedia
-      ? matchMedia("(max-width:640px)")
+      ? matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)")
       : { matches: false };
   function V() {
     return mq.matches;

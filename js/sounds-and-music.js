@@ -539,7 +539,7 @@
       tx = document.getElementById("npTxt"),
       nl = document.getElementById("navLogo"),
       de = document.documentElement,
-      mob = matchMedia("(max-width:640px)"),
+      mob = matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)"),
       calm = matchMedia("(prefers-reduced-motion:reduce)"),
       els = [document.getElementById("npTitle"), document.getElementById("npArt")],
       tm = 0,

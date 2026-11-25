@@ -1,4 +1,7 @@
 
+window.FURREST_MOBILE_MQ =
+  "(max-width:640px), (pointer:coarse) and (min-width:641px) and (max-width:900px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:5/4)";
+
 (function () {
   var views = ["home", "radio", "rules"];
   function show() {

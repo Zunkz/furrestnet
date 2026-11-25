@@ -1,5 +1,4 @@
 
-
 :root {
   --bg: #140f43;
   --card: rgba(34, 28, 112, 0.5);
@@ -897,7 +896,6 @@ a.card:hover {
     padding: 28px;
   }
 }
-
 #socials a.card,
 #socials a.card:hover {
   border: 0;
@@ -906,7 +904,6 @@ a.card:hover {
 #socials a.card:hover {
   box-shadow: 0 28px 60px -24px rgba(43, 200, 215, 0.35);
 }
-
 #socials a.card,
 #socials a.card:hover {
   background: none;
@@ -931,7 +928,6 @@ a.card:hover {
   filter: drop-shadow(0 0 12px rgba(201, 246, 254, 0.8))
     drop-shadow(0 0 30px rgba(127, 31, 234, 0.75));
 }
-
 #home .socials {
   width: min(480px, 100%);
   gap: 4px;
@@ -949,7 +945,6 @@ a.card:hover {
     transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
     filter 0.8s ease;
 }
-
 #stars {
   position: fixed;
   inset: 0;
@@ -975,7 +970,6 @@ a.card:hover {
     transform: scale(1.35);
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
   #logo:not(.nt0) {
     transition:
@@ -1005,7 +999,6 @@ a.card:hover {
   filter: drop-shadow(0 0 7px rgba(var(--g), 0.5))
     drop-shadow(0 0 16px rgba(var(--g), 0.28));
 }
-
 .pill {
   touch-action: none;
   user-select: none;
@@ -1034,7 +1027,8 @@ a.card:hover {
 .navlink {
   -webkit-user-drag: none;
 }
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   .pill {
     flex-wrap: nowrap;
     width: max-content;
@@ -1062,11 +1056,11 @@ a.card:hover {
     padding-bottom: 140px;
   }
 }
-
 #home .hero {
   min-height: calc(100vh - 82px);
 }
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   .view {
     padding-bottom: 110px;
   }
@@ -1074,7 +1068,6 @@ a.card:hover {
     min-height: calc(100vh - 82px - 110px);
   }
 }
-
 .mosaic div {
   overflow: hidden;
   background: #201b68;
@@ -1085,7 +1078,6 @@ a.card:hover {
   height: 100%;
   background-repeat: no-repeat;
 }
-
 .mosaic .mc.mf {
   position: absolute;
   left: 0;
@@ -1097,11 +1089,9 @@ a.card:hover {
   opacity: 0 !important;
   transition: opacity 0.6s ease;
 }
-
 .mosaic div {
   transform-origin: 0 0;
 }
-
 .veil {
   background: linear-gradient(
     180deg,
@@ -1118,17 +1108,14 @@ a.card:hover {
     transition-duration: 0.01s;
   }
 }
-
 #radio {
   min-height: 100vh;
   min-height: 100dvh;
 }
-
 #navLogo {
   position: relative;
   top: 2px;
 }
-
 body:has(#radio.on) .pill {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -1151,7 +1138,6 @@ body:has(#radio.on) #radio .btn-ghost {
 body:has(#radio.on) #radio .btn-ghost:hover {
   background: rgba(66, 68, 168, 0.92);
 }
-
 #radio .mosaic {
   display: block;
   animation: none;
@@ -1229,13 +1215,13 @@ body:has(#radio.on) #radio .btn-ghost:hover {
     0 12px 30px -10px rgba(127, 31, 234, 0.85),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   .form::before {
     left: 28px;
     right: 28px;
   }
 }
-
 .form {
   border-radius: 28px;
   padding: 40px 40px 40px 44px;
@@ -1334,7 +1320,8 @@ body:has(#radio.on) #radio .btn-ghost:hover {
     0 16px 36px -8px rgba(127, 31, 234, 0.85),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   .form {
     padding: 30px 26px 30px 32px;
   }
@@ -1343,7 +1330,6 @@ body:has(#radio.on) #radio .btn-ghost:hover {
     right: auto;
   }
 }
-
 #logo {
   user-select: none;
   -webkit-user-select: none;
@@ -1377,7 +1363,6 @@ html.lg * {
   filter: drop-shadow(0 26px 32px rgba(0, 0, 0, 0.5))
     drop-shadow(0 0 30px rgba(43, 200, 215, 0.5));
 }
-
 .rule {
   flex: 0 0 auto;
   min-width: 0;
@@ -1393,7 +1378,6 @@ html.lg * {
     flex-basis: auto;
   }
 }
-
 @font-face {
   font-family: "Digitalt";
   src: url(../assets/fonts/Digitalt.woff) format("woff");
@@ -1424,7 +1408,6 @@ h1 {
 .form h3 {
   font-size: clamp(34px, 4.4vw, 44px);
 }
-
 .navlink,
 .btn,
 .nt,
@@ -1453,12 +1436,12 @@ h1 {
 .fg label {
   font-size: 17px;
 }
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   .navlink {
     font-size: 19px;
   }
 }
-
 html {
   scrollbar-width: none;
 }
@@ -1648,7 +1631,8 @@ html::-webkit-scrollbar {
     margin-top: 2px;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   .view {
     padding-top: 70px;
     padding-bottom: 84px;
@@ -1697,8 +1681,8 @@ html::-webkit-scrollbar {
 .zt h2 {
   color: #fff !important;
 }
-
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   .rhead h1 {
     font-size: clamp(38px, 12.5vw, 54px) !important;
   }
@@ -1768,8 +1752,8 @@ html::-webkit-scrollbar {
   user-select: none;
   -webkit-touch-callout: none;
 }
-
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   :root {
     --navb: calc(env(safe-area-inset-bottom, 0px) + clamp(56px, 7.8dvh, 104px));
     --navclear: calc(var(--navb) + 51px + 14px);
@@ -1781,8 +1765,8 @@ html::-webkit-scrollbar {
     padding-bottom: var(--navclear);
   }
 }
-
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #rules.view {
     box-sizing: border-box;
     justify-content: center;
@@ -1844,8 +1828,8 @@ html::-webkit-scrollbar {
   -webkit-user-select: text;
   user-select: text;
 }
-
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #radio.view {
     box-sizing: border-box;
     padding-top: calc(100px + env(safe-area-inset-top, 0px));
@@ -1904,7 +1888,8 @@ html::-webkit-scrollbar {
     line-height: 1.3;
   }
 }
-@media (max-width: 640px) and (max-height: 700px) {
+@media (max-width: 640px) and (max-height: 700px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) and (max-height: 700px) {
   #radio.view {
     padding-top: calc(118px + env(safe-area-inset-top, 0px));
   }
@@ -1946,7 +1931,6 @@ html::-webkit-scrollbar {
   pointer-events: auto;
   will-change: transform;
 }
-
 #radio .mosaic,
 #radio .mosaic.rdy {
   opacity: 1 !important;
@@ -1987,7 +1971,6 @@ html::-webkit-scrollbar {
     transition-duration: 0.01s;
   }
 }
-
 #radio {
   isolation: isolate;
   -webkit-touch-callout: none;
@@ -2057,7 +2040,6 @@ html.lg * {
   -webkit-user-select: none;
   user-select: none;
 }
-
 .mosaic .mtile.tlift.tdrag:not(.mclone) {
   animation: none;
   box-shadow:
@@ -2074,7 +2056,6 @@ html.lg * {
     opacity 0.5s ease,
     box-shadow 0.5s ease;
 }
-
 html.lowfx *,
 html.lowfx *::before,
 html.lowfx *::after {
@@ -2124,21 +2105,18 @@ html.lowfx #stars i:nth-child(n + 25) {
 html.lowfx *:not(.bubble) {
   transition-duration: 0.15s !important;
 }
-
 html.lowfx *,
 html.lowfx *::before,
 html.lowfx *::after {
   animation: none !important;
   will-change: auto !important;
 }
-
 html.lowfx #logo,
 html.lowfx #logo.nt0,
 html.lowfx #logo:not(.nt0),
 html.lowfx #logo img {
   transition: none !important;
 }
-
 @media (max-width: 560px) {
   #home .socials {
     width: min(264px, 78vw);
@@ -2224,7 +2202,8 @@ html.lowfx #logo img {
 #sfxBtn .off {
   display: block;
 }
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #sfxBtn {
     left: 12px;
     bottom: calc(100px + env(safe-area-inset-bottom, 0px));
@@ -2319,8 +2298,8 @@ html.lowfx #logo img {
   border: 0;
   box-shadow: 0 0 0 3px rgba(43, 200, 215, 0.25);
 }
-
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #volBox {
     left: 11px;
     bottom: calc(146px + env(safe-area-inset-bottom, 0px));
@@ -2363,7 +2342,6 @@ html.lowfx #logo img {
     height: 18px;
   }
 }
-
 #npBox {
   --sh: 0px;
   position: fixed;
@@ -2449,7 +2427,6 @@ html.lowfx #logo img {
 #npCopy.ok {
   background: rgba(43, 200, 215, 0.45);
 }
-
 @keyframes npIn {
   from {
     opacity: 0;
@@ -2460,7 +2437,8 @@ html.lowfx #logo img {
     transform: none;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #npBox,
   #npBox.shift {
     --sh: 0px;
@@ -2504,13 +2482,13 @@ html.lowfx #logo img {
 #oldSite:focus-visible {
   opacity: 0.9;
 }
-@media (max-width: 640px) {
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #oldSite {
-    bottom: auto;
-    top: calc(6px + env(safe-area-inset-top, 0px));
+    top: auto;
+    bottom: calc(var(--navb, 28px) + 51px + 6px);
   }
 }
-
 #sfxBtn {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
