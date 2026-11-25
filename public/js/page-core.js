@@ -476,7 +476,7 @@ window.FURREST_MOBILE_MQ =
     restT = 0,
     UNLOCK = 170,
     suppressLogo = false,
-    HOLD_G = 2400,
+    HOLD_G = 2400 ,
     RAD = Math.PI / 180,
     MASK = null,
     HULL = [
@@ -888,6 +888,7 @@ window.FURREST_MOBILE_MQ =
       if (
         e.button > 0 ||
         held ||
+        (window.__reqPopOpen && window.__reqPopOpen()) ||
         (window.__thrHeld && window.__thrHeld()) ||
         !hitLogo(e.clientX, e.clientY)
       )

@@ -530,7 +530,7 @@
       bub.style[pk()] = l + "px";
       bub.style[sk()] = w + "px";
       bTarget = ex ? (0.42 * (ex * step)) / (ex * step + 220) : 0;
- bOrg =
+       bOrg =
         ex ? (q < 0 ? "start" : "end") : "mid";
       paint(order[Math.round(qc)]);
       kick();

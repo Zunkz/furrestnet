@@ -1,7 +1,7 @@
 
 (function () {
   var RAD = Math.PI / 180,
-    HOLD_G = 2400,
+    HOLD_G = 2400 ,
     UNLOCK = 170,
     bodies = [],
     raf = 0,
@@ -920,7 +920,7 @@
   }
   function down(e) {
     var el = e.currentTarget;
-    if (window.__lowfx() || e.button > 0 || drag) return;
+    if (window.__lowfx() || e.button > 0 || drag || (window.__reqPopOpen && window.__reqPopOpen())) return;
     if (window.__logoHeld && window.__logoHeld()) return;
     el.style.zIndex = window.__zTop = (window.__zTop || 1) + 1;
     var P = el._p;
@@ -1253,6 +1253,7 @@
         window.__lowfx() ||
         e.button > 0 ||
         drag ||
+        (window.__reqPopOpen && window.__reqPopOpen()) ||
         !rd ||
         !rd.classList.contains("on")
       )

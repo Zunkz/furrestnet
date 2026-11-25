@@ -226,7 +226,7 @@ export async function onRequestPost({ request, env }) {
       body: JSON.stringify({
         username: "The Furrest Requests",
         embeds: [embed],
-        allowed_mentions: { parse: [] },
+        allowed_mentions: { parse: [] } ,
       }),
     });
   } catch (e) {

@@ -543,8 +543,8 @@
       calm = matchMedia("(prefers-reduced-motion:reduce)"),
       els = [document.getElementById("npTitle"), document.getElementById("npArt")],
       tm = 0,
-      PAUSE = 1400,
-      SPEED = 0.035;
+      PAUSE = 1400 ,
+      SPEED = 0.035 ;
     if (!nb || !tx) return;
     function fit() {
       if (!nl) return;
@@ -818,8 +818,8 @@
     var tm = 0,
       drag = false,
       hov = 0,
-      dly = 200,
-      pinned = false;
+      dly = 200 ,
+      pinned = false ;
     var nb = document.getElementById("npBox");
     function vis(v) {
       if (!v) pinned = false;

@@ -36,6 +36,9 @@
     }
   }
 
+  window.__reqPopOpen = function () {
+    return !!pop;
+  };
   function closePop() {
     if (!pop) return;
     var p = pop;
@@ -80,7 +83,7 @@
     pop.innerHTML =
       '<div class="reqpop-card" role="dialog" aria-modal="true" aria-labelledby="reqpopT" aria-describedby="reqpopD" tabindex="-1">' +
       '<h3 id="reqpopT">Request <span class="grad">sent!</span></h3>' +
-      '<p id="reqpopD">Your track request was sent to the Furrest team. Come say hi in our Discord while you wait!</p>' +
+      '<p id="reqpopD">Your request was sent to the request channel in our Discord!</p>' +
       '<div class="reqpop-btns">' +
       '<a class="btn btn-primary" data-pop="join" target="_blank" rel="noopener noreferrer">Join server</a>' +
       '<button class="btn btn-ghost" data-pop="close" type="button">Close</button>' +
