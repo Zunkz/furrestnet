@@ -11,7 +11,10 @@
   var label = btn.textContent,
     busy = false,
     COOLDOWN = 30000,
-    KEY = "furrest-req-last";
+    KEY = "furrest-req-last",
+    INVITE = "https://discord.gg/YJfU7mBxf9",
+    pop = null,
+    popPrev = null;
 
   function say(kind, t) {
     msg.className = "reqnote reqmsg " + kind;
@@ -32,6 +35,68 @@
       return "/api/request";
     }
   }
+
+  function closePop() {
+    if (!pop) return;
+    var p = pop;
+    pop = null;
+    document.removeEventListener("keydown", onKey, true);
+    p.classList.remove("in");
+    setTimeout(function () {
+      if (p.parentNode) p.parentNode.removeChild(p);
+    }, 200);
+    try {
+      if (popPrev && popPrev.focus) popPrev.focus({ preventScroll: true });
+    } catch (_) {}
+    popPrev = null;
+  }
+  function onKey(e) {
+    if (!pop) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closePop();
+    } else if (e.key === "Tab") {
+      var items = pop.querySelectorAll("a[href],button"),
+        first = items[0],
+        last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === pop.firstChild)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (!pop.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  }
+  function openPop() {
+    if (pop) return;
+    popPrev = document.activeElement;
+    pop = document.createElement("div");
+    pop.className = "reqpop";
+    pop.innerHTML =
+      '<div class="reqpop-card" role="dialog" aria-modal="true" aria-labelledby="reqpopT" aria-describedby="reqpopD" tabindex="-1">' +
+      '<h3 id="reqpopT">Request <span class="grad">sent!</span></h3>' +
+      '<p id="reqpopD">Your track request was sent to the Furrest team. Come say hi in our Discord while you wait!</p>' +
+      '<div class="reqpop-btns">' +
+      '<a class="btn btn-primary" data-pop="join" target="_blank" rel="noopener noreferrer">Join server</a>' +
+      '<button class="btn btn-ghost" data-pop="close" type="button">Close</button>' +
+      "</div></div>";
+    pop.querySelector("[data-pop=join]").href = INVITE;
+    pop.addEventListener("mousedown", function (e) {
+      if (e.target === pop) closePop();
+    });
+    pop.querySelector("[data-pop=close]").addEventListener("click", closePop);
+    document.body.appendChild(pop);
+    document.addEventListener("keydown", onKey, true);
+    void pop.offsetWidth;
+    pop.classList.add("in");
+    pop.firstChild.focus({ preventScroll: true });
+  }
+
   function send() {
     if (busy) return;
     var n = name.value.trim(),
@@ -58,8 +123,12 @@
             try {
               localStorage.setItem(KEY, String(Date.now()));
             } catch (_) {}
+            name.value = "";
+            if (user) user.value = "";
             text.value = "";
-            say("ok", "Request sent. Thank you!");
+            if (trap) trap.value = "";
+            say("", "");
+            openPop();
           } else say("err", d.error || "Couldn't send your request. Try again later.");
         });
       })

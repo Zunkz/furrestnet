@@ -429,7 +429,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="version" content="5.9" />
+    <meta name="version" content="6.0" />
     <meta name="theme-color" content="#140F43" />
     <meta name="color-scheme" content="dark" />
     <title>The Furrest</title>
@@ -4016,11 +4016,6 @@ html.lowfx #npBox.hist #npHistPanel {
 .reqmsg[hidden] {
   display: none;
 }
-.reqmsg.ok {
-  color: #9af0c4;
-  background: rgba(90, 220, 150, 0.1);
-  border-color: rgba(90, 220, 150, 0.35);
-}
 .reqmsg.err {
   color: #ffb4b4;
   background: rgba(255, 120, 120, 0.1);
@@ -4038,6 +4033,94 @@ html.lowfx #npBox.hist #npHistPanel {
 #request .sub:disabled {
   opacity: 0.6;
   cursor: progress;
+}
+.reqpop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 7, 40, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.reqpop.in {
+  opacity: 1;
+}
+.reqpop-card {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 460px;
+  padding: 36px 32px 28px;
+  border-radius: 28px;
+  text-align: center;
+  color: var(--ink, #f4f7ff);
+  background: linear-gradient(160deg, rgba(62, 54, 178, 0.96), rgba(24, 19, 88, 0.98));
+  border: 1px solid rgba(150, 160, 255, 0.28);
+  box-shadow:
+    0 40px 80px -30px rgba(0, 0, 0, 0.75),
+    0 0 80px -28px rgba(127, 31, 234, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transform: translateY(12px) scale(0.97);
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.reqpop.in .reqpop-card {
+  transform: none;
+}
+.reqpop-card:focus {
+  outline: none;
+}
+.reqpop-card::before {
+  content: "";
+  position: absolute;
+  left: 38px;
+  right: 38px;
+  top: 0;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, #7f1fea, #4f6bf0 50%, #2bc8d7);
+}
+.reqpop-card h3 {
+  margin: 0 0 10px;
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.reqpop-card p {
+  margin: 0 0 26px;
+  line-height: 1.5;
+  color: var(--soft, #c9ceff);
+}
+.reqpop-btns {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.reqpop-btns .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 52px;
+  padding-left: 12px;
+  padding-right: 12px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reqpop,
+  .reqpop-card {
+    transition: none;
+  }
 }
 </style>
   </head>
@@ -9212,7 +9295,10 @@ window.FURREST_MOBILE_MQ =
   var label = btn.textContent,
     busy = false,
     COOLDOWN = 30000,
-    KEY = "furrest-req-last";
+    KEY = "furrest-req-last",
+    INVITE = "https://discord.gg/YJfU7mBxf9",
+    pop = null,
+    popPrev = null;
 
   function say(kind, t) {
     msg.className = "reqnote reqmsg " + kind;
@@ -9233,6 +9319,68 @@ window.FURREST_MOBILE_MQ =
       return "/api/request";
     }
   }
+
+  function closePop() {
+    if (!pop) return;
+    var p = pop;
+    pop = null;
+    document.removeEventListener("keydown", onKey, true);
+    p.classList.remove("in");
+    setTimeout(function () {
+      if (p.parentNode) p.parentNode.removeChild(p);
+    }, 200);
+    try {
+      if (popPrev && popPrev.focus) popPrev.focus({ preventScroll: true });
+    } catch (_) {}
+    popPrev = null;
+  }
+  function onKey(e) {
+    if (!pop) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closePop();
+    } else if (e.key === "Tab") {
+      var items = pop.querySelectorAll("a[href],button"),
+        first = items[0],
+        last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === pop.firstChild)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (!pop.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  }
+  function openPop() {
+    if (pop) return;
+    popPrev = document.activeElement;
+    pop = document.createElement("div");
+    pop.className = "reqpop";
+    pop.innerHTML =
+      '<div class="reqpop-card" role="dialog" aria-modal="true" aria-labelledby="reqpopT" aria-describedby="reqpopD" tabindex="-1">' +
+      '<h3 id="reqpopT">Request <span class="grad">sent!</span></h3>' +
+      '<p id="reqpopD">Your track request was sent to the Furrest team. Come say hi in our Discord while you wait!</p>' +
+      '<div class="reqpop-btns">' +
+      '<a class="btn btn-primary" data-pop="join" target="_blank" rel="noopener noreferrer">Join server</a>' +
+      '<button class="btn btn-ghost" data-pop="close" type="button">Close</button>' +
+      "</div></div>";
+    pop.querySelector("[data-pop=join]").href = INVITE;
+    pop.addEventListener("mousedown", function (e) {
+      if (e.target === pop) closePop();
+    });
+    pop.querySelector("[data-pop=close]").addEventListener("click", closePop);
+    document.body.appendChild(pop);
+    document.addEventListener("keydown", onKey, true);
+    void pop.offsetWidth;
+    pop.classList.add("in");
+    pop.firstChild.focus({ preventScroll: true });
+  }
+
   function send() {
     if (busy) return;
     var n = name.value.trim(),
@@ -9259,8 +9407,12 @@ window.FURREST_MOBILE_MQ =
             try {
               localStorage.setItem(KEY, String(Date.now()));
             } catch (_) {}
+            name.value = "";
+            if (user) user.value = "";
             text.value = "";
-            say("ok", "Request sent. Thank you!");
+            if (trap) trap.value = "";
+            say("", "");
+            openPop();
           } else say("err", d.error || "Couldn't send your request. Try again later.");
         });
       })
