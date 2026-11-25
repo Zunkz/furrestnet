@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Pack the album covers into a few sprite sheets (an "atlas").
 
     python3 tools/make-atlas.py

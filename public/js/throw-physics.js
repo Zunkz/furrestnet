@@ -1,4 +1,5 @@
 
+
 (function () {
   var RAD = Math.PI / 180,
     HOLD_G = 2400 ,
@@ -56,6 +57,7 @@
       ox = 0,
       oy = 0,
       h = P.held;
+
     if (h && h.gx != null) {
       var a = P.th * RAD,
         c = Math.cos(a),
@@ -374,6 +376,7 @@
       if (P.ret) cleanup(P);
     }, 580);
   }
+
   function wpoly(P) {
     var a = P.th * RAD,
       c = Math.cos(a),
@@ -520,6 +523,7 @@
       }
     }
   }
+
   function circ(r) {
     var a = [],
       i;
@@ -600,6 +604,7 @@
       hit(A, wake(el));
     }
   }
+
   function wakeChips(A) {
     if (A.held) return;
     var va = view(A);
@@ -641,6 +646,7 @@
       hit(bodies[i], L);
     }
   }
+
   function pin(poly, x, y, tol) {
     var cx = 0,
       cy = 0,
@@ -920,6 +926,7 @@
   }
   function down(e) {
     var el = e.currentTarget;
+
     if (window.__lowfx() || e.button > 0 || drag || (window.__reqPopOpen && window.__reqPopOpen())) return;
     if (window.__logoHeld && window.__logoHeld()) return;
     el.style.zIndex = window.__zTop = (window.__zTop || 1) + 1;
@@ -1006,6 +1013,7 @@
         "rad)";
       return;
     }
+
     window.__sfx && window.__sfx("pop");
     P.free = true;
     P.cx = P.hx + dx * 0.5;
@@ -1111,6 +1119,7 @@
   }
   window.addEventListener("hashchange", resetAll);
   window.addEventListener("resize", resetAll);
+
   window.addEventListener("fxlow", function () {
     var els = targets.concat(
       [].slice.call(document.querySelectorAll("#mosaic .mtile")),
@@ -1148,6 +1157,7 @@
         true,
       );
     });
+
   var rd = document.getElementById("radio"),
     BLOCK =
       "a,button,input,textarea,select,label,summary,.form,.btn,.field,#pill,#logo,header,#npBox,#volBox,#spot,.seg",
@@ -1164,6 +1174,7 @@
     }
     return f;
   }
+
   function tintAt(el) {
     var vl = document.querySelector("#radio .veil"),
       r = el.getBoundingClientRect(),
@@ -1258,6 +1269,7 @@
         !rd.classList.contains("on")
       )
         return;
+
       if (
         (window.__logoHeld && window.__logoHeld()) ||
         (window.__logoHit && window.__logoHit(e.clientX, e.clientY))

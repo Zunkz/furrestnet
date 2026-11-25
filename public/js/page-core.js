@@ -1,4 +1,5 @@
 
+
 window.FURREST_MOBILE_MQ =
   "(max-width:640px), (pointer:coarse) and (min-width:641px) and (max-width:900px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:5/4)";
 
@@ -208,6 +209,7 @@ window.FURREST_MOBILE_MQ =
     if (__route() !== v)
       __go(v);
   }
+
   var bV = 0,
     bR = 0,
     bX = null,
@@ -218,6 +220,7 @@ window.FURREST_MOBILE_MQ =
     bSv = 0,
     bTarget = 0,
     bOrg = "50% 50%";
+
   function bubCalm() {
     if (bRaf) cancelAnimationFrame(bRaf);
     bRaf = 0;
@@ -272,6 +275,7 @@ window.FURREST_MOBILE_MQ =
       cc = L0 + W / 2,
       ax = bBase * sx * (1 - s),
       ay = bBase * sy * (1 + s * 0.55);
+
     if (bOrg === "50% 50%")
       ax = Math.min(ax, Math.max(1, (2 * Math.min(cc, pw - cc) - 2) / W));
     else
@@ -321,6 +325,7 @@ window.FURREST_MOBILE_MQ =
     });
   });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(snap);
+
   var swapTok = 0,
     scrubbed = [];
   function clearScrub() {
@@ -330,6 +335,7 @@ window.FURREST_MOBILE_MQ =
     });
     scrubbed = [];
   }
+
   function bez(x1, y1, x2, y2) {
     return function (x) {
       if (x <= 0) return 0;
@@ -351,6 +357,7 @@ window.FURREST_MOBILE_MQ =
     };
   }
   var barEase = bez(0.65, 0, 0.2, 1);
+
   function pageTransition(tok, v, dir, getP) {
     var old = document.querySelector(".view.on"),
       reduce =
@@ -360,6 +367,7 @@ window.FURREST_MOBILE_MQ =
       window.scrollTo({ top: 0, behavior: "instant" });
       show();
     }
+
     if (reduce || window.__lowfx() || !old || old.id === v) {
       swapNow();
       return;
@@ -470,6 +478,7 @@ window.FURREST_MOBILE_MQ =
       setTimeout(go, 60);
     } else go();
   });
+
   var phys = null,
     held = null,
     raf = 0,
@@ -489,6 +498,7 @@ window.FURREST_MOBILE_MQ =
   function clamp(v, a, b) {
     return Math.max(a, Math.min(b, v));
   }
+
   function buildMask(src) {
     var im = new Image();
     im.onload = function () {
@@ -633,6 +643,7 @@ window.FURREST_MOBILE_MQ =
     }, 460);
     placeLogo();
   }
+
   function hitLogo(x, y) {
     var cx,
       cy,
@@ -681,6 +692,7 @@ window.FURREST_MOBILE_MQ =
       }
     return false;
   }
+
   function holdStep(t) {
     if (!held || !phys) return;
     var frame = Math.min((t - holdStep.last) / 1000, 0.05) || 0.016;
@@ -751,6 +763,7 @@ window.FURREST_MOBILE_MQ =
     draw();
     raf = requestAnimationFrame(holdStep);
   }
+
   function step(t) {
     if (!phys || held) return;
     var dt = Math.min((t - step.last) / 1000, 0.05) || 0.016,
@@ -801,6 +814,7 @@ window.FURREST_MOBILE_MQ =
       });
       if (!con.length) continue;
       if (k === 0) floorHit = true;
+
       for (var it = 0; it < 4; it++)
         for (p = 0; p < con.length; p++) {
           var om = phys.om * RAD,
@@ -857,6 +871,7 @@ window.FURREST_MOBILE_MQ =
     step.last = performance.now();
     raf = requestAnimationFrame(step);
   }
+
   window.addEventListener(
     "pointerdown",
     function (e) {
@@ -885,6 +900,7 @@ window.FURREST_MOBILE_MQ =
         }
         return;
       }
+
       if (
         e.button > 0 ||
         held ||
@@ -962,6 +978,7 @@ window.FURREST_MOBILE_MQ =
     if (!held.unlocked) {
       if (d < 6 && !held.moved) return;
       held.moved = true;
+
       if (d < UNLOCK) {
         var ang = Math.atan2(dy, dx),
           sc = d / UNLOCK;
@@ -1058,10 +1075,12 @@ window.FURREST_MOBILE_MQ =
       if (__route() !== "home") __go("home");
     } else fly();
   }
+
   window.__logoHeld = function () {
     return !!held;
   };
   window.__logoHit = hitLogo;
+
   window.__logoBody = function () {
     if (phys) {
       phys.held = held || null;
@@ -1142,6 +1161,7 @@ window.FURREST_MOBILE_MQ =
     },
     true,
   );
+
   window.addEventListener(
     "touchstart",
     function (e) {

@@ -1,3 +1,4 @@
+
 (function () {
   var box = document.getElementById("request");
   if (!box) return;
@@ -29,6 +30,7 @@
     return Math.max(0, COOLDOWN - (Date.now() - last));
   }
   function endpoint() {
+
     try {
       return new URL("api/request", document.baseURI).href;
     } catch (_) {
@@ -39,6 +41,7 @@
   window.__reqPopOpen = function () {
     return !!pop;
   };
+
   function closePop() {
     if (!pop) return;
     var p = pop;
@@ -126,6 +129,7 @@
             try {
               localStorage.setItem(KEY, String(Date.now()));
             } catch (_) {}
+
             name.value = "";
             if (user) user.value = "";
             text.value = "";

@@ -1,3 +1,4 @@
+
 window.FURREST_COVERS = {
   size: 176,
   pad: 2,
