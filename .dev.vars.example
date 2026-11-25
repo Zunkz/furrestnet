@@ -1,3 +1,3 @@
-# Copy this file to ".dev.vars" for local testing with:  npx wrangler pages dev .
-# NEVER commit .dev.vars. In production, set the same name as a *Secret* in the Cloudflare Pages dashboard.
+# Copy this file to ".dev.vars" for local testing with:  npx wrangler dev
+# NEVER commit .dev.vars. In production, set the same name as a Secret on the Worker (Settings > Variables and Secrets) or run: npx wrangler secret put DISCORD_WEBHOOK_URL
 DISCORD_WEBHOOK_URL=https://discord.com/api/webhooks/REPLACE_ME/REPLACE_ME
