@@ -595,8 +595,9 @@ html.lowfx .stage * {
     bottom: auto;
     top: calc(24px + env(safe-area-inset-top, 0px));
     width: auto;
-    max-width: calc(100vw - 58px - 196px);
-    min-width: 120px;
+
+    max-width: calc(100vw - 58px - var(--npl, 196px));
+    min-width: min(120px, calc(100vw - 58px - var(--npl, 196px)));
     margin: 0;
     padding: 6px 8px;
     gap: 4px;
@@ -613,9 +614,20 @@ html.lowfx .stage * {
   #npBox.show {
     animation: none;
   }
+
   #npTxt {
     flex: 1 1 100%;
-    padding-left: 4px;
+    padding: 0 2px 0 4px;
+    align-items: flex-end;
+    text-align: right;
+  }
+  #npTxt b,
+  #npTxt span {
+    max-width: 100%;
+    text-overflow: clip;
+  }
+  #npTxt .npe {
+    text-overflow: ellipsis;
   }
   #npBox > button {
     width: 28px;
@@ -761,7 +773,7 @@ html.lowfx .stage * {
     height: 28px;
   }
   #npBox {
-    max-width: calc(100vw - 58px - 190px);
+    max-width: calc(100vw - 58px - var(--npl, 190px));
   }
 }
 
@@ -943,4 +955,23 @@ html.lowfx .stage * {
   color: var(--cyan);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --navb: calc(env(safe-area-inset-bottom, 0px) + clamp(24px, calc(7.8dvh - 38px), 66px));
+  }
+  .navlink {
+    --np: clamp(6px, calc((100vw - 280px) / 6), 22px);
+    min-width: calc(2 * var(--np) + 48px);
+    padding-left: var(--np);
+    padding-right: var(--np);
+  }
+
+  #dbgBtn {
+    bottom: calc(var(--navb) + 6.5px);
+  }
+  #dbgPanel {
+    bottom: calc(var(--navb) + 52.5px);
+  }
 }

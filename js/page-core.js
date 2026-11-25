@@ -882,7 +882,13 @@
         }
         return;
       }
-      if (e.button > 0 || held || !hitLogo(e.clientX, e.clientY)) return;
+      if (
+        e.button > 0 ||
+        held ||
+        (window.__thrHeld && window.__thrHeld()) ||
+        !hitLogo(e.clientX, e.clientY)
+      )
+        return;
       var r = logo.getBoundingClientRect(),
         fresh = !phys;
       cancelAnimationFrame(raf);
@@ -1048,6 +1054,10 @@
       if (__route() !== "home") __go("home");
     } else fly();
   }
+  window.__logoHeld = function () {
+    return !!held;
+  };
+  window.__logoHit = hitLogo;
   window.__logoBody = function () {
     if (phys) {
       phys.held = held || null;

@@ -2510,3 +2510,9 @@ html.lowfx #logo img {
     top: calc(6px + env(safe-area-inset-top, 0px));
   }
 }
+
+#sfxBtn {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

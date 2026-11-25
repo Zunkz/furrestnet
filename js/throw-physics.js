@@ -921,6 +921,7 @@
   function down(e) {
     var el = e.currentTarget;
     if (window.__lowfx() || e.button > 0 || drag) return;
+    if (window.__logoHeld && window.__logoHeld()) return;
     el.style.zIndex = window.__zTop = (window.__zTop || 1) + 1;
     var P = el._p;
     if (P && P.ret) return;
@@ -1235,6 +1236,9 @@
     if (wasFree) P.lifted = 1;
     else el.style.zIndex = "";
   }
+  window.__thrHeld = function () {
+    return !!drag;
+  };
   function pendClear() {
     if (pend) {
       clearTimeout(pend.t);
@@ -1253,6 +1257,11 @@
         !rd.classList.contains("on")
       )
         return;
+      if (
+        (window.__logoHeld && window.__logoHeld()) ||
+        (window.__logoHit && window.__logoHit(e.clientX, e.clientY))
+      )
+        return;
       var tg = e.target && e.target.closest ? e.target : null;
       if (tg && tg.closest(BLOCK)) return;
       var el =
@@ -1267,7 +1276,7 @@
             function () {
               var p = pend;
               pend = null;
-              if (p && !drag)
+              if (p && !drag && !(window.__logoHeld && window.__logoHeld()))
                 grab(el, {
                   pointerId: id,
                   clientX: p.x,

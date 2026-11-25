@@ -534,6 +534,78 @@
       nb.style.width = "";
     }, 420);
   }
+  (function () {
+    var nb = document.getElementById("npBox"),
+      tx = document.getElementById("npTxt"),
+      nl = document.getElementById("navLogo"),
+      de = document.documentElement,
+      mob = matchMedia("(max-width:640px)"),
+      calm = matchMedia("(prefers-reduced-motion:reduce)"),
+      els = [document.getElementById("npTitle"), document.getElementById("npArt")],
+      tm = 0,
+      PAUSE = 1400,
+      SPEED = 0.035;
+    if (!nb || !tx) return;
+    function fit() {
+      if (!nl) return;
+      var r = nl.getBoundingClientRect();
+      de.style.setProperty("--npl", Math.ceil(r.right + 12) + "px");
+    }
+    function stop(el) {
+      if (el._mq) cancelAnimationFrame(el._mq);
+      el._mq = 0;
+      el.scrollLeft = 0;
+      el.classList.remove("npe");
+    }
+    function run(el, d) {
+      var t0 = performance.now(),
+        mv = d / SPEED,
+        cyc = 2 * (PAUSE + mv);
+      function frame(now) {
+        var k = (now - t0) % cyc,
+          x;
+        if (k < PAUSE) x = 0;
+        else if (k < PAUSE + mv) x = (k - PAUSE) * SPEED;
+        else if (k < 2 * PAUSE + mv) x = d;
+        else x = d - (k - 2 * PAUSE - mv) * SPEED;
+        el.scrollLeft = x;
+        el._mq = requestAnimationFrame(frame);
+      }
+      el._mq = requestAnimationFrame(frame);
+    }
+    function update() {
+      fit();
+      els.forEach(function (el) {
+        if (!el) return;
+        stop(el);
+        if (!mob.matches || el.style.display === "none" || !nb.classList.contains("show")) return;
+        var d = el.scrollWidth - el.clientWidth;
+        if (d <= 1) return;
+        if (calm.matches || (window.__lowfx && window.__lowfx())) el.classList.add("npe");
+        else run(el, d);
+      });
+    }
+    function soon() {
+      clearTimeout(tm);
+      tm = setTimeout(update, 160);
+    }
+    if (window.ResizeObserver) new ResizeObserver(soon).observe(tx);
+    if (window.MutationObserver) {
+      new MutationObserver(soon).observe(tx, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["style"],
+      });
+      new MutationObserver(soon).observe(nb, { attributes: true, attributeFilter: ["class"] });
+    }
+    addEventListener("resize", soon);
+    addEventListener("orientationchange", soon);
+    addEventListener("popstate", soon);
+    if (mob.addEventListener) mob.addEventListener("change", soon);
+    fit();
+  })();
   function spNow() {
     var e = sp.list[sp.i],
       T = document.getElementById("npTitle"),
@@ -737,19 +809,24 @@
     if (!v) spPaused(false);
     if (v && !sp.loading) spLoad();
   }
+  var LONGPRESS = 500,
+    tch = { mode: false, fired: false, t: 0 };
   (function () {
     var box = document.getElementById("volBox");
     if (!box || !rng) return;
     var tm = 0,
       drag = false,
-      hov = 0;
+      hov = 0,
+      dly = 200,
+      pinned = false;
     var nb = document.getElementById("npBox");
     function vis(v) {
+      if (!v) pinned = false;
       box.classList.toggle("show", v);
       if (nb) nb.classList.toggle("shift", v);
     }
     function show() {
-      if (!btn.classList.contains("on")) return;
+      if (!btn.classList.contains("on") && !pinned) return;
       clearTimeout(tm);
       vis(true);
     }
@@ -758,16 +835,34 @@
       tm = setTimeout(function () {
         if (drag || hov > 0) return;
         vis(false);
-      }, 200);
+      }, dly);
     }
-    function enter() {
+    function enter(e) {
+      if (e && e.pointerType === "touch") return;
       hov++;
       show();
     }
-    function leave() {
+    function leave(e) {
+      if (e && e.pointerType === "touch") return;
       hov = Math.max(0, hov - 1);
       later();
     }
+    addEventListener(
+      "pointerdown",
+      function (e) {
+        dly = e.pointerType === "touch" ? 3000 : 200;
+        if (
+          e.pointerType === "touch" &&
+          box.classList.contains("show") &&
+          !box.contains(e.target) &&
+          !btn.contains(e.target)
+        ) {
+          clearTimeout(tm);
+          vis(false);
+        }
+      },
+      true,
+    );
     [btn, box].forEach(function (el) {
       el.addEventListener("pointerenter", enter);
       el.addEventListener("pointerleave", leave);
@@ -793,6 +888,17 @@
     rng.addEventListener("focus", show);
     rng.addEventListener("blur", later);
     btn.addEventListener("click", function () {
+      if (tch.mode) {
+        if (tch.fired) return;
+        clearTimeout(tm);
+        if (box.classList.contains("show")) vis(false);
+        else {
+          pinned = true;
+          vis(true);
+          later();
+        }
+        return;
+      }
       setTimeout(function () {
         if (btn.classList.contains("on")) {
           show();
@@ -804,7 +910,7 @@
       }, 0);
     });
   })();
-  btn.addEventListener("click", function () {
+  function toggleSound() {
     on = !on;
     try {
       localStorage.setItem("furrest-sfx", on ? "1" : "0");
@@ -818,6 +924,31 @@
     }
     spSet(on);
     paint();
+  }
+  btn.addEventListener("click", function () {
+    if (!tch.mode) toggleSound();
+  });
+  btn.addEventListener("pointerdown", function (e) {
+    tch.mode = e.pointerType === "touch";
+    tch.fired = false;
+    clearTimeout(tch.t);
+    if (!tch.mode) return;
+    tch.t = setTimeout(function () {
+      tch.fired = true;
+      if (navigator.vibrate) navigator.vibrate(18);
+      toggleSound();
+    }, LONGPRESS);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) {
+    btn.addEventListener(ev, function () {
+      clearTimeout(tch.t);
+    });
+  });
+  btn.addEventListener("keydown", function () {
+    tch.mode = false;
+  });
+  btn.addEventListener("contextmenu", function (e) {
+    if (tch.mode) e.preventDefault();
   });
   function wake() {
     if (on) {
