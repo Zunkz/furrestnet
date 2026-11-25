@@ -125,10 +125,22 @@ async function lookup(u, info) {
 const safeUrl = (u) => u.href.replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/</g, "%3C").replace(/>/g, "%3E");
 
 export async function onRequestPost({ request, env }) {
-  const hook = env.DISCORD_WEBHOOK_URL;
+  const hook = String(env.DISCORD_WEBHOOK_URL || "")
+    .trim()
+    .replace(/^["'\u201c\u2018]+|["'\u201d\u2019]+$/g, "")
+    .trim();
   if (!hook) {
     console.error("DISCORD_WEBHOOK_URL is not set");
     return json({ ok: false, error: "Requests are not set up yet." }, 500);
+  }
+  let hookOk = false;
+  try {
+    const hu = new URL(hook);
+    hookOk = hu.protocol === "https:" && /^(?:(?:ptb|canary)\.)?discord(?:app)?\.com$/.test(hu.hostname) && hu.pathname.indexOf("/api/webhooks/") === 0;
+  } catch (_) {}
+  if (!hookOk) {
+    console.error("DISCORD_WEBHOOK_URL is set but is not a valid Discord webhook URL (it should start with https://discord.com/api/webhooks/)");
+    return json({ ok: false, error: "Requests aren't set up correctly yet." }, 500);
   }
 
   const origin = request.headers.get("origin");
@@ -217,7 +229,8 @@ export async function onRequestPost({ request, env }) {
         allowed_mentions: { parse: [] },
       }),
     });
-  } catch (_) {
+  } catch (e) {
+    console.error("Discord fetch failed: " + (e && e.name));
     return json({ ok: false, error: "Couldn't reach Discord. Try again in a moment." }, 502);
   }
   if (res.status === 429) return json({ ok: false, error: "Lots of requests right now. Try again in a minute." }, 503);
