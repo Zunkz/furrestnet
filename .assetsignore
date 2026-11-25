@@ -1,0 +1,11 @@
+src
+functions
+tools
+wrangler.jsonc
+.assetsignore
+.dev.vars
+.dev.vars.example
+.gitignore
+.wrangler
+node_modules
+REQUESTS-SETUP.md
