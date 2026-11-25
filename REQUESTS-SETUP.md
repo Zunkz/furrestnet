@@ -1,4 +1,4 @@
-# Track requests -> Discord (v6.1)
+# Track requests -> Discord (v6.2)
 
 Layout: the website lives in `public/`. The Worker lives in `src/` (`worker.js` + `request.js`). Config is `wrangler.jsonc`.
 The request panel posts to `/api/request`; the Worker holds the Discord webhook URL and sends the message.
