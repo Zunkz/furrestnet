@@ -1,0 +1,281 @@
+:root {
+  --bg: #0a1235;
+  --card: rgba(20, 44, 112, 0.5);
+  --line: rgba(170, 215, 255, 0.22);
+  --lav: #b9d6ff;
+  --cyan: #4fd6ec;
+  --ice: #d6f6ff;
+  --coral: #3f6cf2;
+  --coral2: #1f8fcf;
+  --frost: #eaf8ff;
+}
+
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(800px 500px at 85% -5%, rgba(80, 170, 255, 0.3), transparent 60%),
+    radial-gradient(700px 600px at -5% 30%, rgba(96, 124, 255, 0.26), transparent 60%),
+    radial-gradient(600px 500px at 60% 105%, rgba(79, 214, 236, 0.2), transparent 60%),
+    linear-gradient(180deg, #0a1235 0%, #13286a 45%, #1d4590 100%);
+}
+body::before {
+  opacity: 0.85;
+}
+
+html::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: -10%;
+  width: 120%;
+  height: 62vh;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.9;
+  background:
+    radial-gradient(ellipse 38% 55% at 24% 0%, rgba(70, 240, 200, 0.2), transparent 70%),
+    radial-gradient(ellipse 34% 50% at 62% 0%, rgba(120, 140, 255, 0.24), transparent 70%),
+    radial-gradient(ellipse 28% 45% at 88% 0%, rgba(170, 110, 255, 0.16), transparent 70%);
+  animation: aurora 26s ease-in-out infinite alternate;
+}
+@keyframes aurora {
+  from {
+    transform: translateX(-4%) scaleY(0.9);
+    opacity: 0.65;
+  }
+  to {
+    transform: translateX(4%) scaleY(1.08);
+    opacity: 1;
+  }
+}
+
+#stars i {
+  opacity: 0.5;
+}
+
+#snow {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.top::before {
+  background: linear-gradient(180deg, rgba(10, 18, 53, 0.92), rgba(10, 18, 53, 0));
+}
+.pill {
+  background: rgba(14, 34, 96, 0.62);
+  border-color: rgba(190, 225, 255, 0.28);
+}
+body:has(#radio.on) .pill {
+  background: rgba(13, 30, 88, 0.92);
+}
+.navlink:hover {
+  background: rgba(170, 215, 255, 0.2);
+}
+.bubble {
+  background: linear-gradient(135deg, #3f6cf2, #1f8fcf);
+  box-shadow:
+    0 8px 22px -8px rgba(63, 130, 242, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.pill.drag .bubble.nt0 {
+  box-shadow:
+    0 10px 28px -6px rgba(63, 150, 242, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+#navLogo,
+#logo img,
+.nav img {
+  filter: drop-shadow(0 8px 24px rgba(120, 220, 255, 0.34));
+}
+
+.btn-primary,
+.sub,
+.num {
+  background: linear-gradient(135deg, #3f6cf2, #1f8fcf);
+}
+.btn-primary {
+  box-shadow:
+    0 10px 30px -8px rgba(63, 130, 242, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+.btn-primary:hover {
+  box-shadow:
+    0 16px 36px -8px rgba(63, 150, 242, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+.form .sub,
+.sub {
+  box-shadow:
+    0 10px 30px -8px rgba(63, 130, 242, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+.form .sub:hover {
+  box-shadow:
+    0 16px 36px -8px rgba(63, 150, 242, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+.num {
+  box-shadow:
+    0 10px 24px -8px rgba(63, 130, 242, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+.btn-ghost {
+  border-color: rgba(190, 225, 255, 0.42);
+  background: rgba(14, 34, 96, 0.55);
+}
+.btn-ghost:hover {
+  background: rgba(170, 215, 255, 0.18);
+  border-color: var(--lav);
+}
+body:has(#radio.on) #radio .btn-ghost {
+  background: rgba(14, 34, 96, 0.88);
+}
+body:has(#radio.on) #radio .btn-ghost:hover {
+  background: rgba(52, 96, 176, 0.92);
+}
+html.lowfx .pill {
+  background: rgba(13, 30, 88, 0.92);
+}
+html.lowfx .btn-ghost {
+  background: rgba(14, 34, 96, 0.88);
+}
+
+.grad {
+  background: linear-gradient(100deg, #6fe6f7 0%, #dff6ff 48%, #a9bdff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.badge {
+  background: rgba(79, 214, 236, 0.12);
+  border-color: rgba(79, 214, 236, 0.34);
+}
+.eq i {
+  background: var(--cyan);
+}
+
+#home .hero::before {
+  background: radial-gradient(
+    circle,
+    rgba(96, 175, 255, 0.36),
+    rgba(79, 214, 236, 0.14) 45%,
+    transparent 70%
+  );
+}
+#socials a.card:hover .sico,
+#socials a.card:focus-visible .sico {
+  filter: drop-shadow(0 0 7px rgba(var(--g), 0.5)) drop-shadow(0 0 16px rgba(var(--g), 0.28));
+}
+
+.card,
+.form {
+  border-color: rgba(190, 225, 255, 0.26);
+}
+.form {
+  background: linear-gradient(160deg, rgba(52, 100, 196, 0.42), rgba(14, 36, 104, 0.62));
+  box-shadow:
+    0 24px 54px -26px rgba(0, 0, 0, 0.7),
+    0 0 90px -34px rgba(90, 180, 255, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+body:has(#radio.on) #radio .form {
+  background: linear-gradient(160deg, rgba(40, 84, 172, 0.93), rgba(12, 30, 90, 0.95));
+}
+.form::before,
+.rule::before {
+  background: linear-gradient(180deg, #b9ecff, var(--cyan));
+}
+.form::after {
+  background: radial-gradient(circle, rgba(120, 215, 255, 0.22), transparent 70%);
+}
+.form h3 {
+  text-shadow: 0 2px 14px rgba(120, 200, 255, 0.25);
+}
+.field {
+  background: rgba(8, 22, 66, 0.55);
+  border-color: rgba(190, 225, 255, 0.28);
+}
+.field:focus {
+  background: rgba(8, 22, 66, 0.78);
+}
+.field:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #0f2766 inset;
+}
+.spl {
+  color: var(--ice);
+}
+
+.rule {
+  background: linear-gradient(160deg, rgba(52, 100, 196, 0.42), rgba(14, 36, 104, 0.58));
+}
+
+.nt {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.veil {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 18, 53, 0.5),
+    rgba(13, 26, 78, 0.68) 50%,
+    rgba(28, 64, 138, 0.88)
+  );
+}
+.mdim {
+  background: #0f2060;
+}
+.mosaic div,
+.mosaic .mtile .mc {
+  background-color: #13296b;
+}
+
+#sfxBtn,
+#volBox {
+  background: rgba(10, 24, 72, 0.72);
+  border-color: rgba(190, 225, 255, 0.36);
+}
+#sfxBtn {
+  color: var(--lav);
+}
+#volRng::-webkit-slider-runnable-track {
+  background: linear-gradient(90deg, #4fd6ec var(--p), rgba(170, 215, 255, 0.3) var(--p));
+}
+#volPct {
+  color: var(--lav);
+}
+
+#spot .spai::before {
+  background: conic-gradient(from 0deg, #4fd6ec, #dff6ff, #8fb4ff, #b9a6ff, #4fd6ec);
+}
+#spot .spai::after {
+  background: radial-gradient(
+    closest-side,
+    rgba(110, 190, 255, 0.55),
+    rgba(79, 214, 236, 0.18) 70%,
+    transparent
+  );
+}
+#spot .spai img {
+  border-color: #0f2766;
+  background: #0f2766;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html::before {
+    animation: none !important;
+  }
+}
+html.lowfx::before {
+  animation: none !important;
+  opacity: 0.6;
+}
+html.lowfx #snow {
+  display: none;
+}
+html.lowfx .form {
+  background: linear-gradient(160deg, rgba(40, 84, 172, 0.93), rgba(12, 30, 90, 0.95));
+}
