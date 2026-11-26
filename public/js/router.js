@@ -21,6 +21,7 @@
   function go(v) {
     if (views.indexOf(v) < 0) v = "home";
     if (fileMode) {
+
       if (route() !== v) location.href = base + v + "/index.html";
       return;
     }

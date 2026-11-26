@@ -1,4 +1,3 @@
-
 (function () {
   var box = document.createElement("div");
   box.id = "stars";

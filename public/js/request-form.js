@@ -29,6 +29,7 @@
     return Math.max(0, COOLDOWN - (Date.now() - last));
   }
   function endpoint() {
+
     try {
       return new URL("api/request", document.baseURI).href;
     } catch (_) {
@@ -127,6 +128,7 @@
             try {
               localStorage.setItem(KEY, String(Date.now()));
             } catch (_) {}
+
             name.value = "";
             if (user) user.value = "";
             text.value = "";

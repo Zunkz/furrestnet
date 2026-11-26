@@ -1,8 +1,8 @@
-
 (function () {
   var rd = document.getElementById("radio"),
     m = document.getElementById("mosaic");
   if (!rd || !m) return;
+
   var CFG = window.FURREST_ART,
     SH = (CFG && CFG.sheets) || [],
     SIZE = CFG ? CFG.size : 0,
@@ -11,6 +11,7 @@
     tok = 0,
     GAP = 10,
     reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
+
   function pct(off, span) {
     return +((off / (span - SIZE || 1)) * 100).toFixed(4) + "%";
   }
@@ -24,6 +25,7 @@
           pct(Math.floor(k / CFG.cols) * CELL + CFG.pad, sh.h),
       });
   });
+
   var urlOf = SH.map(function (sh) {
       return sh.src;
     }),
@@ -48,6 +50,7 @@
     writeCss();
     document.head.appendChild(st);
   }
+
   var ready = [],
     loading = [],
     cur = 0,
@@ -56,6 +59,7 @@
     if (ready[s]) return Promise.resolve(true);
     if (!loading[s])
       loading[s] = new Promise(function (res) {
+
         (function attempt(n) {
           var im = new Image();
           im.decoding = "async";
@@ -105,6 +109,7 @@
     if (preloading || (c && c.saveData)) return;
     preloading = true;
     (function next(s) {
+
       if (s >= SH.length || window.__lowfx() || !rd.classList.contains("on")) {
         preloading = false;
         return;
@@ -134,6 +139,7 @@
       });
     });
   }
+
   var tiles = [],
     inUse = {},
     size = 0,
@@ -166,6 +172,7 @@
     for (i = 0; i < ART.length; i++) if (!inUse[i] && usable(i)) free.push(i);
     return free.length ? free[Math.floor(Math.random() * free.length)] : -1;
   }
+
   function mkImg(a) {
     var im = document.createElement("div");
     im.className = "mc s" + ART[a].s;
@@ -184,6 +191,7 @@
   function layout(done) {
     if (!ART.length || !measure()) return false;
     var my = ++bt;
+
     var rs = [],
       s0;
     for (s0 = 0; s0 < SH.length; s0++) if (ready[s0]) rs.push(s0);
@@ -245,6 +253,7 @@
     t.busy = 1;
     var im = mkImg(a);
     inUse[a] = 1;
+
     if (!t.el.isConnected) {
       inUse[a] = 0;
       t.busy = 0;
@@ -295,6 +304,7 @@
     },
     true,
   );
+
   function busy() {
     return (
       down ||
@@ -322,6 +332,7 @@
   function start() {
     if (!timer) timer = setTimeout(loop, 1500);
   }
+
   function visible(t) {
     var r = t.el.getBoundingClientRect(),
       vw = innerWidth,
@@ -344,6 +355,7 @@
     });
     return v.length ? v[Math.floor(Math.random() * v.length)] : null;
   }
+
   function wave(list, from, to, dur, step, cap, done) {
     var n = list.length,
       fin = 0;
@@ -421,6 +433,7 @@
           fresh.push(t);
         }
       }
+
     tiles = tiles.filter(function (x) {
       if (keep[x.r + "," + x.c] || fresh.indexOf(x) >= 0) return true;
       gone.push(x);

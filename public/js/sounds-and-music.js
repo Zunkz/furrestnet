@@ -1,4 +1,3 @@
-
 (function () {
   var btn = document.getElementById("sfxBtn");
   if (!btn) return;
@@ -7,15 +6,53 @@
     on = false,
     lastHit = 0,
     nbuf = null;
-  try {
-    on = localStorage.getItem("furrest-sfx") === "1";
-  } catch (_) {}
+
+  var WN = "furrest:";
+  function wnRead() {
+    try {
+      if (window.name.indexOf(WN) === 0) return JSON.parse(window.name.slice(WN.length)) || {};
+    } catch (_) {}
+    return {};
+  }
+  function stGet(k) {
+    var v = null;
+    try {
+      v = localStorage.getItem(k);
+    } catch (_) {}
+    if (v === null)
+      try {
+        v = sessionStorage.getItem(k);
+      } catch (_) {}
+    if (v === null) {
+      var w = wnRead();
+      if (w[k] !== undefined) v = String(w[k]);
+    }
+    return v;
+  }
+  function stSet(k, v) {
+    v = String(v);
+    try {
+      localStorage.setItem(k, v);
+    } catch (_) {}
+    try {
+      sessionStorage.setItem(k, v);
+    } catch (_) {}
+    try {
+      if (!window.name || window.name.indexOf(WN) === 0) {
+        var w = wnRead();
+        w[k] = v;
+        window.name = WN + JSON.stringify(w);
+      }
+    } catch (_) {}
+  }
+  on = stGet("furrest-sfx") === "1";
   function ctx() {
     if (ac) return ac;
     var A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
     try {
       ac = new A();
+
       master = ac.createGain();
       master.gain.value = 0.14 * (typeof sfxMul === "function" ? sfxMul() : 1);
       var lp = ac.createBiquadFilter();
@@ -51,6 +88,7 @@
     var t = "Throw sounds: " + (on ? "on" : "off");
     btn.setAttribute("aria-label", t);
   }
+
   function env(g, t, att, vol, tau) {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(vol, t + att);
@@ -98,6 +136,7 @@
       var f = jit(523);
       tone("sine", f, f * 1.2, 0.14, 0.12);
     } else if (kind === "hit") {
+
       if (v < 170 || now - lastHit < 100) return;
       lastHit = now;
       var k = Math.min(1, v / 1800),
@@ -116,31 +155,44 @@
     fadeOut: 0.7,
   };
   var VMAX = 0.6;
-  try {
-    var sv = parseFloat(localStorage.getItem("furrest-vol2"));
-    if (sv >= 0 && sv <= 100) MUSIC.vol = (sv / 100) * VMAX;
-  } catch (_) {}
+  var sv = parseFloat(stGet("furrest-vol2"));
+  if (sv >= 0 && sv <= 100) MUSIC.vol = (sv / 100) * VMAX;
   function sfxMul() {
     return Math.min(3, MUSIC.vol / 0.06);
   }
-  var rng = document.getElementById("volRng");
+  var rng = document.getElementById("volRng"),
+    pc = document.getElementById("volPct"),
+    bc = null;
+  try {
+    if (window.BroadcastChannel) bc = new BroadcastChannel("furrest-audio");
+  } catch (_) {}
+  function bcSend(m) {
+    try {
+      if (bc) bc.postMessage(m);
+    } catch (_) {}
+  }
+
+  function showVol(v) {
+    MUSIC.vol = (v / 100) * VMAX;
+    if (rng) {
+      rng.value = v;
+      rng.style.setProperty("--p", v + "%");
+      rng.setAttribute("aria-valuetext", v + "%");
+    }
+    if (pc) pc.textContent = v + "%";
+    if (master) master.gain.value = 0.14 * sfxMul();
+    if (sp && sp.gain && ac && spActive())
+      sp.gain.gain.setTargetAtTime(MUSIC.vol, ac.currentTime, 0.05);
+  }
   if (rng) {
     rng.value = Math.round((MUSIC.vol / VMAX) * 100);
-    var pc = document.getElementById("volPct");
     if (pc) pc.textContent = rng.value + "%";
     rng.style.setProperty("--p", rng.value + "%");
     rng.addEventListener("input", function () {
       var v = +rng.value;
-      MUSIC.vol = (v / 100) * VMAX;
-      rng.style.setProperty("--p", v + "%");
-      if (pc) pc.textContent = v + "%";
-      try {
-        localStorage.setItem("furrest-vol2", String(v));
-      } catch (_) {}
-      if (master) master.gain.value = 0.14 * sfxMul();
-      if (sp.gain && ac && spActive())
-        sp.gain.gain.setTargetAtTime(MUSIC.vol, ac.currentTime, 0.05);
-      rng.setAttribute("aria-valuetext", v + "%");
+      showVol(v);
+      stSet("furrest-vol2", v);
+      bcSend({ vol: v });
     });
   }
   var sp = {
@@ -534,6 +586,7 @@
       nb.style.width = "";
     }, 420);
   }
+
   (function () {
     var nb = document.getElementById("npBox"),
       tx = document.getElementById("npTxt"),
@@ -543,8 +596,8 @@
       calm = matchMedia("(prefers-reduced-motion:reduce)"),
       els = [document.getElementById("npTitle"), document.getElementById("npArt")],
       tm = 0,
-      PAUSE = 1400,
-      SPEED = 0.035;
+      PAUSE = 1400 ,
+      SPEED = 0.035 ;
     if (!nb || !tx) return;
     function fit() {
       if (!nl) return;
@@ -578,7 +631,13 @@
       els.forEach(function (el) {
         if (!el) return;
         stop(el);
-        if (!mob.matches || el.style.display === "none" || !nb.classList.contains("show")) return;
+        if (
+          !mob.matches ||
+          el.style.display === "none" ||
+          !nb.classList.contains("show") ||
+          !nb.classList.contains("open")
+        )
+          return;
         var d = el.scrollWidth - el.clientWidth;
         if (d <= 1) return;
         if (calm.matches || (window.__lowfx && window.__lowfx())) el.classList.add("npe");
@@ -809,17 +868,20 @@
     if (!v) spPaused(false);
     if (v && !sp.loading) spLoad();
   }
+
   var LONGPRESS = 500,
     tch = { mode: false, fired: false, t: 0 },
+
     mobMq = matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)");
+
   (function () {
     var box = document.getElementById("volBox");
     if (!box || !rng) return;
     var tm = 0,
       drag = false,
       hov = 0,
-      dly = 200,
-      pinned = false;
+      dly = 200 ,
+      pinned = false ;
     var nb = document.getElementById("npBox");
     function vis(v) {
       if (!v) pinned = false;
@@ -838,6 +900,7 @@
         vis(false);
       }, dly);
     }
+
     function enter(e) {
       if (e && e.pointerType === "touch") return;
       hov++;
@@ -852,12 +915,33 @@
       "pointerdown",
       function (e) {
         dly = e.pointerType === "touch" ? 3000 : 200;
+
+        if (e.target.closest && e.target.closest("#pill, .navlink")) {
+          if (box.classList.contains("show")) {
+            clearTimeout(tm);
+            later();
+          }
+          return;
+        }
         if (
           e.pointerType === "touch" &&
           box.classList.contains("show") &&
           !box.contains(e.target) &&
           !btn.contains(e.target)
         ) {
+          clearTimeout(tm);
+          vis(false);
+        }
+
+        if (
+          nb &&
+          mobMq.matches &&
+          nb.classList.contains("open") &&
+          !nb.contains(e.target) &&
+          !box.contains(e.target) &&
+          !btn.contains(e.target)
+        ) {
+          nb.classList.remove("open");
           clearTimeout(tm);
           vis(false);
         }
@@ -890,10 +974,15 @@
     rng.addEventListener("blur", later);
     btn.addEventListener("click", function () {
       if (tch.mode) {
+
         if (tch.fired) return;
         clearTimeout(tm);
-        if (box.classList.contains("show")) vis(false);
-        else {
+        var isOpen = mobMq.matches ? nb && nb.classList.contains("open") : box.classList.contains("show");
+        if (isOpen) {
+          if (nb) nb.classList.remove("open");
+          vis(false);
+        } else {
+          if (nb) nb.classList.add("open");
           pinned = true;
           vis(true);
           later();
@@ -913,9 +1002,8 @@
   })();
   function toggleSound() {
     on = !on;
-    try {
-      localStorage.setItem("furrest-sfx", on ? "1" : "0");
-    } catch (_) {}
+    stSet("furrest-sfx", on ? "1" : "0");
+    bcSend({ sfx: on ? 1 : 0 });
     if (on) {
       var a = ctx();
       if (a && a.state === "suspended") a.resume();
@@ -925,8 +1013,13 @@
     }
     spSet(on);
     paint();
+    if (!on) {
+      var npb = document.getElementById("npBox");
+      if (npb) npb.classList.remove("open");
+    }
   }
   btn.addEventListener("click", function () {
+
     if (!tch.mode) toggleSound();
   });
   btn.addEventListener("pointerdown", function (e) {
@@ -948,9 +1041,11 @@
   btn.addEventListener("keydown", function () {
     tch.mode = false;
   });
+
   btn.addEventListener("contextmenu", function (e) {
     if (tch.mode) e.preventDefault();
   });
+
   function wake() {
     if (on) {
       var a = ctx();
@@ -961,6 +1056,47 @@
   }
   ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
     addEventListener(ev, wake, { capture: true, passive: true });
+  });
+
+  function setOn(v) {
+    if (v === on) return;
+    on = v;
+    if (on) {
+      var a = ctx();
+      if (a && a.state === "suspended") a.resume().catch(function () {});
+    }
+    spSet(on);
+    paint();
+    if (!on) {
+      var npb = document.getElementById("npBox");
+      if (npb) npb.classList.remove("open");
+    }
+  }
+  function syncFromStore() {
+    var v = parseFloat(stGet("furrest-vol2"));
+    if (v >= 0 && v <= 100 && Math.abs(v - Math.round((MUSIC.vol / VMAX) * 100)) >= 1) showVol(v);
+    var s = stGet("furrest-sfx");
+    if (s !== null) setOn(s === "1");
+  }
+  if (bc)
+    bc.onmessage = function (e) {
+      var d = e.data || {};
+      if (typeof d.vol === "number" && d.vol >= 0 && d.vol <= 100) {
+        stSet("furrest-vol2", d.vol);
+        showVol(d.vol);
+      }
+      if (d.sfx === 0 || d.sfx === 1) {
+        stSet("furrest-sfx", d.sfx ? "1" : "0");
+        setOn(!!d.sfx);
+      }
+    };
+  addEventListener("storage", function (e) {
+    if (!e.key || e.key === "furrest-vol2" || e.key === "furrest-sfx") syncFromStore();
+  });
+  addEventListener("pageshow", syncFromStore);
+  addEventListener("focus", syncFromStore);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) syncFromStore();
   });
   paint();
   if (on) spSet(true);
