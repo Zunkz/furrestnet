@@ -603,30 +603,6 @@
     }
   }
 
-  function wakeChips(A) {
-    if (A.held) return;
-    var va = view(A);
-    for (var t = 0; t < targets.length; t++) {
-      var el = targets[t];
-      if (
-        el === A.el ||
-        !(el.classList.contains("nt") || el.classList.contains("rule")) ||
-        !restingOk(el) ||
-        el.closest(".view") !== va
-      )
-        continue;
-      var V = virt(el);
-      if (!V) continue;
-      V.hp = rr(V.w, V.h, radiusOf(el, V.w, V.h));
-      if (
-        Math.hypot(V.cx - A.cx, V.cy - A.cy) >
-          (Math.hypot(V.w, V.h) + Math.hypot(A.w, A.h)) / 2 ||
-        !sat(A, V)
-      )
-        continue;
-      hit(A, wake(el));
-    }
-  }
   function logoHits() {
     var f = window.__logoBody;
     if (!f) return;
@@ -827,7 +803,6 @@
     if (!bodies.length && !L) return;
     var S = L && L.mode === "nav" ? obstacles() : null;
     for (var it = 0; it < 2; it++) {
-      for (var w = 0; w < bodies.length; w++) wakeChips(bodies[w]);
       for (var i = 0; i < bodies.length; i++)
         for (var k = i + 1; k < bodies.length; k++) {
           if (
