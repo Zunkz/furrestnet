@@ -150,6 +150,9 @@
     repo: "Zunkz/furrest-songs",
     branch: "main",
     folders: ["clips/", ""],
+    // Filename of the song that always plays first (e.g. "Artist - Title.mp3").
+    // Leave "" for a fully random order. The rest of the playlist is shuffled.
+    first: "RUDOLPH REINDEER BOY.mp3",
     vol: 0.06,
     fadeIn: 0.25,
     fadeOut: 0.7,
@@ -760,6 +763,18 @@
     if (act && sp.a.paused && !sp.paused && sp.list.length)
       sp.a.play().catch(function () {});
   }
+  function spPinFirst() {
+    var want = String(MUSIC.first || "")
+      .replace(/^.*\//, "")
+      .toLowerCase();
+    if (!want || sp.list.length < 2) return;
+    for (var i = 0; i < sp.list.length; i++) {
+      if (sp.list[i].f.replace(/^.*\//, "").toLowerCase() === want) {
+        sp.list.unshift(sp.list.splice(i, 1)[0]);
+        return;
+      }
+    }
+  }
   function spInit(list, base) {
     sp.list = list.map(spEntry).filter(function (e) {
       return e && /\.(mp3|ogg|m4a|wav|opus|aac)$/i.test(e.f);
@@ -767,6 +782,7 @@
     if (!sp.list.length) return;
     sp.base = base;
     spShuffle();
+    spPinFirst();
     var a = new Audio();
     a.preload = "auto";
     a.crossOrigin = "anonymous";

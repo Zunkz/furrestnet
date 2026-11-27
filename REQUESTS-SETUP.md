@@ -21,4 +21,3 @@ Copy `.dev.vars.example` to `.dev.vars`, fill it in, run `npx wrangler dev`.
 
 ## Rebuilding the cover atlas
 `python3 tools/make-atlas.py` (reads/writes inside `public/assets` and `public/js/data`).
-m
