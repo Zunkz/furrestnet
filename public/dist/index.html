@@ -9049,17 +9049,31 @@ html.lowfx .form {
     sp.loading = true;
     var CDN =
         "https://cdn.jsdelivr.net/gh/" + MUSIC.repo + "@" + MUSIC.branch + "/",
+      RAW =
+        "https://raw.githubusercontent.com/" +
+        MUSIC.repo +
+        "/" +
+        MUSIC.branch +
+        "/",
       k = 0;
     (function tryNext() {
       if (k >= MUSIC.folders.length) {
         sp.loading = false;
         return;
       }
-      var base = CDN + MUSIC.folders[k++];
-      fetch(base + "playlist.json")
-        .then(function (r) {
+      var folder = MUSIC.folders[k++],
+        base = CDN + folder;
+      // Read the playlist straight from GitHub (refreshes in minutes) and fall
+      // back to the jsDelivr copy (cached ~12h). Audio still streams from jsDelivr.
+      function getList(u) {
+        return fetch(u, { cache: "no-store" }).then(function (r) {
           if (!r.ok) throw 0;
           return r.json();
+        });
+      }
+      getList(RAW + folder + "playlist.json")
+        .catch(function () {
+          return getList(base + "playlist.json");
         })
         .then(function (l) {
           if (!Array.isArray(l) || !l.length) throw 0;
