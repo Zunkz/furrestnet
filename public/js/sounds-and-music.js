@@ -149,7 +149,7 @@
   var MUSIC = {
     repo: "Zunkz/furrest-songs",
     branch: "main",
-    folders: ["clips/", ""],
+    folders: [""],
     // Filename of the song that always plays first (e.g. "Artist - Title.mp3").
     // Leave "" for a fully random order. The rest of the playlist is shuffled.
     first: "RUDOLPH REINDEER BOY.mp3",
@@ -807,6 +807,9 @@
       spNext();
     });
     a.addEventListener("error", function () {
+      try {
+        console.warn("radio: failed to load", a.src, a.error && a.error.code);
+      } catch (_) {}
       if (++sp.errs <= sp.list.length) spNext();
     });
     sp.i = -1;
