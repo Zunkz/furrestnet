@@ -1,0 +1,238 @@
+(function () {
+  var root = document.getElementById("music");
+  if (!root) return;
+  var me = document.currentScript && document.currentScript.src,
+    vq = me && me.indexOf("?") > -1 ? me.slice(me.indexOf("?")) : "",
+    started = false;
+  function onMusic() { return typeof __route === "function" && __route() === "music"; }
+  function loadData(cb) {
+    if (window.FM_ARTISTS) return cb();
+    var sc = document.createElement("script");
+    sc.src = "js/data/artists.js" + vq;
+    sc.onload = cb;
+    sc.onerror = function () { var c = document.getElementById("mxCount"); if (c) c.textContent = "Could not load the artist list."; started = false; };
+    document.head.appendChild(sc);
+  }
+  function check() {
+    if (started || !onMusic()) return;
+    started = true;
+    var c = document.getElementById("mxCount");
+    if (c) c.textContent = "Loading artists…";
+    loadData(init);
+  }
+  function warm() {
+    if (started || window.FM_ARTISTS) return;
+    var l = document.createElement("link");
+    l.rel = "prefetch"; l.as = "script"; l.href = "js/data/artists.js" + vq;
+    document.head.appendChild(l);
+  }
+  function init() {
+  var $ = function (id) { return document.getElementById(id); };
+  var q = $("mxQ"), count = $("mxCount"), grid = $("mxGrid"), barwrap = $("mxBar"), fbtn = $("mxFbtn"), fnum = $("mxFnum"),
+    panel = $("mxFilters"), gp = $("mxGenres"), pp = $("mxPlats") || document.createElement("div"), rp = $("mxRadio"), act = $("mxActive"), gs = $("mxGs"), none = $("mxNone"),
+    done = $("mxDone");
+  var PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Mixcloud"], MINGEN = 5;
+  var FIND = [
+    ["Spotify", "https://open.spotify.com/search/"],
+    ["YouTube", "https://www.youtube.com/results?search_query="],
+    ["Apple Music", "https://music.apple.com/us/search?term="],
+    ["SoundCloud", "https://soundcloud.com/search?q="],
+    ["Bandcamp", "https://bandcamp.com/search?q="],
+    ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="],
+  ];
+  var cards = [], tg = {}, tp = {}, tr = 0, frag = document.createDocumentFragment();
+  window.FM_ARTISTS.forEach(function (r) {
+    var el = document.createElement("article"), h = document.createElement("h3"), gb = document.createElement("div"), lk = document.createElement("div"), f = document.createElement("button");
+    el.className = "mx-card"; gb.className = "mx-genres"; lk.className = "mx-links";
+    h.textContent = r[0];
+    el._g = r[1] ? r[1].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [];
+    el._p = r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(function (x) { return PLATS.indexOf(x) > -1; }) : [];
+    if (r[4] && el._p.indexOf("Spotify") < 0) el._p.push("Spotify");   /* a found Spotify link means they are on Spotify (filter) */
+    el._q = (r[0] + " " + r[1]).toLowerCase();
+    el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; });
+    el._p.forEach(function (p) { tp[p] = (tp[p] || 0) + 1; });
+    f.type = "button"; f.className = "mx-find"; f.textContent = "Find on…"; f.setAttribute("aria-haspopup", "true");
+    if (r[4] && /^[A-Za-z0-9]{22}$/.test(r[4])) {   /* 5th value = Spotify artist id (tools/fill-genres.py finds it on MusicBrainz) */
+      var sp = document.createElement("a");
+      sp.className = "mx-spotify"; sp.target = "_blank"; sp.rel = "noopener noreferrer";
+      sp.href = "https://open.spotify.com/artist/" + r[4]; sp.setAttribute("aria-label", "Open " + r[0] + " on Spotify");
+      sp.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M6.4 9.3c3.6-1 7.6-.7 10.9 1.1M7 12.3c3-.8 6.3-.5 9 1M7.6 15.2c2.5-.6 5.1-.3 7.3.9" fill="none" stroke="#0e0a33" stroke-width="1.7" stroke-linecap="round"/></svg><span>Spotify</span>';
+      lk.appendChild(sp);
+    }
+    lk.appendChild(f);
+    el.appendChild(h); el.appendChild(gb); el.appendChild(lk);
+    el._r = !!r[3]; if (el._r) tr++;
+    if (r[3]) {
+      var st = document.createElement("button");
+      st.type = "button"; st.className = "mx-star"; st.setAttribute("aria-label", "In Furry Radio"); st.setAttribute("aria-haspopup", "true");
+      st.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="currentColor"/></svg>';
+      el.classList.add("mx-hasstar"); el.appendChild(st);
+    }
+    cards.push(el); frag.appendChild(el);
+  });
+  var empty = document.createElement("p");
+  empty.className = "mx-empty"; empty.textContent = "No artists match your search."; empty.hidden = true;
+  frag.appendChild(empty);
+  grid.appendChild(frag);
+  var genPop = document.createElement("dialog"), genTitle = document.createElement("h3"), genList = document.createElement("div"),
+    menu = document.createElement("dialog"), radPop = document.createElement("dialog");
+  genPop.className = "mx-pop mx-genpop"; genPop.setAttribute("aria-label", "All genres");
+  genPop.appendChild(genTitle); genPop.appendChild(genList);
+  menu.className = "mx-pop mx-menu"; menu.setAttribute("aria-label", "Find on");
+  radPop.className = "mx-pop mx-radpop"; radPop.setAttribute("aria-label", "In Furry Radio"); radPop.textContent = "In Furry Radio";
+  document.body.appendChild(genPop); document.body.appendChild(menu); document.body.appendChild(radPop);
+  function closePops() { if (genPop.open) genPop.close(); if (menu.open) menu.close(); if (radPop.open) radPop.close(); }
+  function openAt(dlg, btn) {
+    var r = btn.getBoundingClientRect();
+    closePops();
+    dlg.show();
+    var w = dlg.offsetWidth, h = dlg.offsetHeight, m = 8, gap = 6;
+    dlg.style.left = Math.max(m, Math.min(r.left, innerWidth - w - m)) + "px";
+    dlg.style.top = (r.bottom + gap + h + m > innerHeight && r.top - gap - h > m ? r.top - gap - h : r.bottom + gap) + "px";
+  }
+  grid.addEventListener("click", function (e) {
+    var more = e.target.closest(".mx-more"), find = e.target.closest(".mx-find"), star = e.target.closest(".mx-star");
+    if (star) {
+      openAt(radPop, star); e.stopPropagation();
+    } else if (more) {
+      var c = more.closest(".mx-card");
+      genTitle.textContent = c.querySelector("h3").textContent; genList.innerHTML = "";
+      c._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; genList.appendChild(s); });
+      openAt(genPop, more); e.stopPropagation();
+    } else if (find) {
+      var name = find.closest(".mx-card").querySelector("h3").textContent;
+      menu.innerHTML = "";
+      FIND.forEach(function (p) {
+        var a = document.createElement("a");
+        a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0]; a.href = p[1] + encodeURIComponent(name);
+        menu.appendChild(a);
+      });
+      openAt(menu, find); e.stopPropagation();
+    }
+  });
+  grid.addEventListener("pointerover", function (e) {
+    var star = e.pointerType === "mouse" && e.target.closest(".mx-star");
+    if (star && !(e.relatedTarget && star.contains(e.relatedTarget))) openAt(radPop, star);
+  });
+  grid.addEventListener("pointerout", function (e) {
+    var star = e.pointerType === "mouse" && e.target.closest(".mx-star");
+    if (star && !(e.relatedTarget && star.contains(e.relatedTarget)) && radPop.open) radPop.close();
+  });
+  grid.addEventListener("focusin", function (e) { var star = e.target.closest && e.target.closest(".mx-star"); if (star) openAt(radPop, star); });
+  grid.addEventListener("focusout", function (e) { if (e.target.closest && e.target.closest(".mx-star") && radPop.open) radPop.close(); });
+  document.addEventListener("click", function (e) { if (!genPop.contains(e.target) && !menu.contains(e.target) && !radPop.contains(e.target)) closePops(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePops(); });
+  addEventListener("scroll", closePops, { passive: true });
+  addEventListener("blur", closePops);
+  addEventListener("hashchange", closePops);
+  var epoch = 0;
+  function fitCard(c) {
+    var box = c.querySelector(".mx-genres"), tags = [].slice.call(box.children).filter(function (e) { return e.tagName === "SPAN"; }), old = box.querySelector(".mx-more");
+    if (old) old.remove();
+    tags.forEach(function (s) { s.hidden = false; });
+    if (tags.length < 2) return;
+    var top = tags[0].offsetTop, over = tags.filter(function (s) { return s.offsetTop > top + 2; });
+    if (!over.length) return;
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "mx-more"; box.appendChild(btn);
+    var k = tags.length - over.length;
+    for (;;) {
+      for (var i = 0; i < tags.length; i++) tags[i].hidden = i >= k;
+      btn.textContent = "+" + (tags.length - k); btn.setAttribute("aria-label", "Show all " + tags.length + " genres");
+      if (k <= 1 || btn.offsetTop <= top + 2) break;
+      k--;
+    }
+  }
+  var io = "IntersectionObserver" in window && new IntersectionObserver(function (es) {
+    var w = grid.clientWidth + ":" + epoch;
+    es.forEach(function (e) { var c = e.target; if (e.isIntersecting && !c.hidden && c._fw !== w) { fitCard(c); c._fw = w; } });
+  }, { rootMargin: "700px 0px" });
+  function fitAll() {
+    if (!grid.clientWidth) return;
+    if (io) { io.disconnect(); cards.forEach(function (c) { if (!c.hidden) io.observe(c); }); return; }
+    var w = grid.clientWidth + ":" + epoch;
+    cards.forEach(function (c) { if (!c.hidden && c._fw !== w) { fitCard(c); c._fw = w; } });
+  }
+  var rt; addEventListener("resize", function () { closePops(); clearTimeout(rt); rt = setTimeout(fitAll, 120); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { epoch++; fitAll(); });
+  new MutationObserver(function () { if (root.classList.contains("on")) { fitAll(); stuck(); setTimeout(fitAll, 450); } }).observe(root, { attributes: true, attributeFilter: ["class"] });
+  Object.keys(tg).forEach(function (g) { if (tg[g] < MINGEN) delete tg[g]; });
+  function mk(box, tally, cls) {
+    Object.keys(tally).sort(function (a, b) { return tally[b] - tally[a] || a.localeCompare(b); }).forEach(function (n) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "mx-gp " + cls; b.setAttribute("aria-pressed", "false"); b.dataset.n = n; b.dataset.k = cls;
+      b.innerHTML = "<span></span><small>" + tally[n] + "</small>"; b.firstChild.textContent = n; box.appendChild(b);
+    });
+  }
+  var ptally = {}; PLATS.forEach(function (p) { if (tp[p]) ptally[p] = tp[p]; });
+  mk(pp, ptally, "plat"); mk(gp, tg, "gen");
+  mk(rp, tr ? { "In Furry Radio": tr } : {}, "radio");
+  var selG = {}, selP = {}, selR = {}, mode = "any", t;
+  function passes(c) {
+    var g = Object.keys(selG), p = Object.keys(selP), fn = mode === "all" ? "every" : "some";
+    if (Object.keys(selR).length && !c._r) return false;
+    if (g.length && !g[fn](function (x) { return c._g.indexOf(x) > -1; })) return false;
+    if (p.length && !p[fn](function (x) { return c._p.indexOf(x) > -1; })) return false;
+    return true;
+  }
+  function run() {
+    var terms = q.value.toLowerCase().split(/\s+/).filter(Boolean), n = 0, na = Object.keys(selG).length + Object.keys(selP).length + Object.keys(selR).length;
+    cards.forEach(function (c) {
+      var ok = terms.every(function (w) { return c._q.indexOf(w) > -1; }) && passes(c);
+      c.hidden = !ok; if (ok) n++;
+    });
+    empty.hidden = n > 0;
+    fitAll();
+    count.textContent = terms.length || na ? n + " of " + cards.length : cards.length + " artists";
+    fnum.textContent = na; fnum.hidden = !na;
+    done.textContent = "Show " + n + " artist" + (n === 1 ? "" : "s");
+    act.innerHTML = ""; act.hidden = !na;
+    [[selR, "radio"], [selG, "gen"], [selP, "plat"]].forEach(function (s) {
+      Object.keys(s[0]).forEach(function (name) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "mx-ac"; b.dataset.n = name; b.dataset.k = s[1];
+        b.setAttribute("aria-label", "Remove filter " + name); b.textContent = name; act.appendChild(b);
+      });
+    });
+    window.dispatchEvent(new Event("resize"));
+  }
+  function toggle(name, kind, force) {
+    var s = kind === "plat" ? selP : kind === "radio" ? selR : selG, on = force === undefined ? !s[name] : force;
+    if (on) s[name] = 1; else delete s[name];
+    [].forEach.call((kind === "plat" ? pp : kind === "radio" ? rp : gp).children, function (b) { if (b.dataset.n === name) b.setAttribute("aria-pressed", !!on); });
+    run();
+  }
+  function openPanel(o) { panel.hidden = !o; fbtn.setAttribute("aria-expanded", o); window.dispatchEvent(new Event("resize")); }
+  q.addEventListener("input", function () { clearTimeout(t); t = setTimeout(run, 80); });
+  fbtn.addEventListener("click", function () { openPanel(panel.hidden); });
+  done.addEventListener("click", function () { openPanel(false); scrollTo({ top: Math.max(0, grid.getBoundingClientRect().top + pageYOffset - 150) }); });
+  function pick(e) { var b = e.target.closest("[data-n]"); if (b) toggle(b.dataset.n, b.dataset.k); }
+  gp.addEventListener("click", pick); pp.addEventListener("click", pick); rp.addEventListener("click", pick); act.addEventListener("click", pick);
+  $("mxClear").addEventListener("click", function () {
+    Object.keys(selG).forEach(function (n) { toggle(n, "gen", false); });
+    Object.keys(selP).forEach(function (n) { toggle(n, "plat", false); });
+    Object.keys(selR).forEach(function (n) { toggle(n, "radio", false); });
+  });
+  [].forEach.call(panel.querySelectorAll(".mx-sg"), function (b) {
+    b.addEventListener("click", function () {
+      mode = b.dataset.m;
+      [].forEach.call(panel.querySelectorAll(".mx-sg"), function (x) { var on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+      run();
+    });
+  });
+  gs.addEventListener("input", function () {
+    var w = gs.value.toLowerCase().trim(), shown = 0;
+    [].forEach.call(panel.querySelectorAll(".mx-gp"), function (b) { var m = !w || b.dataset.n.toLowerCase().indexOf(w) > -1; b.hidden = !m; if (m) shown++; });
+    [$("mxSecR"), $("mxSecP"), $("mxSecG")].filter(Boolean).forEach(function (s) { s.hidden = !s.querySelector(".mx-gp:not([hidden])"); });
+    none.hidden = shown > 0;
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { openPanel(false); fbtn.focus(); } });
+  document.addEventListener("click", function (e) { if (!panel.hidden && !e.target.closest("#mxBar")) openPanel(false); });
+  function stuck() { if (!root.classList.contains("on")) return barwrap.classList.remove("sc"); barwrap.classList.toggle("sc", barwrap.getBoundingClientRect().top <= parseFloat(getComputedStyle(barwrap).top) + 2); }
+  addEventListener("scroll", stuck, { passive: true }); stuck();
+  run();
+  }
+  check();
+  addEventListener("hashchange", check);
+  if (!started) (window.requestIdleCallback || function (f) { setTimeout(f, 2500); })(warm);
+})();

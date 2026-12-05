@@ -214,7 +214,7 @@
     errs: 0,
   };
   function spActive() {
-    return sp.want && !document.hidden && __route() === "radio";
+    return sp.want && !document.hidden && (__route() === "radio" || __route() === "music");
   }
   function spShuffle() {
     var l = sp.list,

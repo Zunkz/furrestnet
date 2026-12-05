@@ -1203,3 +1203,373 @@ html.lowfx #npBox.hist #npHistPanel {
     pointer-events: none;
   }
 }
+
+/* ---- Radio hero link buttons ---- */
+#radio #listen .rlinks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: min(560px, 100%);
+  margin-inline: auto;
+}
+#radio #listen .rbtn {
+  --c: 191, 192, 248;
+  position: relative;
+  justify-content: flex-start;
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 18px 0 12px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  color: var(--ink);
+  border: 1.5px solid rgba(var(--c), 0.28);
+  background:
+    linear-gradient(180deg, rgba(var(--c), 0.1), rgba(var(--c), 0.03)),
+    rgba(28, 22, 96, 0.82);
+  box-shadow:
+    0 10px 24px -14px rgba(0, 0, 0, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1),
+    border-color 0.2s,
+    background 0.2s,
+    box-shadow 0.25s;
+}
+#radio #listen .rbtn-spotify { --c: 30, 215, 96; }
+#radio #listen .rbtn-ytm { --c: 255, 72, 90; }
+#radio #listen .rbtn-bsky { --c: 56, 150, 255; }
+
+#radio #listen .rico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(var(--c), 0.18);
+  border: 1px solid rgba(var(--c), 0.45);
+  transition: background 0.2s, transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+#radio #listen .rico svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: rgb(var(--c));
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.2s;
+}
+#radio #listen .rico svg .fill {
+  fill: rgb(var(--c));
+  stroke: none;
+  transition: fill 0.2s;
+}
+#radio #listen .rlab {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.05;
+  padding-top: 2px;
+}
+#radio #listen .rarr {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.45;
+  transition: transform 0.22s, opacity 0.2s;
+}
+
+#radio #listen .rbtn:hover,
+#radio #listen .rbtn:focus-visible {
+  transform: translateY(-3px);
+  border-color: rgba(var(--c), 0.85);
+  background:
+    linear-gradient(180deg, rgba(var(--c), 0.24), rgba(var(--c), 0.08)),
+    rgba(28, 22, 96, 0.9);
+  box-shadow:
+    0 16px 30px -12px rgba(var(--c), 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+#radio #listen .rbtn:hover .rico,
+#radio #listen .rbtn:focus-visible .rico {
+  background: rgb(var(--c));
+  transform: rotate(-8deg) scale(1.06);
+}
+#radio #listen .rbtn:hover .rico svg,
+#radio #listen .rbtn:focus-visible .rico svg {
+  stroke: #fff;
+}
+#radio #listen .rbtn:hover .rico svg .fill,
+#radio #listen .rbtn:focus-visible .rico svg .fill {
+  fill: #fff;
+}
+#radio #listen .rbtn:hover .rarr,
+#radio #listen .rbtn:focus-visible .rarr {
+  opacity: 1;
+  transform: translate(2px, -2px);
+}
+#radio #listen .rbtn:hover .rarr-go,
+#radio #listen .rbtn:focus-visible .rarr-go {
+  transform: translateX(4px);
+}
+#radio #listen .rbtn:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: 0.08s;
+}
+#radio #listen .rbtn:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 3px;
+}
+
+/* Music Index = the primary, on-site action */
+#radio #listen .rbtn-index {
+  border-color: transparent;
+  background: linear-gradient(135deg, #7f1fea, #4f6bf0);
+  box-shadow:
+    0 12px 30px -10px rgba(127, 31, 234, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+#radio #listen .rbtn-index .rico {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+#radio #listen .rbtn-index .rico svg {
+  stroke: #fff;
+}
+#radio #listen .rbtn-index .rarr {
+  opacity: 0.8;
+}
+#radio #listen .rbtn-index:hover,
+#radio #listen .rbtn-index:focus-visible {
+  border-color: transparent;
+  background: linear-gradient(135deg, #8f35f5, #5f7bff);
+  box-shadow:
+    0 18px 38px -10px rgba(127, 31, 234, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+#radio #listen .rbtn-index:hover .rico {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  #radio #listen .rlinks {
+    gap: 10px;
+    width: 100%;
+  }
+  #radio #listen .rbtn,
+  #radio #listen .rbtn:nth-child(n) {
+    grid-column: auto;
+    min-height: 56px;
+    padding: 0 12px 0 9px;
+    gap: 9px;
+    font-size: 16px;
+  }
+  #radio #listen .rico {
+    width: 32px;
+    height: 32px;
+  }
+  #radio #listen .rico svg {
+    width: 18px;
+    height: 18px;
+  }
+  #radio #listen .rarr {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #radio #listen .rbtn,
+  #radio #listen .rico,
+  #radio #listen .rarr {
+    transition: none;
+  }
+  #radio #listen .rbtn:hover,
+  #radio #listen .rbtn:focus-visible,
+  #radio #listen .rbtn:hover .rico {
+    transform: none;
+  }
+}
+
+/* Spotlight / Request switch: no background pill, and the highlight jumps instead of sliding */
+.seg,
+body:has(#radio.on) .seg,
+html.lowfx .seg {
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.seg .bubble,
+.seg .bubble:not(.nt0),
+.seg.drag .bubble.nt0 {
+  transition: none !important;
+}
+
+/* ============================================================
+   Radio hero link buttons, redesigned to match the nav tiles:
+   hand-cut crooked quads, thick lavender frame, dark fill, label tilted with its tile.
+   ::after = frame, ::before = fill (both counter-rotated so only the content tilts).
+   Music Index is the lit-up one: purple gradient inside the same frame.
+   ============================================================ */
+#radio #listen .rlinks { gap: 18px 20px; padding: 4px 8px 10px; }
+#radio #listen .rbtn {
+  --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
+  --tilt: 0.7deg;
+  --frame: rgba(150, 160, 255, 0.6);
+  --fill: rgba(26, 20, 92, 0.96);
+  isolation: isolate;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  transform: rotate(var(--tilt));
+  filter: drop-shadow(0 8px 12px rgba(8, 5, 40, 0.55));
+  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), filter 0.2s;
+}
+#radio #listen .rbtn-spotify { --q: polygon(2% 0, 100% 6%, 98% 100%, 0 94%); --tilt: 0.8deg; }
+#radio #listen .rbtn-ytm { --q: polygon(0 5%, 100% 0, 99% 95%, 1% 100%); --tilt: -0.7deg; }
+#radio #listen .rbtn-bsky { --q: polygon(0 0, 99% 4%, 100% 100%, 1% 96%); --tilt: 0.6deg; }
+#radio #listen .rbtn-index { --q: polygon(1% 4%, 100% 0, 98% 96%, 0 100%); --tilt: -0.6deg; --frame: #cdbbff; --fill: linear-gradient(135deg, #7f1fea, #4f6bf0); }
+#radio #listen .rbtn::before,
+#radio #listen .rbtn::after {
+  content: "";
+  position: absolute;
+  clip-path: var(--q);
+  transform: rotate(calc(var(--tilt) * -1));
+  transition: background 0.2s;
+}
+#radio #listen .rbtn::after { inset: 0; z-index: -2; background: var(--frame); }
+#radio #listen .rbtn::before { inset: 4px; z-index: -1; background: var(--fill); }
+#radio #listen .rbtn:hover,
+#radio #listen .rbtn:focus-visible {
+  transform: translateY(-3px) rotate(calc(var(--tilt) - 1deg));
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+#radio #listen .rbtn:hover::after,
+#radio #listen .rbtn:focus-visible::after { background: #c9b6ff; }
+#radio #listen .rbtn-index:hover,
+#radio #listen .rbtn-index:focus-visible { background: none !important; box-shadow: none !important; }
+#radio #listen .rbtn:active { transform: rotate(var(--tilt)) scale(0.98); }
+#radio #listen .rbtn:focus-visible { outline: none; }
+#radio #listen .rbtn:focus-visible::after { background: #fff; }
+/* icon: a small crooked tile in the service's color instead of a circle */
+#radio #listen .rico {
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(8% 0, 100% 7%, 92% 100%, 0 93%);
+  background: rgb(var(--c));
+}
+#radio #listen .rico svg { stroke: #0d0a33; }
+#radio #listen .rico svg .fill { fill: #0d0a33; }
+#radio #listen .rbtn:hover .rico,
+#radio #listen .rbtn:focus-visible .rico { background: #fff; transform: rotate(-6deg) scale(1.06); }
+#radio #listen .rbtn:hover .rico svg,
+#radio #listen .rbtn:focus-visible .rico svg { stroke: rgb(var(--c)); }
+#radio #listen .rbtn:hover .rico svg .fill,
+#radio #listen .rbtn:focus-visible .rico svg .fill { fill: rgb(var(--c)); }
+#radio #listen .rbtn-index .rico { background: #fff; border: 0; }
+#radio #listen .rbtn-index .rico svg { stroke: #5a2bd6; }
+#radio #listen .rbtn-index:hover .rico { background: #fff; }
+#radio #listen .rbtn-index:hover .rico svg { stroke: #5a2bd6; }
+
+
+/* ============================================================
+   Spotlight / Request switch: click or keys only (no dragging), no hover pill
+   ============================================================ */
+.seg,
+.seg.drag,
+#spot,
+html.lowfx .seg,
+html.lowfx #spot { cursor: default !important; }
+.segbtn { cursor: pointer !important; }
+.segbtn:hover { background: none !important; }
+.segbtn:not(.act):hover { color: var(--soft); }
+.seg { touch-action: manipulation; }
+.stage { touch-action: pan-y !important; }
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  .stage { touch-action: pan-y !important; }
+}
+
+/* ============================================================
+   Spotlight Listen/Follow + Send request: same crooked-quad design as the hero link buttons
+   ============================================================ */
+.qbtn {
+  --q: polygon(0 0, 100% 4%, 99% 100%, 1% 96%);
+  --tilt: 0.7deg;
+  --frame: rgba(150, 160, 255, 0.6);
+  --fill: rgba(26, 20, 92, 0.96);
+  position: relative;
+  isolation: isolate;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--ink);
+  transform: rotate(var(--tilt));
+  filter: drop-shadow(0 8px 12px rgba(8, 5, 40, 0.55));
+  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), filter 0.2s;
+}
+.qbtn::before,
+.qbtn::after {
+  content: "";
+  position: absolute;
+  clip-path: var(--q);
+  transform: rotate(calc(var(--tilt) * -1));
+  transition: background 0.2s;
+}
+.qbtn::after { inset: 0; z-index: -2; background: var(--frame); }
+.qbtn::before { inset: 4px; z-index: -1; background: var(--fill); }
+.qbtn-lit { --q: polygon(1% 4%, 100% 0, 98% 96%, 0 100%); --tilt: -0.6deg; --frame: #cdbbff; --fill: linear-gradient(135deg, #7f1fea, #4f6bf0); color: #fff; }
+.qbtn-dark { --q: polygon(0 0, 99% 5%, 100% 100%, 2% 95%); --tilt: 0.7deg; }
+.qbtn:hover,
+.qbtn:focus-visible {
+  transform: translateY(-3px) rotate(calc(var(--tilt) - 1deg));
+  background: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+.qbtn:hover::after,
+.qbtn:focus-visible::after { background: #c9b6ff; }
+.qbtn:focus-visible { outline: none; }
+.qbtn:focus-visible::after { background: #fff; }
+.qbtn:active { transform: rotate(var(--tilt)) scale(0.98); transition-duration: 0.08s; }
+body:has(#radio.on) #radio .qbtn-dark,
+body:has(#radio.on) #radio .qbtn-dark:hover { background: none !important; }
+#request .sub.qbtn:disabled { filter: grayscale(0.4) drop-shadow(0 8px 12px rgba(8, 5, 40, 0.55)); }
+#request .sub.qbtn:disabled:hover { transform: rotate(var(--tilt)); }
+#request .sub.qbtn:disabled:hover::after { background: var(--frame); }
+
+/* YouTube Music: the real logo, in YouTube's red, filling its crooked tile */
+#radio #listen .rico.rico-img,
+#radio #listen .rbtn:hover .rico.rico-img,
+#radio #listen .rbtn:focus-visible .rico.rico-img { background: #f00; padding: 0; overflow: hidden; }
+#radio #listen .rico-img img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+
+/* hero link buttons: icon tiles keep their colors on hover (the white flip was hard to read) */
+#radio #listen .rbtn:hover .rico,
+#radio #listen .rbtn:focus-visible .rico { background: rgb(var(--c)); }
+#radio #listen .rbtn:hover .rico svg,
+#radio #listen .rbtn:focus-visible .rico svg { stroke: #0d0a33; }
+#radio #listen .rbtn:hover .rico svg .fill,
+#radio #listen .rbtn:focus-visible .rico svg .fill { fill: #0d0a33; }
+#radio #listen .rbtn-index:hover .rico,
+#radio #listen .rbtn-index:focus-visible .rico { background: #fff; }
+#radio #listen .rbtn-index:hover .rico svg,
+#radio #listen .rbtn-index:focus-visible .rico svg { stroke: #5a2bd6; }
+#radio #listen .rbtn:hover .rico.rico-img,
+#radio #listen .rbtn:focus-visible .rico.rico-img { background: #f00; }

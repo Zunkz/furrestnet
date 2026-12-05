@@ -2,7 +2,7 @@ window.FURREST_MOBILE_MQ =
   "(max-width:640px), (pointer:coarse) and (min-width:641px) and (max-width:900px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:5/4)";
 
 (function () {
-  var views = ["home", "radio", "rules"];
+  var views = ["home", "radio", "rules", "music"];
   function show() {
     var h = __route();
     var v = views.indexOf(h) > -1 ? h : "home";
@@ -15,7 +15,7 @@ window.FURREST_MOBILE_MQ =
       function (a) {
         if (
           !a.hasAttribute("data-scroll") &&
-          a.getAttribute("href") === v
+          a.getAttribute("href") === (v === "music" ? "radio" : v)
         )
           a.setAttribute("aria-current", "page");
         else a.removeAttribute("aria-current");
@@ -91,8 +91,9 @@ window.FURREST_MOBILE_MQ =
     contact = false;
   function place(v) {
     cur = v;
+    var pv = v === "music" ? "radio" : v;
     links.forEach(function (l) {
-      var on = l.dataset.v === v;
+      var on = l.dataset.v === pv;
       l.classList.toggle("act", on);
       if (on && !drag) {
         bub.style.left = l.offsetLeft + "px";
@@ -137,14 +138,9 @@ window.FURREST_MOBILE_MQ =
   pill.addEventListener("dragstart", function (e) {
     e.preventDefault();
   });
-  pill.addEventListener("pointerdown", function (e) {
-    if (e.button > 0) return;
-    down = true;
-    drag = false;
-    sx = e.clientX;
-    pid = e.pointerId;
-    bw = bub.offsetWidth;
-  });
+  /* Dragging the nav highlight is switched off: pointerdown no longer arms it, so pointermove/end do nothing.
+     (To bring dragging back, restore: down = true; drag = false; sx = e.clientX; pid = e.pointerId; bw = bub.offsetWidth;) */
+  pill.addEventListener("pointerdown", function () {});
   pill.addEventListener("pointermove", function (e) {
     if (!down) return;
     if (!drag) {
@@ -438,7 +434,7 @@ window.FURREST_MOBILE_MQ =
     }
     var l = null;
     links.forEach(function (x) {
-      if (x.dataset.v === v) l = x;
+      if (x.dataset.v === (v === "music" ? "radio" : v)) l = x;
     });
     var start = parseFloat(getComputedStyle(bub).left) || 0;
     place(v);

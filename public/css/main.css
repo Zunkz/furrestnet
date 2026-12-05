@@ -2502,3 +2502,174 @@ html.lowfx #logo img {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* ============================================================
+   Nav: three hand-cut paper tiles (Home / Radio / Rules).
+   Each tile is a slightly different wonky quad, drawn with clip-path:
+   ::after = thick lavender outline, ::before = dark fill, and the sliding .bubble is the lit-up version.
+   Edit the polygon() values below to make them more or less crooked.
+   ============================================================ */
+.pill,
+body:has(#radio.on) .pill,
+html.lowfx .pill {
+  gap: 10px !important;
+  padding: 4px 6px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: drop-shadow(0 8px 12px rgba(8, 5, 40, 0.55));
+}
+.navlink {
+  --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
+  --tilt: 0.7deg;                          /* the label leans like its tile; the tile shapes below are counter-rotated so only the text tilts */
+  border-radius: 0;
+  clip-path: none;
+  transform: rotate(var(--tilt));
+  background: none;
+  padding: 10px 24px 8px;
+  transition: color 0.2s, transform 0.2s;
+}
+.navlink[data-v="home"] { --q: polygon(7% 0, 100% 10%, 96% 100%, 0 90%); --tilt: 2.5deg; }
+.navlink[data-v="radio"] { --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%); --tilt: 0.7deg; }
+.navlink[data-v="rules"] { --q: polygon(0 4%, 99% 0, 100% 88%, 2% 100%); --tilt: -1.9deg; }
+.navlink::before,
+.navlink::after {
+  content: "";
+  position: absolute;
+  clip-path: var(--q);
+  transform: rotate(calc(var(--tilt) * -1));
+  transition: opacity 0.2s, background 0.2s;
+}
+.navlink::after { inset: 0; z-index: -2; background: rgba(150, 160, 255, 0.6); }
+.navlink::before { inset: 4px; z-index: -1; background: rgba(26, 20, 92, 0.96); }
+.navlink:hover { background: none; color: #fff; transform: translateY(-2px) rotate(calc(var(--tilt) - 1.5deg)); }
+.navlink:hover::after { background: #c9b6ff; }
+.navlink.act,
+.navlink.act:hover { transform: rotate(var(--tilt)); }
+.navlink.act::before,
+.navlink.act::after { opacity: 0; }       /* the bubble (below) is the active tile */
+.bubble {
+  top: 4px;
+  bottom: 4px;
+  border: 0;
+  border-radius: 0;
+  background: #cdbbff;                       /* the outline: same frame as the other tiles, a bit brighter */
+  clip-path: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
+  box-shadow: none;
+  transition:
+    left 0.4s cubic-bezier(0.65, 0, 0.2, 1),
+    width 0.4s cubic-bezier(0.65, 0, 0.2, 1),
+    clip-path 0.4s cubic-bezier(0.65, 0, 0.2, 1),
+    transform 0.25s ease;
+}
+.bubble::before {                            /* the highlight sits INSIDE the frame */
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background: linear-gradient(135deg, #7f1fea, #4f6bf0);
+  clip-path: inherit;
+}
+.pill,
+.pill.drag {
+  cursor: auto;
+  touch-action: manipulation;               /* nav no longer drags; normal scrolling/tapping on touch screens */
+}
+.pill:has(.navlink[data-v="home"].act) .bubble { clip-path: polygon(7% 0, 100% 10%, 96% 100%, 0 90%); }
+.pill:has(.navlink[data-v="radio"].act) .bubble { clip-path: polygon(0 0, 100% 3%, 99% 100%, 1% 97%); }
+.pill:has(.navlink[data-v="rules"].act) .bubble { clip-path: polygon(0 4%, 99% 0, 100% 88%, 2% 100%); }
+.bubble.nt0,
+.pill.drag .bubble.nt0 { transition: none; }
+.pill.drag .bubble.nt0 { transform: scale(1.06); }
+
+/* ============================================================
+   Rules page, same hand-cut pillbox look as the nav tiles and the Music Index buttons.
+   Each card/chip is a slightly crooked quad (clip-path): the element's own background is the lavender frame,
+   ::after is the dark fill inset by --bw. No transform tilt, so the throw physics can move them freely.
+   Edit the polygon() values to make them more or less crooked.
+   ============================================================ */
+#rules .rules,
+#rules .chips {
+  filter: drop-shadow(0 8px 12px rgba(8, 5, 40, 0.55));
+}
+#rules .rule {
+  --bw: 4px;
+  --frame: rgba(150, 160, 255, 0.6);
+  --fill: rgba(26, 20, 92, 0.96);
+  --q: polygon(0 0, 100% 6px, calc(100% - 4px) 100%, 4px calc(100% - 7px));
+  --nq: polygon(0 0, 100% 7%, 94% 100%, 4% 93%);
+  isolation: isolate;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: var(--frame);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  clip-path: var(--q);
+  transition: background 0.2s, transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+#rules .rule:nth-child(2) { --q: polygon(3px 5px, 100% 0, calc(100% - 2px) calc(100% - 4px), 0 100%); --nq: polygon(5% 0, 100% 5%, 96% 95%, 0 100%); }
+#rules .rule:nth-child(3) { --q: polygon(0 3px, calc(100% - 3px) 0, 100% calc(100% - 7px), 5px 100%); --nq: polygon(0 6%, 96% 0, 100% 92%, 3% 100%); }
+#rules .rule:nth-child(4) { --q: polygon(4px 0, 100% 4px, calc(100% - 5px) 100%, 0 calc(100% - 5px)); --nq: polygon(4% 0, 100% 4%, 95% 100%, 0 94%); }
+#rules .rule:nth-child(5) { --q: polygon(0 5px, 100% 0, calc(100% - 3px) calc(100% - 3px), 3px 100%); --nq: polygon(0 5%, 97% 0, 100% 94%, 5% 100%); }
+#rules .rule::before { display: none; }          /* the old left accent bar */
+#rules .rule::after {
+  content: "";
+  position: absolute;
+  inset: var(--bw);
+  z-index: -1;
+  background: var(--fill);
+  clip-path: var(--q);
+  pointer-events: none;
+}
+#rules .rule:hover { background: #c9b6ff; transform: translateY(-2px); border-color: transparent; }
+
+/* number badge: a small lit-up tile (lavender frame, purple gradient fill) */
+#rules .num {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: #cdbbff;
+  box-shadow: none;
+  clip-path: var(--nq);
+}
+#rules .num::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  z-index: -1;
+  background: linear-gradient(135deg, #7f1fea, #4f6bf0);
+  clip-path: inherit;
+}
+
+/* zero tolerance chips: same quads, red frame */
+#rules .chips .nt {
+  --bw: 3px;
+  --frame: rgba(255, 92, 138, 0.6);
+  --fill: rgba(26, 20, 92, 0.96);
+  --q: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px));
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: var(--frame);
+  clip-path: var(--q);
+  transition: background 0.2s, transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+#rules .chips .nt:nth-child(3n + 2) { --q: polygon(2px 4px, 100% 0, 100% calc(100% - 3px), 0 100%); }
+#rules .chips .nt:nth-child(3n) { --q: polygon(0 3px, calc(100% - 2px) 0, 100% calc(100% - 4px), 3px 100%); }
+#rules .chips .nt::after {
+  content: "";
+  position: absolute;
+  inset: var(--bw);
+  z-index: -1;
+  background: var(--fill);
+  clip-path: var(--q);
+  pointer-events: none;
+}
+#rules .chips .nt:hover,
+#rules .chips .nt:focus-visible { background: #ff8fb0; transform: translateY(-2px); outline: none; }
