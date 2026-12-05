@@ -1204,7 +1204,6 @@ html.lowfx #npBox.hist #npHistPanel {
   }
 }
 
-/* ---- Radio hero link buttons ---- */
 #radio #listen .rlinks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1329,7 +1328,6 @@ html.lowfx #npBox.hist #npHistPanel {
   outline-offset: 3px;
 }
 
-/* Music Index = the primary, on-site action */
 #radio #listen .rbtn-index {
   border-color: transparent;
   background: linear-gradient(135deg, #7f1fea, #4f6bf0);
@@ -1398,7 +1396,6 @@ html.lowfx #npBox.hist #npHistPanel {
   }
 }
 
-/* Spotlight / Request switch: no background pill, and the highlight jumps instead of sliding */
 .seg,
 body:has(#radio.on) .seg,
 html.lowfx .seg {
@@ -1415,12 +1412,6 @@ html.lowfx .seg {
   transition: none !important;
 }
 
-/* ============================================================
-   Radio hero link buttons, redesigned to match the nav tiles:
-   hand-cut crooked quads, thick lavender frame, dark fill, label tilted with its tile.
-   ::after = frame, ::before = fill (both counter-rotated so only the content tilts).
-   Music Index is the lit-up one: purple gradient inside the same frame.
-   ============================================================ */
 #radio #listen .rlinks { gap: 18px 20px; padding: 4px 8px 10px; }
 #radio #listen .rbtn {
   --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
@@ -1464,7 +1455,6 @@ html.lowfx .seg {
 #radio #listen .rbtn:active { transform: rotate(var(--tilt)) scale(0.98); }
 #radio #listen .rbtn:focus-visible { outline: none; }
 #radio #listen .rbtn:focus-visible::after { background: #fff; }
-/* icon: a small crooked tile in the service's color instead of a circle */
 #radio #listen .rico {
   border: 0;
   border-radius: 0;
@@ -1484,10 +1474,6 @@ html.lowfx .seg {
 #radio #listen .rbtn-index:hover .rico { background: #fff; }
 #radio #listen .rbtn-index:hover .rico svg { stroke: #5a2bd6; }
 
-
-/* ============================================================
-   Spotlight / Request switch: click or keys only (no dragging), no hover pill
-   ============================================================ */
 .seg,
 .seg.drag,
 #spot,
@@ -1503,9 +1489,6 @@ html.lowfx #spot { cursor: default !important; }
   .stage { touch-action: pan-y !important; }
 }
 
-/* ============================================================
-   Spotlight Listen/Follow + Send request: same crooked-quad design as the hero link buttons
-   ============================================================ */
 .qbtn {
   --q: polygon(0 0, 100% 4%, 99% 100%, 1% 96%);
   --tilt: 0.7deg;
@@ -1554,13 +1537,11 @@ body:has(#radio.on) #radio .qbtn-dark:hover { background: none !important; }
 #request .sub.qbtn:disabled:hover { transform: rotate(var(--tilt)); }
 #request .sub.qbtn:disabled:hover::after { background: var(--frame); }
 
-/* YouTube Music: the real logo, in YouTube's red, filling its crooked tile */
 #radio #listen .rico.rico-img,
 #radio #listen .rbtn:hover .rico.rico-img,
 #radio #listen .rbtn:focus-visible .rico.rico-img { background: #f00; padding: 0; overflow: hidden; }
 #radio #listen .rico-img img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 
-/* hero link buttons: icon tiles keep their colors on hover (the white flip was hard to read) */
 #radio #listen .rbtn:hover .rico,
 #radio #listen .rbtn:focus-visible .rico { background: rgb(var(--c)); }
 #radio #listen .rbtn:hover .rico svg,
@@ -1574,11 +1555,6 @@ body:has(#radio.on) #radio .qbtn-dark:hover { background: none !important; }
 #radio #listen .rbtn:hover .rico.rico-img,
 #radio #listen .rbtn:focus-visible .rico.rico-img { background: #f00; }
 
-/* ============================================================
-   Spotlight + Request panels, field boxes, avatar, Spotlight/Request switch and the "request sent" popup:
-   same hand-cut quads as the nav. Panel/popup = frame is the element background, ::before is the dark fill (inset --bw).
-   Edit the polygon() values to make them more or less crooked.
-   ============================================================ */
 #rside .stage { filter: drop-shadow(0 10px 16px rgba(8, 5, 40, 0.6)); }
 body #radio .form, #radio .form, .reqpop-card {
   --bw: 4px;
@@ -1597,7 +1573,6 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 }
 #radio .form::after { display: none; }
 
-/* fields */
 #radio .field {
   --q: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px));
   border: 3px solid rgba(150, 160, 255, 0.55); border-radius: 0; background: rgba(14, 10, 52, 0.7);
@@ -1608,12 +1583,22 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #radio .field:focus { border-color: #cdbbff; box-shadow: none; }
 #radio .reqnote { border-radius: 0; border-width: 3px; border-color: rgba(255, 210, 138, 0.55); clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); }
 
-/* avatar: crooked frame instead of the spinning round ring */
 #spot .spai { border-radius: 0; }
 #spot .spai::before { inset: -6px; border-radius: 0; background: #cdbbff; animation: none; clip-path: polygon(0 0, 100% 3%, 98% 100%, 2% 97%); }
 #spot .spai::after { display: none; }
 #spot .spai img { border-radius: 0; border: 0; box-shadow: none; clip-path: polygon(0 0, 100% 3%, 98% 100%, 2% 97%); }
 
-/* "request sent" popup */
 .reqpop-card h3 { font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; letter-spacing: 0.01em; font-size: 40px; }
 .reqpop-btns { gap: 14px; }
+
+#radio #listen .rico.rico-bsky,
+#radio #listen .rbtn:hover .rico.rico-bsky,
+#radio #listen .rbtn:focus-visible .rico.rico-bsky { background: none; clip-path: none; padding: 3px; overflow: visible; }
+#radio #listen .rico-bsky img { object-fit: contain; filter: drop-shadow(0 0 6px rgba(56, 150, 255, 0.45)); }
+
+#radio #listen .rbtn-index .rico,
+#radio #listen .rbtn-index:hover .rico,
+#radio #listen .rbtn-index:focus-visible .rico { background: #5a2bd6; }
+#radio #listen .rbtn-index .rico svg,
+#radio #listen .rbtn-index:hover .rico svg,
+#radio #listen .rbtn-index:focus-visible .rico svg { stroke: #fff; }

@@ -18,7 +18,6 @@ from pathlib import Path
 
 PUB = Path(__file__).resolve().parent.parent / "public"
 MASTER = PUB / "index.html"
-# folder -> value of <base href> (the page itself sits that many folders below the site root)
 COPIES = {"home": "../", "radio": "../", "rules": "../", "radio/index": "../../"}
 REF = re.compile(r'((?:src|href)=")((?:css|js)/[^"?]+)(\?v=[0-9a-f]+|\?v=\d+)?(")')
 
@@ -33,9 +32,8 @@ def stamped(html, v):
 
 def make_copy(html, folder, v):
     base = '    <base href="%s" />\n' % COPIES[folder]
-    # put <base> right after the head script block, before router.js (same place the old copies had it)
     html = html.replace('    <script src="js/core/router.js', base + '    <script src="js/core/router.js', 1)
-    if folder == "radio/index":      # the old address also preloads the artist list
+    if folder == "radio/index":
         html = html.replace('    <script src="js/core/router.js', '    <link rel="preload" as="script" href="js/data/artists.js?v=%s" />\n    <script src="js/core/router.js' % v, 1)
     return html
 
@@ -54,7 +52,6 @@ def main():
             if check: print("out of date:", path.relative_to(PUB))
             else:
                 path.parent.mkdir(parents=True, exist_ok=True); path.write_text(text, encoding="utf-8"); print("wrote", path.relative_to(PUB))
-    # every local file the page points at must exist
     missing = []
     for m in re.finditer(r'(?:src|href)="((?:css|js|assets)/[^"?#]+)', master):
         if not (PUB / m.group(1)).exists(): missing.append(m.group(1))

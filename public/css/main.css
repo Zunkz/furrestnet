@@ -2503,12 +2503,6 @@ html.lowfx #logo img {
   user-select: none;
 }
 
-/* ============================================================
-   Nav: three hand-cut paper tiles (Home / Radio / Rules).
-   Each tile is a slightly different wonky quad, drawn with clip-path:
-   ::after = thick lavender outline, ::before = dark fill, and the sliding .bubble is the lit-up version.
-   Edit the polygon() values below to make them more or less crooked.
-   ============================================================ */
 .pill,
 body:has(#radio.on) .pill,
 html.lowfx .pill {
@@ -2524,7 +2518,7 @@ html.lowfx .pill {
 }
 .navlink {
   --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
-  --tilt: 0.7deg;                          /* the label leans like its tile; the tile shapes below are counter-rotated so only the text tilts */
+  --tilt: 0.7deg;                          
   border-radius: 0;
   clip-path: none;
   transform: rotate(var(--tilt));
@@ -2550,13 +2544,13 @@ html.lowfx .pill {
 .navlink.act,
 .navlink.act:hover { transform: rotate(var(--tilt)); }
 .navlink.act::before,
-.navlink.act::after { opacity: 0; }       /* the bubble (below) is the active tile */
+.navlink.act::after { opacity: 0; }       
 .bubble {
   top: 4px;
   bottom: 4px;
   border: 0;
   border-radius: 0;
-  background: #cdbbff;                       /* the outline: same frame as the other tiles, a bit brighter */
+  background: #cdbbff;                       
   clip-path: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
   box-shadow: none;
   transition:
@@ -2565,7 +2559,7 @@ html.lowfx .pill {
     clip-path 0.4s cubic-bezier(0.65, 0, 0.2, 1),
     transform 0.25s ease;
 }
-.bubble::before {                            /* the highlight sits INSIDE the frame */
+.bubble::before {                            
   content: "";
   position: absolute;
   inset: 4px;
@@ -2575,7 +2569,7 @@ html.lowfx .pill {
 .pill,
 .pill.drag {
   cursor: auto;
-  touch-action: manipulation;               /* nav no longer drags; normal scrolling/tapping on touch screens */
+  touch-action: manipulation;               
 }
 .pill:has(.navlink[data-v="home"].act) .bubble { clip-path: polygon(7% 0, 100% 10%, 96% 100%, 0 90%); }
 .pill:has(.navlink[data-v="radio"].act) .bubble { clip-path: polygon(0 0, 100% 3%, 99% 100%, 1% 97%); }
@@ -2584,12 +2578,6 @@ html.lowfx .pill {
 .pill.drag .bubble.nt0 { transition: none; }
 .pill.drag .bubble.nt0 { transform: scale(1.06); }
 
-/* ============================================================
-   Rules page, same hand-cut pillbox look as the nav tiles and the Music Index buttons.
-   Each card/chip is a slightly crooked quad (clip-path): the element's own background is the lavender frame,
-   ::after is the dark fill inset by --bw. No transform tilt, so the throw physics can move them freely.
-   Edit the polygon() values to make them more or less crooked.
-   ============================================================ */
 #rules .rules,
 #rules .chips {
   filter: drop-shadow(0 8px 12px rgba(8, 5, 40, 0.55));
@@ -2615,7 +2603,7 @@ html.lowfx .pill {
 #rules .rule:nth-child(3) { --q: polygon(0 3px, calc(100% - 3px) 0, 100% calc(100% - 7px), 5px 100%); --nq: polygon(0 6%, 96% 0, 100% 92%, 3% 100%); }
 #rules .rule:nth-child(4) { --q: polygon(4px 0, 100% 4px, calc(100% - 5px) 100%, 0 calc(100% - 5px)); --nq: polygon(4% 0, 100% 4%, 95% 100%, 0 94%); }
 #rules .rule:nth-child(5) { --q: polygon(0 5px, 100% 0, calc(100% - 3px) calc(100% - 3px), 3px 100%); --nq: polygon(0 5%, 97% 0, 100% 94%, 5% 100%); }
-#rules .rule::before { display: none; }          /* the old left accent bar */
+#rules .rule::before { display: none; }          
 #rules .rule::after {
   content: "";
   position: absolute;
@@ -2627,7 +2615,6 @@ html.lowfx .pill {
 }
 #rules .rule:hover { background: #c9b6ff; transform: translateY(-2px); border-color: transparent; }
 
-/* number badge: a small lit-up tile (lavender frame, purple gradient fill) */
 #rules .num {
   position: relative;
   isolation: isolate;
@@ -2646,7 +2633,6 @@ html.lowfx .pill {
   clip-path: inherit;
 }
 
-/* zero tolerance chips: same quads, red frame */
 #rules .chips .nt {
   --bw: 3px;
   --frame: rgba(255, 92, 138, 0.6);

@@ -163,12 +163,6 @@
   #radio .col .row .btn:nth-child(4) { grid-column: 1 / -1; }
 }
 
-
-/* ============================================================
-   Music Index UI, matched to the nav tiles / hero buttons:
-   hand-cut crooked quads, lavender frame, dark fill, lit purple gradient for "on".
-   ::after = frame, ::before = fill (counter-rotated so only the label tilts).
-   ============================================================ */
 .mx-fbtn, .mx-count, .mx-ac, .mx-gp, .mx-sg, .mx-donebtn {
   --q: polygon(0 0, 100% 4%, 99% 100%, 1% 96%);
   --tilt: 0.6deg;
@@ -188,7 +182,6 @@
 .mx-fbtn::after, .mx-count::after, .mx-ac::after, .mx-gp::after, .mx-sg::after, .mx-donebtn::after { inset: 0; z-index: -2; background: var(--frame); }
 .mx-fbtn::before, .mx-count::before, .mx-ac::before, .mx-gp::before, .mx-sg::before, .mx-donebtn::before { inset: var(--bw); z-index: -1; background: var(--fill); }
 
-/* Filter button and artist count: identical shape and size */
 .mx-fbtn, .mx-count {
   min-height: 52px; padding: 0 24px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em;
@@ -206,7 +199,6 @@
 .mx-fbtn svg { margin-top: -3px; }
 .mx-fbtn b { border-radius: 0; clip-path: polygon(8% 0, 100% 7%, 92% 100%, 0 93%); font-family: inherit; font-size: 15px; font-weight: 400; background: #fff; color: #5a2bd6; padding-top: 2px; }
 
-/* search fields */
 .mx-qw { flex: 1; min-width: 0; display: flex; filter: drop-shadow(0 8px 12px rgba(8, 5, 40, 0.55)); }
 .mx-q, .mx-gs {
   --q: polygon(0 0, 100% 4%, 99.6% 100%, 0.4% 96%);
@@ -217,19 +209,16 @@
 .mx-gs { --q: polygon(0 4%, 100% 0, 99.6% 96%, 0.4% 100%); border-color: rgba(150, 160, 255, 0.45) !important; }
 .mx-q:focus, .mx-gs:focus { border-color: #cdbbff !important; }
 
-/* active-filter chips */
 .mx-ac { --bw: 3px; --frame: #cdbbff; --fill: linear-gradient(135deg, #7f1fea, #4f6bf0); font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; padding: 8px 12px 6px 18px; }
 .mx-ac:nth-child(2n) { --q: polygon(1% 5%, 100% 0, 99% 95%, 0 100%); --tilt: -0.7deg; }
 .mx-ac:hover { transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); }
 
-/* Match any / all, no pill track behind it */
 .mx-seg { background: none !important; border: 0 !important; border-radius: 0 !important; padding: 0; gap: 8px; }
 .mx-sg { --bw: 3px; font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase; padding: 10px 18px 7px; color: var(--soft); }
 .mx-sg:nth-child(2) { --q: polygon(0 5%, 100% 0, 99% 95%, 1% 100%); --tilt: -0.6deg; }
 .mx-sg:hover { color: #fff; }
 .mx-sg.on { --frame: #cdbbff; --fill: linear-gradient(135deg, #7f1fea, #4f6bf0); color: #fff; }
 
-/* genre / platform pills */
 .mx-pills { gap: 10px; }
 .mx-gp { --bw: 3px; --frame: rgba(43, 200, 215, 0.55); padding: 8px 16px 7px; color: var(--ice); }
 .mx-gp:nth-child(3n+2) { --q: polygon(1% 4%, 100% 0, 99% 96%, 0 100%); --tilt: -0.5deg; }
@@ -240,12 +229,10 @@
 .mx-gp[aria-pressed="true"] { --frame: #cdbbff; --fill: linear-gradient(135deg, #7f1fea, #4f6bf0); color: #fff; }
 .mx-gp[aria-pressed="true"]:hover::after { background: #fff; }
 
-/* "Show artists" */
 .mx-donebtn { --q: polygon(1% 4%, 100% 0, 98% 96%, 0 100%); --tilt: -0.6deg; --frame: #cdbbff; --fill: linear-gradient(135deg, #7f1fea, #4f6bf0); min-height: 50px; padding: 4px 32px 0; font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase; color: #fff; cursor: pointer; filter: drop-shadow(0 8px 12px rgba(8, 5, 40, 0.55)); }
 .mx-donebtn:hover { transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); }
 .mx-donebtn:hover::after { background: #fff; }
 
-/* filter panel: crooked frame instead of rounded card */
 .mx-filters {
   border: 3px solid rgba(150, 160, 255, 0.5) !important; border-radius: 0 !important;
   clip-path: polygon(0 0, 100% 8px, calc(100% - 3px) 100%, 3px calc(100% - 8px));
@@ -259,7 +246,6 @@
   .mx-count { min-width: 0; margin-left: auto; letter-spacing: 0.03em; }
 }
 
-/* source chips and artist cards: square corners, hand-set tilt (a clipped border would look half-drawn) */
 .mx-credit { border-radius: 0; border: 3px solid rgba(43, 200, 215, 0.55); background: rgba(26, 20, 92, 0.96); color: var(--soft); padding: 7px 18px;
   transform: rotate(0.6deg); transition: border-color 0.2s, transform 0.2s; }
 .mx-credit:nth-child(2n) { transform: rotate(-0.6deg); }
@@ -270,10 +256,6 @@
 .mx-genres span { border-radius: 0; clip-path: polygon(0 0, 100% 8%, 99% 100%, 1% 92%); }
 @media (max-width: 640px) { .mx-credit { border-radius: 0; } }
 
-/* ============================================================
-   Artist card "Find on" / Spotify buttons and their popups, same hand-cut quads as the rest of the index.
-   ::after = frame, ::before = fill (counter-rotated so only the label tilts).
-   ============================================================ */
 .mx-find, .mx-spotify {
   --q: polygon(0 0, 100% 5%, 99% 100%, 1% 95%);
   --tilt: -0.6deg; --bw: 3px;
@@ -297,7 +279,6 @@
 .mx-spotify svg { margin-top: -3px; }
 .mx-links { gap: 10px; }
 
-/* popups: crooked frame (border + clip-path) instead of rounded cards */
 .mx-pop {
   border: 3px solid rgba(150, 160, 255, 0.6); border-radius: 0 !important; box-shadow: none;
   background: rgba(26, 20, 92, 0.98); clip-path: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
@@ -316,7 +297,6 @@
 .mx-genpop h3 { font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase; }
 .mx-genpop span { border-radius: 0; clip-path: polygon(0 0, 100% 8%, 99% 100%, 1% 92%); }
 .mx-radpop { padding: 10px 20px 7px; font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
-/* menu + radio tooltip: frame is the element background, ::after is the dark fill, so all four edges show */
 .mx-menu, .mx-radpop {
   --q: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
   border: 0; isolation: isolate; background: rgba(150, 160, 255, 0.6); clip-path: var(--q);
@@ -325,3 +305,16 @@
   content: ""; position: absolute; inset: 3px; z-index: -1; background: rgba(26, 20, 92, 0.98); clip-path: var(--q); pointer-events: none;
 }
 .mx-menu { padding: 11px; }
+
+.mx-star {
+  --q: polygon(0 0, 100% 8%, 92% 100%, 6% 92%); --tilt: 4deg; --bw: 3px;
+  --frame: rgba(255, 212, 59, 0.75); --fill: rgba(26, 20, 92, 0.96);
+  isolation: isolate; width: 34px; height: 34px; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none;
+  transform: rotate(var(--tilt)); filter: drop-shadow(0 4px 8px rgba(8, 5, 40, 0.55)); transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.mx-star::before, .mx-star::after { content: ""; position: absolute; clip-path: var(--q); transform: rotate(calc(var(--tilt) * -1)); transition: background 0.2s; }
+.mx-star::after { inset: 0; z-index: -2; background: var(--frame); }
+.mx-star::before { inset: var(--bw); z-index: -1; background: var(--fill); }
+.mx-star:hover, .mx-star:focus-visible { background: none !important; transform: translateY(-2px) rotate(calc(var(--tilt) - 6deg)); outline: none; }
+.mx-star:hover::after, .mx-star:focus-visible::after { background: #ffd43b; }
+.mx-radpop { color: #ffd43b; }

@@ -47,12 +47,12 @@
     h.textContent = r[0];
     el._g = r[1] ? r[1].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [];
     el._p = r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(function (x) { return PLATS.indexOf(x) > -1; }) : [];
-    if (r[4] && el._p.indexOf("Spotify") < 0) el._p.push("Spotify");   /* a found Spotify link means they are on Spotify (filter) */
+    if (r[4] && el._p.indexOf("Spotify") < 0) el._p.push("Spotify");
     el._q = (r[0] + " " + r[1]).toLowerCase();
     el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; });
     el._p.forEach(function (p) { tp[p] = (tp[p] || 0) + 1; });
     f.type = "button"; f.className = "mx-find"; f.textContent = "Find on…"; f.setAttribute("aria-haspopup", "true");
-    if (r[4] && /^[A-Za-z0-9]{22}$/.test(r[4])) {   /* 5th value = Spotify artist id (tools/fill-genres.py finds it on MusicBrainz) */
+    if (r[4] && /^[A-Za-z0-9]{22}$/.test(r[4])) {
       var sp = document.createElement("a");
       sp.className = "mx-spotify"; sp.target = "_blank"; sp.rel = "noopener noreferrer";
       sp.href = "https://open.spotify.com/artist/" + r[4]; sp.setAttribute("aria-label", "Open " + r[0] + " on Spotify");
@@ -85,6 +85,7 @@
   function openAt(dlg, btn) {
     var r = btn.getBoundingClientRect();
     closePops();
+    dlg._btn = btn;
     dlg.show();
     var w = dlg.offsetWidth, h = dlg.offsetHeight, m = 8, gap = 6;
     dlg.style.left = Math.max(m, Math.min(r.left, innerWidth - w - m)) + "px";
@@ -99,6 +100,8 @@
       genTitle.textContent = c.querySelector("h3").textContent; genList.innerHTML = "";
       c._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; genList.appendChild(s); });
       openAt(genPop, more); e.stopPropagation();
+    } else if (find && menu.open && menu._btn === find) {
+      closePops(); e.stopPropagation();
     } else if (find) {
       var name = find.closest(".mx-card").querySelector("h3").textContent;
       menu.innerHTML = "";
@@ -122,7 +125,14 @@
   grid.addEventListener("focusout", function (e) { if (e.target.closest && e.target.closest(".mx-star") && radPop.open) radPop.close(); });
   document.addEventListener("click", function (e) { if (!genPop.contains(e.target) && !menu.contains(e.target) && !radPop.contains(e.target)) closePops(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePops(); });
-  addEventListener("scroll", closePops, { passive: true });
+  menu.addEventListener("click", function (e) { if (e.target.closest("a")) closePops(); });
+  addEventListener("scroll", function (e) {
+    var t = e.target;
+    if (t && t.nodeType === 1 && (genPop.contains(t) || menu.contains(t) || radPop.contains(t))) return;
+    closePops();
+  }, { passive: true, capture: true });
+  addEventListener("wheel", function (e) { if (!menu.contains(e.target) && !genPop.contains(e.target)) closePops(); }, { passive: true });
+  addEventListener("touchmove", function (e) { if (!menu.contains(e.target) && !genPop.contains(e.target)) closePops(); }, { passive: true });
   addEventListener("blur", closePops);
   addEventListener("hashchange", closePops);
   var epoch = 0;

@@ -25,19 +25,16 @@ import argparse, json, re, sys, time, unicodedata, urllib.error, urllib.parse, u
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# the site lives in public/ (Cloudflare layout); fall back to the old flat layout
 DATA = next((p for p in (ROOT / "public" / "js" / "data" / "artists.js", ROOT / "js" / "data" / "artists.js") if p.exists()),
             ROOT / "public" / "js" / "data" / "artists.js")
 UA = "FurrestNet-genre-filler/1.0 (https://furrest.net)"
 SKIP = {"water", "musa", "maple", "kookie", "wisp", "delle", "fc5", "reivan", "biscuit", "chandler", "feather"}
 
-# tags that are not genres (places, moods, scene words ...)
 NOT_GENRE = re.compile(r"^(seen live|furry|furries|fursuit|favorites?|favourites?|male vocalists?|female vocalists?|"
                        r"american|british|canadian|german|french|australian|japanese|swedish|finnish|dutch|usa|uk|"
                        r"under ?rated|awesome|love|cool|good|beautiful|my music|check out|spotify|bandcamp|"
                        r"all|albums? i own|\d{4}s?|00s|10s|20s|youtube|soundcloud|furry music|vocalists?)$", re.I)
 
-# tag -> the spelling this site already uses
 CANON = {
     "hip hop": "HIP-HOP", "hiphop": "HIP-HOP", "hip-hop": "HIP-HOP", "rap": "RAP",
     "drum and bass": "DRUM AND BASS", "dnb": "DRUM AND BASS", "drum n bass": "DRUM AND BASS", "drum'n'bass": "DRUM AND BASS",
@@ -61,7 +58,7 @@ def get_json(url, tries=3):
             with urllib.request.urlopen(req, timeout=25) as r:
                 return json.loads(r.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
-            if e.code in (429, 503) and n < tries - 1:   # rate limited: wait and retry
+            if e.code in (429, 503) and n < tries - 1:
                 time.sleep(3 * (n + 1)); continue
             raise RuntimeError("HTTP %s from %s" % (e.code, urllib.parse.urlparse(url).netloc))
         except urllib.error.URLError as e:
@@ -74,7 +71,7 @@ def clean_tags(pairs, limit=3, floor=0.25):
         t = tag.strip().lower()
         if not t or NOT_GENRE.match(t) or len(t) > 28:
             continue
-        if top and count < top * floor:      # keep only tags at least a quarter as strong as the best one
+        if top and count < top * floor:
             continue
         g = CANON.get(t, t.upper())
         if g not in out:
@@ -88,7 +85,7 @@ def lastfm(name, key):
     d = get_json("https://ws.audioscrobbler.com/2.0/?" + q)
     if d.get("error") in (10, 26):
         raise SystemExit("Last.fm says the API key is invalid or suspended: " + str(d.get("message")))
-    if d.get("error"):          # 6 = artist not found, 29 = rate limit ...
+    if d.get("error"):
         if d.get("error") == 29:
             time.sleep(5)
         return []
@@ -109,7 +106,7 @@ def musicbrainz(name, want_genres=True, want_links=True):
     out = {"genres": [], "spotify": ""}
     q = urllib.parse.urlencode({"query": 'artist:"%s"' % mb_escape(name), "fmt": "json", "limit": 8})
     d = get_json("https://musicbrainz.org/ws/2/artist?" + q)
-    time.sleep(1.1)                      # MusicBrainz allows about 1 request per second
+    time.sleep(1.1)
     for a in d.get("artists", []):
         names = [a.get("name", ""), a.get("sort-name", "")] + [x.get("name", "") for x in a.get("aliases", [])]
         if a.get("score", 0) >= 90 and any(norm(n) == norm(name) for n in names if n):
@@ -118,7 +115,7 @@ def musicbrainz(name, want_genres=True, want_links=True):
             time.sleep(1.1)
             pairs = [(g["name"], g.get("count", 1)) for g in full.get("genres", [])] or [(t["name"], t.get("count", 1)) for t in full.get("tags", [])]
             pairs.sort(key=lambda p: -p[1])
-            out["genres"] = clean_tags(pairs, floor=0)    # MusicBrainz counts are tiny (1-3), so keep every genre-like tag
+            out["genres"] = clean_tags(pairs, floor=0)
             for rel in full.get("relations", []):
                 m = SPOTIFY.search((rel.get("url") or {}).get("resource", ""))
                 if m:
@@ -138,13 +135,13 @@ def save(head, rows, tail):
     def fmt(r):
         parts = [json.dumps(x, ensure_ascii=False) for x in r[:3]]
         sid = r[4] if len(r) > 4 else ""
-        if len(r) > 3 and (r[3] or sid): parts.append("1" if r[3] else "0")      # 4th = Furry Radio star
-        if sid: parts.append(json.dumps(sid))                                    # 5th = Spotify artist id
+        if len(r) > 3 and (r[3] or sid): parts.append("1" if r[3] else "0")
+        if sid: parts.append(json.dumps(sid))
         return "[" + ", ".join(parts) + "]"
     DATA.write_text(head + "window.FM_ARTISTS = [\n" + ",\n".join(fmt(r) for r in rows) + "\n];" + tail, encoding="utf-8")
 
 def main(argv=None, lookup=None):
-    try:   # artist names like "curbside daisy ❁" crash print() on Windows consoles unless this is set
+    try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
         pass

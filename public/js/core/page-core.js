@@ -138,8 +138,6 @@ window.FURREST_MOBILE_MQ =
   pill.addEventListener("dragstart", function (e) {
     e.preventDefault();
   });
-  /* Dragging the nav highlight is switched off: pointerdown no longer arms it, so pointermove/end do nothing.
-     (To bring dragging back, restore: down = true; drag = false; sx = e.clientX; pid = e.pointerId; bw = bub.offsetWidth;) */
   pill.addEventListener("pointerdown", function () {});
   pill.addEventListener("pointermove", function (e) {
     if (!down) return;

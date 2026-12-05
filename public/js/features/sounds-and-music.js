@@ -150,8 +150,6 @@
     repo: "Zunkz/furrest-songs",
     branch: "main",
     folders: [""],
-    // Filename of the song that always plays first (e.g. "Artist - Title.mp3").
-    // Leave "" for a fully random order. The rest of the playlist is shuffled.
     first: "RUDOLPH REINDEER BOY.mp3",
     vol: 0.06,
     fadeIn: 0.25,
@@ -836,8 +834,6 @@
       }
       var folder = MUSIC.folders[k++],
         base = CDN + folder;
-      // Read the playlist straight from GitHub (refreshes in minutes) and fall
-      // back to the jsDelivr copy (cached ~12h). Audio still streams from jsDelivr.
       function getList(u) {
         return fetch(u, { cache: "no-store" }).then(function (r) {
           if (!r.ok) throw 0;

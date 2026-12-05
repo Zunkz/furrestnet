@@ -19,8 +19,6 @@
       window.matchMedia &&
       matchMedia("(prefers-reduced-motion:reduce)").matches,
 
-    /* slide animations are switched off: lite() is always true, so Spotlight/Request swap instantly.
-       (To bring the slide back: return reduceMq || window.__lowfx();) */
     lite = function () {
       return true;
     },
@@ -232,7 +230,6 @@
     e.preventDefault();
   });
   seg.addEventListener("pointerdown", function (e) {
-    /* dragging the Spotlight/Request switch is disabled: clicks and arrow keys only */
     if (true) return;
     if (e.button > 0 || window.__lowfx()) return;
     down = true;
@@ -457,7 +454,6 @@
       e.preventDefault();
     });
     stage.addEventListener("pointerdown", function (e) {
-      /* swiping the panels is disabled */
       if (true) return;
       if (
         e.button > 0 ||
