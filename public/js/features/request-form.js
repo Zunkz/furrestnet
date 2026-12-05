@@ -87,8 +87,8 @@
       '<h3 id="reqpopT">Request <span class="grad">sent!</span></h3>' +
       '<p id="reqpopD">Your request was sent to the request channel in our Discord!</p>' +
       '<div class="reqpop-btns">' +
-      '<a class="btn btn-primary" data-pop="join" target="_blank" rel="noopener noreferrer">Join server</a>' +
-      '<button class="btn btn-ghost" data-pop="close" type="button">Close</button>' +
+      '<a class="btn btn-primary qbtn qbtn-lit" data-pop="join" target="_blank" rel="noopener noreferrer">Join server</a>' +
+      '<button class="btn btn-ghost qbtn qbtn-dark" data-pop="close" type="button">Close</button>' +
       "</div></div>";
     pop.querySelector("[data-pop=join]").href = INVITE;
     pop.addEventListener("mousedown", function (e) {

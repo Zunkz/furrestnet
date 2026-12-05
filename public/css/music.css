@@ -269,3 +269,59 @@
 .mx-card:nth-child(3n) { transform: rotate(0.15deg); }
 .mx-genres span { border-radius: 0; clip-path: polygon(0 0, 100% 8%, 99% 100%, 1% 92%); }
 @media (max-width: 640px) { .mx-credit { border-radius: 0; } }
+
+/* ============================================================
+   Artist card "Find on" / Spotify buttons and their popups, same hand-cut quads as the rest of the index.
+   ::after = frame, ::before = fill (counter-rotated so only the label tilts).
+   ============================================================ */
+.mx-find, .mx-spotify {
+  --q: polygon(0 0, 100% 5%, 99% 100%, 1% 95%);
+  --tilt: -0.6deg; --bw: 3px;
+  --frame: rgba(150, 160, 255, 0.6); --fill: rgba(26, 20, 92, 0.96);
+  position: relative; isolation: isolate; min-height: 38px; padding: 4px 18px 0;
+  border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase;
+  transform: rotate(var(--tilt)); transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), color 0.2s;
+}
+.mx-find::before, .mx-find::after, .mx-spotify::before, .mx-spotify::after {
+  content: ""; position: absolute; clip-path: var(--q); transform: rotate(calc(var(--tilt) * -1)); transition: background 0.2s;
+}
+.mx-find::after, .mx-spotify::after { inset: 0; z-index: -2; background: var(--frame); }
+.mx-find::before, .mx-spotify::before { inset: var(--bw); z-index: -1; background: var(--fill); }
+.mx-find:hover, .mx-find:focus-visible { color: #fff; background: none !important; transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); outline: none; }
+.mx-find:hover::after, .mx-find:focus-visible::after { background: #c9b6ff; }
+.mx-spotify { --q: polygon(1% 5%, 100% 0, 98% 95%, 0 100%); --tilt: 0.6deg; --frame: rgba(30, 215, 96, 0.6); padding: 4px 16px 0 12px; }
+.mx-spotify:hover, .mx-spotify:focus-visible { color: #0e0a33; background: none !important; transform: translateY(-2px) rotate(calc(var(--tilt) + 1deg)); outline: none; }
+.mx-spotify:hover::after, .mx-spotify:focus-visible::after { background: #1ed760; }
+.mx-spotify:hover::before, .mx-spotify:focus-visible::before { background: #1ed760; }
+.mx-spotify svg { margin-top: -3px; }
+.mx-links { gap: 10px; }
+
+/* popups: crooked frame (border + clip-path) instead of rounded cards */
+.mx-pop {
+  border: 3px solid rgba(150, 160, 255, 0.6); border-radius: 0 !important; box-shadow: none;
+  background: rgba(26, 20, 92, 0.98); clip-path: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
+}
+.mx-menu { padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 190px; }
+.mx-menu a {
+  --q: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px));
+  border-radius: 0; padding: 8px 14px 5px; clip-path: var(--q);
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase;
+  background: rgba(150, 160, 255, 0.14); transition: background 0.15s;
+}
+.mx-menu a:nth-child(2n) { --q: polygon(2px 4px, 100% 0, 100% calc(100% - 3px), 0 100%); }
+.mx-menu a:nth-child(3n) { --q: polygon(0 3px, calc(100% - 2px) 0, 100% calc(100% - 4px), 3px 100%); }
+.mx-menu a:hover, .mx-menu a:focus-visible { background: linear-gradient(135deg, #7f1fea, #4f6bf0); color: #fff; }
+.mx-genpop { padding: 16px 18px 18px; }
+.mx-genpop h3 { font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase; }
+.mx-genpop span { border-radius: 0; clip-path: polygon(0 0, 100% 8%, 99% 100%, 1% 92%); }
+.mx-radpop { padding: 10px 20px 7px; font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
+/* menu + radio tooltip: frame is the element background, ::after is the dark fill, so all four edges show */
+.mx-menu, .mx-radpop {
+  --q: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
+  border: 0; isolation: isolate; background: rgba(150, 160, 255, 0.6); clip-path: var(--q);
+}
+.mx-menu::after, .mx-radpop::after {
+  content: ""; position: absolute; inset: 3px; z-index: -1; background: rgba(26, 20, 92, 0.98); clip-path: var(--q); pointer-events: none;
+}
+.mx-menu { padding: 11px; }

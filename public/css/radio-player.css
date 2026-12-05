@@ -1573,3 +1573,47 @@ body:has(#radio.on) #radio .qbtn-dark:hover { background: none !important; }
 #radio #listen .rbtn-index:focus-visible .rico svg { stroke: #5a2bd6; }
 #radio #listen .rbtn:hover .rico.rico-img,
 #radio #listen .rbtn:focus-visible .rico.rico-img { background: #f00; }
+
+/* ============================================================
+   Spotlight + Request panels, field boxes, avatar, Spotlight/Request switch and the "request sent" popup:
+   same hand-cut quads as the nav. Panel/popup = frame is the element background, ::before is the dark fill (inset --bw).
+   Edit the polygon() values to make them more or less crooked.
+   ============================================================ */
+#rside .stage { filter: drop-shadow(0 10px 16px rgba(8, 5, 40, 0.6)); }
+body #radio .form, #radio .form, .reqpop-card {
+  --bw: 4px;
+  --frame: rgba(150, 160, 255, 0.6);
+  --fill: rgba(26, 20, 92, 0.97);
+  --q: polygon(0 0, 100% 8px, calc(100% - 5px) 100%, 5px calc(100% - 9px));
+  isolation: isolate; overflow: visible; border: 0; border-radius: 0;
+  background: var(--frame); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  clip-path: var(--q);
+}
+body:has(#radio.on) #radio .form { background: var(--frame); }
+#radio #request.form { --q: polygon(5px 6px, 100% 0, 100% calc(100% - 7px), 0 100%); }
+#radio .form::before, .reqpop-card::before {
+  content: ""; position: absolute; inset: var(--bw); left: var(--bw); right: var(--bw); top: var(--bw); bottom: var(--bw); width: auto; height: auto;
+  z-index: -1; border-radius: 0; background: var(--fill); clip-path: var(--q); pointer-events: none;
+}
+#radio .form::after { display: none; }
+
+/* fields */
+#radio .field {
+  --q: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px));
+  border: 3px solid rgba(150, 160, 255, 0.55); border-radius: 0; background: rgba(14, 10, 52, 0.7);
+  box-shadow: none; clip-path: var(--q); transition: border-color 0.2s;
+}
+#radio .fg:nth-of-type(2n) .field { --q: polygon(0 4px, 100% 0, 100% calc(100% - 4px), 2px 100%); }
+#radio .field:hover { border-color: #8f9ce6; }
+#radio .field:focus { border-color: #cdbbff; box-shadow: none; }
+#radio .reqnote { border-radius: 0; border-width: 3px; border-color: rgba(255, 210, 138, 0.55); clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); }
+
+/* avatar: crooked frame instead of the spinning round ring */
+#spot .spai { border-radius: 0; }
+#spot .spai::before { inset: -6px; border-radius: 0; background: #cdbbff; animation: none; clip-path: polygon(0 0, 100% 3%, 98% 100%, 2% 97%); }
+#spot .spai::after { display: none; }
+#spot .spai img { border-radius: 0; border: 0; box-shadow: none; clip-path: polygon(0 0, 100% 3%, 98% 100%, 2% 97%); }
+
+/* "request sent" popup */
+.reqpop-card h3 { font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; letter-spacing: 0.01em; font-size: 40px; }
+.reqpop-btns { gap: 14px; }
