@@ -126,6 +126,7 @@
   document.addEventListener("click", function (e) { if (!genPop.contains(e.target) && !menu.contains(e.target) && !radPop.contains(e.target)) closePops(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePops(); });
   menu.addEventListener("click", function (e) { if (e.target.closest("a")) closePops(); });
+  document.addEventListener("pointerdown", function (e) { if (!genPop.contains(e.target) && !menu.contains(e.target) && !radPop.contains(e.target) && !e.target.closest(".mx-find, .mx-more, .mx-star")) closePops(); });
   addEventListener("scroll", function (e) {
     var t = e.target;
     if (t && t.nodeType === 1 && (genPop.contains(t) || menu.contains(t) || radPop.contains(t))) return;

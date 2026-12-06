@@ -1,3 +1,5 @@
+# Cache rules (Cloudflare reads this file from the assets folder).
+# css/js links carry ?v=<hash> (python3 tools/build.py), so an hour is safe even if a rebuild is forgotten.
 /css/*
   Cache-Control: public, max-age=3600
 /js/*
