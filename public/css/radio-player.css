@@ -1603,3 +1603,68 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #radio #listen .rbtn-index .rico svg,
 #radio #listen .rbtn-index:hover .rico svg,
 #radio #listen .rbtn-index:focus-visible .rico svg { stroke: #fff; }
+
+#npBox, #npBox.shift, #volBox, #sfxBtn {
+  --q: polygon(0 0, 100% 4%, 99% 100%, 1% 96%);
+  --frame: rgba(150, 160, 255, 0.6); --fill: rgba(26, 20, 92, 0.96);
+  isolation: isolate; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  filter: drop-shadow(0 8px 12px rgba(8, 5, 40, 0.55));
+}
+#volBox { --q: polygon(1% 0, 100% 2%, 98% 100%, 0 97%); }
+#npBox::before, #volBox::before, #sfxBtn::before, #npBox::after, #volBox::after, #sfxBtn::after {
+  content: ""; position: absolute; clip-path: var(--q); pointer-events: none; transition: background 0.2s;
+}
+#npBox::before, #volBox::before, #sfxBtn::before { inset: 0; z-index: -2; background: var(--frame); }
+#npBox::after, #volBox::after, #sfxBtn::after { inset: 3px; z-index: -1; background: var(--fill); }
+
+#sfxBtn { --q: polygon(0 0, 100% 6%, 98% 100%, 2% 94%); --tilt: -1.2deg; transform: rotate(var(--tilt)); }
+#sfxBtn::before, #sfxBtn::after { transform: rotate(calc(var(--tilt) * -1)); }
+#sfxBtn:hover { transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); color: #fff; }
+#sfxBtn:hover::before, #sfxBtn.on::before { background: #c9b6ff; }
+#sfxBtn.on { color: #fff; }
+
+#npTxt b {
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 17px; line-height: 1.1;
+  letter-spacing: 0.04em; text-transform: uppercase; padding-top: 2px;
+}
+#npTxt span { letter-spacing: 0.02em; }
+
+#npBox .npl, #npBox #npPrev, #npBox #npPause, #npBox #npSkip, #npBox #npCopy, #npBox #npHistBtn {
+  --q: polygon(0 0, 100% 8%, 94% 100%, 4% 92%); --tilt: 1deg;
+  border-radius: 0; clip-path: var(--q); background: rgba(150, 160, 255, 0.2);
+  transform: rotate(var(--tilt)); transition: background 0.2s, transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.2s;
+}
+#npBox #npPause { --q: polygon(3% 6%, 100% 0, 97% 94%, 0 100%); --tilt: -1.2deg; }
+#npBox #npSkip { --q: polygon(0 5%, 96% 0, 100% 96%, 5% 100%); --tilt: 0.8deg; }
+#npBox #npCopy { --q: polygon(2% 0, 100% 6%, 95% 100%, 0 92%); --tilt: -0.8deg; }
+#npBox .npl, #npBox #npHistBtn { --q: polygon(0 6%, 100% 0, 98% 100%, 6% 94%); --tilt: 1.2deg; }
+#npBox .npl:hover, #npBox #npHistBtn:hover, #npBox.hist #npHistBtn,
+#npBox #npPrev:hover:not(:disabled), #npBox #npPause:hover, #npBox #npSkip:hover, #npBox #npCopy:hover,
+#npBox .npl:focus-visible, #npBox #npHistBtn:focus-visible, #npBox #npPrev:focus-visible, #npBox #npPause:focus-visible,
+#npBox #npSkip:focus-visible, #npBox #npCopy:focus-visible {
+  background: linear-gradient(135deg, #7f1fea, #4f6bf0); transform: translateY(-1px) rotate(calc(var(--tilt) - 2deg)); outline: none;
+}
+#npBox #npPause.isp, #npBox #npCopy.ok { background: rgba(201, 182, 255, 0.4); }
+
+#npHistPanel {
+  border: 3px solid rgba(150, 160, 255, 0.6) !important; border-radius: 0 !important; box-shadow: none !important;
+  background: rgba(26, 20, 92, 0.98) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  clip-path: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
+}
+#npHistPanel .hh { font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 16px; letter-spacing: 0.04em; padding-top: 4px; }
+#npHistList button { border-radius: 0; clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); }
+#npHistList li:nth-child(2n) button { clip-path: polygon(2px 4px, 100% 0, 100% calc(100% - 3px), 0 100%); }
+#npHistList button:hover, #npHistList button:focus-visible { background: linear-gradient(135deg, #7f1fea, #4f6bf0); color: #fff; }
+#npHistList button:hover span, #npHistList button:focus-visible span { color: #e6e1ff; }
+#npHistList button.ok { background: rgba(201, 182, 255, 0.35); }
+
+#volPct { font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 15px; letter-spacing: 0.04em; color: #c9b6ff; padding-top: 2px; }
+#volRng::-webkit-slider-runnable-track { height: 6px; border-radius: 0; clip-path: polygon(0 0, 100% 18%, 100% 100%, 0 82%); background: linear-gradient(90deg, #c9b6ff var(--p), rgba(150, 160, 255, 0.3) var(--p)); }
+#volRng::-moz-range-track { height: 6px; border-radius: 0; clip-path: polygon(0 0, 100% 18%, 100% 100%, 0 82%); background: rgba(150, 160, 255, 0.3); }
+#volRng::-moz-range-progress { height: 6px; border-radius: 0; background: #c9b6ff; }
+#volRng::-webkit-slider-thumb { width: 16px; height: 20px; margin-top: -7px; border-radius: 0; background: #fff; box-shadow: none; clip-path: polygon(0 6%, 100% 0, 92% 100%, 8% 94%); }
+#volRng::-moz-range-thumb { width: 16px; height: 20px; border-radius: 0; background: #fff; box-shadow: none; clip-path: polygon(0 6%, 100% 0, 92% 100%, 8% 94%); }
+#volRng:hover::-webkit-slider-thumb, #volRng:focus-visible::-webkit-slider-thumb { background: #c9b6ff; }
+#volRng:hover::-moz-range-thumb, #volRng:focus-visible::-moz-range-thumb { background: #c9b6ff; }
+#volRng:focus-visible { outline: none; }
