@@ -27,8 +27,14 @@ def version():
         h.update(p.relative_to(PUB).as_posix().encode()); h.update(p.read_bytes())
     return h.hexdigest()[:8]
 
+def file_hash(rel):
+    return hashlib.sha1((PUB / rel).read_bytes()).hexdigest()[:8]
+
 def stamped(html, v):
-    return REF.sub(lambda m: m.group(1) + m.group(2) + "?v=" + v + m.group(4), html)
+    html = REF.sub(lambda m: m.group(1) + m.group(2) + "?v=" + v + m.group(4), html)
+    # spotlight artist icon: icons are cached for 30 days (_headers), so stamp it with its own file hash; replacing the image changes the URL
+    ICON = "assets/icons/spotlight-avatar.webp"
+    return re.sub(r'(src=")' + re.escape(ICON) + r'(?:\?v=[0-9a-f]+)?(")', lambda m: m.group(1) + ICON + "?v=" + file_hash(ICON) + m.group(2), html)
 
 def make_copy(html, folder, v):
     base = '    <base href="%s" />\n' % COPIES[folder]
