@@ -2665,10 +2665,15 @@ html.lowfx .pill {
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
 }
-/* snow sits above the backgrounds but behind all page content (buttons, panels, cards) */
+/* snow is drawn above the page backgrounds (radio album mosaic + veil) but behind every piece of UI on every page */
+.mosaic,
+.mdim,
+.veil {
+  z-index: -2;
+}
 .view > .wrap:not(.mx-barwrap),
 .view > .up {
   position: relative;
