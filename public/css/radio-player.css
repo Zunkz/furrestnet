@@ -1668,3 +1668,18 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #volRng:hover::-webkit-slider-thumb, #volRng:focus-visible::-webkit-slider-thumb { background: #b9d6ff; }
 #volRng:hover::-moz-range-thumb, #volRng:focus-visible::-moz-range-thumb { background: #b9d6ff; }
 #volRng:focus-visible { outline: none; }
+
+/* copy button on each song in the track list: same framed, tilted look as the other buttons */
+#npHistList .hrow .hcopy {
+  --q: polygon(0 0, 100% 8%, 96% 100%, 3% 92%); --tilt: 1.2deg; --bw: 2px; --frame: rgba(170, 215, 255, 0.6); --fill: rgba(14, 34, 96, 0.96);
+  position: relative; isolation: isolate; width: 34px; height: 34px; border-radius: 0; clip-path: none; background: none; color: #fff;
+  transform: rotate(var(--tilt)); transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), color 0.2s;
+}
+#npHistList .hrow .hcopy::before, #npHistList .hrow .hcopy::after { content: ""; position: absolute; clip-path: var(--q); transform: rotate(calc(var(--tilt) * -1)); transition: background 0.2s; pointer-events: none; }
+#npHistList .hrow .hcopy::after { inset: 0; z-index: -2; background: var(--frame); }
+#npHistList .hrow .hcopy::before { inset: var(--bw); z-index: -1; background: var(--fill); }
+#npHistList .hrow .hcopy:hover, #npHistList .hrow .hcopy:focus-visible { background: none; color: #fff; outline: none; transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); }
+#npHistList .hrow .hcopy:hover::after, #npHistList .hrow .hcopy:focus-visible::after { background: #b9d6ff; }
+#npHistList .hrow .hcopy.ok { background: none; }
+#npHistList .hrow .hcopy.ok::after { background: #b9d6ff; }
+#npHistList .hrow .hcopy.ok::before { background: rgba(185, 214, 255, 0.35); }

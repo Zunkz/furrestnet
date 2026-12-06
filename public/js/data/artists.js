@@ -31,7 +31,7 @@ window.FM_ARTISTS = [
 ["al", "FUNK", "SoundCloud"],
 ["ALECS DYNO", "ALTERNATIVE, POP", "Bandcamp", 1, "7l4nppdq0TLcDEtw7MjGyP"],
 ["Alex is Androgynous", "ROCK, EPUNK", "Bandcamp,Spotify,SoundCloud,YouTube"],
-["Alexx", "POP, HYPERPOP, GLITCH", "", 1, "5uKJESYpkn1kFR72Sj0UWC"],
+["Alexx", "POP, HYPERPOP, GLITCH", "", 1, "0AmAHEoSgWULygymmiY5AI"],
 ["Allen Inuyama", "ROCK", "Bandcamp,YouTube", 1],
 ["alottadogs", "POP", "SoundCloud,Bandcamp", 1, "1vuMbz8SdGeSE8UaOQiXuN"],
 ["Amadeus Chaffe", "POP", "Bandcamp,Spotify,YouTube"],

@@ -58,13 +58,6 @@
     el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; });
     el._p.forEach(function (p) { tp[p] = (tp[p] || 0) + 1; });
     f.type = "button"; f.className = "mx-find"; f.textContent = "Find on…"; f.setAttribute("aria-haspopup", "true");
-    if (r[4] && /^[A-Za-z0-9]{22}$/.test(r[4])) {
-      var sp = document.createElement("a");
-      sp.className = "mx-spotify"; sp.target = "_blank"; sp.rel = "noopener noreferrer";
-      sp.href = "https://open.spotify.com/artist/" + r[4]; sp.setAttribute("aria-label", "Open " + r[0] + " on Spotify");
-      sp.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M6.4 9.3c3.6-1 7.6-.7 10.9 1.1M7 12.3c3-.8 6.3-.5 9 1M7.6 15.2c2.5-.6 5.1-.3 7.3.9" fill="none" stroke="#0e0a33" stroke-width="1.7" stroke-linecap="round"/></svg><span>Spotify</span>';
-      lk.appendChild(sp);
-    }
     lk.appendChild(f);
     el.appendChild(h); el.appendChild(gb); el.appendChild(lk);
     el._r = !!r[3]; if (el._r) tr++;
@@ -94,7 +87,8 @@
     dlg._btn = btn;
     dlg.show();
     var w = dlg.offsetWidth, h = dlg.offsetHeight, m = 8, gap = 6;
-    dlg.style.left = Math.max(m, Math.min(r.left, innerWidth - w - m)) + "px";
+    var x = dlg === menu ? r.left + r.width / 2 - w / 2 : r.left;
+    dlg.style.left = Math.max(m, Math.min(x, innerWidth - w - m)) + "px";
     dlg.style.top = (r.bottom + gap + h + m > innerHeight && r.top - gap - h > m ? r.top - gap - h : r.bottom + gap) + "px";
   }
   grid.addEventListener("click", function (e) {
@@ -114,7 +108,11 @@
       FIND.forEach(function (p) {
         var a = document.createElement("a");
         a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0];
-        a.href = p[0] === "Spotify" && card._sp ? "https://open.spotify.com/artist/" + card._sp : p[1] + encodeURIComponent(name);
+        if (p[0] === "Spotify" && card._sp) {
+          a.href = "https://open.spotify.com/artist/" + card._sp;
+          a.className = "mx-direct";
+          a.setAttribute("aria-label", "Open " + name + " on Spotify");
+        } else a.href = p[1] + encodeURIComponent(name);
         menu.appendChild(a);
       });
       openAt(menu, find); e.stopPropagation();
