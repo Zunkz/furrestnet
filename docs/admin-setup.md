@@ -1,8 +1,27 @@
-# Admin panel (swap images and fonts)
+# Admin panel (edit text, swap images and fonts)
 
-Go to `https://your-site/admin`, log in, and replace any logo, icon, font or cover sheet. The change is live straight away. No rebuild, no redeploy.
+Go to `https://your-site/admin` and log in. There are two tabs:
 
-## How it works
+- **Text**: change the wording on the site (headings, menu, rules, buttons, the artist spotlight, form hints, the page title and description) and where its buttons link to. Edit the boxes, press **Save changes**, and it is live straight away.
+- **Images & fonts**: replace any logo, icon, font or cover sheet. Also live straight away.
+
+No rebuild, no redeploy for either.
+
+## How text editing works
+- The original wording stays in the page HTML. Editable spots are marked with `data-t="some.key"` (text), `data-l="some.key"` (a link) or `data-ta="placeholder:some.key"` (a form hint / meta description).
+- Edits are saved as one small file (`text.json`) in the same R2 bucket. The Worker applies them to the page as it is served, so visitors never see the old text flash up and search engines see the new text.
+- **Original** on a box (or typing the original text back in) removes the edit for that spot.
+- Put `{{double braces}}` around words in a heading to give them the gradient colour (e.g. `Furry {{Radio}}`).
+- Links must start with `https://` (or `mailto:`); anything else is refused.
+- Not editable from here: text the site's JavaScript writes itself (the request form's success/error messages, "Loading artists…", the "Now playing" labels) and the artists and genres in the Music Index (those come from `js/data/artists.js`).
+- `run_worker_first` now covers every page (only `css/` and `js/` skip the Worker), so page views count toward Workers requests.
+
+### Making more text editable
+1. In `public/index.html` (or `404.html`) add `data-t="your.key"` to the element (or `data-l` / `data-ta`, see above).
+2. Add a line for the key to `tools/text-labels.json` (group, label, optional hint).
+3. Run `python3 tools/build-text.py` (regenerates `src/text-catalog.js`), then `python3 tools/build.py` (copies the page to home/, radio/, rules/ and radio/index/).
+
+## How image swapping works
 - Swapped files are stored in an R2 bucket (`ASSET_STORE`). The Worker serves a swapped file instead of the one in `public/assets/` and passes everything else straight through to the static files.
 - "Restore original" deletes the swapped file, so the copy that shipped in `public/assets/` is used again.
 - Swapped files are sent with `Cache-Control: no-cache` (they revalidate on every load). The built-in files are cached for an hour (`public/_headers`), so a visitor who already has the old file may need up to an hour to see a swap.
@@ -15,7 +34,7 @@ Go to `https://your-site/admin`, log in, and replace any logo, icon, font or cov
 
 Local test: put `ADMIN_PASSWORD=...` in `.dev.vars`, run `npx wrangler dev`, open `/admin`. Wrangler simulates R2 locally.
 
-Until the bucket and password exist, `/admin` shows a setup checklist and the site works exactly as before.
+Until the bucket and password exist, `/admin` shows a setup checklist and the site works exactly as before. The Text tab uses the same bucket and password, so there is nothing extra to set up.
 
 ## Security
 - Login sets an HttpOnly, SameSite=Strict cookie that lasts 12 hours. Every change also needs a custom header, so other sites can't trigger one.

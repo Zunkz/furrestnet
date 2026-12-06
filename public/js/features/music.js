@@ -41,7 +41,7 @@
     ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="],
   ];
   var cards = [], tg = {}, tp = {}, tr = 0, frag = document.createDocumentFragment();
-  // alphabetical by name: case-insensitive, numbers first, leading symbols/punctuation ignored
+  // alphabetical by name: case-insensitive, leading symbols/punctuation ignored
   function sortKey(n) { return String(n).replace(/^[^\p{L}\p{N}]+/u, "") || String(n); }
   var sorted = window.FM_ARTISTS.slice().sort(function (a, b) {
     return sortKey(a[0]).localeCompare(sortKey(b[0]), undefined, { sensitivity: "base" }) || String(a[0]).localeCompare(String(b[0]));

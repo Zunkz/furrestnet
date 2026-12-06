@@ -4,6 +4,7 @@
 //   /assets/*               served from R2 when an override exists, otherwise from the static files
 // Needs: R2 bucket bound as ASSET_STORE, secret ADMIN_PASSWORD (optional ADMIN_SECRET). See docs/admin-setup.md.
 import PAGE from "./admin-page.js";
+import { describeText, saveText } from "./text.js";
 
 const COOKIE = "furrest_admin";
 const SESSION_SECONDS = 12 * 3600;
@@ -209,6 +210,21 @@ export async function handleAdmin(request, env) {
   if (route === "assets" && request.method === "GET") {
     const ov = await overrides(env, true);
     return json({ assets: CATALOG.map((a) => describe(a, ov)), groups: GROUP_NOTES });
+  }
+
+  // Editable page text (the "Text" tab). Original wording lives in the page HTML; edits are stored in R2 (see text.js).
+  if (route === "text" && request.method === "GET") return json(await describeText(env));
+  if (route === "text" && request.method === "PUT") {
+    if (Number(request.headers.get("content-length") || 0) > 256 * 1024) return json({ error: "That's too much text at once." }, 413);
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return json({ error: "Bad request" }, 400);
+    }
+    const r = await saveText(env, body);
+    if (r.error) return json({ error: r.error }, r.status || 400);
+    return json(await describeText(env));
   }
 
   const asset = BY_PATH.get(url.searchParams.get("path") || "");

@@ -32,21 +32,21 @@
 })();
 </script>
     <base href="../../" />
-    <link rel="preload" as="script" href="js/data/artists.js?v=13985369" />
-    <script src="js/core/router.js?v=13985369"></script>
-    <script src="js/core/low-effects-mode.js?v=13985369"></script>
-    <script src="js/core/debug-downloads.js?v=13985369"></script>
+    <link rel="preload" as="script" href="js/data/artists.js?v=2bb66fbe" />
+    <script src="js/core/router.js?v=2bb66fbe"></script>
+    <script src="js/core/low-effects-mode.js?v=2bb66fbe"></script>
+    <script src="js/core/debug-downloads.js?v=2bb66fbe"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="version" content="7.0" />
-    <meta name="theme-color" content="#0A1235" />
+    <meta name="version" content="6.6" />
+    <meta name="theme-color" content="#140F43" />
     <meta name="color-scheme" content="dark" />
-    <title>The Furrest</title>
+    <title data-t="meta.title">The Furrest</title>
     <meta
       name="description"
-      content="For Furs, By Furs"
+      content="For Furs, By Furs" data-ta="content:meta.desc"
     />
     <link rel="canonical" href="https://furrest.net/" />
 <link rel="icon" type="image/png" href="assets/icons/favicon.png" />
@@ -63,9 +63,9 @@
         href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap"
         rel="stylesheet"
     /></noscript>
-    <link rel="stylesheet" href="css/main.css?v=13985369" />
-    <link rel="stylesheet" href="css/radio-player.css?v=13985369" />
-    <link rel="stylesheet" href="css/music.css?v=13985369" />
+    <link rel="stylesheet" href="css/main.css?v=2bb66fbe" />
+    <link rel="stylesheet" href="css/radio-player.css?v=2bb66fbe" />
+    <link rel="stylesheet" href="css/music.css?v=2bb66fbe" />
   </head>
   <body>
     <header class="top">
@@ -73,9 +73,9 @@
         <span id="navLogo" aria-hidden="true"></span>
         <nav class="pill" id="pill" aria-label="Main">
           <span class="bubble nt0" id="bubble" aria-hidden="true"></span
-          ><a class="navlink" href="home" data-v="home">Home</a
-          ><a class="navlink" href="radio" data-v="radio">Radio</a
-          ><a class="navlink" href="rules" data-v="rules">Rules</a>
+          ><a class="navlink" href="home" data-v="home" data-t="nav.home">Home</a
+          ><a class="navlink" href="radio" data-v="radio" data-t="nav.radio">Radio</a
+          ><a class="navlink" href="rules" data-v="rules" data-t="nav.rules">Rules</a>
         </nav>
       </div>
     </header>
@@ -91,7 +91,7 @@
         <div id="socials" class="socials">
           <a
             class="card"
-            href="https://fluxer.gg/Furry"
+            href="https://fluxer.gg/Furry" data-l="home.social.fluxer"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Fluxer"
@@ -99,7 +99,7 @@
           /></a>
           <a
             class="card"
-            href="https://bsky.app/profile/did:plc:2rmltcv7tsflhhf4usre77tf"
+            href="https://bsky.app/profile/did:plc:2rmltcv7tsflhhf4usre77tf" data-l="home.social.bluesky"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Bluesky"
@@ -107,7 +107,7 @@
           /></a>
           <a
             class="card"
-            href="https://vrchat.com/home/group/grp_eab8f35d-932d-4420-8559-0e5610336d4e"
+            href="https://vrchat.com/home/group/grp_eab8f35d-932d-4420-8559-0e5610336d4e" data-l="home.social.vrchat"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="VRChat"
@@ -115,7 +115,7 @@
           /></a>
           <a
             class="card"
-            href="https://x.com/FurrestNet"
+            href="https://x.com/FurrestNet" data-l="home.social.twitter"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Twitter"
@@ -123,7 +123,7 @@
           /></a>
           <a
             class="card"
-            href="https://discord.gg/YJfU7mBxf9"
+            href="https://discord.gg/YJfU7mBxf9" data-l="home.social.discord"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Discord"
@@ -140,7 +140,7 @@
       <div class="up">
         <div class="wrap hero">
           <div id="listen" class="col">
-            <h1
+            <h1 data-t="radio.title"
               style="
                 font-size: clamp(48px, 7vw, 100px);
                 line-height: 0.94;
@@ -153,23 +153,23 @@
             <div class="row rlinks">
               <a
                 class="btn rbtn rbtn-spotify"
-                href="https://open.spotify.com/playlist/3DkoXgQ0hZhKSNaeqCQZqZ"
+                href="https://open.spotify.com/playlist/3DkoXgQ0hZhKSNaeqCQZqZ" data-l="radio.btn.spotify.url"
                 target="_blank"
                 rel="noopener noreferrer"
-                ><span class="rico rico-img rico-brand" aria-hidden="true"><img src="assets/icons/logo-spotify.png" alt="" width="256" height="256" draggable="false" /></span><span class="rlab">Spotify</span><svg class="rarr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a
+                ><span class="rico rico-img rico-brand" aria-hidden="true"><img src="assets/icons/logo-spotify.png" alt="" width="256" height="256" draggable="false" /></span><span class="rlab" data-t="radio.btn.spotify">Spotify</span><svg class="rarr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a
               ><a
                 class="btn rbtn rbtn-ytm"
-                href="https://music.youtube.com/playlist?list=PLT98pCwKH6RU"
+                href="https://music.youtube.com/playlist?list=PLT98pCwKH6RU" data-l="radio.btn.ytm.url"
                 target="_blank"
                 rel="noopener noreferrer"
-                ><span class="rico rico-img rico-brand" aria-hidden="true"><img src="assets/icons/logo-ytmusic.png" alt="" width="244" height="244" draggable="false" /></span><span class="rlab">YouTube Music</span><svg class="rarr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a
+                ><span class="rico rico-img rico-brand" aria-hidden="true"><img src="assets/icons/logo-ytmusic.png" alt="" width="244" height="244" draggable="false" /></span><span class="rlab" data-t="radio.btn.ytm">YouTube Music</span><svg class="rarr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a
               ><a
                 class="btn rbtn rbtn-bsky"
-                href="https://bsky.app/starter-pack/furrest.net/3lckbydkjhl2f"
+                href="https://bsky.app/starter-pack/furrest.net/3lckbydkjhl2f" data-l="radio.btn.bsky.url"
                 target="_blank"
                 rel="noopener noreferrer"
-                ><span class="rico rico-img rico-brand rico-bsky" aria-hidden="true"><img src="assets/icons/social-bluesky.png" alt="" width="240" height="211" draggable="false" /></span><span class="rlab">Follow artists</span><svg class="rarr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a
-              ><a class="btn rbtn rbtn-index" href="radio/index/"><span class="rico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span class="rlab">Music Index</span><svg class="rarr rarr-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+                ><span class="rico rico-img rico-brand rico-bsky" aria-hidden="true"><img src="assets/icons/social-bluesky.png" alt="" width="240" height="211" draggable="false" /></span><span class="rlab" data-t="radio.btn.bsky">Follow artists</span><svg class="rarr" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a
+              ><a class="btn rbtn rbtn-index" href="radio/index/"><span class="rico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span class="rlab" data-t="radio.btn.index">Music Index</span><svg class="rarr rarr-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
             </div>
           </div>
           <div id="rside">
@@ -189,21 +189,21 @@
                   </div>
                 </div>
                 <div class="spl">
-                  Artist spotlight &middot; <span>December 2026</span>
+                  <span data-t="radio.spot.label">Artist spotlight</span> &middot; <span data-t="radio.spot.month">December 2026</span>
                 </div>
                 <h3 id="spotH" class="spn">
-                  <span class="grad">alottadogs</span>
+                  <span class="grad" data-t="radio.spot.name">alottadogs</span>
                 </h3>
                 <div class="row">
                   <a
                     class="btn btn-primary qbtn qbtn-lit"
-                    href="https://open.spotify.com/artist/1vuMbz8SdGeSE8UaOQiXuN"
+                    href="https://open.spotify.com/artist/1vuMbz8SdGeSE8UaOQiXuN" data-l="radio.spot.listen.url" data-t="radio.spot.listen"
                     target="_blank"
                     rel="noopener noreferrer"
                     >Listen</a
                   ><a
                     class="btn btn-ghost qbtn qbtn-dark"
-                    href="https://x.com/pawcum"
+                    href="https://x.com/pawcum" data-l="radio.spot.follow.url" data-t="radio.spot.follow"
                     target="_blank"
                     rel="noopener noreferrer"
                     >Follow</a
@@ -212,22 +212,22 @@
               </section>
               <div id="request" class="form off">
                 <div style="display: flex; flex-direction: column; gap: 8px">
-                  <h3 style="text-align: center">Request a <span class="grad">track</span></h3>
+                  <h3 style="text-align: center" data-t="radio.req.title">Request a <span class="grad">track</span></h3>
                 </div>
                 <div class="reqnote reqmsg" data-req="msg" role="status" aria-live="polite" hidden></div>
                 <div class="fg">
-                  <input class="field" type="text" placeholder="Your Name" aria-label="Your Name" data-req="name" maxlength="64" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" data-protonpass-ignore="true" autocapitalize="words" />
+                  <input class="field" type="text" placeholder="Your Name" aria-label="Your Name" data-ta="placeholder:radio.req.name;aria-label:radio.req.name" data-req="name" maxlength="64" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" data-protonpass-ignore="true" autocapitalize="words" />
                 </div>
                 <div class="fg">
-                  <input class="field" type="text" placeholder="Discord/Fluxer Username" aria-label="Discord/Fluxer Username" data-req="username" maxlength="64" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" data-protonpass-ignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" />
+                  <input class="field" type="text" placeholder="Discord/Fluxer Username" aria-label="Discord/Fluxer Username" data-ta="placeholder:radio.req.user;aria-label:radio.req.user" data-req="username" maxlength="64" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" data-protonpass-ignore="true" autocapitalize="off" autocorrect="off" spellcheck="false" />
                 </div>
                 <div class="fg">
-                  <textarea class="field" rows="3" placeholder="Tracks &amp; Social Links" aria-label="Tracks &amp; Social Links" data-req="text" maxlength="1800" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" data-protonpass-ignore="true"></textarea>
+                  <textarea class="field" rows="3" placeholder="Tracks &amp; Social Links" aria-label="Tracks &amp; Social Links" data-ta="placeholder:radio.req.text;aria-label:radio.req.text" data-req="text" maxlength="1800" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" data-protonpass-ignore="true"></textarea>
                 </div>
                 <div class="req-trap" aria-hidden="true">
                   <label>Leave this empty <input type="text" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" data-protonpass-ignore="true" data-req="website" /></label>
                 </div>
-                <button class="btn btn-primary sub qbtn qbtn-lit" type="button" data-req="send">
+                <button class="btn btn-primary sub qbtn qbtn-lit" type="button" data-req="send" data-t="radio.req.send">
                   Send request
                 </button>
               </div>
@@ -244,7 +244,7 @@
                 class="segbtn act"
                 data-p="spot"
                 aria-pressed="true"
-                aria-controls="spot"
+                aria-controls="spot" data-t="radio.seg.spot"
               >
                 Spotlight</button
               ><button
@@ -252,7 +252,7 @@
                 class="segbtn"
                 data-p="request"
                 aria-pressed="false"
-                aria-controls="request"
+                aria-controls="request" data-t="radio.seg.req"
               >
                 Request
               </button>
@@ -264,7 +264,7 @@
 
     <main id="rules" class="view">
       <div class="wrap rhead">
-        <h1
+        <h1 data-t="rules.title"
           style="
             font-size: clamp(48px, 7vw, 100px);
             line-height: 0.94;
@@ -279,87 +279,87 @@
         <div class="card rule">
           <span class="num">1</span
           ><span style="display: flex; flex-direction: column; gap: 6px"
-            ><span class="rt">Respect</span></span
+            ><span class="rt" data-t="rules.rule1">Respect</span></span
           >
         </div>
         <div class="card rule">
           <span class="num">2</span
           ><span style="display: flex; flex-direction: column; gap: 6px"
-            ><span class="rt">No self promo</span></span
+            ><span class="rt" data-t="rules.rule2">No self promo</span></span
           >
         </div>
         <div class="card rule">
           <span class="num">3</span
           ><span style="display: flex; flex-direction: column; gap: 6px"
-            ><span class="rt">No public venting</span></span
+            ><span class="rt" data-t="rules.rule3">No public venting</span></span
           >
         </div>
         <div class="card rule">
           <span class="num">4</span
           ><span style="display: flex; flex-direction: column; gap: 6px"
-            ><span class="rt">No drama</span></span
+            ><span class="rt" data-t="rules.rule4">No drama</span></span
           >
         </div>
         <div class="card rule">
           <span class="num">5</span
           ><span style="display: flex; flex-direction: column; gap: 6px"
-            ><span class="rt">No spam</span></span
+            ><span class="rt" data-t="rules.rule5">No spam</span></span
           >
         </div>
       </div>
       <div class="wrap zt">
-        <h2 style="font-size: 34px; font-weight: 800; letter-spacing: -0.02em">
+        <h2 style="font-size: 34px; font-weight: 800; letter-spacing: -0.02em" data-t="rules.zt.title">
           Zero tolerance
         </h2>
         <div class="chips">
           <a
             class="nt"
-            href="https://www.merriam-webster.com/dictionary/discrimination"
+            href="https://www.merriam-webster.com/dictionary/discrimination" data-l="rules.zt1.url"
             target="_blank"
             rel="noopener noreferrer"
-            >Discrimination</a
+            data-t="rules.zt1">Discrimination</a
           ><a
             class="nt"
-            href="https://www.merriam-webster.com/dictionary/bullying"
+            href="https://www.merriam-webster.com/dictionary/bullying" data-l="rules.zt2.url"
             target="_blank"
             rel="noopener noreferrer"
-            >Bullying</a
+            data-t="rules.zt2">Bullying</a
           ><a
             class="nt"
-            href="https://www.merriam-webster.com/dictionary/harassment"
+            href="https://www.merriam-webster.com/dictionary/harassment" data-l="rules.zt3.url"
             target="_blank"
             rel="noopener noreferrer"
-            >Harassment</a
+            data-t="rules.zt3">Harassment</a
           ><a
             class="nt"
-            href="https://www.merriam-webster.com/dictionary/NSFW"
+            href="https://www.merriam-webster.com/dictionary/NSFW" data-l="rules.zt4.url"
             target="_blank"
             rel="noopener noreferrer"
-            >NSFW content</a
+            data-t="rules.zt4">NSFW content</a
           ><a
             class="nt"
-            href="https://www.merriam-webster.com/dictionary/artificial%20intelligence"
+            href="https://www.merriam-webster.com/dictionary/artificial%20intelligence" data-l="rules.zt5.url"
             target="_blank"
             rel="noopener noreferrer"
-            >Generative images/videos</a
+            data-t="rules.zt5">Generative images/videos</a
           ><a
             class="nt"
-            href="https://www.merriam-webster.com/dictionary/racism"
+            href="https://www.merriam-webster.com/dictionary/racism" data-l="rules.zt6.url"
             target="_blank"
             rel="noopener noreferrer"
-            >Racism</a
+            data-t="rules.zt6">Racism</a
           ><a
             class="nt"
-            href="https://www.merriam-webster.com/dictionary/homophobia"
+            href="https://www.merriam-webster.com/dictionary/homophobia" data-l="rules.zt7.url"
             target="_blank"
             rel="noopener noreferrer"
-            >Homophobia</a
+            data-t="rules.zt7">Homophobia</a
           ><a
             class="nt"
-            href="https://www.merriam-webster.com/dictionary/transphobia"
+            href="https://www.merriam-webster.com/dictionary/transphobia" data-l="rules.zt8.url"
             target="_blank"
             rel="noopener noreferrer"
-            >Transphobia</a
+            data-t="rules.zt8">Transphobia</a
           >
         </div>
       </div>
@@ -367,7 +367,7 @@
 
     <main id="music" class="view">
       <div class="wrap rhead">
-        <h1
+        <h1 data-t="music.title"
           style="
             font-size: clamp(48px, 7vw, 100px);
             line-height: 0.94;
@@ -377,35 +377,35 @@
         >
           Furry <span class="grad">Music</span> Index
         </h1>
-        <p class="lede">A community index of furry musicians, organized by genre.</p>
+        <p class="lede" data-t="music.lede">A community index of furry musicians, organized by genre.</p>
         <div class="mx-credits">
           <a
             class="mx-credit"
-            href="https://docs.google.com/spreadsheets/d/1m2DREQemi4FSfaBmD-rO6TUnf-iBXLd7-pOHddBKuCg/edit?gid=0#gid=0"
+            href="https://docs.google.com/spreadsheets/d/1m2DREQemi4FSfaBmD-rO6TUnf-iBXLd7-pOHddBKuCg/edit?gid=0#gid=0" data-l="music.credit1.url"
             target="_blank"
             rel="noopener noreferrer"
-            >Source: <b>Ember's Huge List of Furry Musicians</b></a
+            ><span data-t="music.credit.label1">Source:</span> <b data-t="music.credit1">Ember's Huge List of Furry Musicians</b></a
           ><a
             class="mx-credit"
             href="https://open.spotify.com/playlist/3DkoXgQ0hZhKSNaeqCQZqZ"
             target="_blank"
             rel="noopener noreferrer"
-            >Source: <b>Furry Radio</b></a
+            ><span data-t="music.credit.label2">Source:</span> <b data-t="music.credit2">Furry Radio</b></a
           ><a
             class="mx-credit"
             href="https://musicbrainz.org/"
             target="_blank"
             rel="noopener noreferrer"
-            >Source: <b>MusicBrainz</b></a
+            ><span data-t="music.credit.label3">Source:</span> <b data-t="music.credit3">MusicBrainz</b></a
           >
         </div>
       </div>
       <div class="wrap mx-barwrap" id="mxBar">
         <div class="mx-row">
-          <span class="mx-qw"><input id="mxQ" class="mx-q" type="search" placeholder="Search artists or genres" aria-label="Search artists or genres" autocomplete="off" /></span>
+          <span class="mx-qw"><input id="mxQ" class="mx-q" type="search" placeholder="Search artists or genres" aria-label="Search artists or genres" data-ta="placeholder:music.search;aria-label:music.search" autocomplete="off" /></span>
           <button id="mxFbtn" class="mx-fbtn" type="button" aria-expanded="false" aria-controls="mxFilters">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z" /></svg>
-            <span>Filter</span><b id="mxFnum" hidden></b>
+            <span data-t="music.filter">Filter</span><b id="mxFnum" hidden></b>
           </button>
           <span id="mxCount" class="mx-count" aria-live="polite"></span>
         </div>
@@ -413,16 +413,16 @@
         <div id="mxFilters" class="mx-filters" hidden>
           <div class="mx-ftop">
             <div class="mx-seg" role="group" aria-label="Matching">
-              <button type="button" class="mx-sg on" data-m="any" aria-pressed="true">Match any</button
-              ><button type="button" class="mx-sg" data-m="all" aria-pressed="false">Match all</button>
+              <button type="button" class="mx-sg on" data-m="any" aria-pressed="true" data-t="music.matchany">Match any</button
+              ><button type="button" class="mx-sg" data-m="all" aria-pressed="false" data-t="music.matchall">Match all</button>
             </div>
-            <input id="mxGs" class="mx-gs" type="search" placeholder="Find a genre" aria-label="Find a genre" autocomplete="off" />
-            <button id="mxClear" class="mx-clear" type="button">Clear all</button>
+            <input id="mxGs" class="mx-gs" type="search" placeholder="Find a genre" aria-label="Find a genre" data-ta="placeholder:music.genresearch;aria-label:music.genresearch" autocomplete="off" />
+            <button id="mxClear" class="mx-clear" type="button" data-t="music.clear">Clear all</button>
           </div>
-          <div class="mx-fsec" id="mxSecR"><div class="mx-fh">Furry Radio</div><div id="mxRadio" class="mx-pills"></div></div>
-          <div class="mx-fsec" id="mxSecG"><div class="mx-fh">Genre</div><div id="mxGenres" class="mx-pills"></div></div>
-          <p id="mxNone" class="mx-none" hidden>No genres match.</p>
-          <div class="mx-done"><button id="mxDone" class="mx-donebtn" type="button">Show artists</button></div>
+          <div class="mx-fsec" id="mxSecR"><div class="mx-fh" data-t="music.fh.radio">Furry Radio</div><div id="mxRadio" class="mx-pills"></div></div>
+          <div class="mx-fsec" id="mxSecG"><div class="mx-fh" data-t="music.fh.genre">Genre</div><div id="mxGenres" class="mx-pills"></div></div>
+          <p id="mxNone" class="mx-none" hidden data-t="music.nogenres">No genres match.</p>
+          <div class="mx-done"><button id="mxDone" class="mx-donebtn" type="button" data-t="music.showartists">Show artists</button></div>
         </div>
       </div>
       <div class="wrap mx-gridwrap">
@@ -430,15 +430,14 @@
       </div>
     </main>
 
-    <script src="js/data/logo.js?v=13985369"></script>
-    <script src="js/data/covers.js?v=13985369"></script>
-    <script src="js/core/page-core.js?v=13985369"></script>
-    <script src="js/core/scroll-fit.js?v=13985369"></script>
-    <script src="js/features/throw-physics.js?v=13985369"></script>
-    <script src="js/features/stars.js?v=13985369"></script>
-    <script src="js/features/snow.js?v=13985369"></script>
-    <script src="js/features/cover-mosaic.js?v=13985369"></script>
-    <script src="js/features/music.js?v=13985369"></script>
+    <script src="js/data/logo.js?v=2bb66fbe"></script>
+    <script src="js/data/covers.js?v=2bb66fbe"></script>
+    <script src="js/core/page-core.js?v=2bb66fbe"></script>
+    <script src="js/core/scroll-fit.js?v=2bb66fbe"></script>
+    <script src="js/features/throw-physics.js?v=2bb66fbe"></script>
+    <script src="js/features/stars.js?v=2bb66fbe"></script>
+    <script src="js/features/cover-mosaic.js?v=2bb66fbe"></script>
+    <script src="js/features/music.js?v=2bb66fbe"></script>
     <button
       id="sfxBtn"
       type="button"
@@ -572,12 +571,12 @@
       </button>
       </div>
       <div id="npHistPanel" role="region" aria-label="Pick a track">
-        <div class="hh">Pick a track</div>
+        <div class="hh" data-t="player.pick">Pick a track</div>
         <ol id="npHistList"></ol>
       </div>
     </div>
-    <script src="js/features/sounds-and-music.js?v=13985369"></script>
-    <script src="js/features/spotlight-request-switch.js?v=13985369"></script>
-    <script src="js/features/request-form.js?v=13985369"></script>
+    <script src="js/features/sounds-and-music.js?v=2bb66fbe"></script>
+    <script src="js/features/spotlight-request-switch.js?v=2bb66fbe"></script>
+    <script src="js/features/request-form.js?v=2bb66fbe"></script>
   </body>
 </html>

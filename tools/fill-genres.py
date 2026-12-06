@@ -48,9 +48,18 @@ CANON = {
 def norm(s):
     return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", s).casefold())
 
+_last = [0.0]
+def throttle(gap=1.0):
+    """MusicBrainz allows ~1 request/second. Wait only for what is left of that second (network time counts)."""
+    wait = _last[0] + gap - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    _last[0] = time.monotonic()
+
 def get_json(url, tries=3):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
     for n in range(tries):
+        throttle()
         try:
             with urllib.request.urlopen(req, timeout=25) as r:
                 return json.loads(r.read().decode("utf-8"))
@@ -89,13 +98,17 @@ def musicbrainz(name, want_genres=True, want_links=True):
     out = {"genres": [], "spotify": ""}
     q = urllib.parse.urlencode({"query": 'artist:"%s"' % mb_escape(name), "fmt": "json", "limit": 8})
     d = get_json("https://musicbrainz.org/ws/2/artist?" + q)
-    time.sleep(1.1)
     for a in d.get("artists", []):
         names = [a.get("name", ""), a.get("sort-name", "")] + [x.get("name", "") for x in a.get("aliases", [])]
         if a.get("score", 0) >= 90 and any(norm(n) == norm(name) for n in names if n):
+            if not want_links:
+                pairs = [(g["name"], g.get("count", 1)) for g in a.get("genres", [])] or [(x["name"], x.get("count", 1)) for x in a.get("tags", [])]
+                pairs.sort(key=lambda p: -p[1])
+                out["genres"] = clean_tags(pairs, floor=0)
+                if out["genres"]:
+                    return out
             inc = "+".join((["genres", "tags"] if want_genres else []) + (["url-rels"] if want_links else []))
             full = get_json("https://musicbrainz.org/ws/2/artist/%s?inc=%s&fmt=json" % (a["id"], inc))
-            time.sleep(1.1)
             pairs = [(g["name"], g.get("count", 1)) for g in full.get("genres", [])] or [(t["name"], t.get("count", 1)) for t in full.get("tags", [])]
             pairs.sort(key=lambda p: -p[1])
             out["genres"] = clean_tags(pairs, floor=0)
@@ -158,6 +171,8 @@ def main(argv=None, lookup=None):
             while len(r) < 4: r.append(0)
             if len(r) < 5: r.append("")
             r[4] = res["spotify"]; found_l += 1
+        if a.write and i % 25 == 0 and (found_g or found_l):
+            save(head, rows, tail)
         print("  [%d/%d] %-30s %-34s %s" % (i, len(todo), r[0], r[1] or "-", ("spotify:" + r[4]) if len(r) > 4 and r[4] else "-"))
     found = found_g + found_l
     print("found genres for %d and Spotify links for %d of %d artists" % (found_g, found_l, len(todo)))
