@@ -41,7 +41,12 @@
     ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="],
   ];
   var cards = [], tg = {}, tp = {}, tr = 0, frag = document.createDocumentFragment();
-  window.FM_ARTISTS.forEach(function (r) {
+  // alphabetical by name: case-insensitive, numbers first, leading symbols/punctuation ignored
+  function sortKey(n) { return String(n).replace(/^[^\p{L}\p{N}]+/u, "") || String(n); }
+  var sorted = window.FM_ARTISTS.slice().sort(function (a, b) {
+    return sortKey(a[0]).localeCompare(sortKey(b[0]), undefined, { sensitivity: "base" }) || String(a[0]).localeCompare(String(b[0]));
+  });
+  sorted.forEach(function (r) {
     var el = document.createElement("article"), h = document.createElement("h3"), gb = document.createElement("div"), lk = document.createElement("div"), f = document.createElement("button");
     el.className = "mx-card"; gb.className = "mx-genres"; lk.className = "mx-links";
     h.textContent = r[0];
