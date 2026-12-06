@@ -53,6 +53,7 @@
     el._g = r[1] ? r[1].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [];
     el._p = r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(function (x) { return PLATS.indexOf(x) > -1; }) : [];
     if (r[4] && el._p.indexOf("Spotify") < 0) el._p.push("Spotify");
+    el._sp = r[4] && /^[A-Za-z0-9]{22}$/.test(r[4]) ? r[4] : "";
     el._q = (r[0] + " " + r[1]).toLowerCase();
     el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; });
     el._p.forEach(function (p) { tp[p] = (tp[p] || 0) + 1; });
@@ -108,11 +109,12 @@
     } else if (find && menu.open && menu._btn === find) {
       closePops(); e.stopPropagation();
     } else if (find) {
-      var name = find.closest(".mx-card").querySelector("h3").textContent;
+      var card = find.closest(".mx-card"), name = card.querySelector("h3").textContent;
       menu.innerHTML = "";
       FIND.forEach(function (p) {
         var a = document.createElement("a");
-        a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0]; a.href = p[1] + encodeURIComponent(name);
+        a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0];
+        a.href = p[0] === "Spotify" && card._sp ? "https://open.spotify.com/artist/" + card._sp : p[1] + encodeURIComponent(name);
         menu.appendChild(a);
       });
       openAt(menu, find); e.stopPropagation();

@@ -1,20 +1,17 @@
 #!/usr/bin/env python3
 """
-Fill in blank genres AND Spotify artist links in js/data/artists.js, mostly from MusicBrainz (free, no key).
+Fill in blank genres AND Spotify artist links in js/data/artists.js from MusicBrainz (free, no key).
 
 MusicBrainz lists each artist's official links; the Spotify one is saved as the 5th value on the artist's line
 (["Name", "GENRES", "Platforms", 1, "<spotify artist id>"]) and shows up as a green Spotify button on the card.
 
-  python3 tools/fill-genres.py --musicbrainz-only               # genres + Spotify links, MusicBrainz only, no key needed
-  python3 tools/fill-genres.py --musicbrainz-only --write       # ...and save them
-  python3 tools/fill-genres.py --links-only --write             # just the Spotify links
-  python3 tools/fill-genres.py --genres-only --write            # just the genres
-  python3 tools/fill-genres.py --lastfm-key YOUR_KEY            # preview only, nothing is changed
-  python3 tools/fill-genres.py --lastfm-key YOUR_KEY --write    # save the genres into js/data/artists.js
-  python3 tools/fill-genres.py --starred-only                   # only artists with the yellow Furry Radio star
+  python3 tools/fill-genres.py                     # preview genres + Spotify links, nothing is changed
+  python3 tools/fill-genres.py --write             # ...and save them into js/data/artists.js
+  python3 tools/fill-genres.py --links-only --write    # just the Spotify links
+  python3 tools/fill-genres.py --genres-only --write   # just the genres
+  python3 tools/fill-genres.py --starred-only      # only artists with the yellow Furry Radio star
 
-* Last.fm key: free at https://www.last.fm/api/account/create (any app name; you only need the "API key").
-  Without a key the script uses MusicBrainz only (no key needed, but it knows fewer small artists).
+* MusicBrainz is the only source. No key needed, but it knows fewer very small artists.
 * Only blanks are filled: an artist with genres keeps them, one that already has a Spotify link keeps it.
 * Names are matched exactly (ignoring case/punctuation) so a different artist with a similar name is not picked up.
   Very generic names (Water, Musa, Maple ...) are skipped; edit SKIP below to change that.
@@ -80,20 +77,6 @@ def clean_tags(pairs, limit=3, floor=0.25):
             break
     return out
 
-def lastfm(name, key):
-    q = urllib.parse.urlencode({"method": "artist.gettoptags", "artist": name, "autocorrect": 0, "api_key": key, "format": "json"})
-    d = get_json("https://ws.audioscrobbler.com/2.0/?" + q)
-    if d.get("error") in (10, 26):
-        raise SystemExit("Last.fm says the API key is invalid or suspended: " + str(d.get("message")))
-    if d.get("error"):
-        if d.get("error") == 29:
-            time.sleep(5)
-        return []
-    tags = d.get("toptags", {})
-    if norm(tags.get("@attr", {}).get("artist", name)) != norm(name):
-        return []
-    return clean_tags([(t["name"], int(t.get("count", 0))) for t in tags.get("tag", [])])
-
 SPOTIFY = re.compile(r"open\.spotify\.com/(?:intl-[a-z]+/)?artist/([A-Za-z0-9]{22})")
 
 def mb_escape(name):
@@ -146,8 +129,6 @@ def main(argv=None, lookup=None):
     except Exception:
         pass
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lastfm-key", default="")
-    ap.add_argument("--musicbrainz-only", action="store_true", help="use only MusicBrainz (ignores any Last.fm key)")
     ap.add_argument("--genres-only", action="store_true", help="only fill blank genres")
     ap.add_argument("--links-only", action="store_true", help="only find Spotify links")
     ap.add_argument("--write", action="store_true", help="save the genres (default is preview only)")
@@ -160,8 +141,7 @@ def main(argv=None, lookup=None):
     def needs(r):
         return (wg and not r[1].strip()) or (wl and not (len(r) > 4 and r[4]))
     todo = [r for r in rows if needs(r) and (not a.starred_only or (len(r) > 3 and r[3])) and norm(r[0]) not in SKIP]
-    mb = a.musicbrainz_only or not a.lastfm_key
-    print("%d artists to look up (%s) - about %d minutes" % (len(todo), "MusicBrainz only" if mb else "Last.fm + MusicBrainz", max(1, len(todo) * 2 // 30 + 1)))
+    print("%d artists to look up (MusicBrainz) - about %d minutes" % (len(todo), max(1, len(todo) * 2 // 30 + 1)))
     found_g = found_l = 0
     for i, r in enumerate(todo, 1):
         res = {"genres": [], "spotify": ""}
@@ -169,11 +149,7 @@ def main(argv=None, lookup=None):
             if lookup:
                 res = lookup(r[0])
             else:
-                if wg and not r[1].strip() and a.lastfm_key and not a.musicbrainz_only:
-                    res["genres"] = lastfm(r[0], a.lastfm_key); time.sleep(0.25)
-                if (wg and not r[1].strip() and not res["genres"]) or (wl and not (len(r) > 4 and r[4])):
-                    got = musicbrainz(r[0], want_genres=wg and not r[1].strip() and not res["genres"], want_links=wl and not (len(r) > 4 and r[4]))
-                    res["genres"] = res["genres"] or got["genres"]; res["spotify"] = got["spotify"]
+                res = musicbrainz(r[0], want_genres=wg and not r[1].strip(), want_links=wl and not (len(r) > 4 and r[4]))
         except Exception as e:
             print("  [%d/%d] %s: error %s" % (i, len(todo), r[0], e)); continue
         if wg and not r[1].strip() and res["genres"]:
