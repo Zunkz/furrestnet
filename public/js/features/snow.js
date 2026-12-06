@@ -8,6 +8,23 @@
   cv.setAttribute("aria-hidden", "true");
   document.body.appendChild(cv);
 
+  // The radio page's album mosaic + veil live inside #radio's own stacking context, so a canvas on <body>
+  // would sit behind them. While radio is shown, move the canvas into #radio, right after the veil:
+  // above the gradient/albums, below every button, heading and panel (.up / .wrap are z-index 1).
+  function place() {
+    var r = document.getElementById("radio"),
+      veil = r && r.querySelector(".veil");
+    if (r && veil && r.classList.contains("on")) {
+      if (cv.parentNode !== r) r.insertBefore(cv, veil.nextSibling);
+    } else if (cv.parentNode !== document.body) {
+      document.body.appendChild(cv);
+    }
+  }
+  place();
+  var radioEl = document.getElementById("radio");
+  if (radioEl && window.MutationObserver)
+    new MutationObserver(place).observe(radioEl, { attributes: true, attributeFilter: ["class"] });
+
   var rm = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : null,
     TAU = Math.PI * 2,
     flakes = [],

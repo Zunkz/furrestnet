@@ -2679,6 +2679,13 @@ html.lowfx .pill {
   position: relative;
   z-index: 1;
 }
+/* inside #radio (see snow.js) it must stay viewport-sized even while the view's swap animation is running */
+.view #snow {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: -1;
+}
 html.lowfx #snow {
   display: none;
 }
