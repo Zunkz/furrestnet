@@ -1683,3 +1683,30 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #npHistList .hrow .hcopy.ok { background: none; }
 #npHistList .hrow .hcopy.ok::after { background: #b9d6ff; }
 #npHistList .hrow .hcopy.ok::before { background: rgba(185, 214, 255, 0.35); }
+
+/* Radio page: logos sit directly on the button, no square behind them. */
+#radio #listen .rico,
+#radio #listen .rbtn:hover .rico,
+#radio #listen .rbtn:focus-visible .rico,
+#radio #listen .rico.rico-img,
+#radio #listen .rbtn:hover .rico.rico-img,
+#radio #listen .rbtn:focus-visible .rico.rico-img,
+#radio #listen .rbtn-index .rico,
+#radio #listen .rbtn-index:hover .rico,
+#radio #listen .rbtn-index:focus-visible .rico { background: none; clip-path: none; border: 0; }
+#radio #listen .rico svg { width: 28px; height: 28px; stroke: rgb(var(--c)); }
+#radio #listen .rico svg .fill { fill: rgb(var(--c)); }
+#radio #listen .rbtn:hover .rico svg,
+#radio #listen .rbtn:focus-visible .rico svg { stroke: rgb(var(--c)); }
+#radio #listen .rbtn:hover .rico svg .fill,
+#radio #listen .rbtn:focus-visible .rico svg .fill { fill: rgb(var(--c)); }
+#radio #listen .rbtn-index .rico svg,
+#radio #listen .rbtn-index:hover .rico svg,
+#radio #listen .rbtn-index:focus-visible .rico svg { stroke: #fff; }
+#radio #listen .rico.rico-img img { border-radius: 50%; }
+
+/* Radio page: official logos (Spotify, YouTube Music, Bluesky) shown as-is, same look as the main page. */
+#radio #listen .rico.rico-brand,
+#radio #listen .rbtn:hover .rico.rico-brand,
+#radio #listen .rbtn:focus-visible .rico.rico-brand { width: 40px; height: 40px; background: none; clip-path: none; border: 0; padding: 0; overflow: visible; }
+#radio #listen .rico-brand img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0; filter: none; }
