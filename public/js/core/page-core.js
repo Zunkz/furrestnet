@@ -189,7 +189,7 @@ window.FURREST_MOBILE_MQ =
     var t = nearest();
     bTarget = 0;
     bub.style.transition =
-      "left .26s cubic-bezier(.3,.9,.25,1),width .26s cubic-bezier(.3,.9,.25,1)";
+      "none";
     setTimeout(function () {
       bub.style.transition = "";
     }, 300);
@@ -224,6 +224,7 @@ window.FURREST_MOBILE_MQ =
   }
   window.addEventListener("fxlow", bubCalm);
   function bubKick() {
+    return; // navbar animation removed
     if (window.__lowfx()) return;
     if (!bRaf) {
       bX = null;

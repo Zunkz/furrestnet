@@ -4443,6 +4443,27 @@ html.lowfx #snow {
 html.lowfx .form {
   background: linear-gradient(160deg, rgba(40, 84, 172, 0.93), rgba(12, 30, 90, 0.95));
 }
+
+/* navbar: no animation. The active highlight jumps straight to the chosen link; no sliding, squash/stretch, hover lift or fades. */
+.bubble,
+.bubble.nt0,
+.pill.drag .bubble,
+.pill.drag .bubble.nt0 {
+  transition: none !important;
+  transform: none !important;
+}
+.navlink,
+.navlink::before,
+.navlink::after {
+  transition: none !important;
+}
+.navlink:hover {
+  transform: rotate(var(--tilt));
+}
+.navlink.act,
+.navlink.act:hover {
+  transform: rotate(var(--tilt));
+}
 </style>
   </head>
   <body>
@@ -4955,7 +4976,7 @@ html.lowfx .form {
     var t = nearest();
     bTarget = 0;
     bub.style.transition =
-      "left .26s cubic-bezier(.3,.9,.25,1),width .26s cubic-bezier(.3,.9,.25,1)";
+      "none";
     setTimeout(function () {
       bub.style.transition = "";
     }, 300);
@@ -4990,6 +5011,7 @@ html.lowfx .form {
   }
   window.addEventListener("fxlow", bubCalm);
   function bubKick() {
+    return; // navbar animation removed
     if (window.__lowfx()) return;
     if (!bRaf) {
       bX = null;

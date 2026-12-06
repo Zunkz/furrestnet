@@ -2689,3 +2689,24 @@ html.lowfx .pill {
 html.lowfx #snow {
   display: none;
 }
+
+/* navbar: no animation. The active highlight jumps straight to the chosen link; no sliding, squash/stretch, hover lift or fades. */
+.bubble,
+.bubble.nt0,
+.pill.drag .bubble,
+.pill.drag .bubble.nt0 {
+  transition: none !important;
+  transform: none !important;
+}
+.navlink,
+.navlink::before,
+.navlink::after {
+  transition: none !important;
+}
+.navlink:hover {
+  transform: rotate(var(--tilt));
+}
+.navlink.act,
+.navlink.act:hover {
+  transform: rotate(var(--tilt));
+}
