@@ -1710,3 +1710,16 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #radio #listen .rbtn:hover .rico.rico-brand,
 #radio #listen .rbtn:focus-visible .rico.rico-brand { width: 40px; height: 40px; background: none; clip-path: none; border: 0; padding: 0; overflow: visible; }
 #radio #listen .rico-brand img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0; filter: none; }
+
+/* Mobile layout: the Spotlight / Request switch is a labelled side tab instead of a tiny unlabelled bar. */
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  #rside .seg { right: 6px; padding: 6px 4px; }
+  .segbtn, .segbtn:hover, .segbtn.act, .segbtn.act:hover {
+    width: 32px; height: auto; min-width: 0; padding: 14px 0 10px;
+    font-size: 17px; line-height: 1; letter-spacing: 0.08em; color: var(--soft);
+    writing-mode: vertical-rl; text-align: center;
+  }
+  .segbtn.act, .segbtn.act:hover { color: #fff; }
+  .segbtn::after { left: -6px; right: -6px; }
+}

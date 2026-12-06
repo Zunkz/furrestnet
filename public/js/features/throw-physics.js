@@ -168,7 +168,11 @@
       floorHit = false,
       hp = P.hp;
     P.age += dt;
-    P.vy += 2400 * dt;
+    if (P.lg === undefined) {
+      var lb = P.el.getAttribute && P.el.getAttribute("aria-label");
+      P.lg = lb === "Bluesky" || lb === "Twitter";
+    }
+    P.vy += (P.lg ? 800 : 2400) * dt; /* Bluesky and Twitter logos get a third of the gravity */
     P.cx += P.vx * dt;
     P.cy += P.vy * dt;
     P.th += P.om * dt;

@@ -1,12 +1,13 @@
 # Cache rules (Cloudflare reads this file from the assets folder).
+# Assets are cached for an hour (not a month) so a file swapped in the admin panel reaches visitors quickly.
 # css/js links carry ?v=<hash> (python3 tools/build.py), so an hour is safe even if a rebuild is forgotten.
 /css/*
   Cache-Control: public, max-age=3600
 /js/*
   Cache-Control: public, max-age=3600
 /assets/fonts/*
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=3600
 /assets/icons/*
-  Cache-Control: public, max-age=2592000
+  Cache-Control: public, max-age=3600
 /assets/atlas/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=3600
