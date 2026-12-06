@@ -64,7 +64,7 @@
     el._r = !!r[3]; if (el._r) tr++;
     if (r[3]) {
       var st = document.createElement("button");
-      st.type = "button"; st.className = "mx-star"; st.setAttribute("aria-label", "In Furry Radio"); st.setAttribute("aria-haspopup", "true");
+      st.type = "button"; st.className = "mx-star"; st.setAttribute("aria-label", "Furry Radio"); st.setAttribute("aria-haspopup", "true");
       st.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="currentColor"/></svg>';
       el.classList.add("mx-hasstar"); el.appendChild(st);
     }
@@ -79,7 +79,7 @@
   genPop.className = "mx-pop mx-genpop"; genPop.setAttribute("aria-label", "All genres");
   genPop.appendChild(genTitle); genPop.appendChild(genList);
   menu.className = "mx-pop mx-menu"; menu.setAttribute("aria-label", "Find on");
-  radPop.className = "mx-pop mx-radpop"; radPop.setAttribute("aria-label", "In Furry Radio"); radPop.textContent = "In Furry Radio";
+  radPop.className = "mx-pop mx-radpop"; radPop.setAttribute("aria-label", "Furry Radio"); radPop.innerHTML = "<span>Furry Radio</span>";
   document.body.appendChild(genPop); document.body.appendChild(menu); document.body.appendChild(radPop);
   function closePops() { if (genPop.open) genPop.close(); if (menu.open) menu.close(); if (radPop.open) radPop.close(); }
   function openAt(dlg, btn) {
@@ -176,7 +176,7 @@
   }
   var ptally = {}; PLATS.forEach(function (p) { if (tp[p]) ptally[p] = tp[p]; });
   mk(pp, ptally, "plat"); mk(gp, tg, "gen");
-  mk(rp, tr ? { "In Furry Radio": tr } : {}, "radio");
+  mk(rp, tr ? { "Furry Radio": tr } : {}, "radio");
   var selG = {}, selP = {}, selR = {}, mode = "any", t;
   function passes(c) {
     var g = Object.keys(selG), p = Object.keys(selP), fn = mode === "all" ? "every" : "some";

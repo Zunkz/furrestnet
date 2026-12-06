@@ -318,3 +318,5 @@
 .mx-star:hover, .mx-star:focus-visible { background: none !important; transform: translateY(-2px) rotate(calc(var(--tilt) - 6deg)); outline: none; }
 .mx-star:hover::after, .mx-star:focus-visible::after { background: #ffd43b; }
 .mx-radpop { color: #ffd43b; }
+.mx-radpop { width: 140px; padding: 10px 0 7px; text-align: center; }
+.mx-radpop span { display: inline-block; transform: rotate(2.4deg); }
