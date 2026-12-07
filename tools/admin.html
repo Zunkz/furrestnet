@@ -137,6 +137,10 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
 .aform .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .aform .field { margin: 0; }
 .aform label.l { display: block; font-size: 13.5px; font-weight: 700; margin: 0 0 5px; }
+.plist { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px 14px; }
+.plist .pi { display: flex; align-items: center; gap: 8px; }
+.plist .pi label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 15px; flex: 0 0 118px; }
+.plist .pi .field { flex: 1 1 auto; min-width: 0; padding: 7px 10px; font-size: 14px; }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 15px; }
 .checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .atools { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
@@ -210,7 +214,7 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
           <div><label class="l" for="aName">Name</label><input class="field" id="aName" maxlength="120" required /></div>
           <div><label class="l" for="aGenres">Genres <span class="meta">(separate with commas)</span></label><input class="field" id="aGenres" placeholder="ELECTRONIC, AMBIENT" /></div>
         </div>
-        <div><label class="l">Find them on</label><div class="checks" id="aPlats"></div></div>
+        <div><label class="l">Find them on <span class="meta">(tick the platforms; paste their page link too if you have it, otherwise the site searches for them)</span></label><div class="plist" id="aPlats"></div></div>
         <div class="two">
           <div><label class="l" for="aSpot">Spotify artist <span class="meta">(optional: paste the artist link)</span></label><input class="field" id="aSpot" placeholder="https://open.spotify.com/artist/…" /></div>
           <div><label class="l">Furry Radio</label><div class="checks"><label><input type="checkbox" id="aRadio" /> Plays on Furry Radio (shows the star)</label></div></div>
@@ -559,28 +563,43 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
   function buildPlats() {
     var box = $("#aPlats"); if (box.children.length) return;
     adata.platforms.forEach(function (p) {
-      var l = el("label"), c = el("input"); c.type = "checkbox"; c.value = p; l.appendChild(c); l.appendChild(document.createTextNode(" " + p)); box.appendChild(l);
+      var w = el("div", "pi"), l = el("label"), c = el("input"), u = el("input", "field");
+      c.type = "checkbox"; c.value = p; l.appendChild(c); l.appendChild(document.createTextNode(" " + p));
+      u.type = "url"; u.dataset.p = p; u.autocomplete = "off"; u.setAttribute("aria-label", p + " link");
+      if (p === "Spotify") { u.disabled = true; u.placeholder = "Use the Spotify artist box below"; }
+      else { u.placeholder = "https://… (optional)"; u.addEventListener("input", function () { if (u.value.trim()) c.checked = true; }); }
+      w.appendChild(l); w.appendChild(u); box.appendChild(w);
     });
   }
   function rowToForm(r) {
     $("#aName").value = r[0]; $("#aGenres").value = r[1] || "";
     var plats = (r[2] || "").split(",");
-    Array.prototype.forEach.call($("#aPlats").querySelectorAll("input"), function (c) { c.checked = plats.indexOf(c.value) >= 0; });
+    var links = r[5] || {};
+    Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) { c.checked = plats.indexOf(c.value) >= 0; });
+    Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=url]"), function (u) { u.value = links[u.dataset.p] || ""; });
     $("#aSpot").value = r[4] || ""; $("#aRadio").checked = !!r[3];
   }
   function resetForm() {
     aEdit = null; $("#aForm").reset(); $("#aFormTitle").textContent = "Add artist"; $("#aSubmit").textContent = "Add artist"; $("#aCancel").hidden = true;
   }
   function formRow() {
-    var plats = Array.prototype.filter.call($("#aPlats").querySelectorAll("input"), function (c) { return c.checked; }).map(function (c) { return c.value; });
+    var plats = Array.prototype.filter.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) { return c.checked; }).map(function (c) { return c.value; });
+    var links = {}, nl = 0, bad = "";
+    Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=url]"), function (u) {
+      var v = u.value.trim(); if (!v) return;
+      if (!/^https?:\/\/\S+$/i.test(v)) bad = u.dataset.p;
+      links[u.dataset.p] = v; nl++; if (plats.indexOf(u.dataset.p) < 0) plats.push(u.dataset.p);
+    });
+    if (bad) return { error: "The " + bad + " link needs to be a full web address starting with https://" };
     var name = $("#aName").value.replace(/\s+/g, " ").trim();
     var sp = $("#aSpot").value.trim();
     if (sp) { var m = /artist\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/.exec(sp) || /^([A-Za-z0-9]{22})$/.exec(sp); if (!m) return { error: "The Spotify box needs a Spotify artist link (or its 22-character ID)." }; sp = m[1]; }
     var g = $("#aGenres").value.split(",").map(function (x) { return x.replace(/\s+/g, " ").trim().toUpperCase(); }).filter(Boolean);
     g = g.filter(function (x, i) { return g.indexOf(x) === i; });
     var r = [name, g.join(", "), plats.join(",")], radio = $("#aRadio").checked;
-    if (radio || sp) r.push(radio ? 1 : 0);
-    if (sp) r.push(sp);
+    if (radio || sp || nl) r.push(radio ? 1 : 0);
+    if (sp || nl) r.push(sp);
+    if (nl) r.push(links);
     return { row: r };
   }
   // everything currently shown on the site, plus removed ones, as { row, src, idx, state }

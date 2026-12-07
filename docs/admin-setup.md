@@ -26,6 +26,7 @@ No rebuild, no redeploy for either.
 - The shipped list stays in `public/js/data/artists.js`. Your changes are saved in the R2 bucket as `artists.json` (what you added, and the names you removed).
 - When a visitor loads the Music Index, the Worker serves `js/data/artists.js` with those changes applied. With no changes it serves the original file untouched.
 - **Add artist** takes a name, genres (comma separated; saved in capitals like the rest), the platforms they are on, an optional Spotify artist link and whether they play on Furry Radio (the star).
+- Next to each platform (Bandcamp, YouTube, Apple Music, SoundCloud, Mixcloud) you can paste a direct link to the artist's page. In the "Find on…" menu that platform then opens the artist directly (with a coloured outline) instead of searching for the name. Platforms without a link still search. In `artists.js` these live as a 6th value on the artist's line: `["Name", "GENRES", "Bandcamp", 0, "", {"Bandcamp": "https://…"}]`; the 4th value is the radio star (1/0) and the 5th the Spotify ID (or empty).
 - **Edit** on a shipped artist saves your version in place of theirs; **Back to original** undoes that. **Remove** hides a shipped artist (bring it back with the **Removed** filter) or deletes one you added.
 - Names must be unique (ignoring capitals). Genre and platform filters on the page update by themselves from the list.
 - If you later change `artists.js` itself (for example with `tools/fill-genres.py`), your admin changes still apply on top of it.

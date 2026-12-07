@@ -49,9 +49,24 @@ export function cleanRow(r) {
     if (!m) return { error: `${name}: the Spotify artist needs to be a Spotify artist link or its 22-character ID.` };
     sp = m[1];
   }
-  const row = [name, genres, platforms];
-  if (onRadio || sp) row.push(onRadio ? 1 : 0);
-  if (sp) row.push(sp);
+  // direct links to the other platforms: { "Bandcamp": "https://..." }
+  const links = {};
+  const rawLinks = r.links ?? r[5];
+  if (rawLinks && typeof rawLinks === "object") {
+    for (const pl of PLATS) {
+      const u = String(rawLinks[pl] ?? "").trim();
+      if (!u) continue;
+      if (pl === "Spotify") continue; // Spotify uses the artist link box above
+      if (u.length > 400 || !/^https?:\/\/[^\s]+$/i.test(u)) return { error: `${name}: the ${pl} link needs to be a full web address starting with https://` };
+      links[pl] = u;
+    }
+  }
+  const hasLinks = Object.keys(links).length > 0;
+  const plats = PLATS.filter((x) => platforms.split(",").includes(x) || links[x]).join(",");
+  const row = [name, genres, plats];
+  if (onRadio || sp || hasLinks) row.push(onRadio ? 1 : 0);
+  if (sp || hasLinks) row.push(sp);
+  if (hasLinks) row.push(links);
   return { row };
 }
 
@@ -91,7 +106,7 @@ async function baseList(env, url) {
   const res = await env.ASSETS.fetch(new Request(new URL(ASSET_PATH, url), { method: "GET" }));
   const s = await res.text();
   const rows = JSON.parse(s.slice(s.indexOf("["), s.lastIndexOf("]") + 1));
-  return rows.map((r) => [r[0], r[1] || "", r[2] || "", ...(r.length > 3 ? [r[3] ? 1 : 0, r[4] || ""] : [])]);
+  return rows.map((r) => [r[0], r[1] || "", r[2] || "", ...(r.length > 3 ? [r[3] ? 1 : 0, r[4] || ""] : []), ...(r.length > 5 && r[5] ? [r[5]] : [])]);
 }
 
 export async function describeArtists(env, url) {

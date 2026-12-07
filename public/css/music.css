@@ -341,6 +341,16 @@
 .mx-menu a:hover::after, .mx-menu a:focus-visible::after { background: #b9d6ff; }
 .mx-menu a.mx-direct { --frame: #1ed760; }
 .mx-menu a.mx-direct:hover::after, .mx-menu a.mx-direct:focus-visible::after { background: #1ed760; } /* stays Spotify green; fill unchanged on hover */
+.mx-menu a.mx-direct[data-p="Bandcamp"] { --frame: #1da0c3; }
+.mx-menu a.mx-direct[data-p="Bandcamp"]:hover::after, .mx-menu a.mx-direct[data-p="Bandcamp"]:focus-visible::after { background: #1da0c3; }
+.mx-menu a.mx-direct[data-p="YouTube"] { --frame: #ff3b3b; }
+.mx-menu a.mx-direct[data-p="YouTube"]:hover::after, .mx-menu a.mx-direct[data-p="YouTube"]:focus-visible::after { background: #ff3b3b; }
+.mx-menu a.mx-direct[data-p="Apple Music"] { --frame: #fa5c70; }
+.mx-menu a.mx-direct[data-p="Apple Music"]:hover::after, .mx-menu a.mx-direct[data-p="Apple Music"]:focus-visible::after { background: #fa5c70; }
+.mx-menu a.mx-direct[data-p="SoundCloud"] { --frame: #ff7733; }
+.mx-menu a.mx-direct[data-p="SoundCloud"]:hover::after, .mx-menu a.mx-direct[data-p="SoundCloud"]:focus-visible::after { background: #ff7733; }
+.mx-menu a.mx-direct[data-p="Mixcloud"] { --frame: #7a5cff; }
+.mx-menu a.mx-direct[data-p="Mixcloud"]:hover::after, .mx-menu a.mx-direct[data-p="Mixcloud"]:focus-visible::after { background: #7a5cff; }
 
 /* "+N" more-genres button: same framed, tilted look as Find on */
 .mx-more {
