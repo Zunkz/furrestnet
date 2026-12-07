@@ -547,6 +547,13 @@ export const TEXTS = [
     "default": "Clear all"
   },
   {
+    "key": "music.fh.sort",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Filter section: Sort by",
+    "default": "Sort by"
+  },
+  {
     "key": "music.fh.radio",
     "kind": "text",
     "group": "Music Index page",

@@ -64,6 +64,7 @@
       if (typeof u === "string" && /^https?:\/\//i.test(u)) { el._l[p] = u; if (el._p.indexOf(p) < 0) el._p.push(p); }
     });
     el._q = (r[0] + " " + r[1]).toLowerCase();
+    el._n = r[0]; el._gc = el._g.length; el._pc = el._p.length;
     el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; });
     el._p.forEach(function (p) { tp[p] = (tp[p] || 0) + 1; });
     f.type = "button"; f.className = "mx-find"; f.textContent = "Find on…"; f.setAttribute("aria-haspopup", "true");
@@ -198,6 +199,35 @@
   var ptally = {}; PLATS.forEach(function (p) { if (tp[p]) ptally[p] = tp[p]; });
   mk(pp, ptally, "plat"); mk(gp, tg, "gen");
   mk(rp, tr ? { "Furry Radio": tr } : {}, "radio");
+  /* ---- sort ---- */
+  var SORTS = [["az", "Name A–Z"], ["za", "Name Z–A"], ["gen", "Most genres"], ["genl", "Fewest genres"], ["radio", "Furry Radio first"], ["plat", "Most platforms"]], sortBy = "az", sortBox = $("mxSort");
+  function cmpName(a, b) { return sortKey(a._n).localeCompare(sortKey(b._n), undefined, { sensitivity: "base" }) || String(a._n).localeCompare(String(b._n)); }
+  var CMP = {
+    az: cmpName,
+    za: function (a, b) { return cmpName(b, a); },
+    gen: function (a, b) { return b._gc - a._gc || cmpName(a, b); },
+    genl: function (a, b) { return a._gc - b._gc || cmpName(a, b); },
+    radio: function (a, b) { return (b._r ? 1 : 0) - (a._r ? 1 : 0) || cmpName(a, b); },
+    plat: function (a, b) { return b._pc - a._pc || cmpName(a, b); }
+  };
+  function applySort() {
+    var f = document.createDocumentFragment();
+    cards.slice().sort(CMP[sortBy]).forEach(function (c) { f.appendChild(c); });
+    grid.insertBefore(f, empty);
+    epoch++; fitAll();
+  }
+  SORTS.forEach(function (s) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "mx-gp srt"; b.dataset.s = s[0]; b.textContent = s[1]; b.setAttribute("aria-pressed", s[0] === sortBy);
+    sortBox.appendChild(b);
+  });
+  sortBox.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-s]");
+    if (!b || b.dataset.s === sortBy) return;
+    sortBy = b.dataset.s;
+    [].forEach.call(sortBox.children, function (x) { x.setAttribute("aria-pressed", x === b); });
+    applySort();
+  });
   var selG = {}, selP = {}, selR = {}, mode = "any", t;
   function passes(c) {
     var g = Object.keys(selG), p = Object.keys(selP), fn = mode === "all" ? "every" : "some";
@@ -233,7 +263,20 @@
     [].forEach.call((kind === "plat" ? pp : kind === "radio" ? rp : gp).children, function (b) { if (b.dataset.n === name) b.setAttribute("aria-pressed", !!on); });
     run();
   }
-  function openPanel(o) { panel.hidden = !o; fbtn.setAttribute("aria-expanded", o); window.dispatchEvent(new Event("resize")); }
+  /* The panel sits inside the sticky bar. Size it to the room left under the bar (as stuck at the top of the screen),
+     so it never runs off the bottom of the viewport when the page itself is scrolled, and make sure it scrolls on its own. */
+  function sizePanel() {
+    if (panel.hidden) return;
+    var top = parseFloat(getComputedStyle(barwrap).top) || 0;
+    panel.style.maxHeight = Math.max(160, Math.min(560, innerHeight - top - panel.offsetTop - 34)) + "px";
+  }
+  addEventListener("resize", sizePanel);
+  panel.addEventListener("wheel", function (e) {
+    if (e.ctrlKey || panel.scrollHeight <= panel.clientHeight + 1) return;
+    var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * panel.clientHeight : e.deltaY;
+    e.preventDefault(); panel.scrollTop += dy;
+  }, { passive: false });
+  function openPanel(o) { panel.hidden = !o; fbtn.setAttribute("aria-expanded", o); sizePanel(); window.dispatchEvent(new Event("resize")); }
   q.addEventListener("input", function () { clearTimeout(t); t = setTimeout(run, 80); });
   fbtn.addEventListener("click", function () { openPanel(panel.hidden); });
   done.addEventListener("click", function () { openPanel(false); scrollTo({ top: Math.max(0, grid.getBoundingClientRect().top + pageYOffset - 150) }); });
@@ -253,7 +296,7 @@
   });
   gs.addEventListener("input", function () {
     var w = gs.value.toLowerCase().trim(), shown = 0;
-    [].forEach.call(panel.querySelectorAll(".mx-gp"), function (b) { var m = !w || b.dataset.n.toLowerCase().indexOf(w) > -1; b.hidden = !m; if (m) shown++; });
+    [].forEach.call(panel.querySelectorAll(".mx-gp:not(.srt)"), function (b) { var m = !w || b.dataset.n.toLowerCase().indexOf(w) > -1; b.hidden = !m; if (m) shown++; });
     [$("mxSecR"), $("mxSecP"), $("mxSecG")].filter(Boolean).forEach(function (s) { s.hidden = !s.querySelector(".mx-gp:not([hidden])"); });
     none.hidden = shown > 0;
   });

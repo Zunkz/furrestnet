@@ -320,6 +320,10 @@
     "Music Index page",
     "Filter: Clear all"
   ],
+  "music.fh.sort": [
+    "Music Index page",
+    "Filter section: Sort by"
+  ],
   "music.fh.radio": [
     "Music Index page",
     "Filter section: Furry Radio"
