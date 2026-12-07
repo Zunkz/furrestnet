@@ -56,6 +56,8 @@
     el._sp = r[4] && /^[A-Za-z0-9]{22}$/.test(r[4]) ? r[4] : "";
     // direct links to other platforms, set from the admin panel: r[5] = { "Bandcamp": "https://...", ... }
     el._l = {};
+    // platforms switched off for this artist in the admin panel: r[6] = ["Bandcamp", ...]
+    el._h = Array.isArray(r[6]) ? r[6].filter(function (x) { return PLATS.indexOf(x) > -1; }) : [];
     if (r[5] && typeof r[5] === "object") PLATS.forEach(function (p) {
       var u = r[5][p];
       if (typeof u === "string" && /^https?:\/\//i.test(u)) { el._l[p] = u; if (el._p.indexOf(p) < 0) el._p.push(p); }
@@ -64,7 +66,7 @@
     el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; });
     el._p.forEach(function (p) { tp[p] = (tp[p] || 0) + 1; });
     f.type = "button"; f.className = "mx-find"; f.textContent = "Find on…"; f.setAttribute("aria-haspopup", "true");
-    lk.appendChild(f);
+    if (el._h.length < PLATS.length) lk.appendChild(f); // no button if every platform is switched off
     el.appendChild(h); el.appendChild(gb); el.appendChild(lk);
     el._r = !!r[3]; if (el._r) tr++;
     if (r[3]) {
@@ -111,8 +113,8 @@
     } else if (find) {
       var card = find.closest(".mx-card"), name = card.querySelector("h3").textContent;
       menu.innerHTML = "";
-      // only the platforms this artist is on (an artist with none listed still gets the full list)
-      FIND.filter(function (p) { return !card._p.length || card._p.indexOf(p[0]) > -1; }).forEach(function (p) {
+      // every platform, except the ones switched off for this artist in the admin panel
+      FIND.filter(function (p) { return card._h.indexOf(p[0]) < 0; }).forEach(function (p) {
         var a = document.createElement("a");
         a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0];
         if (p[0] === "Spotify" && card._sp) {

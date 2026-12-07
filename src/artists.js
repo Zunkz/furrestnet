@@ -62,11 +62,16 @@ export function cleanRow(r) {
     }
   }
   const hasLinks = Object.keys(links).length > 0;
+  // platforms switched off for this artist (left out of their "Find on…" menu); everything else shows
+  const rawHidden = r.hidden ?? r[6];
+  const hidden = Array.isArray(rawHidden) ? PLATS.filter((x) => rawHidden.includes(x)) : [];
+  const hasHidden = hidden.length > 0;
   const plats = PLATS.filter((x) => platforms.split(",").includes(x) || links[x] || (x === "Spotify" && sp)).join(",");
   const row = [name, genres, plats];
-  if (onRadio || sp || hasLinks) row.push(onRadio ? 1 : 0);
-  if (sp || hasLinks) row.push(sp);
-  if (hasLinks) row.push(links);
+  if (onRadio || sp || hasLinks || hasHidden) row.push(onRadio ? 1 : 0);
+  if (sp || hasLinks || hasHidden) row.push(sp);
+  if (hasLinks || hasHidden) row.push(links);
+  if (hasHidden) row.push(hidden);
   return { row };
 }
 
@@ -106,7 +111,7 @@ async function baseList(env, url) {
   const res = await env.ASSETS.fetch(new Request(new URL(ASSET_PATH, url), { method: "GET" }));
   const s = await res.text();
   const rows = JSON.parse(s.slice(s.indexOf("["), s.lastIndexOf("]") + 1));
-  return rows.map((r) => [r[0], r[1] || "", r[2] || "", ...(r.length > 3 ? [r[3] ? 1 : 0, r[4] || ""] : []), ...(r.length > 5 && r[5] ? [r[5]] : [])]);
+  return rows.map((r) => [r[0], r[1] || "", r[2] || "", ...(r.length > 3 ? [r[3] ? 1 : 0, r[4] || ""] : []), ...(r.length > 5 ? [r[5] || {}] : []), ...(r.length > 6 ? [r[6] || []] : [])]);
 }
 
 export async function describeArtists(env, url) {

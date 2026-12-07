@@ -2,7 +2,6 @@ window.FM_ARTISTS = [
 ["Trait Danger", "HIP-HOP, COMEDY RAP", "Bandcamp"],
 ["The Ranting Gryffon", "ROCK, COMEDY ROCK", "YouTube"],
 ["2a03fox", "ELECTRONIC, BREAKCORE", "SoundCloud"],
-["2starkody", "", "Spotify"],
 ["4lung", "ELECTRONIC, BREAKCORE", "", 0, "0OJS9aMfVg5cd30ZXyHU9L"],
 ["621 gecs", "POP", "Spotify", 1, "3NjokjblTaaMSU0aI74QfG"],
 ["656339", "AMBIENT", "SoundCloud,YouTube"],

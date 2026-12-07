@@ -434,13 +434,6 @@ export const TEXTS = [
     "hint": "Wrap words in {{double braces}} for the gradient colour, e.g. Furry {{Music}} Index"
   },
   {
-    "key": "music.lede",
-    "kind": "text",
-    "group": "Music Index page",
-    "label": "Intro line",
-    "default": "A community index of furry musicians, organized by genre."
-  },
-  {
     "key": "music.credit.label1",
     "kind": "text",
     "group": "Music Index page",
