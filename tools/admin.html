@@ -157,6 +157,17 @@ header.top #viewSite { margin-left: auto; }
 .arow .ap { margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; }
 .arow .ap .chip { font-size: 11px; }
 .arow .ab { display: flex; gap: 8px; flex-wrap: wrap; }
+.abar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.atool { padding: 16px 18px 12px; margin-bottom: 18px; display: grid; gap: 10px; }
+.atool h3 { margin: 0; font-size: 20px; }
+.atool .thead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.atool[hidden] { display: none; }
+.atool details { margin: 6px 0; font-size: 14px; }
+.atool summary { cursor: pointer; font-weight: 700; }
+.tsec { margin-top: 10px; color: var(--mute); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.tgroup { display: grid; gap: 8px; padding: 12px 0 4px; border-top: 1px solid rgba(150, 160, 255, 0.2); }
+.tgroup .ttl { font-weight: 700; }
+.trow2 { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .arow .al { margin-top: 5px; display: flex; gap: 4px 14px; flex-wrap: wrap; font-size: 13px; }
 .arow .al a { color: var(--lav); word-break: break-all; }
 .arow .aw { margin-top: 5px; color: var(--soft); font-size: 13px; line-height: 1.45; word-break: break-word; }
@@ -214,6 +225,17 @@ header.top #viewSite { margin-left: auto; }
           <button class="btn sm" id="aCancel" type="button" hidden>Cancel edit</button>
         </div>
       </form>
+      <div class="abar">
+        <button class="btn sm" id="aCheck" type="button">Check for duplicates &amp; typos</button>
+        <button class="btn sm" id="aExportCsv" type="button">Export CSV</button>
+        <button class="btn sm" id="aExportJson" type="button">Export JSON</button>
+        <button class="btn sm" id="aImport" type="button">Import…</button>
+        <input type="file" id="aImportFile" accept=".csv,.json,text/csv,application/json" hidden />
+      </div>
+      <div class="atool fr" id="aTools" hidden>
+        <div class="thead"><h3 class="dig" id="aToolsTitle"></h3><button class="btn sm" id="aToolsClose" type="button">Close</button></div>
+        <div id="aToolsBody"></div>
+      </div>
       <div class="atools">
         <input class="field" id="aSearch" type="search" placeholder="Search artists or genres" aria-label="Search artists" />
         <select class="field" id="aFilter" aria-label="Show"><option value="all">All artists</option><option value="changed">Added / edited by you</option><option value="removed">Removed</option></select>
@@ -676,6 +698,7 @@ header.top #viewSite { margin-left: auto; }
     $("#aMore").hidden = visible.length <= aShown;
     var dirty = artDirty(); $("#artBar").hidden = !dirty;
     $("#artInfo").textContent = "Changes not saved yet";
+    if (checkOn) scheduleCheck();
   }
   function artistRow(e) {
     var r = e.row, row = el("div", "arow fr" + (e.state === "added" || e.state === "edited" ? " added" : "") + (e.state === "removed" ? " removed" : ""));
@@ -741,6 +764,289 @@ header.top #viewSite { margin-left: auto; }
       .catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
   });
   $("#artDiscard").addEventListener("click", function () { if (confirm("Throw away the artist changes you haven't saved?")) loadArtists(); });
+  /* ---------- list tools: duplicate / typo finder, export, import ---------- */
+  var APL = function () { return (adata && adata.platforms) || ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"]; };
+  var checkOn = false, checkT = 0, ignored = {};
+  function liveEntries() { return entries().filter(function (e) { return e.state !== "removed"; }); }
+  function setRow(e, nr) {
+    if (e.src === "added") aAdded[e.idx] = nr;
+    else { aRemoved[lc(e.row[0])] = e.row[0]; aAdded.push(nr); }
+  }
+  function toolsOpen(title) { $("#aToolsTitle").textContent = title; $("#aTools").hidden = false; $("#aToolsBody").innerHTML = ""; return $("#aToolsBody"); }
+  $("#aToolsClose").addEventListener("click", function () { $("#aTools").hidden = true; checkOn = false; $("#aToolsBody").innerHTML = ""; });
+
+  /* --- row <-> plain object --- */
+  function rowToObj(r) {
+    return { name: r[0], genres: r[1] ? r[1].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [], platforms: r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [],
+      radio: !!r[3], spotify: r[4] || "", links: r[5] || {}, hidden: r[6] || [] };
+  }
+  function objToRow(o) {
+    var P = APL(), name = String(o.name == null ? "" : o.name).replace(/\s+/g, " ").trim();
+    if (!name) return { error: "missing name" };
+    if (name.length > 120) return { error: name.slice(0, 30) + "…: name too long" };
+    var gl = Array.isArray(o.genres) ? o.genres : String(o.genres == null ? "" : o.genres).split(","), g = [];
+    gl.forEach(function (x) { x = String(x).replace(/\s+/g, " ").trim().toUpperCase(); if (x && g.indexOf(x) < 0) g.push(x); });
+    var pl = Array.isArray(o.platforms) ? o.platforms : String(o.platforms == null ? "" : o.platforms).split(/[,;|]/);
+    pl = pl.map(function (x) { return String(x).trim().toLowerCase(); });
+    var sp = String(o.spotify || "").trim();
+    if (sp) { var m = /artist\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/.exec(sp) || /^([A-Za-z0-9]{22})$/.exec(sp); if (!m) return { error: name + ": Spotify needs an artist link or 22-character ID" }; sp = m[1]; }
+    var links = {}, nl = 0, ln = o.links && typeof o.links === "object" ? o.links : {};
+    for (var i = 0; i < P.length; i++) {
+      var p = P[i]; if (p === "Spotify") continue;
+      var u = String(ln[p] || "").trim(); if (!u) continue;
+      if (u.length > 400 || !/^https?:\/\/[^\s]+$/i.test(u)) return { error: name + ": the " + p + " link must start with https://" };
+      links[p] = u; nl++;
+    }
+    var hl = Array.isArray(o.hidden) ? o.hidden : String(o.hidden == null ? "" : o.hidden).split(/[,;|]/);
+    hl = hl.map(function (x) { return String(x).trim().toLowerCase(); });
+    var plats = P.filter(function (p) { return pl.indexOf(p.toLowerCase()) >= 0 || links[p] || (p === "Spotify" && sp); });
+    var hidden = P.filter(function (p) { return hl.indexOf(p.toLowerCase()) >= 0; });
+    var radio = o.radio === true || /^(1|y|yes|true|x|✓)$/i.test(String(o.radio == null ? "" : o.radio).trim());
+    var r = [name, g.join(", "), plats.join(",")];
+    if (radio || sp || nl || hidden.length) r.push(radio ? 1 : 0);
+    if (sp || nl || hidden.length) r.push(sp);
+    if (nl || hidden.length) r.push(links);
+    if (hidden.length) r.push(hidden);
+    return { row: r };
+  }
+  function canon(r) { var c = objToRow(rowToObj(r)); return c.row ? JSON.stringify(c.row) : JSON.stringify(r); }
+
+  /* --- export --- */
+  function download(name, text, type) {
+    var a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], { type: type }));
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+  function todayStr() { return new Date().toISOString().slice(0, 10); }
+  function exportList(kind) {
+    if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
+    var rows = liveEntries().map(function (e) { return e.row; }).sort(function (a, b) { return sortKey(a[0]).localeCompare(sortKey(b[0]), undefined, { sensitivity: "base" }); }), P = APL();
+    if (kind === "json") {
+      download("artists-" + todayStr() + ".json", JSON.stringify(rows.map(function (r) { var o = rowToObj(r); return { name: o.name, genres: o.genres, platforms: o.platforms, radio: o.radio, spotify: o.spotify, links: o.links, hidden: o.hidden }; }), null, 2), "application/json");
+    } else {
+      var head = ["name", "genres", "platforms", "furry_radio", "spotify"].concat(P.filter(function (p) { return p !== "Spotify"; }).map(function (p) { return "link_" + p.toLowerCase().replace(/\s+/g, "_"); }), ["hidden_platforms"]);
+      var q = function (v) { v = String(v == null ? "" : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      var out = [head.join(",")];
+      rows.forEach(function (r) {
+        var o = rowToObj(r), cells = [o.name, o.genres.join(", "), o.platforms.join(", "), o.radio ? "yes" : "no", o.spotify ? "https://open.spotify.com/artist/" + o.spotify : ""];
+        P.forEach(function (p) { if (p !== "Spotify") cells.push(o.links[p] || ""); });
+        cells.push(o.hidden.join(", "));
+        out.push(cells.map(q).join(","));
+      });
+      download("artists-" + todayStr() + ".csv", "﻿" + out.join("\r\n") + "\r\n", "text/csv");
+    }
+    toast("Exported " + rows.length + " artists (including your unsaved changes).");
+  }
+  $("#aExportCsv").addEventListener("click", function () { exportList("csv"); });
+  $("#aExportJson").addEventListener("click", function () { exportList("json"); });
+
+  /* --- import --- */
+  function parseCsv(text) {
+    var rows = [], row = [], f = "", inq = false, i = 0, c;
+    text = text.replace(/^﻿/, "");
+    for (; i < text.length; i++) {
+      c = text[i];
+      if (inq) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else inq = false; } else f += c; }
+      else if (c === '"') inq = true;
+      else if (c === ",") { row.push(f); f = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); f = ""; if (row.length > 1 || row[0] !== "") rows.push(row); row = []; }
+      else f += c;
+    }
+    row.push(f); if (row.length > 1 || row[0] !== "") rows.push(row);
+    return rows;
+  }
+  function parseImport(text, fname) {
+    var items = [], P = APL();
+    if (/\.json$/i.test(fname) || /^\s*[\[{]/.test(text)) {
+      var j = JSON.parse(text); if (j && !Array.isArray(j) && Array.isArray(j.artists)) j = j.artists;
+      if (!Array.isArray(j)) throw new Error("Expected a list of artists.");
+      j.forEach(function (x) {
+        if (Array.isArray(x)) items.push({ name: x[0], genres: x[1], platforms: x[2], radio: x[3], spotify: x[4], links: x[5], hidden: x[6] });
+        else if (x && typeof x === "object") items.push({ name: x.name, genres: x.genres, platforms: x.platforms, radio: x.radio != null ? x.radio : x.onRadio != null ? x.onRadio : x.furry_radio, spotify: x.spotify, links: x.links, hidden: x.hidden });
+      });
+    } else {
+      var t = parseCsv(text); if (t.length < 2) throw new Error("The file needs a header row and at least one artist.");
+      var h = t[0].map(function (x) { return x.trim().toLowerCase().replace(/\s+/g, "_"); }), ix = function (n) { return h.indexOf(n); };
+      var cn = ix("name") >= 0 ? ix("name") : ix("artist"); if (cn < 0) throw new Error('The first row needs a "name" column.');
+      var cg = ix("genres") >= 0 ? ix("genres") : ix("genre"), cp = ix("platforms"), cr = ix("furry_radio") >= 0 ? ix("furry_radio") : ix("radio"), cs = ix("spotify"), ch = ix("hidden_platforms") >= 0 ? ix("hidden_platforms") : ix("hidden");
+      for (var k = 1; k < t.length; k++) {
+        var c = t[k], links = {};
+        P.forEach(function (p) { var ci = ix("link_" + p.toLowerCase().replace(/\s+/g, "_")); if (ci >= 0 && c[ci]) links[p] = c[ci]; });
+        items.push({ name: c[cn], genres: cg >= 0 ? c[cg] : "", platforms: cp >= 0 ? c[cp] : "", radio: cr >= 0 ? c[cr] : "", spotify: cs >= 0 ? c[cs] : "", links: links, hidden: ch >= 0 ? c[ch] : "" });
+      }
+    }
+    return items;
+  }
+  function importPlan(items) {
+    var live = {}, errors = [], seen = {}, plan = { add: [], change: [], same: 0, errors: errors };
+    liveEntries().forEach(function (e) { live[lc(e.row[0])] = e; });
+    items.forEach(function (o, i) {
+      var res = objToRow(o);
+      if (res.error) { errors.push("Row " + (i + 1) + ": " + res.error); return; }
+      var k = lc(res.row[0]);
+      if (seen[k]) { errors.push("Row " + (i + 1) + ": " + res.row[0] + " appears twice in the file (first one used)"); return; }
+      seen[k] = 1;
+      var ex = live[k];
+      if (!ex) plan.add.push(res.row);
+      else if (canon(ex.row) === JSON.stringify(res.row)) plan.same++;
+      else plan.change.push({ e: ex, row: res.row });
+    });
+    return plan;
+  }
+  $("#aImport").addEventListener("click", function () { $("#aImportFile").value = ""; $("#aImportFile").click(); });
+  $("#aImportFile").addEventListener("change", function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
+    if (f.size > 5 * 1024 * 1024) { toast("That file is too big (5 MB max).", true); return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      var plan;
+      try { plan = importPlan(parseImport(String(rd.result), f.name)); } catch (e) { toast("Couldn't read that file: " + e.message, true); return; }
+      checkOn = false;
+      var box = toolsOpen("Import " + f.name);
+      box.appendChild(el("div", "meta", plan.add.length + " new · " + plan.change.length + " already in the list with different details · " + plan.same + " unchanged" + (plan.errors.length ? " · " + plan.errors.length + " skipped" : "")));
+      if (plan.errors.length) {
+        var d = el("details"); d.appendChild(el("summary", null, "Skipped rows"));
+        plan.errors.slice(0, 40).forEach(function (m) { d.appendChild(el("div", "meta", m)); });
+        if (plan.errors.length > 40) d.appendChild(el("div", "meta", "…and " + (plan.errors.length - 40) + " more"));
+        box.appendChild(d);
+      }
+      if (plan.add.length) { var dn = el("details"); dn.appendChild(el("summary", null, "New artists (" + plan.add.length + ")")); plan.add.slice(0, 80).forEach(function (r) { dn.appendChild(el("div", "meta", r[0] + (r[1] ? " · " + r[1] : ""))); }); if (plan.add.length > 80) dn.appendChild(el("div", "meta", "…and " + (plan.add.length - 80) + " more")); box.appendChild(dn); }
+      var upd = null;
+      if (plan.change.length) {
+        var lab = el("label", "checks"); upd = document.createElement("input"); upd.type = "checkbox"; lab.appendChild(upd);
+        lab.appendChild(document.createTextNode(" Also update the " + plan.change.length + " artists that already exist (the file's details replace theirs)"));
+        box.appendChild(lab);
+        var dc = el("details"); dc.appendChild(el("summary", null, "Artists that would change")); plan.change.slice(0, 80).forEach(function (c) { dc.appendChild(el("div", "meta", c.row[0])); }); if (plan.change.length > 80) dc.appendChild(el("div", "meta", "…and " + (plan.change.length - 80) + " more")); box.appendChild(dc);
+      }
+      var acts = el("div", "acts"), go = el("button", "btn pri sm", "Stage import"), no = el("button", "btn sm", "Cancel"); go.type = "button"; no.type = "button";
+      go.addEventListener("click", function () {
+        var doUpd = upd && upd.checked, nAdd = plan.add.length;
+        if (aAdded.length + nAdd > 3000) { toast("That would go over the 3000 added-artist limit.", true); return; }
+        plan.add.forEach(function (r) { aAdded.push(r); });
+        var nUp = 0; if (doUpd) plan.change.forEach(function (c) { setRow(c.e, c.row); nUp++; });
+        $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; aShown = 60; renderArtists();
+        toast(nAdd + " added" + (doUpd ? ", " + nUp + " updated" : "") + ". Save changes to make it live.");
+      });
+      no.addEventListener("click", function () { $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; });
+      if (!plan.add.length && !plan.change.length) go.disabled = true;
+      acts.appendChild(go); acts.appendChild(no); box.appendChild(acts);
+      $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    };
+    rd.readAsText(f);
+  });
+
+  /* --- duplicate / typo finder --- */
+  function normName(n) {
+    var s = String(n).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    return s || lc(n);
+  }
+  function near1(a, b) {
+    if (a === b) return false;
+    var la = a.length, lb = b.length, i = 0;
+    if (Math.abs(la - lb) > 1) return false;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  // pairs of distinct strings (length >= minLen) that are one edit apart; uses a delete-one-character index so it stays fast
+  function nearPairs(keys, minLen) {
+    var idx = {}, out = [], seen = {};
+    keys.forEach(function (s, n) {
+      if (s.length < minLen) return;
+      var vs = [s]; for (var i = 0; i < s.length; i++) vs.push(s.slice(0, i) + s.slice(i + 1));
+      vs.forEach(function (v) { (idx[v] = idx[v] || []).push(n); });
+    });
+    Object.keys(idx).forEach(function (v) {
+      var l = idx[v]; if (l.length < 2 || l.length > 40) return;
+      for (var a = 0; a < l.length; a++) for (var b = a + 1; b < l.length; b++) {
+        var k = l[a] + "|" + l[b];
+        if (!seen[k] && near1(keys[l[a]], keys[l[b]])) { seen[k] = 1; out.push([l[a], l[b]]); }
+      }
+    });
+    return out;
+  }
+  function findIssues() {
+    var live = liveEntries(), groups = [], byNorm = {};
+    live.forEach(function (e) { var k = normName(e.row[0]); (byNorm[k] = byNorm[k] || []).push(e); });
+    var keys = Object.keys(byNorm);
+    keys.forEach(function (k) { if (byNorm[k].length > 1) groups.push({ kind: "same", key: "n:" + k, items: byNorm[k] }); });
+    // similar names: union the one-edit-apart pairs into groups
+    var parent = keys.map(function (_, i) { return i; });
+    function find(x) { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
+    nearPairs(keys, 5).forEach(function (p) { parent[find(p[0])] = find(p[1]); });
+    var gm = {};
+    keys.forEach(function (k, i) { var r = find(i); (gm[r] = gm[r] || []).push(k); });
+    Object.keys(gm).forEach(function (r) {
+      if (gm[r].length < 2) return;
+      var its = []; gm[r].forEach(function (k) { its = its.concat(byNorm[k]); });
+      groups.push({ kind: "similar", key: "s:" + gm[r].slice().sort().join("|"), items: its });
+    });
+    // genre spellings
+    var gc = {}, gdisp = {};
+    live.forEach(function (e) { genresOf(e.row).forEach(function (g) { gc[g] = (gc[g] || 0) + 1; }); });
+    var names = Object.keys(gc), gk = names.map(function (g) { return g.replace(/[^A-Z0-9À-￿]+/g, ""); }), sug = {};
+    function consider(a, b, same) {
+      var x = names[a], y = names[b];
+      if (!same && gc[x] > 25 && gc[y] > 25) return; // two well-used genres are almost certainly both real
+      var from = x, to = y; if (gc[x] > gc[y] || (gc[x] === gc[y] && x < y)) { from = y; to = x; }
+      var key = from + ">" + to; sug[key] = { key: "g:" + key, from: from, to: to, nf: gc[from], nt: gc[to], same: same };
+    }
+    var gseen = {};
+    for (var i = 0; i < names.length; i++) (gdisp[gk[i]] = gdisp[gk[i]] || []).push(i);
+    Object.keys(gdisp).forEach(function (k) { var l = gdisp[k]; for (var a = 0; a < l.length; a++) for (var b = a + 1; b < l.length; b++) { consider(l[a], l[b], true); gseen[l[a] + "|" + l[b]] = 1; } });
+    var uk = Object.keys(gdisp), ukI = uk.map(function (k) { return gdisp[k][0]; });
+    nearPairs(uk, 5).forEach(function (p) {
+      var la = gdisp[uk[p[0]]], lb = gdisp[uk[p[1]]];
+      la.forEach(function (a) { lb.forEach(function (b) { consider(a, b, false); }); });
+    });
+    var gs = Object.keys(sug).map(function (k) { return sug[k]; }).filter(function (s) { return !ignored[s.key]; });
+    gs.sort(function (a, b) { return (b.same - a.same) || ((b.nf + b.nt) - (a.nf + a.nt)); });
+    return { groups: groups.filter(function (g) { return !ignored[g.key]; }), genres: gs };
+  }
+  function mergeGenre(from, to) {
+    var n = 0;
+    liveEntries().forEach(function (e) {
+      var gs = genresOf(e.row); if (gs.indexOf(from) < 0) return;
+      var ng = []; gs.forEach(function (g) { g = g === from ? to : g; if (ng.indexOf(g) < 0) ng.push(g); });
+      var nr = e.row.slice(); nr[1] = ng.join(", "); setRow(e, nr); n++;
+    });
+    return n;
+  }
+  function runCheck(scroll) {
+    checkOn = true;
+    var box = toolsOpen("Duplicates & typos"), res = findIssues();
+    var nG = res.groups.length, nT = res.genres.length;
+    box.appendChild(el("div", "meta", nG || nT ? nG + " artist group" + (nG === 1 ? "" : "s") + " to look at · " + nT + " genre spelling" + (nT === 1 ? "" : "s") + " to review. Nothing changes until you press Save changes." : "Nothing suspicious found. No duplicate names and no likely genre typos."));
+    if (nG) {
+      box.appendChild(el("div", "tsec", "Artists"));
+      res.groups.slice(0, 50).forEach(function (g) {
+        var w = el("div", "tgroup");
+        w.appendChild(el("div", "ttl", g.kind === "same" ? "Same name (ignoring capitals, accents and punctuation)" : "Very similar names, maybe a typo or the same artist twice"));
+        g.items.forEach(function (e) { w.appendChild(artistRow(e)); });
+        var b = el("button", "btn sm", "Not a duplicate"); b.type = "button";
+        b.addEventListener("click", function () { ignored[g.key] = 1; runCheck(); });
+        var a = el("div", "acts"); a.appendChild(b); w.appendChild(a); box.appendChild(w);
+      });
+      if (nG > 50) box.appendChild(el("div", "meta", "Showing the first 50 groups. Fix some and run the check again."));
+    }
+    if (nT) {
+      box.appendChild(el("div", "tsec", "Genres"));
+      res.genres.slice(0, 80).forEach(function (s) {
+        var w = el("div", "tgroup");
+        w.appendChild(el("div", "ttl", s.from + " (" + s.nf + ")  ↔  " + s.to + " (" + s.nt + ")" + (s.same ? "  · same genre, different spelling" : "")));
+        var a = el("div", "trow2");
+        function btn(t, cls, fn) { var b = el("button", "btn sm " + cls, t); b.type = "button"; b.addEventListener("click", fn); a.appendChild(b); }
+        btn("Merge into " + s.to, "pri", function () { var n = mergeGenre(s.from, s.to); renderArtists(); toast(n + " artist" + (n === 1 ? "" : "s") + " now use " + s.to + ". Save changes to make it live."); });
+        btn("Merge into " + s.from, "", function () { var n = mergeGenre(s.to, s.from); renderArtists(); toast(n + " artist" + (n === 1 ? "" : "s") + " now use " + s.from + ". Save changes to make it live."); });
+        btn("Keep both", "", function () { ignored[s.key] = 1; runCheck(); });
+        w.appendChild(a); box.appendChild(w);
+      });
+      if (nT > 80) box.appendChild(el("div", "meta", "Showing the first 80. Fix some and run the check again."));
+    }
+    if (scroll) $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function scheduleCheck() { clearTimeout(checkT); checkT = setTimeout(function () { if (checkOn) runCheck(); }, 400); }
+  $("#aCheck").addEventListener("click", function () { if (!adata) { toast("The artist list hasn't loaded yet.", true); return; } runCheck(true); });
   $("#tabArtists").addEventListener("click", function () { setTab("artists"); });
 
   /* ---------- artist submissions ---------- */

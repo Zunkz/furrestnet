@@ -32,6 +32,10 @@ No rebuild, no redeploy for either.
 - **Edit** on a shipped artist saves your version in place of theirs; **Back to original** undoes that. **Remove** hides a shipped artist (bring it back with the **Removed** filter) or deletes one you added.
 - Names must be unique (ignoring capitals). Genre and platform filters on the page update by themselves from the list.
 - If you later change `artists.js` itself (for example with `tools/fill-genres.py`), your admin changes still apply on top of it.
+- **Filters:** above the list, filter by genre, platform and Furry Radio (on top of the search and the All / Added-or-edited / Removed switch).
+- **Check for duplicates & typos:** lists artists whose names match or are one letter apart, and genre spellings that look like typos (e.g. `HIP HOP` next to `HIP-HOP`). Edit or remove the artists, or merge a genre into the right spelling. Merges are staged like any other change; nothing is live until **Save changes**. "Not a duplicate" / "Keep both" hide an item until you reload.
+- **Export CSV / JSON:** downloads the list as it currently stands in the admin (including unsaved changes). Use it as a backup or to edit in a spreadsheet.
+- **Import…:** takes a CSV (columns `name`, `genres`, `platforms`, `furry_radio`, `spotify`, `link_bandcamp`, `link_youtube`, `link_apple_music`, `link_soundcloud`, `link_tidal`, `link_mixcloud`, `hidden_platforms`; only `name` is required) or JSON (the Export JSON shape). It shows what is new, what differs from existing artists and what was skipped. New artists are staged; existing ones are only updated if you tick the box. Then press **Save changes**.
 
 ## How artist submissions work
 - The Music Index page has a **Request** button next to the artist count. It opens a form: artist name, genres, links (at least one), and an optional note. The button's wording can be changed in the Text tab.
