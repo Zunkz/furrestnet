@@ -1,13 +1,21 @@
 # Admin panel (edit text, swap images and fonts)
 
-Go to `https://your-site/admin` and log in. There are four tabs:
+Go to `https://your-site/admin` and log in. There are five tabs:
 
 - **Text**: change the wording on the site (headings, menu, rules, buttons, the artist spotlight, form hints, the page title and description) and where its buttons link to. Edit the boxes, press **Save changes**, and it is live straight away.
 - **Artists**: add, edit or remove artists in the Music Index. Changes are staged until you press **Save changes**, then they are live straight away.
 - **Submissions**: artists who used the **Request** button on the Music Index page wait here for review. **Approve** adds them to the index straight away, **Reject** removes them from the queue.
 - **Images & fonts**: replace any logo, icon, font or cover sheet. Also live straight away.
+- **History**: the last 10 saved versions of the artist list and of the page text (with **Restore this version**), and a change log of what changed and when.
 
 No rebuild, no redeploy for either.
+
+## Review changes, history and the change log
+- **Review changes (before you save):** the Save bar in the Text and Artists tabs says what is about to go live, e.g. **3 added, 5 edited, 12 genres merged**. **Review changes** opens the full list: every artist added, edited (with what changed: genres, platforms, links, Furry Radio...) or removed, every genre merged / renamed / dropped, and for the Text tab each old wording next to the new one. Artists that changed only because of a genre merge are counted under the genre, not as separate edits. Nothing is live until **Save changes**.
+- **Saved versions:** every save of the artist list (`artists.json`) and of the page text (`text.json`) also keeps a copy in the R2 bucket (`history/artists/…`, `history/text/…`). Only the newest 10 of each are kept (`KEEP` in `src/history.js`). The very first save also keeps what was live before it, as "Before the first tracked change". Approving a submission counts as a save of the artist list.
+- **Restore this version** (History tab > Artist versions / Text versions): shows what restoring would change compared with what is live right now, then makes that version live when you confirm. The version you leave is saved as a version too, so a restore can itself be undone. If you have unsaved edits in that tab, restoring throws them away (the panel warns you).
+- **Change log** (History tab): one line per change: artist list saves, text saves, restores, image swaps / restores and submission approvals / rejections, with the time and a rough "from" (country, browser and system). Because there is one shared password this can't say *who* it was, only *what* and *when*, but a line from an unexpected country or device is a hint that the password got out. Open **What changed** on an entry to see the details. The newest 300 entries are kept (`LOG_MAX` in `src/history.js`).
+- No extra setup: it uses the same R2 bucket (as `changelog.json` and `history/`) and the same password. Logging and history can never block a save: if R2 hiccups, the save still goes through.
 
 ## How text editing works
 - The original wording stays in the page HTML. Editable spots are marked with `data-t="some.key"` (text), `data-l="some.key"` (a link) or `data-ta="placeholder:some.key"` (a form hint / meta description).

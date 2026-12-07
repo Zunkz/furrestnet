@@ -2,6 +2,7 @@
 // Edits made in the admin panel (Text tab) are kept in R2 as one small JSON file and applied to the HTML by the Worker
 // as the page is served, so visitors get the edited text straight away (no flash, nothing for search engines to miss).
 import { TEXTS, GROUPS } from "./text-catalog.js";
+import { track, cleanNote } from "./history.js";
 
 const KEY = "text.json"; // R2 object holding { "<key>": "<edited value>" }; keys that aren't there use the original text
 const BY_KEY = new Map(TEXTS.map((t) => [t.key, t]));
@@ -94,11 +95,13 @@ export async function describeText(env) {
   };
 }
 
-/* body: { values: { "<key>": "<new text>" | null } } where null (or the original text) goes back to the original. */
-export async function saveText(env, body) {
+/* body: { values: { "<key>": "<new text>" | null } } where null (or the original text) goes back to the original.
+   ctx (optional): { from, note, logKind } - who/what for the change log (see history.js). */
+export async function saveText(env, body, ctx) {
   const values = body && typeof body.values === "object" && body.values ? body.values : null;
   if (!values) return { error: "Nothing to save.", status: 400 };
-  const ov = { ...(await loadText(env, true)) };
+  const before = await loadText(env, true);
+  const ov = { ...before };
   for (const k of Object.keys(values)) {
     const item = BY_KEY.get(k);
     if (!item) return { error: "Unknown text: " + k, status: 400 };
@@ -119,5 +122,18 @@ export async function saveText(env, body) {
   }
   await env.ASSET_STORE.put(KEY, JSON.stringify(ov), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), map: ov };
-  return { ok: true };
+  const names = Object.keys(values).map((k) => (BY_KEY.get(k) || {}).label).filter(Boolean);
+  const fallback = "Edited " + (names.length === 1 ? names[0] : names.length + " texts");
+  const note = (ctx && ctx.note) || cleanNote(body, fallback);
+  const version = await track(env, "text", ov, note, (ctx && ctx.from) || "", before, (ctx && ctx.logKind) || "text");
+  return { ok: true, version };
+}
+
+/* Puts a kept version back (see history.js). Unknown keys are dropped, and values go through the same checks as a save. */
+export async function restoreText(env, data, ctx) {
+  const values = {};
+  if (data && typeof data === "object") for (const k of Object.keys(data)) if (BY_KEY.has(k) && typeof data[k] === "string") values[k] = data[k];
+  const before = await loadText(env, true);
+  for (const k of Object.keys(before)) if (!(k in values)) values[k] = null; // keys that aren't in that version go back to the original
+  return saveText(env, { values }, ctx);
 }

@@ -193,11 +193,11 @@ export async function describeSubmissions(env, url) {
 }
 
 // `edited` (optional) is the row as the admin changed it in the editor before adding; otherwise the submitted row is used.
-export async function approveSubmission(env, url, id, edited) {
+export async function approveSubmission(env, url, id, edited, ctx) {
   const q = await readQueue(env);
   const s = q.items.find((i) => i.id === id && i.row);
   if (!s) return { error: "That submission is already gone.", status: 404 };
-  const r = await addArtist(env, url, edited ? edited : withHidden(s.row));
+  const r = await addArtist(env, url, edited ? edited : withHidden(s.row), ctx);
   if (r.error) return r;
   const d = await mutateQueue(env, (items) => ({ items: items.filter((i) => i.id !== id) }));
   if (d.error) return d;
@@ -205,7 +205,11 @@ export async function approveSubmission(env, url, id, edited) {
 }
 
 export async function rejectSubmission(env, id) {
-  const d = await mutateQueue(env, (items) => (items.some((i) => i.id === id) ? { items: items.filter((i) => i.id !== id) } : { error: "That submission is already gone.", status: 404 }));
+  let gone = null;
+  const d = await mutateQueue(env, (items) => {
+    gone = items.find((i) => i.id === id) || null;
+    return gone ? { items: items.filter((i) => i.id !== id) } : { error: "That submission is already gone.", status: 404 };
+  });
   if (d.error) return d;
-  return { ok: true };
+  return { ok: true, kind: gone && gone.kind === "track" ? "track" : "artist", name: gone ? (gone.kind === "track" ? gone.name : gone.row && gone.row[0]) || "" : "" };
 }

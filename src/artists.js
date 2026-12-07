@@ -3,6 +3,8 @@
 //   { added: [ [name, genres, platforms, onRadio?, spotifyId?], ... ], removed: [ "artist name", ... ] }
 // and the Worker appends a few lines to artists.js as it serves it, so the page sees the edited list straight away.
 
+import { track, cleanNote } from "./history.js";
+
 const KEY = "artists.json";
 export const PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"];
 const ASSET_PATH = "/js/data/artists.js";
@@ -125,7 +127,7 @@ export async function liveNames(env, url) {
 }
 
 /* Adds one artist (an artists.js-shaped row) to the saved edits. Used when a submission is approved. */
-export async function addArtist(env, url, row) {
+export async function addArtist(env, url, row, ctx) {
   const c = cleanRow(row);
   if (c.error) return { error: c.error, status: 400 };
   const ed = await loadArtists(env, true);
@@ -134,6 +136,7 @@ export async function addArtist(env, url, row) {
   const next = { added: [...ed.added, c.row], removed: ed.removed };
   await env.ASSET_STORE.put(KEY, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), ed: next };
+  await track(env, "artists", next, { summary: "Approved a submission: " + c.row[0], details: [] }, (ctx && ctx.from) || "", ed, "submission");
   return { ok: true };
 }
 
@@ -142,7 +145,7 @@ export async function describeArtists(env, url) {
   return { base: await baseList(env, url), added: ed.added, removed: ed.removed, platforms: PLATS };
 }
 
-export async function saveArtists(env, body) {
+export async function saveArtists(env, body, ctx) {
   if (!body || !Array.isArray(body.added) || !Array.isArray(body.removed)) return { error: "Nothing to save.", status: 400 };
   if (body.added.length > MAX_ADDED || body.removed.length > MAX_REMOVED) return { error: "That's too many changes at once.", status: 400 };
   const added = [], seen = new Set();
@@ -156,7 +159,15 @@ export async function saveArtists(env, body) {
   }
   const removed = [...new Set(body.removed.filter((n) => typeof n === "string" && n.length <= 120).map((n) => n.trim()).filter(Boolean))];
   const ed = { added, removed };
+  const prev = await loadArtists(env, true); // what was live until now (kept as the first version if there is no history yet)
   await env.ASSET_STORE.put(KEY, JSON.stringify(ed), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), ed };
-  return { ok: true };
+  const note = (ctx && ctx.note) || cleanNote(body, "Saved changes to the artist list");
+  const version = await track(env, "artists", ed, note, (ctx && ctx.from) || "", prev, (ctx && ctx.logKind) || "artists");
+  return { ok: true, version };
+}
+
+/* Puts a kept version back (see history.js); goes through the same checks as a normal save. */
+export async function restoreArtists(env, data, ctx) {
+  return saveArtists(env, { added: (data && data.added) || [], removed: (data && data.removed) || [] }, ctx);
 }

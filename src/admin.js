@@ -2,10 +2,12 @@
 //   /admin                  the panel (password protected)
 //   /api/admin/*            JSON API used by the panel
 //   /assets/*               served from R2 when an override exists, otherwise from the static files
+//   /api/admin/history      kept versions of artists.json / text.json (+ restore), and /api/admin/changelog
 // Needs: R2 bucket bound as ASSET_STORE, secret ADMIN_PASSWORD (optional ADMIN_SECRET). See docs/admin-setup.md.
 import PAGE from "./admin-page.js";
-import { describeText, saveText } from "./text.js";
-import { describeArtists, saveArtists } from "./artists.js";
+import { describeText, saveText, restoreText } from "./text.js";
+import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
+import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
 
 const COOKIE = "furrest_admin";
@@ -222,7 +224,7 @@ export async function handleAdmin(request, env) {
     } catch (_) {
       return json({ error: "Bad request" }, 400);
     }
-    const r = await saveArtists(env, body);
+    const r = await saveArtists(env, body, { from: whoFrom(request), note: cleanNote(body, "Saved changes to the artist list") });
     if (r.error) return json({ error: r.error }, r.status || 400);
     return json(await describeArtists(env, url));
   }
@@ -243,8 +245,10 @@ export async function handleAdmin(request, env) {
     const id = typeof body.id === "string" ? body.id : "";
     if (!id) return json({ error: "Bad request" }, 400);
     try {
-      const r = route.endsWith("approve") ? await approveSubmission(env, url, id, body.row) : await rejectSubmission(env, id);
+      const from = whoFrom(request);
+      const r = route.endsWith("approve") ? await approveSubmission(env, url, id, body.row, { from }) : await rejectSubmission(env, id);
       if (r.error) return json({ error: r.error }, r.status || 400);
+      if (!route.endsWith("approve")) await logChange(env, { kind: "submission", summary: (r.kind === "track" ? "Cleared track request" : "Rejected artist submission") + (r.name ? ": " + r.name : ""), from });
       return json(r);
     } catch (e) {
       return json({ error: "Something went wrong: " + (e && e.message) }, 500);
@@ -261,10 +265,38 @@ export async function handleAdmin(request, env) {
     } catch (_) {
       return json({ error: "Bad request" }, 400);
     }
-    const r = await saveText(env, body);
+    const r = await saveText(env, body, { from: whoFrom(request), note: cleanNote(body, "Edited the page text") });
     if (r.error) return json({ error: r.error }, r.status || 400);
     return json(await describeText(env));
   }
+
+  // Save history: the kept versions of artists.json / text.json, and putting one back. Plus the change log.
+  if (route === "history" && request.method === "GET") {
+    const kind = url.searchParams.get("kind") || "";
+    if (!isKind(kind)) return json({ error: "Unknown history" }, 404);
+    const id = url.searchParams.get("id");
+    if (id) {
+      const v = await getVersion(env, kind, id);
+      return v ? json(v) : json({ error: "That version is no longer kept." }, 404);
+    }
+    return json({ kind, versions: await listVersions(env, kind) });
+  }
+  if (route === "history/restore" && request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    if (!isKind(body.kind) || typeof body.id !== "string") return json({ error: "Bad request" }, 400);
+    const v = await getVersion(env, body.kind, body.id);
+    if (!v) return json({ error: "That version is no longer kept." }, 404);
+    const when = v.at ? v.at.slice(0, 16).replace("T", " ") + " UTC" : "an earlier save";
+    const note = { summary: "Restored the " + (body.kind === "artists" ? "artist list" : "page text") + " to the version from " + when, details: [] };
+    const ctx = { from: whoFrom(request), note, logKind: "restore" };
+    const r = body.kind === "artists" ? await restoreArtists(env, v.data, ctx) : await restoreText(env, v.data, ctx);
+    if (r.error) return json({ error: r.error }, r.status || 400);
+    return json(body.kind === "artists" ? await describeArtists(env, url) : await describeText(env));
+  }
+  if (route === "changelog" && request.method === "GET") return json({ entries: (await readLog(env)).reverse() });
 
   const asset = BY_PATH.get(url.searchParams.get("path") || "");
 
@@ -280,6 +312,7 @@ export async function handleAdmin(request, env) {
     if (request.method === "DELETE") {
       await env.ASSET_STORE.delete(PREFIX + asset.path);
       const ov = await overrides(env, true);
+      await logChange(env, { kind: "image", summary: "Restored the original " + asset.label, from: whoFrom(request) });
       return json({ ok: true, asset: describe(asset, ov) });
     }
     const len = Number(request.headers.get("content-length") || 0);
@@ -299,6 +332,7 @@ export async function handleAdmin(request, env) {
       customMetadata: { type: MIME[kind], name },
     });
     const ov = await overrides(env, true);
+    await logChange(env, { kind: "image", summary: "Swapped " + asset.label + (name ? " (" + name + ")" : ""), from: whoFrom(request) });
     return json({ ok: true, asset: describe(asset, ov) });
   }
 

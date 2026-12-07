@@ -186,6 +186,34 @@ header.top #viewSite { margin-left: auto; }
 .grow .gn { flex: 1 1 200px; font-weight: 700; word-break: break-word; }
 .grow .gc { color: var(--mute); font-size: 13px; min-width: 84px; }
 .grow .field { margin: 0; flex: 1 1 200px; padding: 7px 10px; font-size: 14px; }
+/* unsaved-changes review, history, change log */
+.savebar .meta b { color: var(--ink); }
+.dpanel { padding: 14px 16px 12px; margin: 0 0 12px; display: grid; gap: 8px; --frame: var(--cyan); }
+.dpanel h3 { margin: 0; font-size: 19px; }
+.dpanel .dsec { margin-top: 6px; color: var(--mute); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.dpanel .drow { display: flex; gap: 8px; align-items: baseline; font-size: 14px; line-height: 1.45; padding: 4px 0; border-top: 1px solid var(--line); word-break: break-word; }
+.dpanel .drow:first-of-type { border-top: 0; }
+.dpanel .dk { flex: none; min-width: 64px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 7px; text-align: center; color: #0b0a22; }
+.dk.add { background: #7be3a2; } .dk.edit { background: var(--cyan); } .dk.rem { background: #ff9aa6; } .dk.gen { background: var(--lav); } .dk.txt { background: var(--cyan); }
+.dpanel .dn { flex: 1 1 auto; min-width: 0; }
+.dpanel .dn b { color: var(--ink); }
+.dpanel .dn .dd { display: block; color: var(--soft); font-size: 13px; }
+.dpanel .dn .dd del { color: #ff9aa6; text-decoration-thickness: 1px; }
+.dpanel .dn .dd ins { color: #7be3a2; text-decoration: none; }
+.dpanel .dwarn { color: #ffd28a; font-size: 13.5px; background: rgba(255, 210, 138, 0.08); padding: 8px 10px; }
+.dpanel .dacts { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
+.hrow { padding: 12px 16px 10px; display: grid; gap: 8px; }
+.hrow .hh { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.hrow .hs { font-weight: 700; font-size: 16px; word-break: break-word; min-width: 0; flex: 1 1 260px; }
+.hrow .hm { color: var(--mute); font-size: 13px; line-height: 1.5; }
+.hrow.latest { --frame: var(--cyan); }
+.lrow { padding: 10px 14px 8px; display: grid; gap: 4px; }
+.lrow .lh { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.lrow .ls { font-weight: 700; font-size: 15px; word-break: break-word; flex: 1 1 240px; min-width: 0; }
+.lrow .lm { color: var(--mute); font-size: 12.5px; }
+.lrow details { font-size: 13.5px; color: var(--soft); }
+.lrow summary { cursor: pointer; color: var(--lav); font-weight: 700; }
+.lrow ul { margin: 6px 0 2px 18px; padding: 0; line-height: 1.5; word-break: break-word; }
 @media (max-width: 560px) { .bulk { position: static; } }
 @media (max-width: 560px) { .aform .two { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .tlist { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } .cmp.two { grid-template-columns: 1fr 1fr; } }
@@ -218,11 +246,14 @@ header.top #viewSite { margin-left: auto; }
       <button class="btn sm" id="tabArtists" type="button" role="tab" aria-selected="false">Artists</button>
       <button class="btn sm" id="tabSubmissions" type="button" role="tab" aria-selected="false">Submissions</button>
       <button class="btn sm" id="tabImages" type="button" role="tab" aria-selected="false">Images &amp; fonts</button>
+      <button class="btn sm" id="tabHistory" type="button" role="tab" aria-selected="false">History</button>
     </div>
     <section id="textPane">
       <div id="textGroups"></div>
+      <div class="dpanel fr" id="textDiff" hidden></div>
       <div class="savebar fr" id="saveBar" hidden>
         <span class="meta" id="saveInfo"></span>
+        <button class="btn sm" id="textReview" type="button">Review changes</button>
         <button class="btn sm" id="saveDiscard" type="button">Discard</button>
         <button class="btn pri" id="saveBtn" type="button">Save changes</button>
       </div>
@@ -282,8 +313,10 @@ header.top #viewSite { margin-left: auto; }
       </div>
       <div class="alist" id="aList"></div>
       <div class="acts" style="margin-top:14px"><button class="btn sm" id="aMore" type="button" hidden>Show more</button></div>
+      <div class="dpanel fr" id="artDiff" hidden></div>
       <div class="savebar fr" id="artBar" hidden>
         <span class="meta" id="artInfo"></span>
+        <button class="btn sm" id="artReview" type="button">Review changes</button>
         <button class="btn sm" id="artDiscard" type="button">Discard</button>
         <button class="btn pri" id="artSave" type="button">Save changes</button>
       </div>
@@ -298,6 +331,16 @@ header.top #viewSite { margin-left: auto; }
     </section>
     <section id="imagesPane" hidden>
     <div id="groups"></div>
+    </section>
+    <section id="historyPane" hidden>
+      <div class="tabs" role="tablist" aria-label="History type" style="margin-bottom:14px">
+        <button class="btn sm" id="hKindArtists" type="button" role="tab" aria-selected="true">Artist versions</button>
+        <button class="btn sm" id="hKindText" type="button" role="tab" aria-selected="false">Text versions</button>
+        <button class="btn sm" id="hKindLog" type="button" role="tab" aria-selected="false">Change log</button>
+      </div>
+      <div class="atools"><div class="meta" id="hCount"></div></div>
+      <div class="dpanel fr" id="hDiff" hidden></div>
+      <div class="alist" id="hList"></div>
     </section>
   </main>
 </div>
@@ -377,7 +420,9 @@ header.top #viewSite { margin-left: auto; }
     loadSubs();
     return api("/api/admin/assets").then(function (d) {
       show("main"); render(d.assets, d.groups);
-      setTab(location.hash === "#images" ? "images" : location.hash === "#artists" ? "artists" : location.hash === "#submissions" ? "submissions" : "text");
+      var h = location.hash.slice(1);
+      setTab(["images", "artists", "submissions", "history"].indexOf(h) >= 0 ? h : "text");
+      if (h === "history") loadHistory();
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
   function render(assets, groups) {
@@ -525,7 +570,7 @@ header.top #viewSite { margin-left: auto; }
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {};
   function setTab(which) {
-    ["text", "artists", "submissions", "images"].forEach(function (n) {
+    ["text", "artists", "submissions", "images", "history"].forEach(function (n) {
       var on = n === which;
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
@@ -542,7 +587,7 @@ header.top #viewSite { margin-left: auto; }
   function refreshBar() {
     var n = dirtyCount();
     $("#saveBar").hidden = !n;
-    $("#saveInfo").textContent = n + (n === 1 ? " change" : " changes") + " not saved yet";
+    paintTextBar();
   }
   function renderText() {
     var root = $("#textGroups"); root.innerHTML = "";
@@ -592,7 +637,7 @@ header.top #viewSite { margin-left: auto; }
     var values = {}; Object.keys(tdirty).forEach(function (k) { values[k] = tdirty[k]; });
     if (!Object.keys(values).length) return;
     var b = $("#saveBtn"); b.disabled = true;
-    api("/api/admin/text", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values: values }) })
+    api("/api/admin/text", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ values: values, summary: textDiffSummary(pendingTextRows()), details: textDiffLines(pendingTextRows()) }) })
       .then(function (d) { tdata = d; tdirty = {}; renderText(); toast("Saved! It's live."); })
       .catch(function (e) { toast(e.message, true); })
       .then(function () { b.disabled = false; });
@@ -759,7 +804,7 @@ header.top #viewSite { margin-left: auto; }
     if (!visible.length) list.appendChild(el("div", "meta", f === "removed" && !q && !fg && !fp && !fr && !fm ? "No artists removed." : "No artists match."));
     $("#aMore").hidden = visible.length <= aShown;
     var dirty = artDirty(); $("#artBar").hidden = !dirty;
-    $("#artInfo").textContent = "Changes not saved yet";
+    paintArtistBar();
     updateBulk();
     if (genOn) renderGenres();
     if (checkOn) scheduleCheck();
@@ -829,7 +874,7 @@ header.top #viewSite { margin-left: auto; }
   $("#aMore").addEventListener("click", function () { aShown += 120; renderArtists(); });
   $("#artSave").addEventListener("click", function () {
     var b = $("#artSave"); b.disabled = true;
-    api("/api/admin/artists", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ added: aAdded, removed: Object.keys(aRemoved).map(function (k) { return aRemoved[k]; }) }) })
+    api("/api/admin/artists", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ added: aAdded, removed: Object.keys(aRemoved).map(function (k) { return aRemoved[k]; }), summary: artistsDiffNow().summary || "Saved changes to the artist list", details: artistsDiffNow().lines }) })
       .then(function () { return loadArtists(); }).then(function () { toast("Saved! The Music Index is updated."); })
       .catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
   });
@@ -1372,6 +1417,308 @@ header.top #viewSite { margin-left: auto; }
     ab.appendChild(yes); ab.appendChild(ed); ab.appendChild(no); row.appendChild(ab); return row;
   }
   $("#tabSubmissions").addEventListener("click", function () { setTab("submissions"); loadSubs(); });
+
+  /* ---------- review changes: summary + diff (unsaved changes, and "what would restoring do") ---------- */
+  var MAXROWS = 150, MAXLINES = 25;
+  function eff(state, base) {
+    var gone = {}, out = {}, order = [];
+    state.removed.forEach(function (n) { gone[lc(n)] = 1; });
+    base.forEach(function (r) { var k = lc(r[0]); if (!gone[k]) { out[k] = r; order.push(k); } });
+    state.added.forEach(function (r) { var k = lc(r[0]); if (!(k in out)) order.push(k); out[k] = r; });
+    return { map: out, order: order };
+  }
+  function norm(r) {
+    var gs = genresOf(r).filter(function (g, i, a) { return a.indexOf(g) === i; }).sort();
+    var links = r[5] && typeof r[5] === "object" ? r[5] : {};
+    return { name: r[0], genres: gs, plats: platsOf(r).slice().sort(), radio: r[3] ? 1 : 0, spotify: r[4] || "", links: links, hidden: (Array.isArray(r[6]) ? r[6] : []).slice().sort() };
+  }
+  function listDiff(a, b) { return { add: b.filter(function (x) { return a.indexOf(x) < 0; }), rem: a.filter(function (x) { return b.indexOf(x) < 0; }) }; }
+  function signed(d) { return d.add.map(function (x) { return "+" + x; }).concat(d.rem.map(function (x) { return "−" + x; })).join(", "); }
+  // what changed on one artist, as { parts: [text], genreOnly: bool, g: {add, rem} }
+  function artistChange(a, b) {
+    var parts = [], other = false, g = listDiff(a.genres, b.genres);
+    if (g.add.length || g.rem.length) parts.push("genres " + signed(g));
+    var p = listDiff(a.plats, b.plats);
+    if (p.add.length || p.rem.length) { parts.push("platforms " + signed(p)); other = true; }
+    if (a.radio !== b.radio) { parts.push(b.radio ? "put on Furry Radio" : "taken off Furry Radio"); other = true; }
+    if (a.spotify !== b.spotify) { parts.push(b.spotify ? (a.spotify ? "Spotify artist changed" : "Spotify artist added") : "Spotify artist removed"); other = true; }
+    var lk = [];
+    APL().forEach(function (pl) { if ((a.links[pl] || "") !== (b.links[pl] || "")) lk.push(pl); });
+    if (lk.length) { parts.push("links changed: " + lk.join(", ")); other = true; }
+    var h = listDiff(a.hidden, b.hidden);
+    if (h.add.length || h.rem.length) { parts.push("hidden in menu " + signed(h)); other = true; }
+    return { parts: parts, g: g, genreOnly: !other && parts.length > 0 };
+  }
+  function diffArtists(from, to, base) {
+    var A = eff(from, base), B = eff(to, base), added = [], removed = [], edited = [], k;
+    B.order.forEach(function (k) { if (!(k in A.map)) added.push(B.map[k]); });
+    A.order.forEach(function (k) { if (!(k in B.map)) removed.push(A.map[k]); });
+    var common = [];
+    B.order.forEach(function (k) {
+      if (!(k in A.map)) return;
+      var a = norm(A.map[k]), b = norm(B.map[k]), c = artistChange(a, b);
+      if (c.parts.length) common.push({ row: B.map[k], name: b.name, c: c });
+    });
+    // genres that no longer exist anywhere: where did their artists go?
+    var cnt0 = {}, cnt1 = {};
+    A.order.forEach(function (k) { genresOf(A.map[k]).forEach(function (g) { cnt0[g] = 1 + (cnt0[g] || 0); }); });
+    B.order.forEach(function (k) { genresOf(B.map[k]).forEach(function (g) { cnt1[g] = 1 + (cnt1[g] || 0); }); });
+    var ops = [], gone = {}, target = {};
+    Object.keys(cnt0).sort().forEach(function (g) {
+      if (cnt1[g]) return;
+      var users = common.filter(function (x) { return x.c.g.rem.indexOf(g) >= 0; });
+      if (!users.length) return; // every artist that had it was removed: nothing to explain
+      var tally = {}; users.forEach(function (x) { x.c.g.add.forEach(function (h) { tally[h] = 1 + (tally[h] || 0); }); });
+      var best = null; Object.keys(tally).forEach(function (h) { if (!best || tally[h] > tally[best]) best = h; });
+      var op = { from: g, n: users.length };
+      if (best && tally[best] * 2 >= users.length) { op.to = best; op.kind = cnt0[best] ? "merged" : "renamed"; target[best] = 1; } else op.kind = "dropped";
+      gone[g] = 1; ops.push(op);
+    });
+    var viaGenre = [];
+    common.forEach(function (x) {
+      var explained = x.c.genreOnly && x.c.g.rem.every(function (g) { return gone[g]; }) && x.c.g.add.every(function (g) { return target[g]; });
+      (explained ? viaGenre : edited).push(x);
+    });
+    var nm = ops.filter(function (o) { return o.kind === "merged"; }).length, nr = ops.filter(function (o) { return o.kind === "renamed"; }).length, nd = ops.filter(function (o) { return o.kind === "dropped"; }).length;
+    var bits = [];
+    if (added.length) bits.push(added.length + " added");
+    if (edited.length) bits.push(edited.length + " edited");
+    if (removed.length) bits.push(removed.length + " removed");
+    if (nm) bits.push(plural(nm, "genre") + " merged");
+    if (nr) bits.push(plural(nr, "genre") + " renamed");
+    if (nd) bits.push(plural(nd, "genre") + " dropped");
+    var lines = [];
+    added.forEach(function (r) { lines.push("Added: " + r[0]); });
+    edited.forEach(function (x) { lines.push("Edited: " + x.name + " (" + x.c.parts.join("; ") + ")"); });
+    removed.forEach(function (r) { lines.push("Removed: " + r[0]); });
+    ops.forEach(function (o) { lines.push("Genre " + o.kind + ": " + o.from + (o.to ? " → " + o.to : "") + " (" + plural(o.n, "artist") + ")"); });
+    if (lines.length > MAXLINES) { var more = lines.length - (MAXLINES - 1); lines = lines.slice(0, MAXLINES - 1); lines.push("…and " + more + " more"); }
+    return { added: added, edited: edited, removed: removed, ops: ops, viaGenre: viaGenre, summary: bits.join(", "), lines: lines, empty: !bits.length && !viaGenre.length };
+  }
+  function savedArtists() { return { added: adata.added, removed: adata.removed }; }
+  function currentArtists() { return { added: aAdded, removed: Object.keys(aRemoved).map(function (k) { return aRemoved[k]; }) }; }
+  var adCache = { snap: null, d: null };
+  function artistsDiffNow() {
+    var snap = aSnap();
+    if (adCache.snap !== snap) adCache = { snap: snap, d: diffArtists(savedArtists(), currentArtists(), aBase) };
+    return adCache.d;
+  }
+
+  // small DOM helpers for the diff panel
+  function dsec(box, t) { box.appendChild(el("div", "dsec", t)); }
+  function drow(box, cls, tag, name, detail) {
+    var r = el("div", "drow"), n = el("div", "dn");
+    r.appendChild(el("span", "dk " + cls, tag));
+    n.appendChild(el("b", null, name));
+    if (detail) { var d = el("span", "dd"); if (typeof detail === "string") d.textContent = detail; else d.appendChild(detail); n.appendChild(d); }
+    r.appendChild(n); box.appendChild(r);
+  }
+  function more(box, total) { if (total > MAXROWS) box.appendChild(el("div", "meta", "…and " + (total - MAXROWS) + " more not shown here.")); }
+  function renderArtistDiff(box, d, base) {
+    if (d.added.length) {
+      dsec(box, "Added (" + d.added.length + ")");
+      d.added.slice(0, MAXROWS).forEach(function (r) { drow(box, "add", "Added", r[0], r[1] || "no genres"); }); more(box, d.added.length);
+    }
+    if (d.edited.length) {
+      dsec(box, "Edited (" + d.edited.length + ")");
+      d.edited.slice(0, MAXROWS).forEach(function (x) { drow(box, "edit", "Edited", x.name, x.c.parts.join(" · ")); }); more(box, d.edited.length);
+    }
+    if (d.removed.length) {
+      dsec(box, "Removed (" + d.removed.length + ")");
+      d.removed.slice(0, MAXROWS).forEach(function (r) { drow(box, "rem", "Removed", r[0]); }); more(box, d.removed.length);
+    }
+    if (d.ops.length) {
+      dsec(box, "Genres (" + d.ops.length + ")");
+      d.ops.slice(0, MAXROWS).forEach(function (o) {
+        drow(box, "gen", o.kind === "merged" ? "Merged" : o.kind === "renamed" ? "Renamed" : "Dropped", o.from + (o.to ? " → " + o.to : ""), plural(o.n, "artist") + (o.kind === "dropped" ? " no longer have it" : " changed"));
+      });
+      more(box, d.ops.length);
+      if (d.viaGenre.length) box.appendChild(el("div", "meta", plural(d.viaGenre.length, "artist") + " changed only because of these genre changes."));
+    }
+  }
+  function openDiff(box, btn) {
+    box.hidden = !box.hidden;
+    if (btn) btn.textContent = box.hidden ? "Review changes" : "Hide changes";
+  }
+
+  // artists: bar summary + review panel
+  var artReviewOpen = false;
+  function paintArtistBar() {
+    var dirty = artDirty();
+    if (!dirty) { artReviewOpen = false; $("#artDiff").hidden = true; $("#artReview").textContent = "Review changes"; return; }
+    var d = artistsDiffNow();
+    var info = $("#artInfo"); info.textContent = "";
+    info.appendChild(el("b", null, d.summary || (d.viaGenre.length ? plural(d.viaGenre.length, "artist") + " changed" : "Changes")));
+    info.appendChild(document.createTextNode(" · not saved yet"));
+    if (artReviewOpen) paintArtistDiff();
+  }
+  function paintArtistDiff() {
+    var box = $("#artDiff"); box.innerHTML = ""; box.hidden = false;
+    var d = artistsDiffNow();
+    box.appendChild(el("h3", "dig", "Changes since the last save"));
+    if (d.empty) box.appendChild(el("div", "meta", "Nothing to show: the list ends up the same as what is saved."));
+    renderArtistDiff(box, d, aBase);
+    $("#artReview").textContent = "Hide changes";
+  }
+  $("#artReview").addEventListener("click", function () {
+    artReviewOpen = !artReviewOpen;
+    if (artReviewOpen) paintArtistDiff(); else { $("#artDiff").hidden = true; $("#artReview").textContent = "Review changes"; }
+  });
+
+  // text: what changed, as rows of { item, from, to }
+  function textRows(items, valueOf) {
+    var rows = [];
+    items.forEach(function (i) { var to = valueOf(i); if (to != null && to !== i.value) rows.push({ item: i, from: i.value, to: to }); });
+    return rows;
+  }
+  function textDiffSummary(rows) {
+    var reset = rows.filter(function (r) { return r.to === r.item.original; }).length, ed = rows.length - reset, bits = [];
+    if (ed) bits.push(ed + " edited");
+    if (reset) bits.push(reset + " back to original");
+    return bits.join(", ");
+  }
+  function textDiffLines(rows) {
+    var lines = rows.map(function (r) { return r.item.label + ": “" + clip(r.from, 40) + "” → “" + clip(r.to, 40) + "”"; });
+    if (lines.length > MAXLINES) { var m = lines.length - (MAXLINES - 1); lines = lines.slice(0, MAXLINES - 1); lines.push("…and " + m + " more"); }
+    return lines;
+  }
+  function clip(s, n) { s = String(s).replace(/\s+/g, " "); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  function pendingTextRows() {
+    if (!tdata) return [];
+    return textRows(tdata.items, function (i) { return Object.prototype.hasOwnProperty.call(tdirty, i.key) ? (tdirty[i.key] === null ? i.original : tdirty[i.key]) : null; });
+  }
+  function renderTextDiff(box, rows) {
+    var last = "";
+    rows.slice(0, MAXROWS).forEach(function (r) {
+      if (r.item.group !== last) { last = r.item.group; dsec(box, last); }
+      var d = el("span");
+      var del = el("del", null, clip(r.from, 160)), ins = el("ins", null, clip(r.to, 160));
+      d.appendChild(del); d.appendChild(document.createTextNode("  →  ")); d.appendChild(ins);
+      drow(box, "txt", r.to === r.item.original ? "Original" : "Text", r.item.label, d);
+    });
+    more(box, rows.length);
+  }
+  var textReviewOpen = false;
+  function paintTextBar() {
+    var rows = pendingTextRows(), info = $("#saveInfo");
+    if (!rows.length) { info.textContent = ""; textReviewOpen = false; $("#textDiff").hidden = true; $("#textReview").textContent = "Review changes"; return; }
+    info.textContent = ""; info.appendChild(el("b", null, textDiffSummary(rows))); info.appendChild(document.createTextNode(" · not saved yet"));
+    if (textReviewOpen) paintTextDiff(rows);
+  }
+  function paintTextDiff(rows) {
+    var box = $("#textDiff"); box.innerHTML = ""; box.hidden = false;
+    box.appendChild(el("h3", "dig", "Changes since the last save"));
+    renderTextDiff(box, rows || pendingTextRows());
+    $("#textReview").textContent = "Hide changes";
+  }
+  $("#textReview").addEventListener("click", function () {
+    textReviewOpen = !textReviewOpen;
+    if (textReviewOpen) paintTextDiff(); else { $("#textDiff").hidden = true; $("#textReview").textContent = "Review changes"; }
+  });
+
+  /* ---------- History tab: kept versions + change log ---------- */
+  var hKind = "artists";
+  function ago(iso) {
+    var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return plural(Math.floor(s / 60), "minute") + " ago";
+    if (s < 86400) return plural(Math.floor(s / 3600), "hour") + " ago";
+    return plural(Math.floor(s / 86400), "day") + " ago";
+  }
+  function when(iso) { return new Date(iso).toLocaleString() + " (" + ago(iso) + ")"; }
+  function hKinds() {
+    [["Artists", "artists"], ["Text", "text"], ["Log", "log"]].forEach(function (k) { $("#hKind" + k[0]).setAttribute("aria-selected", String(hKind === k[1])); });
+  }
+  function loadHistory() {
+    hKinds(); $("#hDiff").hidden = true;
+    var list = $("#hList"); list.innerHTML = ""; $("#hCount").textContent = "Loading…";
+    if (hKind === "log") {
+      return api("/api/admin/changelog").then(function (d) { renderLog(d.entries || []); })
+        .catch(function (e) { if (e.status === 401) show("login"); else { $("#hCount").textContent = ""; toast(e.message, true); } });
+    }
+    return api("/api/admin/history?kind=" + hKind).then(function (d) { renderVersions(d.versions || []); })
+      .catch(function (e) { if (e.status === 401) show("login"); else { $("#hCount").textContent = ""; toast(e.message, true); } });
+  }
+  function renderVersions(vs) {
+    var list = $("#hList"); list.innerHTML = "";
+    var what = hKind === "artists" ? "artist list" : "page text";
+    $("#hCount").textContent = vs.length ? "The last " + vs.length + " saved versions of the " + what + ", newest first. Restoring one makes it live straight away, and the version you leave is kept too, so it can be undone." : "";
+    if (!vs.length) { list.appendChild(el("div", "meta", "No saved versions yet. A copy is kept here every time the " + what + " is saved.")); return; }
+    vs.forEach(function (v, i) {
+      var row = el("div", "hrow fr" + (i === 0 ? " latest" : ""));
+      var hh = el("div", "hh");
+      hh.appendChild(el("div", "hs", v.summary));
+      var b = el("button", "btn sm" + (i === 0 ? "" : " pri"), "Restore this version"); b.type = "button";
+      b.addEventListener("click", function () { previewRestore(v, b); });
+      hh.appendChild(b); row.appendChild(hh);
+      row.appendChild(el("div", "hm", (i === 0 ? "Latest save · " : "") + when(v.at) + (v.from ? " · " + v.from : "")));
+      list.appendChild(row);
+    });
+  }
+  function previewRestore(v, btn) {
+    btn.disabled = true;
+    var kind = hKind;
+    var live = kind === "artists" ? api("/api/admin/artists") : api("/api/admin/text");
+    Promise.all([api("/api/admin/history?kind=" + kind + "&id=" + encodeURIComponent(v.id)), live]).then(function (r) {
+      var ver = r[0], cur = r[1], box = $("#hDiff"); box.innerHTML = ""; box.hidden = false;
+      box.appendChild(el("h3", "dig", "Restore the version from " + new Date(v.at).toLocaleString() + "?"));
+      var empty;
+      if (kind === "artists") {
+        var d = diffArtists({ added: cur.added, removed: cur.removed }, { added: ver.data.added || [], removed: ver.data.removed || [] }, cur.base);
+        empty = d.empty;
+        box.appendChild(el("div", "meta", empty ? "" : "What restoring would change on the site right now: " + (d.summary || plural(d.viaGenre.length, "artist") + " changed") + "."));
+        renderArtistDiff(box, d, cur.base);
+      } else {
+        var vm = ver.data || {};
+        var rows = textRows(cur.items, function (i) { return Object.prototype.hasOwnProperty.call(vm, i.key) && typeof vm[i.key] === "string" ? vm[i.key] : i.original; });
+        empty = !rows.length;
+        box.appendChild(el("div", "meta", empty ? "" : "What restoring would change on the site right now: " + textDiffSummary(rows) + "."));
+        renderTextDiff(box, rows);
+      }
+      if (empty) box.appendChild(el("div", "meta", "This version is the same as what is live now, so there is nothing to restore."));
+      var dirty = kind === "artists" ? artDirty() : dirtyCount() > 0;
+      if (dirty && !empty) box.appendChild(el("div", "dwarn", "You have unsaved changes in the " + (kind === "artists" ? "Artists" : "Text") + " tab. Restoring throws them away."));
+      var acts = el("div", "dacts");
+      if (!empty) {
+        var go = el("button", "btn pri sm", "Restore this version"); go.type = "button";
+        go.addEventListener("click", function () {
+          go.disabled = true;
+          api("/api/admin/history/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: kind, id: v.id }) })
+            .then(function () { return Promise.all([kind === "artists" ? loadArtists() : loadText(), loadHistory()]); })
+            .then(function () { toast("Restored. It's live."); })
+            .catch(function (e) { go.disabled = false; toast(e.message, true); if (e.status === 404) loadHistory(); });
+        });
+        acts.appendChild(go);
+      }
+      var no = el("button", "btn sm", empty ? "Close" : "Cancel"); no.type = "button";
+      no.addEventListener("click", function () { box.hidden = true; });
+      acts.appendChild(no); box.appendChild(acts);
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }).catch(function (e) { if (e.status === 401) show("login"); else { toast(e.message, true); if (e.status === 404) loadHistory(); } })
+      .then(function () { btn.disabled = false; });
+  }
+  var KIND_LABEL = { artists: "Artists", text: "Text", image: "Images", restore: "Restore", submission: "Submission" };
+  function renderLog(entries) {
+    var list = $("#hList"); list.innerHTML = "";
+    $("#hCount").textContent = entries.length ? "The last " + entries.length + " changes, newest first. “From” is only a rough guess (country, browser, system) because there is a single password." : "";
+    if (!entries.length) { list.appendChild(el("div", "meta", "Nothing logged yet. Saves, restores, image swaps and submission reviews show up here.")); return; }
+    entries.forEach(function (e) {
+      var row = el("div", "lrow fr"), lh = el("div", "lh");
+      lh.appendChild(el("span", "chip" + (e.kind === "restore" ? " on" : ""), KIND_LABEL[e.kind] || e.kind || "Change"));
+      lh.appendChild(el("div", "ls", e.summary));
+      row.appendChild(lh);
+      row.appendChild(el("div", "lm", when(e.at) + (e.from ? " · " + e.from : "")));
+      if (e.details && e.details.length) {
+        var dt = el("details"); dt.appendChild(el("summary", null, "What changed (" + e.details.length + ")"));
+        var ul = el("ul"); e.details.forEach(function (t) { ul.appendChild(el("li", null, t)); }); dt.appendChild(ul); row.appendChild(dt);
+      }
+      list.appendChild(row);
+    });
+  }
+  $("#hKindArtists").addEventListener("click", function () { hKind = "artists"; loadHistory(); });
+  $("#hKindText").addEventListener("click", function () { hKind = "text"; loadHistory(); });
+  $("#hKindLog").addEventListener("click", function () { hKind = "log"; loadHistory(); });
+  $("#tabHistory").addEventListener("click", function () { setTab("history"); loadHistory(); });
 
   boot();
 })();
