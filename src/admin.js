@@ -243,7 +243,7 @@ export async function handleAdmin(request, env) {
     const id = typeof body.id === "string" ? body.id : "";
     if (!id) return json({ error: "Bad request" }, 400);
     try {
-      const r = route.endsWith("approve") ? await approveSubmission(env, url, id) : await rejectSubmission(env, id);
+      const r = route.endsWith("approve") ? await approveSubmission(env, url, id, body.row) : await rejectSubmission(env, id);
       if (r.error) return json({ error: r.error }, r.status || 400);
       return json(r);
     } catch (e) {

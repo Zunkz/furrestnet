@@ -8,6 +8,17 @@
 // submissions arriving at the same moment can't overwrite each other.
 import { cleanRow, PLATS, liveNames, addArtist } from "./artists.js";
 
+// A submission only shows the platforms the artist gave a link for: the rest go in the row's "hidden" list
+// (the admin can tick them back on while reviewing). Older queue entries without that list get it worked out here.
+function withHidden(row) {
+  if (Array.isArray(row[6])) return row;
+  const have = String(row[2] || "").split(",");
+  const hidden = PLATS.filter((p) => !have.includes(p));
+  if (!hidden.length) return row;
+  const r = [row[0], row[1] || "", row[2] || "", row[3] ? 1 : 0, row[4] || "", row[5] && typeof row[5] === "object" ? row[5] : {}, hidden];
+  return r;
+}
+
 const KEY = "submissions.json";
 const MAX_PENDING = 100;
 const MAX_BODY = 8 * 1024;
@@ -101,8 +112,6 @@ export async function onSubmitPost({ request, env }) {
   if (!genreList.length) return fail("Please add at least one genre.", 400);
   if (genreList.length > 8) return fail("Please keep it to 8 genres or fewer.", 400);
 
-  const contact = clean(body.contact, 100);
-  if (!contact) return fail("Please add a Discord/Fluxer username or another way to reach you.", 400);
   const note = clean(body.note, 300);
 
   // links: { "Bandcamp": "https://...", "Spotify": "https://open.spotify.com/artist/...", ... }
@@ -121,10 +130,11 @@ export async function onSubmitPost({ request, env }) {
     if (p === "Spotify") spotify = u;
     else links[p] = u;
   }
-  if (!spotify && !Object.keys(links).length) return fail("Please add at least one link to your music so we can check it's you.", 400);
+  if (!spotify && !Object.keys(links).length) return fail("Please add at least one link to your music.", 400);
 
   // same checks the admin panel uses when it adds an artist; onRadio is never set from here
-  const c = cleanRow({ name, genres: genreList.join(", "), spotify, links });
+  const hidden = PLATS.filter((p) => (p === "Spotify" ? !spotify : !links[p]));
+  const c = cleanRow({ name, genres: genreList.join(", "), spotify, links, hidden });
   if (c.error) return fail(c.error.replace(/^[^:]*: /, ""), 400);
 
   let live;
@@ -135,7 +145,7 @@ export async function onSubmitPost({ request, env }) {
   }
   if (live.has(lc(name))) return fail(`${name} is already in the Music Index.`, 409);
 
-  const entry = { id: crypto.randomUUID(), at: Date.now(), row: c.row, contact, note };
+  const entry = { id: crypto.randomUUID(), at: Date.now(), row: c.row, note };
   let r;
   try {
     r = await mutateQueue(env, (items) => {
@@ -163,14 +173,15 @@ export async function describeSubmissions(env, url) {
   try {
     live = await liveNames(env, url);
   } catch (_) {}
-  return { submissions: q.items.map((s) => ({ id: s.id, at: s.at, row: s.row, contact: s.contact || "", note: s.note || "", dup: live.has(lc(s.row[0])) })), platforms: PLATS };
+  return { submissions: q.items.map((s) => ({ id: s.id, at: s.at, row: withHidden(s.row), contact: s.contact || "", note: s.note || "", dup: live.has(lc(s.row[0])) })), platforms: PLATS };
 }
 
-export async function approveSubmission(env, url, id) {
+// `edited` (optional) is the row as the admin changed it in the editor before adding; otherwise the submitted row is used.
+export async function approveSubmission(env, url, id, edited) {
   const q = await readQueue(env);
   const s = q.items.find((i) => i.id === id);
   if (!s) return { error: "That submission is already gone.", status: 404 };
-  const r = await addArtist(env, url, s.row);
+  const r = await addArtist(env, url, edited ? edited : withHidden(s.row));
   if (r.error) return r;
   const d = await mutateQueue(env, (items) => ({ items: items.filter((i) => i.id !== id) }));
   if (d.error) return d;

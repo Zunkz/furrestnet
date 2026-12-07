@@ -115,10 +115,8 @@
     var scroll = el("div", "sub-scroll");
     var h = el("h3");
     h.id = "subT";
-    h.appendChild(document.createTextNode("Submit your "));
-    h.appendChild(el("span", "grad", "music"));
+    h.appendChild(el("span", "grad", "Request"));
     scroll.appendChild(h);
-    scroll.appendChild(el("p", "sub-intro", "Tell us about your music and we will review it. Approved artists are added to the Music Index."));
     var msg = el("div", "reqnote reqmsg sub-msg");
     msg.setAttribute("role", "status");
     msg.setAttribute("aria-live", "polite");
@@ -127,7 +125,6 @@
 
     var name = field(scroll, "Artist name", input("text", 120), "subName");
     var genres = field(scroll, "Genres (comma separated)", input("text", 200, "ELECTRONIC, AMBIENT"), "subGenres");
-    scroll.appendChild(el("div", "sub-l", "Where to find you (at least one)"));
     var links = {};
     var grid = el("div", "sub-links");
     PLATS.forEach(function (p, n) {
@@ -141,7 +138,6 @@
       links[p[0]] = i;
     });
     scroll.appendChild(grid);
-    var contact = field(scroll, "Discord / Fluxer username (so we can check it's you)", input("text", 100), "subContact");
     var note = field(scroll, "Anything else? (optional)", el("textarea", "sub-f"), "subNote");
     note.rows = 2;
     note.maxLength = 300;
@@ -175,7 +171,7 @@
       btns.parentNode.removeChild(btns);
       var t = el("h3");
       t.id = "subT";
-      t.appendChild(document.createTextNode("Submission "));
+      t.appendChild(document.createTextNode("Request "));
       t.appendChild(el("span", "grad", "sent!"));
       scroll.appendChild(t);
       scroll.appendChild(el("p", "sub-intro", "Thanks! We will have a look, and if everything checks out you will show up in the Music Index."));
@@ -191,7 +187,6 @@
       if (busy) return;
       var n = name.value.trim(),
         g = genres.value.trim(),
-        c = contact.value.trim(),
         l = {},
         any = false;
       PLATS.forEach(function (p) {
@@ -204,7 +199,6 @@
       if (!n) return say("Please add your artist name."), name.focus();
       if (!g) return say("Please add at least one genre."), genres.focus();
       if (!any) return say("Please add at least one link to your music."), links.Bandcamp.focus();
-      if (!c) return say("Please add a Discord/Fluxer username or another way to reach you."), contact.focus();
       var w = wait();
       if (w > 0) return say("Please wait " + Math.ceil(w / 1000) + "s before sending another submission.");
       if (location.protocol === "file:") return say("Submissions only work on the live site.");
@@ -215,7 +209,7 @@
       fetch(endpoint(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: n, genres: g, links: l, contact: c, note: note.value.trim(), website: ti.value })
+        body: JSON.stringify({ name: n, genres: g, links: l, note: note.value.trim(), website: ti.value })
       })
         .then(function (r) {
           return r

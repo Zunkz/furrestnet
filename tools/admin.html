@@ -536,7 +536,7 @@ header.top #viewSite { margin-left: auto; }
   window.addEventListener("beforeunload", function (e) { if (dirtyCount() || artDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
   /* ---------- artists editor ---------- */
-  var adata = null, aBase = [], aAdded = [], aRemoved = {}, aOrig = "", aEdit = null, aShown = 60;
+  var adata = null, aBase = [], aAdded = [], aRemoved = {}, aOrig = "", aEdit = null, aShown = 60, aSubEdit = null;
   var lc = function (s) { return String(s).toLowerCase(); };
   function aSnap() { return JSON.stringify([aAdded, Object.keys(aRemoved).sort()]); }
   function artDirty() { return !!adata && aSnap() !== aOrig; }
@@ -567,7 +567,7 @@ header.top #viewSite { margin-left: auto; }
     $("#aRadio").checked = !!r[3];
   }
   function resetForm() {
-    aEdit = null; $("#aForm").reset(); $("#aFormTitle").textContent = "Add artist"; $("#aSubmit").textContent = "Add artist"; $("#aCancel").hidden = true;
+    aEdit = null; aSubEdit = null; $("#aForm").reset(); $("#aFormTitle").textContent = "Add artist"; $("#aSubmit").textContent = "Add artist"; $("#aCancel").hidden = true;
   }
   function formRow() {
     var ticked = {}, hidden = [];
@@ -667,6 +667,17 @@ header.top #viewSite { margin-left: auto; }
     var res = formRow(); if (res.error) { toast(res.error, true); return; }
     var r = res.row; if (!r[0]) { toast("Add a name first.", true); return; }
     var taken = liveKeys(aEdit); if (taken[lc(r[0])]) { toast(r[0] + " is already in the list.", true); return; }
+    if (aSubEdit) {
+      // reviewing a submission: add it to the Music Index with the edits and take it off the queue
+      if (artDirty()) { toast("Save or discard your unsaved artist changes first.", true); return; }
+      var sid = aSubEdit, sb = $("#aSubmit"); sb.disabled = true;
+      api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sid, row: r }) })
+        .then(function () { toast(r[0] + " is now in the Music Index!"); resetForm(); return Promise.all([loadSubs(), loadArtists()]); })
+        .then(function () { setTab("submissions"); })
+        .catch(function (e) { toast(e.message, true); if (e.status === 404 || e.status === 409) loadSubs(); })
+        .then(function () { sb.disabled = false; });
+      return;
+    }
     if (!aEdit) { aAdded.push(r); toast(r[0] + " added. Save changes to make it live."); }
     else if (aEdit.src === "added") { aAdded[aEdit.idx] = r; toast("Updated. Save changes to make it live."); }
     else {
@@ -676,7 +687,7 @@ header.top #viewSite { margin-left: auto; }
     }
     var keep = $("#aSearch").value; resetForm(); $("#aSearch").value = keep; renderArtists();
   });
-  $("#aCancel").addEventListener("click", function () { resetForm(); });
+  $("#aCancel").addEventListener("click", function () { var wasSub = !!aSubEdit; resetForm(); if (wasSub) setTab("submissions"); });
   $("#aSearch").addEventListener("input", function () { aShown = 60; renderArtists(); });
   $("#aFilter").addEventListener("change", function () { aShown = 60; renderArtists(); });
   $("#aMore").addEventListener("click", function () { aShown += 120; renderArtists(); });
@@ -706,7 +717,7 @@ header.top #viewSite { margin-left: auto; }
     var subs = sdata.submissions, n = subs.length;
     $("#tabSubmissions").textContent = n ? "Submissions (" + n + ")" : "Submissions";
     $("#sCount").textContent = n ? n + " waiting for review, newest first. Approve adds the artist to the Music Index straight away." : "";
-    if (!n) list.appendChild(el("div", "meta", "Nothing waiting. Artists who use \"Submit your music\" on the Music Index page show up here."));
+    if (!n) list.appendChild(el("div", "meta", "Nothing waiting. Artists who use the Request button on the Music Index page show up here."));
     subs.slice().reverse().forEach(function (s) { list.appendChild(subRow(s)); });
   }
   function subRow(s) {
@@ -720,14 +731,23 @@ header.top #viewSite { margin-left: auto; }
       var a = el("a", null, l[0] + ": " + host); a.href = l[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; al.appendChild(a);
     });
     ai.appendChild(al);
-    ai.appendChild(el("div", "aw", "Contact: " + (s.contact || "-") + " · " + new Date(s.at).toLocaleString()));
+    ai.appendChild(el("div", "aw", "Submitted " + new Date(s.at).toLocaleString()));
     if (s.note) ai.appendChild(el("div", "aw", "Note: " + s.note));
     if (s.dup) { var ap = el("div", "ap"); ap.appendChild(el("span", "chip", "Already in the index")); ai.appendChild(ap); }
     row.appendChild(ai);
     var ab = el("div", "ab");
     var yes = el("button", "btn sm pri", "Approve"); yes.type = "button"; yes.disabled = !!s.dup;
+    var ed = el("button", "btn sm", "Edit"); ed.type = "button";
     var no = el("button", "btn sm danger", "Reject"); no.type = "button";
-    function lock(on) { yes.disabled = on || !!s.dup; no.disabled = on; }
+    function lock(on) { yes.disabled = on || !!s.dup; ed.disabled = on; no.disabled = on; }
+    // open the submission in the artist editor to fix names, genres, links or platforms before it goes in the index
+    ed.addEventListener("click", function () {
+      if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
+      resetForm(); rowToForm(r); aSubEdit = s.id;
+      $("#aFormTitle").textContent = "Review submission"; $("#aSubmit").textContent = "Add to Music Index"; $("#aCancel").hidden = false;
+      setTab("artists");
+      $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();
+    });
     yes.addEventListener("click", function () {
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
       lock(true);
@@ -742,7 +762,7 @@ header.top #viewSite { margin-left: auto; }
         .then(function () { toast("Rejected."); return loadSubs(); })
         .catch(function (e) { lock(false); toast(e.message, true); if (e.status === 404) loadSubs(); });
     });
-    ab.appendChild(yes); ab.appendChild(no); row.appendChild(ab); return row;
+    ab.appendChild(yes); ab.appendChild(ed); ab.appendChild(no); row.appendChild(ab); return row;
   }
   $("#tabSubmissions").addEventListener("click", function () { setTab("submissions"); loadSubs(); });
 

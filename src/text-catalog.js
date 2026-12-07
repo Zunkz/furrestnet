@@ -487,8 +487,8 @@ export const TEXTS = [
     "key": "music.submit.btn",
     "kind": "text",
     "group": "Music Index page",
-    "label": "Submit your music button",
-    "default": "Submit your music"
+    "label": "Request button (next to the artist count)",
+    "default": "Request"
   },
   {
     "key": "music.search",

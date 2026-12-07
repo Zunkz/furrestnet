@@ -366,7 +366,13 @@
 .mx-more:hover::after, .mx-more:focus-visible::after { background: #b9d6ff; }
 
 /* artist submissions: the "Submit your music" button and its pop-up */
-.mx-submit { align-self: center; min-height: 48px; padding-left: 26px; padding-right: 26px; cursor: pointer; }
+.mx-submit { flex: none; min-height: 52px; padding: 0 24px; cursor: pointer; }
+@media (max-width: 640px) {
+  .mx-row { gap: 8px; }
+  .mx-row .mx-fbtn, .mx-row .mx-count, .mx-row .mx-submit { padding-left: 11px; padding-right: 11px; font-size: 16px; }
+  .mx-row .mx-fbtn { gap: 6px; }
+  .mx-submit { min-height: 44px; }
+}
 .subpop .reqpop-card { max-width: 580px; text-align: left; padding: 30px 28px 24px; }
 .subpop .sub-scroll { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); overflow-y: auto; padding: 2px 6px 4px; margin: 0 -6px; overscroll-behavior: contain; }
 .subpop h3 { text-align: center; margin-bottom: 8px; }
