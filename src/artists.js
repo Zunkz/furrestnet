@@ -1,0 +1,119 @@
+// Music Index artists: add / remove / edit from the admin panel (Artists tab).
+// The shipped list stays in public/js/data/artists.js. Edits are kept in R2 (artists.json) as
+//   { added: [ [name, genres, platforms, onRadio?, spotifyId?], ... ], removed: [ "artist name", ... ] }
+// and the Worker appends a few lines to artists.js as it serves it, so the page sees the edited list straight away.
+
+const KEY = "artists.json";
+export const PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Mixcloud"];
+const ASSET_PATH = "/js/data/artists.js";
+const MAX_ADDED = 3000;
+const MAX_REMOVED = 6000;
+const lc = (s) => String(s).toLowerCase();
+
+let cache = { at: 0, ed: null };
+export async function loadArtists(env, force) {
+  if (!env.ASSET_STORE) return { added: [], removed: [] };
+  if (!force && cache.ed && Date.now() - cache.at < 15000) return cache.ed;
+  let ed = { added: [], removed: [] };
+  try {
+    const obj = await env.ASSET_STORE.get(KEY);
+    if (obj) {
+      const raw = JSON.parse(await obj.text());
+      if (Array.isArray(raw.added)) ed.added = raw.added.filter((r) => Array.isArray(r) && typeof r[0] === "string");
+      if (Array.isArray(raw.removed)) ed.removed = raw.removed.filter((n) => typeof n === "string");
+    }
+  } catch (_) {
+    ed = cache.ed || ed;
+  }
+  cache = { at: Date.now(), ed };
+  return ed;
+}
+
+/* Turns one submitted artist into a row of the same shape as artists.js, or returns { error }. */
+export function cleanRow(r) {
+  if (!r || typeof r !== "object") return { error: "Bad artist." };
+  const name = String(r.name ?? r[0] ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  if (!name) return { error: "Every artist needs a name." };
+  if (name.length > 120) return { error: `"${name.slice(0, 30)}…" is too long a name.` };
+  const g = r.genres ?? r[1] ?? "";
+  const genres = [...new Set(String(g).split(",").map((x) => x.replace(/\s+/g, " ").trim().toUpperCase()).filter(Boolean))].join(", ");
+  if (genres.length > 300) return { error: `Too many genres for ${name}.` };
+  const p = r.platforms ?? r[2] ?? [];
+  const list = Array.isArray(p) ? p : String(p).split(",");
+  const wanted = list.map((x) => String(x).trim());
+  const platforms = PLATS.filter((x) => wanted.includes(x)).join(",");
+  const onRadio = !!(r.onRadio ?? r[3]);
+  let sp = String(r.spotify ?? r[4] ?? "").trim();
+  if (sp) {
+    const m = /artist\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/.exec(sp) || /^([A-Za-z0-9]{22})$/.exec(sp);
+    if (!m) return { error: `${name}: the Spotify artist needs to be a Spotify artist link or its 22-character ID.` };
+    sp = m[1];
+  }
+  const row = [name, genres, platforms];
+  if (onRadio || sp) row.push(onRadio ? 1 : 0);
+  if (sp) row.push(sp);
+  return { row };
+}
+
+/* Adds the edits to the static artists.js text. */
+function patched(base, ed) {
+  const rm = [...new Set(ed.removed.map(lc))];
+  return (
+    base +
+    "\n;(function () {\n  var rm = " + JSON.stringify(rm) + ", add = " + JSON.stringify(ed.added) + ", gone = {};\n" +
+    "  rm.forEach(function (n) { gone[n] = 1; });\n" +
+    "  var list = (window.FM_ARTISTS || []).filter(function (r) { return !gone[String(r[0]).toLowerCase()]; });\n" +
+    "  window.FM_ARTISTS = list.concat(add);\n})();\n"
+  );
+}
+
+async function sha(s) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/* GET /js/data/artists.js */
+export async function serveArtists(request, env) {
+  const ed = await loadArtists(env);
+  if (!ed.added.length && !ed.removed.length) return env.ASSETS.fetch(request); // untouched: the normal cached file
+  const res = await env.ASSETS.fetch(new Request(new URL(ASSET_PATH, request.url), { method: "GET" }));
+  if (!res.ok) return res;
+  const body = patched(await res.text(), ed);
+  const etag = '"' + (await sha(body)) + '"';
+  const headers = { "content-type": "text/javascript; charset=utf-8", etag, "cache-control": "public, no-cache" };
+  if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
+  return new Response(body, { headers });
+}
+
+/* ---------------- admin API helpers ---------------- */
+
+async function baseList(env, url) {
+  const res = await env.ASSETS.fetch(new Request(new URL(ASSET_PATH, url), { method: "GET" }));
+  const s = await res.text();
+  const rows = JSON.parse(s.slice(s.indexOf("["), s.lastIndexOf("]") + 1));
+  return rows.map((r) => [r[0], r[1] || "", r[2] || "", ...(r.length > 3 ? [r[3] ? 1 : 0, r[4] || ""] : [])]);
+}
+
+export async function describeArtists(env, url) {
+  const ed = await loadArtists(env, true);
+  return { base: await baseList(env, url), added: ed.added, removed: ed.removed, platforms: PLATS };
+}
+
+export async function saveArtists(env, body) {
+  if (!body || !Array.isArray(body.added) || !Array.isArray(body.removed)) return { error: "Nothing to save.", status: 400 };
+  if (body.added.length > MAX_ADDED || body.removed.length > MAX_REMOVED) return { error: "That's too many changes at once.", status: 400 };
+  const added = [], seen = new Set();
+  for (const r of body.added) {
+    const c = cleanRow(r);
+    if (c.error) return { error: c.error, status: 400 };
+    const k = lc(c.row[0]);
+    if (seen.has(k)) return { error: `${c.row[0]} is in the list twice.`, status: 400 };
+    seen.add(k);
+    added.push(c.row);
+  }
+  const removed = [...new Set(body.removed.filter((n) => typeof n === "string" && n.length <= 120).map((n) => n.trim()).filter(Boolean))];
+  const ed = { added, removed };
+  await env.ASSET_STORE.put(KEY, JSON.stringify(ed), { httpMetadata: { contentType: "application/json" } });
+  cache = { at: Date.now(), ed };
+  return { ok: true };
+}

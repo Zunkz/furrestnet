@@ -7,8 +7,9 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     // The Worker handles the API, the admin panel, /assets/* (so swapped files can be served instead of the originals)
-    // and the pages themselves (so text edited in the admin panel can be applied). css/ and js/ skip the Worker.
-    "run_worker_first": ["/*", "!/css/*", "!/js/*"]
+    // the pages themselves (so text edited in the admin panel can be applied) and the artist list (js/data/artists.js).
+    // Everything else in css/ and js/ skips the Worker.
+    "run_worker_first": ["/*", "!/css/*", "!/js/core/*", "!/js/features/*", "!/js/data/logo.js", "!/js/data/covers.js"]
   },
   // Storage for swapped files. Create it once:  npx wrangler r2 bucket create furrest-assets
   "r2_buckets": [{ "binding": "ASSET_STORE", "bucket_name": "furrest-assets" }]

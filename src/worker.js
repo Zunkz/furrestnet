@@ -1,6 +1,7 @@
 import { onRequestPost, onRequest } from "./request.js";
 import { handleAdmin, handleAsset } from "./admin.js";
 import { loadText, applyText } from "./text.js";
+import { serveArtists } from "./artists.js";
 
 export default {
   async fetch(request, env) {
@@ -12,6 +13,9 @@ export default {
     if (admin) return admin;
     // Swapped files (admin panel) are served from R2; everything else comes from the static files.
     if (url.pathname.startsWith("/assets/")) return handleAsset(request, env);
+
+    // The artist list for the Music Index, with the admin panel's additions and removals applied.
+    if (url.pathname === "/js/data/artists.js" && request.method === "GET" && env.ASSET_STORE) return serveArtists(request, env);
 
     let res = await env.ASSETS.fetch(request);
     if (request.method !== "GET" || !env.ASSET_STORE) return res;

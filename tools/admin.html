@@ -131,6 +131,29 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
 .trow .ra { display: flex; gap: 8px; }
 .savebar { position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 18px 10px; margin-top: 8px; }
 .savebar .meta { flex: 1 1 200px; color: var(--soft); font-size: 14px; }
+/* artists editor */
+.aform { padding: 18px 18px 14px; margin-bottom: 22px; display: grid; gap: 12px; }
+.aform h3 { margin: 0; font-size: 22px; }
+.aform .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.aform .field { margin: 0; }
+.aform label.l { display: block; font-size: 13.5px; font-weight: 700; margin: 0 0 5px; }
+.checks { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 15px; }
+.checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.atools { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.atools .field { margin: 0; flex: 1 1 240px; }
+.atools select.field { flex: 0 0 auto; width: auto; }
+.atools .meta { flex: 1 1 100%; }
+.alist { display: grid; gap: 10px; }
+.arow { padding: 10px 14px 8px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.arow.added { --frame: var(--cyan); }
+.arow.removed { opacity: 0.6; }
+.arow .ai { min-width: 0; flex: 1 1 260px; }
+.arow .an { font-weight: 700; font-size: 16px; word-break: break-word; }
+.arow .ag { color: var(--mute); font-size: 13px; word-break: break-word; }
+.arow .ap { margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; }
+.arow .ap .chip { font-size: 11px; }
+.arow .ab { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 560px) { .aform .two { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .tlist { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } .cmp.two { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .btn, .toast { transition: none; } }
 </style>
@@ -139,7 +162,7 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
 <div class="wrap">
   <header class="top">
     <h1 class="dig"><span class="grad">Furrest Snow</span> Admin</h1>
-    <div class="sub">Edit the site's text and swap its images and fonts. Changes go live straight away. No rebuild or redeploy needed.</div>
+    <div class="sub">Edit the site's text, manage the Music Index artists, and swap its images and fonts. Changes go live straight away. No rebuild or redeploy needed.</div>
     <a class="btn sm" id="viewSite" href="/" target="_blank" rel="noopener">View site</a>
     <button class="btn sm" id="logout" type="button" hidden>Log out</button>
   </header>
@@ -159,6 +182,7 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
   <main id="main" hidden>
     <div class="tabs" role="tablist" aria-label="Admin sections">
       <button class="btn sm" id="tabText" type="button" role="tab" aria-selected="true">Text</button>
+      <button class="btn sm" id="tabArtists" type="button" role="tab" aria-selected="false">Artists</button>
       <button class="btn sm" id="tabImages" type="button" role="tab" aria-selected="false">Images &amp; fonts</button>
     </div>
     <section id="textPane">
@@ -172,6 +196,41 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
         <span class="meta" id="saveInfo"></span>
         <button class="btn sm" id="saveDiscard" type="button">Discard</button>
         <button class="btn pri" id="saveBtn" type="button">Save changes</button>
+      </div>
+    </section>
+    <section id="artistsPane" hidden>
+      <div class="note fr">
+        Add or remove artists in the Music Index. Use <b>Add artist</b> below, or search the list and press <b>Remove</b> / <b>Edit</b> on an artist.
+        Nothing changes on the site until you press <b>Save changes</b>; then it's live straight away. Removed artists can be brought back
+        with the <b>Removed</b> filter.
+      </div>
+      <form class="aform fr" id="aForm" autocomplete="off">
+        <h3 class="dig" id="aFormTitle">Add artist</h3>
+        <div class="two">
+          <div><label class="l" for="aName">Name</label><input class="field" id="aName" maxlength="120" required /></div>
+          <div><label class="l" for="aGenres">Genres <span class="meta">(separate with commas)</span></label><input class="field" id="aGenres" placeholder="ELECTRONIC, AMBIENT" /></div>
+        </div>
+        <div><label class="l">Find them on</label><div class="checks" id="aPlats"></div></div>
+        <div class="two">
+          <div><label class="l" for="aSpot">Spotify artist <span class="meta">(optional: paste the artist link)</span></label><input class="field" id="aSpot" placeholder="https://open.spotify.com/artist/…" /></div>
+          <div><label class="l">Furry Radio</label><div class="checks"><label><input type="checkbox" id="aRadio" /> Plays on Furry Radio (shows the star)</label></div></div>
+        </div>
+        <div class="acts">
+          <button class="btn pri sm" id="aSubmit" type="submit">Add artist</button>
+          <button class="btn sm" id="aCancel" type="button" hidden>Cancel edit</button>
+        </div>
+      </form>
+      <div class="atools">
+        <input class="field" id="aSearch" type="search" placeholder="Search artists or genres" aria-label="Search artists" />
+        <select class="field" id="aFilter" aria-label="Show"><option value="all">All artists</option><option value="changed">Added / edited by you</option><option value="removed">Removed</option></select>
+        <div class="meta" id="aCount"></div>
+      </div>
+      <div class="alist" id="aList"></div>
+      <div class="acts" style="margin-top:14px"><button class="btn sm" id="aMore" type="button" hidden>Show more</button></div>
+      <div class="savebar fr" id="artBar" hidden>
+        <span class="meta" id="artInfo"></span>
+        <button class="btn sm" id="artDiscard" type="button">Discard</button>
+        <button class="btn pri" id="artSave" type="button">Save changes</button>
       </div>
     </section>
     <section id="imagesPane" hidden>
@@ -256,9 +315,10 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
   /* ---------- listing ---------- */
   function load() {
     if (!tdata || !dirtyCount()) loadText();
+    if (!adata || !artDirty()) loadArtists();
     return api("/api/admin/assets").then(function (d) {
       show("main"); render(d.assets, d.groups);
-      setTab(location.hash === "#images" ? "images" : "text");
+      setTab(location.hash === "#images" ? "images" : location.hash === "#artists" ? "artists" : "text");
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
   function render(assets, groups) {
@@ -407,9 +467,11 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {};
   function setTab(which) {
-    var t = which === "text";
-    $("#textPane").hidden = !t; $("#imagesPane").hidden = t;
-    $("#tabText").setAttribute("aria-selected", String(t)); $("#tabImages").setAttribute("aria-selected", String(!t));
+    ["text", "artists", "images"].forEach(function (n) {
+      var on = n === which;
+      $("#" + n + "Pane").hidden = !on;
+      $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
+    });
     try { if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which); } catch (_) {}
   }
   $("#tabText").addEventListener("click", function () { setTab("text"); });
@@ -480,7 +542,136 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
       .then(function () { b.disabled = false; });
   });
   $("#saveDiscard").addEventListener("click", function () { if (!dirtyCount() || confirm("Throw away the changes you haven't saved?")) { tdirty = {}; renderText(); } });
-  window.addEventListener("beforeunload", function (e) { if (dirtyCount()) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", function (e) { if (dirtyCount() || artDirty()) { e.preventDefault(); e.returnValue = ""; } });
+
+  /* ---------- artists editor ---------- */
+  var adata = null, aBase = [], aAdded = [], aRemoved = {}, aOrig = "", aEdit = null, aShown = 60;
+  var lc = function (s) { return String(s).toLowerCase(); };
+  function aSnap() { return JSON.stringify([aAdded, Object.keys(aRemoved).sort()]); }
+  function artDirty() { return !!adata && aSnap() !== aOrig; }
+  function loadArtists() {
+    return api("/api/admin/artists").then(function (d) {
+      adata = d; aBase = d.base; aAdded = d.added.map(function (r) { return r.slice(); }); aRemoved = {};
+      d.removed.forEach(function (n) { aRemoved[lc(n)] = n; });
+      aOrig = aSnap(); aEdit = null; aShown = 60; buildPlats(); resetForm(); renderArtists();
+    }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
+  }
+  function buildPlats() {
+    var box = $("#aPlats"); if (box.children.length) return;
+    adata.platforms.forEach(function (p) {
+      var l = el("label"), c = el("input"); c.type = "checkbox"; c.value = p; l.appendChild(c); l.appendChild(document.createTextNode(" " + p)); box.appendChild(l);
+    });
+  }
+  function rowToForm(r) {
+    $("#aName").value = r[0]; $("#aGenres").value = r[1] || "";
+    var plats = (r[2] || "").split(",");
+    Array.prototype.forEach.call($("#aPlats").querySelectorAll("input"), function (c) { c.checked = plats.indexOf(c.value) >= 0; });
+    $("#aSpot").value = r[4] || ""; $("#aRadio").checked = !!r[3];
+  }
+  function resetForm() {
+    aEdit = null; $("#aForm").reset(); $("#aFormTitle").textContent = "Add artist"; $("#aSubmit").textContent = "Add artist"; $("#aCancel").hidden = true;
+  }
+  function formRow() {
+    var plats = Array.prototype.filter.call($("#aPlats").querySelectorAll("input"), function (c) { return c.checked; }).map(function (c) { return c.value; });
+    var name = $("#aName").value.replace(/\s+/g, " ").trim();
+    var sp = $("#aSpot").value.trim();
+    if (sp) { var m = /artist\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/.exec(sp) || /^([A-Za-z0-9]{22})$/.exec(sp); if (!m) return { error: "The Spotify box needs a Spotify artist link (or its 22-character ID)." }; sp = m[1]; }
+    var g = $("#aGenres").value.split(",").map(function (x) { return x.replace(/\s+/g, " ").trim().toUpperCase(); }).filter(Boolean);
+    g = g.filter(function (x, i) { return g.indexOf(x) === i; });
+    var r = [name, g.join(", "), plats.join(",")], radio = $("#aRadio").checked;
+    if (radio || sp) r.push(radio ? 1 : 0);
+    if (sp) r.push(sp);
+    return { row: r };
+  }
+  // everything currently shown on the site, plus removed ones, as { row, src, idx, state }
+  function entries() {
+    var out = [], addedKeys = {};
+    aAdded.forEach(function (r, i) { addedKeys[lc(r[0])] = 1; out.push({ row: r, src: "added", idx: i, state: aRemoved[lc(r[0])] ? "edited" : "added" }); });
+    aBase.forEach(function (r, i) {
+      var k = lc(r[0]);
+      if (aRemoved[k]) { if (!addedKeys[k]) out.push({ row: r, src: "base", idx: i, state: "removed" }); }
+      else out.push({ row: r, src: "base", idx: i, state: "base" });
+    });
+    return out;
+  }
+  function liveKeys(skip) {
+    var o = {};
+    entries().forEach(function (e) { if (e.state !== "removed" && !(skip && e.src === skip.src && e.idx === skip.idx)) o[lc(e.row[0])] = 1; });
+    return o;
+  }
+  function sortKey(n) { return String(n).replace(/^[^\p{L}\p{N}]+/u, "") || String(n); }
+  function renderArtists() {
+    var all = entries(), q = lc($("#aSearch").value.trim()), f = $("#aFilter").value;
+    var visible = all.filter(function (e) {
+      if (f === "removed") return e.state === "removed";
+      if (e.state === "removed") return false;
+      if (f === "changed" && e.state === "base") return false;
+      return !q || lc(e.row[0] + " " + e.row[1]).indexOf(q) >= 0;
+    });
+    if (f === "removed" && q) visible = visible.filter(function (e) { return lc(e.row[0] + " " + e.row[1]).indexOf(q) >= 0; });
+    visible.sort(function (a, b) { return sortKey(a.row[0]).localeCompare(sortKey(b.row[0]), undefined, { sensitivity: "base" }); });
+    var live = all.filter(function (e) { return e.state !== "removed"; }).length;
+    var nAdd = all.filter(function (e) { return e.state === "added"; }).length, nEd = all.filter(function (e) { return e.state === "edited"; }).length;
+    var nRm = all.filter(function (e) { return e.state === "removed"; }).length;
+    $("#aCount").textContent = live + " artists on the site · " + nAdd + " added · " + nEd + " edited · " + nRm + " removed · showing " + Math.min(visible.length, aShown) + " of " + visible.length;
+    var list = $("#aList"); list.innerHTML = "";
+    visible.slice(0, aShown).forEach(function (e) { list.appendChild(artistRow(e)); });
+    if (!visible.length) list.appendChild(el("div", "meta", f === "removed" ? "No artists removed." : "No artists match."));
+    $("#aMore").hidden = visible.length <= aShown;
+    var dirty = artDirty(); $("#artBar").hidden = !dirty;
+    $("#artInfo").textContent = "Changes not saved yet";
+  }
+  function artistRow(e) {
+    var r = e.row, row = el("div", "arow fr" + (e.state === "added" || e.state === "edited" ? " added" : "") + (e.state === "removed" ? " removed" : ""));
+    var ai = el("div", "ai"); ai.appendChild(el("div", "an", r[0]));
+    ai.appendChild(el("div", "ag", r[1] || "No genres"));
+    var ap = el("div", "ap");
+    (r[2] ? r[2].split(",") : []).forEach(function (p) { ap.appendChild(el("span", "chip", p)); });
+    if (r[3]) ap.appendChild(el("span", "chip on", "Furry Radio"));
+    if (e.state === "added") ap.appendChild(el("span", "chip on", "Added"));
+    if (e.state === "edited") ap.appendChild(el("span", "chip on", "Edited"));
+    if (e.state === "removed") ap.appendChild(el("span", "chip", "Removed"));
+    ai.appendChild(ap); row.appendChild(ai);
+    var ab = el("div", "ab");
+    function btn(t, cls, fn) { var b = el("button", "btn sm " + cls, t); b.type = "button"; b.addEventListener("click", fn); ab.appendChild(b); }
+    if (e.state === "removed") btn("Restore", "pri", function () { delete aRemoved[lc(r[0])]; renderArtists(); });
+    else {
+      btn("Edit", "", function () { aEdit = e; rowToForm(r); $("#aFormTitle").textContent = "Edit artist"; $("#aSubmit").textContent = "Update artist"; $("#aCancel").hidden = false; $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus(); });
+      if (e.state === "edited") btn("Back to original", "", function () { aAdded.splice(e.idx, 1); delete aRemoved[lc(r[0])]; if (aEdit) resetForm(); renderArtists(); });
+      btn("Remove", "danger", function () {
+        if (e.src === "added") { aAdded.splice(e.idx, 1); }
+        else aRemoved[lc(r[0])] = r[0];
+        if (aEdit) resetForm(); renderArtists(); toast(r[0] + " removed. Save changes to make it live.");
+      });
+    }
+    row.appendChild(ab); return row;
+  }
+  $("#aForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var res = formRow(); if (res.error) { toast(res.error, true); return; }
+    var r = res.row; if (!r[0]) { toast("Add a name first.", true); return; }
+    var taken = liveKeys(aEdit); if (taken[lc(r[0])]) { toast(r[0] + " is already in the list.", true); return; }
+    if (!aEdit) { aAdded.push(r); toast(r[0] + " added. Save changes to make it live."); }
+    else if (aEdit.src === "added") { aAdded[aEdit.idx] = r; toast("Updated. Save changes to make it live."); }
+    else {
+      aRemoved[lc(aEdit.row[0])] = aEdit.row[0];
+      aAdded.push(r);
+      toast("Updated. Save changes to make it live.");
+    }
+    var keep = $("#aSearch").value; resetForm(); $("#aSearch").value = keep; renderArtists();
+  });
+  $("#aCancel").addEventListener("click", function () { resetForm(); });
+  $("#aSearch").addEventListener("input", function () { aShown = 60; renderArtists(); });
+  $("#aFilter").addEventListener("change", function () { aShown = 60; renderArtists(); });
+  $("#aMore").addEventListener("click", function () { aShown += 120; renderArtists(); });
+  $("#artSave").addEventListener("click", function () {
+    var b = $("#artSave"); b.disabled = true;
+    api("/api/admin/artists", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ added: aAdded, removed: Object.keys(aRemoved).map(function (k) { return aRemoved[k]; }) }) })
+      .then(function () { return loadArtists(); }).then(function () { toast("Saved! The Music Index is updated."); })
+      .catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
+  });
+  $("#artDiscard").addEventListener("click", function () { if (confirm("Throw away the artist changes you haven't saved?")) loadArtists(); });
+  $("#tabArtists").addEventListener("click", function () { setTab("artists"); });
 
   boot();
 })();

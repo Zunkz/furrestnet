@@ -5,6 +5,7 @@
 // Needs: R2 bucket bound as ASSET_STORE, secret ADMIN_PASSWORD (optional ADMIN_SECRET). See docs/admin-setup.md.
 import PAGE from "./admin-page.js";
 import { describeText, saveText } from "./text.js";
+import { describeArtists, saveArtists } from "./artists.js";
 
 const COOKIE = "furrest_admin";
 const SESSION_SECONDS = 12 * 3600;
@@ -210,6 +211,21 @@ export async function handleAdmin(request, env) {
   if (route === "assets" && request.method === "GET") {
     const ov = await overrides(env, true);
     return json({ assets: CATALOG.map((a) => describe(a, ov)), groups: GROUP_NOTES });
+  }
+
+  // Music Index artists (the "Artists" tab). The shipped list is js/data/artists.js; edits live in R2 (see artists.js).
+  if (route === "artists" && request.method === "GET") return json(await describeArtists(env, url));
+  if (route === "artists" && request.method === "PUT") {
+    if (Number(request.headers.get("content-length") || 0) > 1024 * 1024) return json({ error: "That's too much at once." }, 413);
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return json({ error: "Bad request" }, 400);
+    }
+    const r = await saveArtists(env, body);
+    if (r.error) return json({ error: r.error }, r.status || 400);
+    return json(await describeArtists(env, url));
   }
 
   // Editable page text (the "Text" tab). Original wording lives in the page HTML; edits are stored in R2 (see text.js).

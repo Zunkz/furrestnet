@@ -1,8 +1,9 @@
 # Admin panel (edit text, swap images and fonts)
 
-Go to `https://your-site/admin` and log in. There are two tabs:
+Go to `https://your-site/admin` and log in. There are three tabs:
 
 - **Text**: change the wording on the site (headings, menu, rules, buttons, the artist spotlight, form hints, the page title and description) and where its buttons link to. Edit the boxes, press **Save changes**, and it is live straight away.
+- **Artists**: add, edit or remove artists in the Music Index. Changes are staged until you press **Save changes**, then they are live straight away.
 - **Images & fonts**: replace any logo, icon, font or cover sheet. Also live straight away.
 
 No rebuild, no redeploy for either.
@@ -20,6 +21,14 @@ No rebuild, no redeploy for either.
 1. In `public/index.html` (or `404.html`) add `data-t="your.key"` to the element (or `data-l` / `data-ta`, see above).
 2. Add a line for the key to `tools/text-labels.json` (group, label, optional hint).
 3. Run `python3 tools/build-text.py` (regenerates `src/text-catalog.js`), then `python3 tools/build.py` (copies the page to home/, radio/, rules/ and radio/index/).
+
+## How artist editing works
+- The shipped list stays in `public/js/data/artists.js`. Your changes are saved in the R2 bucket as `artists.json` (what you added, and the names you removed).
+- When a visitor loads the Music Index, the Worker serves `js/data/artists.js` with those changes applied. With no changes it serves the original file untouched.
+- **Add artist** takes a name, genres (comma separated; saved in capitals like the rest), the platforms they are on, an optional Spotify artist link and whether they play on Furry Radio (the star).
+- **Edit** on a shipped artist saves your version in place of theirs; **Back to original** undoes that. **Remove** hides a shipped artist (bring it back with the **Removed** filter) or deletes one you added.
+- Names must be unique (ignoring capitals). Genre and platform filters on the page update by themselves from the list.
+- If you later change `artists.js` itself (for example with `tools/fill-genres.py`), your admin changes still apply on top of it.
 
 ## How image swapping works
 - Swapped files are stored in an R2 bucket (`ASSET_STORE`). The Worker serves a swapped file instead of the one in `public/assets/` and passes everything else straight through to the static files.
