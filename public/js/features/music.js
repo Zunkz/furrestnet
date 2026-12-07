@@ -271,10 +271,22 @@
     panel.style.maxHeight = Math.max(160, Math.min(560, innerHeight - top - panel.offsetTop - 34)) + "px";
   }
   addEventListener("resize", sizePanel);
+  // anything that happens over the open panel never scrolls the page behind it
   panel.addEventListener("wheel", function (e) {
-    if (e.ctrlKey || panel.scrollHeight <= panel.clientHeight + 1) return;
+    if (e.ctrlKey) return;
+    e.preventDefault();
+    if (panel.scrollHeight <= panel.clientHeight + 1) return;
     var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * panel.clientHeight : e.deltaY;
-    e.preventDefault(); panel.scrollTop += dy;
+    panel.scrollTop += dy;
+  }, { passive: false });
+  var ty = 0;
+  panel.addEventListener("touchstart", function (e) { ty = e.touches[0].clientY; }, { passive: true });
+  panel.addEventListener("touchmove", function (e) {
+    if (e.touches.length !== 1) return;
+    var y = e.touches[0].clientY, d = y - ty, max = panel.scrollHeight - panel.clientHeight;
+    ty = y;
+    // nothing to scroll, or already at the top/bottom edge: swallow the gesture so it can't pass to the page
+    if (max <= 1 || (d > 0 && panel.scrollTop <= 0) || (d < 0 && panel.scrollTop >= max - 1)) { if (e.cancelable) e.preventDefault(); }
   }, { passive: false });
   function openPanel(o) { panel.hidden = !o; fbtn.setAttribute("aria-expanded", o); sizePanel(); window.dispatchEvent(new Event("resize")); }
   q.addEventListener("input", function () { clearTimeout(t); t = setTimeout(run, 80); });
