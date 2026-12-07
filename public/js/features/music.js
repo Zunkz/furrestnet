@@ -288,10 +288,13 @@
     // nothing to scroll, or already at the top/bottom edge: swallow the gesture so it can't pass to the page
     if (max <= 1 || (d > 0 && panel.scrollTop <= 0) || (d < 0 && panel.scrollTop >= max - 1)) { if (e.cancelable) e.preventDefault(); }
   }, { passive: false });
-  function openPanel(o) { panel.hidden = !o; fbtn.setAttribute("aria-expanded", o); document.documentElement.classList.toggle("mx-lock", !!o); sizePanel(); window.dispatchEvent(new Event("resize")); }
-  // while the panel is open the page behind it is locked in place (the lock is a CSS class; these cover touch browsers that ignore overflow:hidden)
-  document.addEventListener("touchmove", function (e) { if (!panel.hidden && !panel.contains(e.target) && e.cancelable) e.preventDefault(); }, { passive: false });
-  document.addEventListener("wheel", function (e) { if (!panel.hidden && !panel.contains(e.target) && !e.ctrlKey) e.preventDefault(); }, { passive: false });
+  function openPanel(o) { panel.hidden = !o; fbtn.setAttribute("aria-expanded", o); if (!o) lockPage(false); sizePanel(); window.dispatchEvent(new Event("resize")); }
+  // the page is only held still while the pointer / finger is on the panel; everywhere else it scrolls as usual
+  function lockPage(on) { document.documentElement.classList.toggle("mx-lock", !!on); }
+  panel.addEventListener("mouseenter", function () { lockPage(true); });
+  panel.addEventListener("mouseleave", function () { lockPage(false); });
+  panel.addEventListener("touchstart", function () { lockPage(true); }, { passive: true });
+  ["touchend", "touchcancel"].forEach(function (ev) { panel.addEventListener(ev, function () { lockPage(false); }, { passive: true }); });
   addEventListener("hashchange", function () { if (!panel.hidden) openPanel(false); });
   q.addEventListener("input", function () { clearTimeout(t); t = setTimeout(run, 80); });
   fbtn.addEventListener("click", function () { openPanel(panel.hidden); });
