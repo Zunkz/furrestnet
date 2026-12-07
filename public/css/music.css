@@ -395,3 +395,5 @@ textarea.sub-f { resize: vertical; min-height: 64px; }
 /* filter panel: always scrolls on its own (size is set in music.js to fit under the sticky bar) */
 .mx-filters { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable; }
 #mxSecS { margin-bottom: 18px; }
+/* page behind the open filter panel stays where it is */
+html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll-behavior: none; }
