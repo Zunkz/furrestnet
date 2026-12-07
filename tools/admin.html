@@ -38,7 +38,7 @@ body {
 header.top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 26px; }
 header.top h1 { margin: 0; font-size: clamp(34px, 6vw, 52px); line-height: 1; padding-top: 4px; }
 .grad { background: linear-gradient(90deg, var(--cyan), var(--lav) 60%, var(--coral2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
+header.top #viewSite { margin-left: auto; }
 .btn {
   --q: polygon(0 0, 100% 6%, 99% 100%, 1% 94%); --tilt: -0.5deg; --frame: var(--frameC); --fl: var(--fill);
   position: relative; isolation: isolate; border: 0; background: none; color: var(--ink); cursor: pointer; text-decoration: none;
@@ -166,7 +166,6 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
 <div class="wrap">
   <header class="top">
     <h1 class="dig"><span class="grad">Furrest Snow</span> Admin</h1>
-    <div class="sub">Edit the site's text, manage the Music Index artists, and swap its images and fonts. Changes go live straight away. No rebuild or redeploy needed.</div>
     <a class="btn sm" id="viewSite" href="/" target="_blank" rel="noopener">View site</a>
     <button class="btn sm" id="logout" type="button" hidden>Log out</button>
   </header>
@@ -190,11 +189,6 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
       <button class="btn sm" id="tabImages" type="button" role="tab" aria-selected="false">Images &amp; fonts</button>
     </div>
     <section id="textPane">
-      <div class="note fr">
-        Change any wording on the site, or where its buttons link to. Edit the boxes, then press <b>Save changes</b>: the new text is live straight away,
-        no rebuild or redeploy. <b>Original</b> puts a box back to what shipped with the site. Visitors who already have a page open
-        will see the change the next time they load it.
-      </div>
       <div id="textGroups"></div>
       <div class="savebar fr" id="saveBar" hidden>
         <span class="meta" id="saveInfo"></span>
@@ -203,19 +197,14 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
       </div>
     </section>
     <section id="artistsPane" hidden>
-      <div class="note fr">
-        Add or remove artists in the Music Index. Use <b>Add artist</b> below, or search the list and press <b>Remove</b> / <b>Edit</b> on an artist.
-        Nothing changes on the site until you press <b>Save changes</b>; then it's live straight away. Removed artists can be brought back
-        with the <b>Removed</b> filter.
-      </div>
       <form class="aform fr" id="aForm" autocomplete="off">
         <h3 class="dig" id="aFormTitle">Add artist</h3>
         <div class="two">
           <div><label class="l" for="aName">Name</label><input class="field" id="aName" maxlength="120" required /></div>
-          <div><label class="l" for="aGenres">Genres <span class="meta">(separate with commas)</span></label><input class="field" id="aGenres" placeholder="ELECTRONIC, AMBIENT" /></div>
+          <div><label class="l" for="aGenres">Genres</label><input class="field" id="aGenres" placeholder="ELECTRONIC, AMBIENT" /></div>
         </div>
-        <div><label class="l">Find them on <span class="meta">(every platform shows in their "Find on…" menu; untick one to hide it. Paste their page link if you have it, otherwise the site searches for them)</span></label><div class="plist" id="aPlats"></div></div>
-        <div><label class="l">Furry Radio</label><div class="checks"><label><input type="checkbox" id="aRadio" /> Plays on Furry Radio (shows the star)</label></div></div>
+        <div><label class="l">Find them on</label><div class="plist" id="aPlats"></div></div>
+        <div><label class="l">Furry Radio</label><div class="checks"><label><input type="checkbox" id="aRadio" /> Plays on Furry Radio</label></div></div>
         <div class="acts">
           <button class="btn pri sm" id="aSubmit" type="submit">Add artist</button>
           <button class="btn sm" id="aCancel" type="button" hidden>Cancel edit</button>
@@ -235,11 +224,6 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
       </div>
     </section>
     <section id="imagesPane" hidden>
-    <div class="note fr" id="hint">
-      Pick <b>Replace</b> (or drop a file onto a card) to stage a new file, check the preview, then <b>Apply</b>.
-      <b>Restore original</b> goes back to the file that shipped with the site. Visitors who already have the old file cached
-      can take up to an hour to see a change.
-    </div>
     <div id="groups"></div>
     </section>
   </main>
@@ -511,7 +495,6 @@ header.top .sub { color: var(--mute); font-size: 15px; flex: 1 1 220px; }
     f.id = id; f.value = i.value; f.spellcheck = i.kind !== "link";
     if (i.kind === "link") { f.type = "url"; f.placeholder = "https://"; f.autocapitalize = "off"; }
     row.appendChild(f);
-    if (i.hint) row.appendChild(el("div", "hint", i.hint));
     var orig = el("div", "orig"); orig.hidden = true; row.appendChild(orig);
     var ra = el("div", "ra"); var rs = el("button", "btn sm danger", "Original"); rs.type = "button"; ra.appendChild(rs); row.appendChild(ra);
     function sync() {
