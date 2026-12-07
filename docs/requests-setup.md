@@ -1,23 +1,16 @@
-# Track requests -> Discord (v6.2)
+# Track and artist requests (admin queue)
 
-Layout: the website lives in `public/`. The Worker lives in `src/` (`worker.js` + `request.js`). Config is `wrangler.jsonc`.
-The request panel posts to `/api/request`; the Worker holds the Discord webhook URL and sends the message.
-The URL is never in any file the browser downloads. Everything else is served as static files from `public/`.
+The radio page's Request panel posts to `/api/request`, and the Music Index's artist form posts to `/api/submit`.
+Both put the request in a queue stored in the R2 bucket (`ASSET_STORE`). Nothing is sent to Discord.
+Open `/admin` > **Submissions** to review them: **Artists** (approve, edit, reject) and **Music** (mark as done).
 
-## One-time setup
-1. Discord: Server Settings > Integrations > Webhooks. Create a NEW webhook and copy its URL.
-2. In `wrangler.jsonc`, set `"name"` to EXACTLY your Worker's name in the Cloudflare dashboard (Workers & Pages > your project).
-   A different name makes the build fail or creates a second Worker.
-3. Push to Git (Workers Builds runs `npx wrangler deploy`), or run `npx wrangler deploy` yourself. Keep the repo root as the build root.
-4. Add the secret: Worker > Settings > Variables and Secrets > Add > type **Secret**, name `DISCORD_WEBHOOK_URL`, value = the webhook URL.
-   Or CLI: `npx wrangler secret put DISCORD_WEBHOOK_URL`. Secrets apply immediately.
+## Setup
+Requests need the same setup as the admin panel (see `admin-setup.md`): the R2 bucket bound as `ASSET_STORE` and the `ADMIN_PASSWORD` secret.
+Without the bucket, the Request panel answers "Requests are not set up yet."
 
 ## Optional
 - `ALLOWED_ORIGINS` (plain variable): comma-separated extra origins allowed to post, e.g. `https://furrest.net`. Same-host posts always work.
-- Add a Cloudflare rate-limiting rule on `/api/request`.
-
-## Local test
-Copy `.dev.vars.example` to `.dev.vars`, fill it in, run `npx wrangler dev`.
+- Add a Cloudflare rate-limiting rule on `/api/request` and `/api/submit`.
 
 ## Rebuilding the cover atlas
 `python3 tools/make-atlas.py` (reads/writes inside `public/assets` and `public/js/data`), then `python3 tools/build.py`.

@@ -1,5 +1,5 @@
-const MAX = { name: 64, username: 64, text: 1800, links: 8, title: 80 };
-const COLOR = 0x7f1fea;
+const MAX = { name: 64, text: 1800, links: 8, title: 80 };
+import { queueTrack } from "./submissions.js";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
@@ -12,8 +12,6 @@ const clean = (s, n) =>
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
     .trim()
     .slice(0, n);
-
-const escMd = (s) => s.replace(/([\\*_~`|>\[\]()#-])/g, "\\$1");
 
 const prettySlug = (s) => {
   try {
@@ -122,28 +120,24 @@ async function lookup(u, info) {
   return {};
 }
 
-const safeUrl = (u) => u.href.replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/</g, "%3C").replace(/>/g, "%3E");
+/* Pulls the links out of a request and looks up their titles. Used when a track request goes into the admin queue. */
+export async function parseTrack(text) {
+  const { links, rest } = extractLinks(text);
+  const shown = links.slice(0, MAX.links);
+  const infos = shown.map(classify);
+  const found = await Promise.all(shown.map((u, i) => lookup(u, infos[i])));
+  return {
+    rest,
+    more: links.length - shown.length,
+    links: shown.map((u, i) => ({
+      label: infos[i].label,
+      title: clean(found[i].title || infos[i].fallback, MAX.title) || infos[i].fallback,
+      url: u.href,
+    })),
+  };
+}
 
 export async function onRequestPost({ request, env }) {
-
-  const hook = String(env.DISCORD_WEBHOOK_URL || "")
-    .trim()
-    .replace(/^["'\u201c\u2018]+|["'\u201d\u2019]+$/g, "")
-    .trim();
-  if (!hook) {
-    console.error("DISCORD_WEBHOOK_URL is not set");
-    return json({ ok: false, error: "Requests are not set up yet." }, 500);
-  }
-  let hookOk = false;
-  try {
-    const hu = new URL(hook);
-    hookOk = hu.protocol === "https:" && /^(?:(?:ptb|canary)\.)?discord(?:app)?\.com$/.test(hu.hostname) && hu.pathname.indexOf("/api/webhooks/") === 0;
-  } catch (_) {}
-  if (!hookOk) {
-    console.error("DISCORD_WEBHOOK_URL is set but is not a valid Discord webhook URL (it should start with https://discord.com/api/webhooks/)");
-    return json({ ok: false, error: "Requests aren't set up correctly yet." }, 500);
-  }
-
   const origin = request.headers.get("origin");
   if (origin) {
     const own = new URL(request.url).host;
@@ -167,78 +161,22 @@ export async function onRequestPost({ request, env }) {
   if (body && body.website) return json({ ok: true });
 
   const name = clean(body && body.name, MAX.name);
-  const username = clean(body && body.username, MAX.username);
   const text = clean(body && body.request, MAX.text);
   if (!name) return json({ ok: false, error: "Please add your name." }, 400);
   if (!text) return json({ ok: false, error: "Please add a track or a link." }, 400);
 
-  const { links, rest } = extractLinks(text);
-  const shown = links.slice(0, MAX.links);
-
-  const infos = shown.map(classify);
-  const found = await Promise.all(shown.map((u, i) => lookup(u, infos[i])));
-
-  const lines = shown.map((u, i) => {
-    const title = clean(found[i].title || infos[i].fallback, MAX.title).replace(/[\[\]]/g, "") || infos[i].fallback;
-    return "**" + escMd(infos[i].label) + "** · [" + escMd(title) + "](" + safeUrl(u) + ")";
-  });
-  if (links.length > shown.length) lines.push("*+" + (links.length - shown.length) + " more link(s) not shown*");
-
-  let thumb = "";
-  for (let i = 0; i < shown.length; i++) {
-    if ((infos[i].platform === "spotify" || infos[i].platform === "youtube") && found[i].thumb) {
-      thumb = found[i].thumb;
-      break;
-    }
+  if (!env.ASSET_STORE) {
+    console.error("ASSET_STORE (R2 bucket) is not bound");
+    return json({ ok: false, error: "Requests are not set up yet." }, 500);
   }
-
-  const fields = [
-    { name: "Name", value: escMd(name) || "-", inline: true },
-    { name: "Username", value: username ? escMd(username) : "-", inline: true },
-  ];
-  let chunk = "";
-  let first = true;
-  const flush = () => {
-    if (chunk) fields.push({ name: first ? "Links" : "Links (cont.)", value: chunk, inline: false });
-    first = false;
-    chunk = "";
-  };
-  for (const l of lines) {
-    if (chunk && (chunk + "\n" + l).length > 1000) flush();
-    chunk = chunk ? chunk + "\n" + l : l.slice(0, 1000);
-  }
-  flush();
-
-  const embed = {
-    title: "New track request",
-    description: rest ? escMd(rest).slice(0, 2000) : "*(no message, links only)*",
-    color: COLOR,
-    fields,
-    footer: { text: "The Furrest · Track request" },
-    timestamp: new Date().toISOString(),
-  };
-  if (thumb) embed.thumbnail = { url: thumb };
-
-  let res;
+  let info;
   try {
-    res = await fetch(hook, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        username: "The Furrest Requests",
-        embeds: [embed],
-        allowed_mentions: { parse: [] } ,
-      }),
-    });
-  } catch (e) {
-    console.error("Discord fetch failed: " + (e && e.name));
-    return json({ ok: false, error: "Couldn't reach Discord. Try again in a moment." }, 502);
+    info = await parseTrack(text);
+  } catch (_) {
+    info = { rest: text, links: [], more: 0 };
   }
-  if (res.status === 429) return json({ ok: false, error: "Lots of requests right now. Try again in a minute." }, 503);
-  if (!res.ok) {
-    console.error("Discord webhook answered " + res.status);
-    return json({ ok: false, error: "Couldn't send your request. Try again later." }, 502);
-  }
+  const r = await queueTrack(env, { id: crypto.randomUUID(), at: Date.now(), kind: "track", name, note: info.rest.slice(0, 1800), links: info.links, more: info.more });
+  if (r.error) return json({ ok: false, error: r.error }, r.status || 500);
   return json({ ok: true });
 }
 

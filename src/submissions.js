@@ -21,6 +21,7 @@ function withHidden(row) {
 
 const KEY = "submissions.json";
 const MAX_PENDING = 100;
+const MAX_TRACKS = 200;
 const MAX_BODY = 8 * 1024;
 const lc = (s) => String(s).toLowerCase();
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
@@ -48,7 +49,7 @@ async function readQueue(env) {
   } catch (_) {
     throw new Error("submissions.json is unreadable");
   }
-  const items = (Array.isArray(raw.items) ? raw.items : []).filter((s) => s && typeof s.id === "string" && Array.isArray(s.row) && typeof s.row[0] === "string");
+  const items = (Array.isArray(raw.items) ? raw.items : []).filter((s) => s && typeof s.id === "string" && ((Array.isArray(s.row) && typeof s.row[0] === "string") || s.kind === "track"));
   return { items, etag: obj.etag };
 }
 
@@ -149,8 +150,8 @@ export async function onSubmitPost({ request, env }) {
   let r;
   try {
     r = await mutateQueue(env, (items) => {
-      if (items.some((s) => lc(s.row[0]) === lc(name))) return { error: `${name} has already been submitted and is waiting for review.`, status: 409 };
-      if (items.length >= MAX_PENDING) return { error: "We have a lot of submissions waiting right now. Please try again later.", status: 503 };
+      if (items.some((s) => s.row && lc(s.row[0]) === lc(name))) return { error: `${name} has already been submitted and is waiting for review.`, status: 409 };
+      if (items.filter((s) => s.row).length >= MAX_PENDING) return { error: "We have a lot of submissions waiting right now. Please try again later.", status: 503 };
       return { items: [...items, entry] };
     });
   } catch (e) {
@@ -159,6 +160,19 @@ export async function onSubmitPost({ request, env }) {
   }
   if (r.error) return fail(r.error, r.status || 400);
   return json({ ok: true });
+}
+
+/* A track request from the radio page (see request.js). Waits in the same queue as artist submissions. */
+export async function queueTrack(env, entry) {
+  try {
+    return await mutateQueue(env, (items) => {
+      if (items.filter((s) => s.kind === "track").length >= MAX_TRACKS) return { error: "We have a lot of requests waiting right now. Please try again later.", status: 503 };
+      return { items: [...items, entry] };
+    });
+  } catch (e) {
+    console.error("track queue failed: " + (e && e.message));
+    return { error: "Couldn't save your request. Try again later.", status: 500 };
+  }
 }
 
 export function onSubmitOther() {
@@ -173,13 +187,14 @@ export async function describeSubmissions(env, url) {
   try {
     live = await liveNames(env, url);
   } catch (_) {}
-  return { submissions: q.items.map((s) => ({ id: s.id, at: s.at, row: withHidden(s.row), contact: s.contact || "", note: s.note || "", dup: live.has(lc(s.row[0])) })), platforms: PLATS };
+  const tracks = q.items.filter((s) => s.kind === "track").map((s) => ({ id: s.id, at: s.at, name: s.name || "", note: s.note || "", links: Array.isArray(s.links) ? s.links : [], more: s.more || 0 }));
+  return { tracks, submissions: q.items.filter((s) => s.row).map((s) => ({ id: s.id, at: s.at, row: withHidden(s.row), contact: s.contact || "", note: s.note || "", dup: live.has(lc(s.row[0])) })), platforms: PLATS };
 }
 
 // `edited` (optional) is the row as the admin changed it in the editor before adding; otherwise the submitted row is used.
 export async function approveSubmission(env, url, id, edited) {
   const q = await readQueue(env);
-  const s = q.items.find((i) => i.id === id);
+  const s = q.items.find((i) => i.id === id && i.row);
   if (!s) return { error: "That submission is already gone.", status: 404 };
   const r = await addArtist(env, url, edited ? edited : withHidden(s.row));
   if (r.error) return r;

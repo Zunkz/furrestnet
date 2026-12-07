@@ -241,13 +241,6 @@ export const TEXTS = [
     "default": "Your Name"
   },
   {
-    "key": "radio.req.user",
-    "kind": "text",
-    "group": "Radio page",
-    "label": "Request form: username box hint",
-    "default": "Discord/Fluxer Username"
-  },
-  {
     "key": "radio.req.text",
     "kind": "text",
     "group": "Radio page",

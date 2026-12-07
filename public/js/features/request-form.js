@@ -2,7 +2,6 @@
   var box = document.getElementById("request");
   if (!box) return;
   var name = box.querySelector("[data-req=name]"),
-    user = box.querySelector("[data-req=username]"),
     text = box.querySelector("[data-req=text]"),
     trap = box.querySelector("[data-req=website]"),
     btn = box.querySelector("[data-req=send]"),
@@ -85,7 +84,7 @@
     pop.innerHTML =
       '<div class="reqpop-card" role="dialog" aria-modal="true" aria-labelledby="reqpopT" aria-describedby="reqpopD" tabindex="-1">' +
       '<h3 id="reqpopT">Request <span class="grad">sent!</span></h3>' +
-      '<p id="reqpopD">Your request was sent to the request channel in our Discord!</p>' +
+      '<p id="reqpopD">Your request was sent to the team. Thanks for the suggestion!</p>' +
       '<div class="reqpop-btns">' +
       '<a class="btn btn-primary qbtn qbtn-lit" data-pop="join" target="_blank" rel="noopener noreferrer">Join server</a>' +
       '<button class="btn btn-ghost qbtn qbtn-dark" data-pop="close" type="button">Close</button>' +
@@ -118,7 +117,7 @@
     fetch(endpoint(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: n, username: user ? user.value.trim() : "", request: t, website: trap ? trap.value : "" }),
+      body: JSON.stringify({ name: n, request: t, website: trap ? trap.value : "" }),
     })
       .then(function (r) {
         return r.json().catch(function () {
@@ -130,7 +129,6 @@
             } catch (_) {}
 
             name.value = "";
-            if (user) user.value = "";
             text.value = "";
             if (trap) trap.value = "";
             say("", "");

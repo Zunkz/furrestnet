@@ -148,10 +148,6 @@
     "Radio page",
     "Request form: name box hint"
   ],
-  "radio.req.user": [
-    "Radio page",
-    "Request form: username box hint"
-  ],
   "radio.req.text": [
     "Radio page",
     "Request form: tracks box hint"
