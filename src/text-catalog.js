@@ -241,11 +241,25 @@ export const TEXTS = [
     "default": "Your Name"
   },
   {
+    "key": "radio.req.bsky",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Request form: Bluesky box hint",
+    "default": "Bluesky"
+  },
+  {
+    "key": "radio.req.twitter",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Request form: Twitter box hint",
+    "default": "Twitter"
+  },
+  {
     "key": "radio.req.text",
     "kind": "text",
     "group": "Radio page",
     "label": "Request form: tracks box hint",
-    "default": "Tracks & Social Links"
+    "default": "Tracks"
   },
   {
     "key": "radio.req.send",

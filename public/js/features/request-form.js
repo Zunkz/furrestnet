@@ -2,6 +2,8 @@
   var box = document.getElementById("request");
   if (!box) return;
   var name = box.querySelector("[data-req=name]"),
+    bsky = box.querySelector("[data-req=bluesky]"),
+    tw = box.querySelector("[data-req=twitter]"),
     text = box.querySelector("[data-req=text]"),
     trap = box.querySelector("[data-req=website]"),
     btn = box.querySelector("[data-req=send]"),
@@ -106,7 +108,7 @@
     var n = name.value.trim(),
       t = text.value.trim();
     if (!n) return say("err", "Please add your name."), name.focus();
-    if (!t) return say("err", "Please add a track or a link."), text.focus();
+    if (!t) return say("err", "Please add a track."), text.focus();
     var w = wait();
     if (w > 0) return say("err", "Please wait " + Math.ceil(w / 1000) + "s before sending another request.");
     if (location.protocol === "file:") return say("err", "Requests only work on the live site.");
@@ -117,7 +119,7 @@
     fetch(endpoint(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: n, request: t, website: trap ? trap.value : "" }),
+      body: JSON.stringify({ name: n, bluesky: bsky ? bsky.value.trim() : "", twitter: tw ? tw.value.trim() : "", request: t, website: trap ? trap.value : "" }),
     })
       .then(function (r) {
         return r.json().catch(function () {
@@ -130,6 +132,8 @@
 
             name.value = "";
             text.value = "";
+            if (bsky) bsky.value = "";
+            if (tw) tw.value = "";
             if (trap) trap.value = "";
             say("", "");
             openPop();

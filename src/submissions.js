@@ -187,7 +187,7 @@ export async function describeSubmissions(env, url) {
   try {
     live = await liveNames(env, url);
   } catch (_) {}
-  const tracks = q.items.filter((s) => s.kind === "track").map((s) => ({ id: s.id, at: s.at, name: s.name || "", note: s.note || "", links: Array.isArray(s.links) ? s.links : [], more: s.more || 0 }));
+  const tracks = q.items.filter((s) => s.kind === "track").map((s) => ({ id: s.id, at: s.at, name: s.name || "", bluesky: s.bluesky || null, twitter: s.twitter || null, note: s.note || "", links: Array.isArray(s.links) ? s.links : [], more: s.more || 0 }));
   return { tracks, submissions: q.items.filter((s) => s.row).map((s) => ({ id: s.id, at: s.at, row: withHidden(s.row), contact: s.contact || "", note: s.note || "", dup: live.has(lc(s.row[0])) })), platforms: PLATS };
 }
 

@@ -736,6 +736,13 @@ header.top #viewSite { margin-left: auto; }
   function trackRow(t) {
     var row = el("div", "arow fr added");
     var ai = el("div", "ai"); ai.appendChild(el("div", "an", t.name || "(no name)"));
+    [["Bluesky", t.bluesky], ["Twitter", t.twitter]].forEach(function (x) {
+      if (!x[1]) return;
+      var d = el("div", "al");
+      if (/^https:\/\//i.test(x[1].url || "")) { var a = el("a", null, x[0] + ": " + x[1].text); a.href = x[1].url; a.target = "_blank"; a.rel = "noopener noreferrer"; d.appendChild(a); }
+      else d.appendChild(el("span", null, x[0] + ": " + x[1].text));
+      ai.appendChild(d);
+    });
     if (t.note) ai.appendChild(el("div", "aw", t.note));
     var al = el("div", "al");
     (t.links || []).forEach(function (l) {

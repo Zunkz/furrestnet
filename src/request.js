@@ -1,4 +1,15 @@
 const MAX = { name: 64, text: 1800, links: 8, title: 80 };
+// Bluesky / Twitter box: a handle (@name) or a profile link. Returns { text, url } (url only when it is a safe link to that site).
+function social(v, hosts, base) {
+  v = clean(v, 100);
+  if (!v) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(v) ? v : "https://" + v);
+    if (u.protocol === "https:" && hosts.includes(u.hostname.replace(/^www\./i, "").toLowerCase()) && !/\s/.test(v)) return { text: v.replace(/^https?:\/\//i, "").replace(/\/$/, ""), url: u.href };
+  } catch (_) {}
+  const h = v.replace(/^@/, "");
+  return { text: v, url: /^[A-Za-z0-9._-]{1,60}$/.test(h) ? base + h : "" };
+}
 import { queueTrack } from "./submissions.js";
 
 const json = (obj, status = 200) =>
@@ -162,8 +173,10 @@ export async function onRequestPost({ request, env }) {
 
   const name = clean(body && body.name, MAX.name);
   const text = clean(body && body.request, MAX.text);
+  const bluesky = social(body && body.bluesky, ["bsky.app"], "https://bsky.app/profile/");
+  const twitter = social(body && body.twitter, ["x.com", "twitter.com", "mobile.twitter.com"], "https://x.com/");
   if (!name) return json({ ok: false, error: "Please add your name." }, 400);
-  if (!text) return json({ ok: false, error: "Please add a track or a link." }, 400);
+  if (!text) return json({ ok: false, error: "Please add a track." }, 400);
 
   if (!env.ASSET_STORE) {
     console.error("ASSET_STORE (R2 bucket) is not bound");
@@ -175,7 +188,7 @@ export async function onRequestPost({ request, env }) {
   } catch (_) {
     info = { rest: text, links: [], more: 0 };
   }
-  const r = await queueTrack(env, { id: crypto.randomUUID(), at: Date.now(), kind: "track", name, note: info.rest.slice(0, 1800), links: info.links, more: info.more });
+  const r = await queueTrack(env, { id: crypto.randomUUID(), at: Date.now(), kind: "track", name, bluesky, twitter, note: info.rest.slice(0, 1800), links: info.links, more: info.more });
   if (r.error) return json({ ok: false, error: r.error }, r.status || 500);
   return json({ ok: true });
 }

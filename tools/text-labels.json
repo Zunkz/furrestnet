@@ -148,6 +148,14 @@
     "Radio page",
     "Request form: name box hint"
   ],
+  "radio.req.bsky": [
+    "Radio page",
+    "Request form: Bluesky box hint"
+  ],
+  "radio.req.twitter": [
+    "Radio page",
+    "Request form: Twitter box hint"
+  ],
   "radio.req.text": [
     "Radio page",
     "Request form: tracks box hint"
