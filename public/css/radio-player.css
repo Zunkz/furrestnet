@@ -1067,6 +1067,11 @@ html.lowfx #npBox.hist #npHistPanel {
 .reqmsg[hidden] {
   display: none;
 }
+.reqmsg.ok {
+  color: #b6f5c8;
+  background: rgba(90, 220, 140, 0.1);
+  border-color: rgba(90, 220, 140, 0.4);
+}
 .reqmsg.err {
   color: #ffb4b4;
   background: rgba(255, 120, 120, 0.1);

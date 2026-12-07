@@ -12,10 +12,7 @@
   var label = btn.textContent,
     busy = false,
     COOLDOWN = 30000,
-    KEY = "furrest-req-last",
-    INVITE = "https://discord.gg/YJfU7mBxf9",
-    pop = null,
-    popPrev = null;
+    KEY = "furrest-req-last";
 
   function say(kind, t) {
     msg.className = "reqnote reqmsg " + kind;
@@ -38,69 +35,20 @@
     }
   }
 
+  // other scripts check this to pause their effects while a pop-up is open; this form no longer has one
   window.__reqPopOpen = function () {
-    return !!pop;
+    return false;
   };
 
-  function closePop() {
-    if (!pop) return;
-    var p = pop;
-    pop = null;
-    document.removeEventListener("keydown", onKey, true);
-    p.classList.remove("in");
-    setTimeout(function () {
-      if (p.parentNode) p.parentNode.removeChild(p);
-    }, 200);
-    try {
-      if (popPrev && popPrev.focus) popPrev.focus({ preventScroll: true });
-    } catch (_) {}
-    popPrev = null;
-  }
-  function onKey(e) {
-    if (!pop) return;
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      closePop();
-    } else if (e.key === "Tab") {
-      var items = pop.querySelectorAll("a[href],button"),
-        first = items[0],
-        last = items[items.length - 1];
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === pop.firstChild)) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      } else if (!pop.contains(document.activeElement)) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-  }
-  function openPop() {
-    if (pop) return;
-    popPrev = document.activeElement;
-    pop = document.createElement("div");
-    pop.className = "reqpop";
-    pop.innerHTML =
-      '<div class="reqpop-card" role="dialog" aria-modal="true" aria-labelledby="reqpopT" aria-describedby="reqpopD" tabindex="-1">' +
-      '<h3 id="reqpopT">Request <span class="grad">sent!</span></h3>' +
-      '<p id="reqpopD">Your request was sent to the team. Thanks for the suggestion!</p>' +
-      '<div class="reqpop-btns">' +
-      '<a class="btn btn-primary qbtn qbtn-lit" data-pop="join" target="_blank" rel="noopener noreferrer">Join server</a>' +
-      '<button class="btn btn-ghost qbtn qbtn-dark" data-pop="close" type="button">Close</button>' +
-      "</div></div>";
-    pop.querySelector("[data-pop=join]").href = INVITE;
-    pop.addEventListener("mousedown", function (e) {
-      if (e.target === pop) closePop();
-    });
-    pop.querySelector("[data-pop=close]").addEventListener("click", closePop);
-    document.body.appendChild(pop);
-    document.addEventListener("keydown", onKey, true);
-    void pop.offsetWidth;
-    pop.classList.add("in");
-    pop.firstChild.focus({ preventScroll: true });
+  var okTimer = null;
+  function sent() {
+    clearTimeout(okTimer);
+    say("ok", "Request sent! Thanks for the suggestion.");
+    btn.textContent = "Sent \u2713";
+    okTimer = setTimeout(function () {
+      if (msg.classList.contains("ok")) say("", "");
+      if (!busy) btn.textContent = label;
+    }, 6000);
   }
 
   function send() {
@@ -112,6 +60,7 @@
     var w = wait();
     if (w > 0) return say("err", "Please wait " + Math.ceil(w / 1000) + "s before sending another request.");
     if (location.protocol === "file:") return say("err", "Requests only work on the live site.");
+    clearTimeout(okTimer);
     busy = true;
     btn.disabled = true;
     btn.textContent = "Sending...";
@@ -136,7 +85,7 @@
             if (tw) tw.value = "";
             if (trap) trap.value = "";
             say("", "");
-            openPop();
+            sent(true);
           } else say("err", d.error || "Couldn't send your request. Try again later.");
         });
       })
@@ -146,7 +95,7 @@
       .then(function () {
         busy = false;
         btn.disabled = false;
-        btn.textContent = label;
+        if (!msg.classList.contains("ok")) btn.textContent = label;
       });
   }
   btn.addEventListener("click", send);
