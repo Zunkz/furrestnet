@@ -171,6 +171,22 @@ header.top #viewSite { margin-left: auto; }
 .arow .al { margin-top: 5px; display: flex; gap: 4px 14px; flex-wrap: wrap; font-size: 13px; }
 .arow .al a { color: var(--lav); word-break: break-all; }
 .arow .aw { margin-top: 5px; color: var(--soft); font-size: 13px; line-height: 1.45; word-break: break-word; }
+/* bulk edit, genre manager */
+.selrow { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 14px; color: var(--soft); }
+.selrow label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.selrow input, .arow .pick { width: 20px; height: 20px; accent-color: var(--coral2); cursor: pointer; flex: none; margin: 0; }
+.arow.picked { --frame: var(--hov); }
+.bulk { position: sticky; top: 8px; z-index: 15; padding: 12px 16px 10px; margin-bottom: 12px; display: grid; gap: 10px; --frame: var(--hov); }
+.bulk .brow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.bulk .brow .field { margin: 0; flex: 1 1 220px; min-width: 160px; }
+.bulk .bhead b { font-size: 15px; }
+.bulk .bhint { color: var(--mute); font-size: 12.5px; }
+.glist { display: grid; max-height: 460px; overflow: auto; }
+.grow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--line); }
+.grow .gn { flex: 1 1 200px; font-weight: 700; word-break: break-word; }
+.grow .gc { color: var(--mute); font-size: 13px; min-width: 84px; }
+.grow .field { margin: 0; flex: 1 1 200px; padding: 7px 10px; font-size: 14px; }
+@media (max-width: 560px) { .bulk { position: static; } }
 @media (max-width: 560px) { .aform .two { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .tlist { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } .cmp.two { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .btn, .toast { transition: none; } }
@@ -227,6 +243,7 @@ header.top #viewSite { margin-left: auto; }
       </form>
       <div class="abar">
         <button class="btn sm" id="aCheck" type="button">Check for duplicates &amp; typos</button>
+        <button class="btn sm" id="aGenreMgr" type="button">Genres…</button>
         <button class="btn sm" id="aExportCsv" type="button">Export CSV</button>
         <button class="btn sm" id="aExportJson" type="button">Export JSON</button>
         <button class="btn sm" id="aImport" type="button">Import…</button>
@@ -242,8 +259,26 @@ header.top #viewSite { margin-left: auto; }
         <select class="field" id="fGenre" aria-label="Genre"><option value="">Any genre</option></select>
         <select class="field" id="fPlat" aria-label="Platform"><option value="">Any platform</option></select>
         <select class="field" id="fRadio" aria-label="Furry Radio"><option value="">Furry Radio: any</option><option value="yes">On Furry Radio</option><option value="no">Not on Furry Radio</option></select>
+        <select class="field" id="fMissing" aria-label="Missing info"><option value="">Missing info: any</option><option value="nolinks">No links</option><option value="nospot">No Spotify ID</option><option value="allhidden">All platforms hidden</option></select>
+        <select class="field" id="aSort" aria-label="Sort"><option value="az">Sort: Name A–Z</option><option value="za">Sort: Name Z–A</option><option value="gen">Sort: Most genres</option><option value="genl">Sort: Fewest genres</option><option value="radio">Sort: Furry Radio first</option><option value="plat">Sort: Most platforms</option><option value="mine">Sort: Added / edited by you first</option></select>
         <button class="btn sm" id="aClearF" type="button" hidden>Clear filters</button>
         <div class="meta" id="aCount"></div>
+      </div>
+      <div class="selrow" id="aSelRow" hidden><label><input type="checkbox" id="aSelAll" /> <span id="aSelAllTxt"></span></label></div>
+      <div class="bulk fr" id="aBulk" hidden>
+        <div class="brow bhead"><b id="bCount"></b><button class="btn sm" id="bClear" type="button">Clear selection</button></div>
+        <div class="brow">
+          <input class="field" id="bGenre" list="bGenreList" placeholder="Genre, e.g. SYNTHWAVE (commas for several)" aria-label="Genre to add or remove" autocomplete="off" />
+          <datalist id="bGenreList"></datalist>
+          <button class="btn pri sm" id="bAddG" type="button">Add genre</button>
+          <button class="btn sm" id="bRemG" type="button">Remove genre</button>
+        </div>
+        <div class="brow">
+          <button class="btn sm" id="bRadioOn" type="button">Put on Furry Radio ★</button>
+          <button class="btn sm" id="bRadioOff" type="button">Take off Furry Radio</button>
+          <button class="btn sm danger" id="bRemove" type="button">Remove selected</button>
+        </div>
+        <div class="bhint">Applies to every selected artist, including ones the filters are hiding right now. Nothing goes live until you press Save changes.</div>
       </div>
       <div class="alist" id="aList"></div>
       <div class="acts" style="margin-top:14px"><button class="btn sm" id="aMore" type="button" hidden>Show more</button></div>
@@ -567,6 +602,7 @@ header.top #viewSite { margin-left: auto; }
 
   /* ---------- artists editor ---------- */
   var adata = null, aBase = [], aAdded = [], aRemoved = {}, aOrig = "", aEdit = null, aShown = 60, aSubEdit = null;
+  var aSel = {}, aVisible = [], genOn = false, genUI = null;
   var lc = function (s) { return String(s).toLowerCase(); };
   function aSnap() { return JSON.stringify([aAdded, Object.keys(aRemoved).sort()]); }
   function artDirty() { return !!adata && aSnap() !== aOrig; }
@@ -574,7 +610,7 @@ header.top #viewSite { margin-left: auto; }
     return api("/api/admin/artists").then(function (d) {
       adata = d; aBase = d.base; aAdded = d.added.map(function (r) { return r.slice(); }); aRemoved = {};
       d.removed.forEach(function (n) { aRemoved[lc(n)] = n; });
-      aOrig = aSnap(); aEdit = null; aShown = 60; buildPlats(); resetForm(); renderArtists();
+      aOrig = aSnap(); aEdit = null; aShown = 60; aSel = {}; buildPlats(); resetForm(); renderArtists();
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
   function buildPlats() {
@@ -668,11 +704,33 @@ header.top #viewSite { margin-left: auto; }
     }
     fill($("#fGenre"), "Any genre", gc, "No genres", ng);
     fill($("#fPlat"), "Any platform", pc, "No platforms", np);
+    var nl = 0, ns = 0, nh = 0, mo = $("#fMissing").options;
+    live.forEach(function (e) { if (!hasLinks(e.row)) nl++; if (!e.row[4]) ns++; if (allHidden(e.row)) nh++; });
+    mo[1].textContent = "No links (" + nl + ")"; mo[2].textContent = "No Spotify ID (" + ns + ")"; mo[3].textContent = "All platforms hidden (" + nh + ")";
+    var gn = Object.keys(gc).sort(function (a, b) { return a.localeCompare(b); }), dsig = gn.join("|"), dl = $("#bGenreList");
+    if (dl._sig !== dsig) { dl._sig = dsig; dl.innerHTML = ""; gn.forEach(function (n) { var o = document.createElement("option"); o.value = n; dl.appendChild(o); }); }
   }
+  function hasLinks(r) { return !!(r[5] && typeof r[5] === "object" && Object.keys(r[5]).length); }
+  function allHidden(r) { return Array.isArray(r[6]) && APL().filter(function (p) { return r[6].indexOf(p) >= 0; }).length >= APL().length; }
+  function cmpE(a, b) { return sortKey(a.row[0]).localeCompare(sortKey(b.row[0]), undefined, { sensitivity: "base" }) || String(a.row[0]).localeCompare(String(b.row[0])); }
+  function platCount(r) { var n = platsOf(r).length; if (r[4] && platsOf(r).indexOf("Spotify") < 0) n++; return n; }
+  // same sorts as the Music Index page, plus "added / edited by you first"
+  var CMPS = {
+    az: cmpE,
+    za: function (a, b) { return cmpE(b, a); },
+    gen: function (a, b) { return genresOf(b.row).length - genresOf(a.row).length || cmpE(a, b); },
+    genl: function (a, b) { return genresOf(a.row).length - genresOf(b.row).length || cmpE(a, b); },
+    radio: function (a, b) { return (b.row[3] ? 1 : 0) - (a.row[3] ? 1 : 0) || cmpE(a, b); },
+    plat: function (a, b) { return platCount(b.row) - platCount(a.row) || cmpE(a, b); },
+    mine: function (a, b) { return (b.state !== "base" ? 1 : 0) - (a.state !== "base" ? 1 : 0) || cmpE(a, b); }
+  };
   function renderArtists() {
     var all = entries(), q = lc($("#aSearch").value.trim()), f = $("#aFilter").value;
     fillFilters(all);
-    var fg = $("#fGenre").value, fp = $("#fPlat").value, fr = $("#fRadio").value;
+    // drop selections for artists that are no longer on the site (removed, renamed away, reloaded)
+    var liveK = {}; all.forEach(function (e) { if (e.state !== "removed") liveK[lc(e.row[0])] = 1; });
+    Object.keys(aSel).forEach(function (k) { if (!liveK[k]) delete aSel[k]; });
+    var fg = $("#fGenre").value, fp = $("#fPlat").value, fr = $("#fRadio").value, fm = $("#fMissing").value;
     var visible = all.filter(function (e) {
       if (f === "removed") { if (e.state !== "removed") return false; }
       else {
@@ -684,24 +742,36 @@ header.top #viewSite { margin-left: auto; }
       if (fr === "no" && e.row[3]) return false;
       if (fg) { var gs = genresOf(e.row); if (fg === "\u0000none" ? gs.length : gs.indexOf(fg) < 0) return false; }
       if (fp) { var ps = platsOf(e.row); if (fp === "\u0000none" ? ps.length : ps.indexOf(fp) < 0) return false; }
+      if (fm === "nolinks" && hasLinks(e.row)) return false;
+      if (fm === "nospot" && e.row[4]) return false;
+      if (fm === "allhidden" && !allHidden(e.row)) return false;
       return true;
     });
-    $("#aClearF").hidden = !(fg || fp || fr);
-    visible.sort(function (a, b) { return sortKey(a.row[0]).localeCompare(sortKey(b.row[0]), undefined, { sensitivity: "base" }); });
+    $("#aClearF").hidden = !(fg || fp || fr || fm);
+    visible.sort(CMPS[$("#aSort").value] || CMPS.az);
+    aVisible = visible;
     var live = all.filter(function (e) { return e.state !== "removed"; }).length;
     var nAdd = all.filter(function (e) { return e.state === "added"; }).length, nEd = all.filter(function (e) { return e.state === "edited"; }).length;
     var nRm = all.filter(function (e) { return e.state === "removed"; }).length;
     $("#aCount").textContent = live + " artists on the site · " + nAdd + " added · " + nEd + " edited · " + nRm + " removed · showing " + Math.min(visible.length, aShown) + " of " + visible.length;
     var list = $("#aList"); list.innerHTML = "";
     visible.slice(0, aShown).forEach(function (e) { list.appendChild(artistRow(e)); });
-    if (!visible.length) list.appendChild(el("div", "meta", f === "removed" && !q && !fg && !fp && !fr ? "No artists removed." : "No artists match."));
+    if (!visible.length) list.appendChild(el("div", "meta", f === "removed" && !q && !fg && !fp && !fr && !fm ? "No artists removed." : "No artists match."));
     $("#aMore").hidden = visible.length <= aShown;
     var dirty = artDirty(); $("#artBar").hidden = !dirty;
     $("#artInfo").textContent = "Changes not saved yet";
+    updateBulk();
+    if (genOn) renderGenres();
     if (checkOn) scheduleCheck();
   }
-  function artistRow(e) {
+  function artistRow(e, noPick) {
     var r = e.row, row = el("div", "arow fr" + (e.state === "added" || e.state === "edited" ? " added" : "") + (e.state === "removed" ? " removed" : ""));
+    if (!noPick && e.state !== "removed") {
+      var pk = el("input", "pick"); pk.type = "checkbox"; pk.checked = !!aSel[lc(r[0])]; pk.setAttribute("aria-label", "Select " + r[0]);
+      if (pk.checked) row.classList.add("picked");
+      pk.addEventListener("change", function () { if (pk.checked) aSel[lc(r[0])] = 1; else delete aSel[lc(r[0])]; row.classList.toggle("picked", pk.checked); updateBulk(); });
+      row.appendChild(pk);
+    }
     var ai = el("div", "ai"); ai.appendChild(el("div", "an", r[0]));
     ai.appendChild(el("div", "ag", r[1] || "No genres"));
     var ap = el("div", "ap");
@@ -754,8 +824,8 @@ header.top #viewSite { margin-left: auto; }
   $("#aCancel").addEventListener("click", function () { var wasSub = !!aSubEdit; resetForm(); if (wasSub) setTab("submissions"); });
   $("#aSearch").addEventListener("input", function () { aShown = 60; renderArtists(); });
   $("#aFilter").addEventListener("change", function () { aShown = 60; renderArtists(); });
-  ["#fGenre", "#fPlat", "#fRadio"].forEach(function (id) { $(id).addEventListener("change", function () { aShown = 60; renderArtists(); }); });
-  $("#aClearF").addEventListener("click", function () { $("#fGenre").value = ""; $("#fPlat").value = ""; $("#fRadio").value = ""; aShown = 60; renderArtists(); });
+  ["#fGenre", "#fPlat", "#fRadio", "#fMissing", "#aSort"].forEach(function (id) { $(id).addEventListener("change", function () { aShown = 60; renderArtists(); }); });
+  $("#aClearF").addEventListener("click", function () { $("#fGenre").value = ""; $("#fPlat").value = ""; $("#fRadio").value = ""; $("#fMissing").value = ""; aShown = 60; renderArtists(); });
   $("#aMore").addEventListener("click", function () { aShown += 120; renderArtists(); });
   $("#artSave").addEventListener("click", function () {
     var b = $("#artSave"); b.disabled = true;
@@ -772,8 +842,8 @@ header.top #viewSite { margin-left: auto; }
     if (e.src === "added") aAdded[e.idx] = nr;
     else { aRemoved[lc(e.row[0])] = e.row[0]; aAdded.push(nr); }
   }
-  function toolsOpen(title) { $("#aToolsTitle").textContent = title; $("#aTools").hidden = false; $("#aToolsBody").innerHTML = ""; return $("#aToolsBody"); }
-  $("#aToolsClose").addEventListener("click", function () { $("#aTools").hidden = true; checkOn = false; $("#aToolsBody").innerHTML = ""; });
+  function toolsOpen(title) { genOn = false; $("#aToolsTitle").textContent = title; $("#aTools").hidden = false; $("#aToolsBody").innerHTML = ""; return $("#aToolsBody"); }
+  $("#aToolsClose").addEventListener("click", function () { $("#aTools").hidden = true; checkOn = false; genOn = false; $("#aToolsBody").innerHTML = ""; });
 
   /* --- row <-> plain object --- */
   function rowToObj(r) {
@@ -1022,7 +1092,7 @@ header.top #viewSite { margin-left: auto; }
       res.groups.slice(0, 50).forEach(function (g) {
         var w = el("div", "tgroup");
         w.appendChild(el("div", "ttl", g.kind === "same" ? "Same name (ignoring capitals, accents and punctuation)" : "Very similar names, maybe a typo or the same artist twice"));
-        g.items.forEach(function (e) { w.appendChild(artistRow(e)); });
+        g.items.forEach(function (e) { w.appendChild(artistRow(e, true)); });
         var b = el("button", "btn sm", "Not a duplicate"); b.type = "button";
         b.addEventListener("click", function () { ignored[g.key] = 1; runCheck(); });
         var a = el("div", "acts"); a.appendChild(b); w.appendChild(a); box.appendChild(w);
@@ -1047,6 +1117,153 @@ header.top #viewSite { margin-left: auto; }
   }
   function scheduleCheck() { clearTimeout(checkT); checkT = setTimeout(function () { if (checkOn) runCheck(); }, 400); }
   $("#aCheck").addEventListener("click", function () { if (!adata) { toast("The artist list hasn't loaded yet.", true); return; } runCheck(true); });
+  /* ---------- bulk edit + genre manager ---------- */
+  function gNorm(s) { return String(s).replace(/\s+/g, " ").trim().toUpperCase(); }
+  function gParse(s) { var out = []; String(s).split(",").forEach(function (x) { x = gNorm(x); if (x && out.indexOf(x) < 0) out.push(x); }); return out; }
+  function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+  // Runs tf(obj) on each entry (tf edits o.genres / o.radio) and saves only the rows that really changed, as edits.
+  // Returns { changed, skipped } or { error }. Nothing is touched if the edits wouldn't fit.
+  function applyToEntries(list, tf) {
+    var plan = [], skipped = 0, need = 0;
+    list.forEach(function (e) {
+      var o = rowToObj(e.row), before = JSON.stringify([o.genres.map(gNorm), o.radio]);
+      tf(o);
+      if (JSON.stringify([o.genres.map(gNorm), o.radio]) === before) return;
+      var c = objToRow(o);
+      if (c.error || c.row[1].length > 300) { skipped++; return; }
+      plan.push({ e: e, row: c.row }); if (e.src === "base") need++;
+    });
+    if (aAdded.length + need > 3000) return { error: "That would go over the limit of 3000 added or edited artists. Save your changes first, then try again." };
+    plan.forEach(function (p) { setRow(p.e, p.row); });
+    return { changed: plan.length, skipped: skipped };
+  }
+  function selEntries() { return liveEntries().filter(function (e) { return aSel[lc(e.row[0])]; }); }
+  function skipNote(n) { return n ? " · " + n + " skipped (too many genres, or a link the editor couldn't re-check)" : ""; }
+  function bulkDone(msg) { if (aEdit) resetForm(); renderArtists(); toast(msg + " Save changes to make it live."); }
+  function updateBulk() {
+    var keys = Object.keys(aSel), n = keys.length, vis = {}, inView = 0;
+    var pick = aVisible.filter(function (e) { return e.state !== "removed"; }), sc = 0;
+    pick.forEach(function (e) { var k = lc(e.row[0]); vis[k] = 1; if (aSel[k]) sc++; });
+    keys.forEach(function (k) { if (vis[k]) inView++; });
+    $("#aBulk").hidden = !n;
+    $("#bCount").textContent = n + " selected" + (n > inView ? " · " + (n - inView) + " not in the current list" : "");
+    $("#aSelRow").hidden = !pick.length;
+    $("#aSelAllTxt").textContent = "Select all " + pick.length + " matching";
+    var cb = $("#aSelAll"); cb.checked = pick.length > 0 && sc === pick.length; cb.indeterminate = sc > 0 && sc < pick.length;
+  }
+  $("#aSelAll").addEventListener("change", function () {
+    var on = this.checked;
+    aVisible.forEach(function (e) { if (e.state === "removed") return; if (on) aSel[lc(e.row[0])] = 1; else delete aSel[lc(e.row[0])]; });
+    renderArtists();
+  });
+  $("#bClear").addEventListener("click", function () { aSel = {}; renderArtists(); });
+  function bulkGenre(add) {
+    var gs = gParse($("#bGenre").value);
+    if (!gs.length) { toast("Type a genre first.", true); $("#bGenre").focus(); return; }
+    var sel = selEntries(); if (!sel.length) return;
+    var r = applyToEntries(sel, function (o) {
+      var cur = o.genres.map(gNorm);
+      if (add) gs.forEach(function (g) { if (cur.indexOf(g) < 0) cur.push(g); });
+      else cur = cur.filter(function (g) { return gs.indexOf(g) < 0; });
+      o.genres = cur;
+    });
+    if (r.error) { toast(r.error, true); return; }
+    if (!r.changed) { toast((r.skipped ? "Nothing changed" + skipNote(r.skipped) : add ? "They all have that already." : "None of them have that genre") + ".", !!r.skipped); return; }
+    var same = sel.length - r.changed - r.skipped;
+    bulkDone((add ? "Added " : "Removed ") + gs.join(", ") + (add ? " to " : " from ") + plural(r.changed, "artist") + (same ? " (" + same + (add ? " already had it" : " didn't have it") + ")" : "") + skipNote(r.skipped) + ".");
+  }
+  $("#bAddG").addEventListener("click", function () { bulkGenre(true); });
+  $("#bRemG").addEventListener("click", function () { bulkGenre(false); });
+  $("#bGenre").addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); bulkGenre(true); } });
+  function bulkRadio(on) {
+    var sel = selEntries(); if (!sel.length) return;
+    var r = applyToEntries(sel, function (o) { o.radio = on; });
+    if (r.error) { toast(r.error, true); return; }
+    if (!r.changed) { toast((r.skipped ? "Nothing changed" + skipNote(r.skipped) : on ? "They're all on Furry Radio already" : "None of them are on Furry Radio") + ".", !!r.skipped); return; }
+    bulkDone(plural(r.changed, "artist") + (on ? " now on Furry Radio" : " taken off Furry Radio") + skipNote(r.skipped) + ".");
+  }
+  $("#bRadioOn").addEventListener("click", function () { bulkRadio(true); });
+  $("#bRadioOff").addEventListener("click", function () { bulkRadio(false); });
+  $("#bRemove").addEventListener("click", function () {
+    var sel = selEntries(); if (!sel.length) return;
+    if (!confirm("Remove " + plural(sel.length, "artist") + " from the Music Index?\n\nNothing goes live until you press Save changes, and you can still Discard.")) return;
+    var idx = [];
+    sel.forEach(function (e) { if (e.src === "added") idx.push(e.idx); else aRemoved[lc(e.row[0])] = e.row[0]; });
+    idx.sort(function (a, b) { return b - a; }).forEach(function (i) { aAdded.splice(i, 1); });
+    aSel = {};
+    bulkDone(plural(sel.length, "artist") + " removed.");
+  });
+
+  /* genre manager: every genre with its count; rename (= merge into a new name), delete from everyone */
+  function genreTally() { var t = {}; liveEntries().forEach(function (e) { genresOf(e.row).forEach(function (g) { t[g] = (t[g] || 0) + 1; }); }); return t; }
+  function renderGenres() {
+    if (!genOn || !genUI) return;
+    var t = genreTally(), names = Object.keys(t), total = names.length, w = lc(genUI.q.value.trim()), so = genUI.so.value;
+    var ones = names.filter(function (n) { return t[n] === 1; }).length;
+    names = names.filter(function (n) { return !w || lc(n).indexOf(w) >= 0; });
+    names.sort(so === "most" ? function (a, b) { return t[b] - t[a] || a.localeCompare(b); } : so === "rare" ? function (a, b) { return t[a] - t[b] || a.localeCompare(b); } : function (a, b) { return a.localeCompare(b); });
+    genUI.info.textContent = plural(total, "genre") + " · " + ones + " used by just one artist" + (w ? " · " + names.length + " match" : "") + ". Renaming to a name that already exists merges the two. Nothing changes on the site until you press Save changes.";
+    genUI.list.innerHTML = "";
+    names.forEach(function (n) { genUI.list.appendChild(genreRow(n, t[n], t)); });
+    if (!names.length) genUI.list.appendChild(el("div", "meta", "No genres match."));
+  }
+  function genreRow(n, c, tally) {
+    var row = el("div", "grow");
+    function btn(t, cls, fn) { var b = el("button", "btn sm " + cls, t); b.type = "button"; b.addEventListener("click", fn); row.appendChild(b); return b; }
+    function users() { return liveEntries().filter(function (e) { return genresOf(e.row).indexOf(n) >= 0; }); }
+    function plain() {
+      row.innerHTML = "";
+      row.appendChild(el("span", "gn", n)); row.appendChild(el("span", "gc", plural(c, "artist")));
+      btn("Show", "", function () {
+        if ($("#aFilter").value === "removed") $("#aFilter").value = "all";
+        $("#fGenre").value = n; aShown = 60; renderArtists(); $("#aList").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      btn("Rename", "", edit);
+      btn("Delete", "danger", function () {
+        if (!confirm("Take " + n + " off all " + plural(c, "artist") + "?\n\nNothing goes live until you press Save changes.")) return;
+        var r = applyToEntries(users(), function (o) { o.genres = o.genres.map(gNorm).filter(function (g) { return g !== n; }); });
+        if (r.error) { toast(r.error, true); return; }
+        bulkDone(n + " removed from " + plural(r.changed, "artist") + skipNote(r.skipped) + ".");
+      });
+    }
+    function edit() {
+      row.innerHTML = "";
+      var inp = el("input", "field"); inp.value = n; inp.maxLength = 60; inp.setAttribute("aria-label", "New name for " + n);
+      var hint = el("span", "meta");
+      function upd() { var to = gNorm(inp.value); hint.textContent = !to || to === n ? "" : tally[to] ? "Merges into the existing " + to + " (" + plural(tally[to], "artist") + ")" : "New name"; }
+      function go() {
+        var to = gNorm(inp.value);
+        if (!to) { toast("Type a name.", true); return; }
+        if (to.indexOf(",") >= 0) { toast("A genre name can't contain a comma.", true); return; }
+        if (to === n) { plain(); return; }
+        var merged = !!tally[to];
+        var r = applyToEntries(users(), function (o) { var ng = []; o.genres.map(gNorm).forEach(function (g) { g = g === n ? to : g; if (ng.indexOf(g) < 0) ng.push(g); }); o.genres = ng; });
+        if (r.error) { toast(r.error, true); return; }
+        if (!r.changed) { toast("Nothing changed" + skipNote(r.skipped) + ".", true); return; }
+        bulkDone((merged ? "Merged " : "Renamed ") + n + " into " + to + " on " + plural(r.changed, "artist") + skipNote(r.skipped) + ".");
+      }
+      inp.addEventListener("input", upd);
+      inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); go(); } else if (ev.key === "Escape") plain(); });
+      row.appendChild(inp); btn("Apply", "pri", go); btn("Cancel", "", plain); row.appendChild(hint);
+      inp.focus(); inp.select();
+    }
+    plain(); return row;
+  }
+  $("#aGenreMgr").addEventListener("click", function () {
+    if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
+    checkOn = false;
+    var box = toolsOpen("Genres"); genOn = true;
+    var bar = el("div", "trow2"), q = el("input", "field"), so = el("select", "field");
+    q.type = "search"; q.placeholder = "Find a genre"; q.setAttribute("aria-label", "Find a genre"); q.style.maxWidth = "260px"; q.style.margin = "0";
+    so.setAttribute("aria-label", "Sort genres"); so.style.width = "auto"; so.style.margin = "0";
+    [["az", "A–Z"], ["most", "Most used"], ["rare", "Rarest first"]].forEach(function (s) { var o = el("option", null, s[1]); o.value = s[0]; so.appendChild(o); });
+    bar.appendChild(q); bar.appendChild(so);
+    var info = el("div", "meta"), list = el("div", "glist");
+    box.appendChild(bar); box.appendChild(info); box.appendChild(list);
+    genUI = { q: q, so: so, info: info, list: list };
+    q.addEventListener("input", renderGenres); so.addEventListener("change", renderGenres);
+    renderGenres(); $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
   $("#tabArtists").addEventListener("click", function () { setTab("artists"); });
 
   /* ---------- artist submissions ---------- */
