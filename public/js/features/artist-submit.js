@@ -9,6 +9,7 @@
       ["SoundCloud", "https://soundcloud.com/yourname"],
       ["YouTube", "https://www.youtube.com/@yourname"],
       ["Apple Music", "https://music.apple.com/…/artist/…"],
+      ["Tidal", "https://tidal.com/artist/…"],
       ["Mixcloud", "https://www.mixcloud.com/yourname"]
     ],
     COOLDOWN = 30000,

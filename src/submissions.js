@@ -35,6 +35,7 @@ const HOSTS = {
   YouTube: /(^|\.)(youtube\.com|youtu\.be)$/,
   "Apple Music": /(^|\.)(music|itunes)\.apple\.com$/,
   SoundCloud: /(^|\.)soundcloud\.com$/,
+  Tidal: /(^|\.)tidal\.com$/,
   Mixcloud: /(^|\.)mixcloud\.com$/,
 };
 

@@ -555,7 +555,7 @@ header.top #viewSite { margin-left: auto; }
     var box = $("#aPlats"); if (box.children.length) return;
     adata.platforms.forEach(function (p) {
       var w = el("div", "pi"), l = el("label"), c = el("input"), u = el("input", "field");
-      c.type = "checkbox"; c.value = p; c.defaultChecked = true; c.checked = true; l.appendChild(c); l.appendChild(document.createTextNode(" " + p));
+      c.type = "checkbox"; c.value = p; c.defaultChecked = p !== "Mixcloud"; c.checked = p !== "Mixcloud"; l.appendChild(c); l.appendChild(document.createTextNode(" " + p));
       u.type = "url"; u.dataset.p = p; u.autocomplete = "off"; u.setAttribute("aria-label", p + " link");
       u.placeholder = p === "Spotify" ? "https://open.spotify.com/artist/… (optional)" : "https://… (optional)";
       u.addEventListener("input", function () { if (u.value.trim()) c.checked = true; });

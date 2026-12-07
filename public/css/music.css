@@ -349,6 +349,8 @@
 .mx-menu a.mx-direct[data-p="Apple Music"]:hover::after, .mx-menu a.mx-direct[data-p="Apple Music"]:focus-visible::after { background: #fa5c70; }
 .mx-menu a.mx-direct[data-p="SoundCloud"] { --frame: #ff7733; }
 .mx-menu a.mx-direct[data-p="SoundCloud"]:hover::after, .mx-menu a.mx-direct[data-p="SoundCloud"]:focus-visible::after { background: #ff7733; }
+.mx-menu a.mx-direct[data-p="Tidal"] { --frame: #33e6e6; }
+.mx-menu a.mx-direct[data-p="Tidal"]:hover::after, .mx-menu a.mx-direct[data-p="Tidal"]:focus-visible::after { background: #33e6e6; }
 .mx-menu a.mx-direct[data-p="Mixcloud"] { --frame: #7a5cff; }
 .mx-menu a.mx-direct[data-p="Mixcloud"]:hover::after, .mx-menu a.mx-direct[data-p="Mixcloud"]:focus-visible::after { background: #7a5cff; }
 

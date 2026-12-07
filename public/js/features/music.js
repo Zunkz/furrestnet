@@ -31,13 +31,14 @@
   var q = $("mxQ"), count = $("mxCount"), grid = $("mxGrid"), barwrap = $("mxBar"), fbtn = $("mxFbtn"), fnum = $("mxFnum"),
     panel = $("mxFilters"), gp = $("mxGenres"), pp = $("mxPlats") || document.createElement("div"), rp = $("mxRadio"), act = $("mxActive"), gs = $("mxGs"), none = $("mxNone"),
     done = $("mxDone");
-  var PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Mixcloud"], MINGEN = 5;
+  var PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"], MINGEN = 5;
   var FIND = [
     ["Spotify", "https://open.spotify.com/search/"],
     ["YouTube", "https://www.youtube.com/results?search_query="],
     ["Apple Music", "https://music.apple.com/us/search?term="],
     ["SoundCloud", "https://soundcloud.com/search?q="],
     ["Bandcamp", "https://bandcamp.com/search?q="],
+    ["Tidal", "https://tidal.com/search?q="],
     ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="],
   ];
   var cards = [], tg = {}, tp = {}, tr = 0, frag = document.createDocumentFragment();

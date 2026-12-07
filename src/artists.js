@@ -4,7 +4,7 @@
 // and the Worker appends a few lines to artists.js as it serves it, so the page sees the edited list straight away.
 
 const KEY = "artists.json";
-export const PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Mixcloud"];
+export const PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"];
 const ASSET_PATH = "/js/data/artists.js";
 const MAX_ADDED = 3000;
 const MAX_REMOVED = 6000;
