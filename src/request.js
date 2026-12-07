@@ -182,14 +182,13 @@ export async function onRequestPost({ request, env }) {
   if (body && body.website) return json({ ok: true });
 
   const name = clean(body && body.name, MAX.name);
-  const text = clean(body && body.request, MAX.text);
   const bluesky = social(body && body.bluesky, ["bsky.app"], "https://bsky.app/profile/");
   const twitter = social(body && body.twitter, ["x.com", "twitter.com", "mobile.twitter.com"], "https://x.com/");
   if (!name) return json({ ok: false, error: "Please add your name." }, 400);
   const ym = songLink(body && body.ytmusic, /^(music\.youtube\.com|youtube\.com|m\.youtube\.com|youtu\.be)$/, "YouTube Music");
   const sp = songLink(body && body.spotify, /^(open\.spotify\.com|spotify\.link)$/, "Spotify");
   if (ym.error || sp.error) return json({ ok: false, error: ym.error || sp.error }, 400);
-  if (!text && !ym.url && !sp.url) return json({ ok: false, error: "Please add a song." }, 400);
+  if (!ym.url && !sp.url) return json({ ok: false, error: "Please add a song link." }, 400);
 
   if (!env.ASSET_STORE) {
     console.error("ASSET_STORE (R2 bucket) is not bound");
@@ -197,9 +196,9 @@ export async function onRequestPost({ request, env }) {
   }
   let info;
   try {
-    info = await parseTrack([ym.url, sp.url, text].filter(Boolean).join("\n"));
+    info = await parseTrack([ym.url, sp.url].filter(Boolean).join("\n"));
   } catch (_) {
-    info = { rest: text, links: [ym.url && { label: "YouTube Music", title: "Link", url: ym.url }, sp.url && { label: "Spotify", title: "Link", url: sp.url }].filter(Boolean), more: 0 };
+    info = { rest: "", links: [ym.url && { label: "YouTube Music", title: "Link", url: ym.url }, sp.url && { label: "Spotify", title: "Link", url: sp.url }].filter(Boolean), more: 0 };
   }
   const r = await queueTrack(env, { id: crypto.randomUUID(), at: Date.now(), kind: "track", name, bluesky, twitter, note: info.rest.slice(0, 1800), links: info.links, more: info.more });
   if (r.error) return json({ ok: false, error: r.error }, r.status || 500);

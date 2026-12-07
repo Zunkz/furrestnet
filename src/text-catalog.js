@@ -269,13 +269,6 @@ export const TEXTS = [
     "default": "Track's Spotify Link"
   },
   {
-    "key": "radio.req.text",
-    "kind": "text",
-    "group": "Radio page",
-    "label": "Request form: tracks box hint",
-    "default": "Tracks"
-  },
-  {
     "key": "radio.req.send",
     "kind": "text",
     "group": "Radio page",
