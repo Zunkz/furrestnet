@@ -36,9 +36,9 @@
     ["Spotify", "https://open.spotify.com/search/"],
     ["YouTube", "https://www.youtube.com/results?search_query="],
     ["Apple Music", "https://music.apple.com/us/search?term="],
+    ["Tidal", "https://tidal.com/search?q="],
     ["SoundCloud", "https://soundcloud.com/search?q="],
     ["Bandcamp", "https://bandcamp.com/search?q="],
-    ["Tidal", "https://tidal.com/search?q="],
     ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="],
   ];
   var cards = [], tg = {}, tp = {}, tr = 0, frag = document.createDocumentFragment();

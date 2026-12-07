@@ -255,6 +255,20 @@ export const TEXTS = [
     "default": "Twitter"
   },
   {
+    "key": "radio.req.ytm",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Request form: YouTube Music box hint",
+    "default": "Track's YouTube Music Link"
+  },
+  {
+    "key": "radio.req.spotify",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Request form: Spotify box hint",
+    "default": "Track's Spotify Link"
+  },
+  {
     "key": "radio.req.text",
     "kind": "text",
     "group": "Radio page",

@@ -10,6 +10,16 @@ function social(v, hosts, base) {
   const h = v.replace(/^@/, "");
   return { text: v, url: /^[A-Za-z0-9._-]{1,60}$/.test(h) ? base + h : "" };
 }
+// "Song on YouTube Music" / "Song on Spotify" boxes: a full link on the right site, or an error message.
+function songLink(v, ok, name) {
+  v = clean(v, 400);
+  if (!v) return { url: "" };
+  try {
+    const u = new URL(/^https?:\/\//i.test(v) ? v : "https://" + v);
+    if (u.protocol === "https:" && !/\s/.test(v) && ok.test(u.hostname.replace(/^www\./i, "").toLowerCase())) return { url: u.href };
+  } catch (_) {}
+  return { error: "That doesn't look like a " + name + " link." };
+}
 import { queueTrack } from "./submissions.js";
 
 const json = (obj, status = 200) =>
@@ -176,7 +186,10 @@ export async function onRequestPost({ request, env }) {
   const bluesky = social(body && body.bluesky, ["bsky.app"], "https://bsky.app/profile/");
   const twitter = social(body && body.twitter, ["x.com", "twitter.com", "mobile.twitter.com"], "https://x.com/");
   if (!name) return json({ ok: false, error: "Please add your name." }, 400);
-  if (!text) return json({ ok: false, error: "Please add a track." }, 400);
+  const ym = songLink(body && body.ytmusic, /^(music\.youtube\.com|youtube\.com|m\.youtube\.com|youtu\.be)$/, "YouTube Music");
+  const sp = songLink(body && body.spotify, /^(open\.spotify\.com|spotify\.link)$/, "Spotify");
+  if (ym.error || sp.error) return json({ ok: false, error: ym.error || sp.error }, 400);
+  if (!text && !ym.url && !sp.url) return json({ ok: false, error: "Please add a song." }, 400);
 
   if (!env.ASSET_STORE) {
     console.error("ASSET_STORE (R2 bucket) is not bound");
@@ -184,9 +197,9 @@ export async function onRequestPost({ request, env }) {
   }
   let info;
   try {
-    info = await parseTrack(text);
+    info = await parseTrack([ym.url, sp.url, text].filter(Boolean).join("\n"));
   } catch (_) {
-    info = { rest: text, links: [], more: 0 };
+    info = { rest: text, links: [ym.url && { label: "YouTube Music", title: "Link", url: ym.url }, sp.url && { label: "Spotify", title: "Link", url: sp.url }].filter(Boolean), more: 0 };
   }
   const r = await queueTrack(env, { id: crypto.randomUUID(), at: Date.now(), kind: "track", name, bluesky, twitter, note: info.rest.slice(0, 1800), links: info.links, more: info.more });
   if (r.error) return json({ ok: false, error: r.error }, r.status || 500);

@@ -156,6 +156,14 @@
     "Radio page",
     "Request form: Twitter box hint"
   ],
+  "radio.req.ytm": [
+    "Radio page",
+    "Request form: YouTube Music box hint"
+  ],
+  "radio.req.spotify": [
+    "Radio page",
+    "Request form: Spotify box hint"
+  ],
   "radio.req.text": [
     "Radio page",
     "Request form: tracks box hint"
