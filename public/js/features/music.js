@@ -111,7 +111,8 @@
     } else if (find) {
       var card = find.closest(".mx-card"), name = card.querySelector("h3").textContent;
       menu.innerHTML = "";
-      FIND.forEach(function (p) {
+      // only the platforms this artist is on (an artist with none listed still gets the full list)
+      FIND.filter(function (p) { return !card._p.length || card._p.indexOf(p[0]) > -1; }).forEach(function (p) {
         var a = document.createElement("a");
         a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0];
         if (p[0] === "Spotify" && card._sp) {

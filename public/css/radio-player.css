@@ -1604,7 +1604,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #radio #listen .rbtn-index:hover .rico svg,
 #radio #listen .rbtn-index:focus-visible .rico svg { stroke: #fff; }
 
-#npBox, #npBox.shift, #volBox, #sfxBtn {
+#npBox, #npBox.shift, #volBox, #sfxBtn, #dbgBtn, #dbgPanel {
   --q: polygon(0 0, 100% 4%, 99% 100%, 1% 96%);
   --frame: rgba(170, 215, 255, 0.6); --fill: rgba(14, 34, 96, 0.96);
   isolation: isolate; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
@@ -1612,17 +1612,27 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   filter: drop-shadow(0 8px 12px rgba(4, 10, 34, 0.55));
 }
 #volBox { --q: polygon(1% 0, 100% 2%, 98% 100%, 0 97%); }
-#npBox::before, #volBox::before, #sfxBtn::before, #npBox::after, #volBox::after, #sfxBtn::after {
+#npBox::before, #volBox::before, #sfxBtn::before, #dbgBtn::before, #dbgPanel::before, #npBox::after, #volBox::after, #sfxBtn::after, #dbgBtn::after, #dbgPanel::after {
   content: ""; position: absolute; clip-path: var(--q); pointer-events: none; transition: background 0.2s;
 }
-#npBox::before, #volBox::before, #sfxBtn::before { inset: 0; z-index: -2; background: var(--frame); }
-#npBox::after, #volBox::after, #sfxBtn::after { inset: 3px; z-index: -1; background: var(--fill); }
+#npBox::before, #volBox::before, #sfxBtn::before, #dbgBtn::before, #dbgPanel::before { inset: 0; z-index: -2; background: var(--frame); }
+#npBox::after, #volBox::after, #sfxBtn::after, #dbgBtn::after, #dbgPanel::after { inset: 3px; z-index: -1; background: var(--fill); }
 
 #sfxBtn { --q: polygon(0 0, 100% 6%, 98% 100%, 2% 94%); --tilt: -1.2deg; transform: rotate(var(--tilt)); }
 #sfxBtn::before, #sfxBtn::after { transform: rotate(calc(var(--tilt) * -1)); }
 #sfxBtn:hover { transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); color: #fff; }
 #sfxBtn:hover::before, #sfxBtn.on::before { background: #b9d6ff; }
 #sfxBtn.on { color: #fff; }
+
+/* data-used button + popup: same framed, tilted look as the mute button */
+#dbgBtn { --q: polygon(0 6%, 100% 0, 97% 94%, 3% 100%); --tilt: 1.2deg; transform: rotate(var(--tilt)); color: #bfc0f8; }
+#dbgBtn::before, #dbgBtn::after { transform: rotate(calc(var(--tilt) * -1)); }
+#dbgBtn:hover, #dbgBtn[aria-expanded="true"] { transform: translateY(-2px) rotate(calc(var(--tilt) + 1deg)); color: #fff; }
+#dbgBtn:hover::before, #dbgBtn[aria-expanded="true"]::before { background: #b9d6ff; }
+#dbgPanel { --q: polygon(0 0, 100% 1.5%, 99% 100%, 1% 98.5%); padding: 18px 20px 16px; border-radius: 0; }
+#dbgPanel .dh, #dbgPanel .dt { font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; text-transform: uppercase; }
+#dbgPanel .dh { font-size: 14px; letter-spacing: 0.08em; }
+#dbgPanel .dt { font-size: 40px; line-height: 1; letter-spacing: 0.02em; margin: 8px 0 12px; }
 
 #npTxt b {
   font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 17px; line-height: 1.1;

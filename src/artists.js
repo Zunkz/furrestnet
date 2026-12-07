@@ -62,7 +62,7 @@ export function cleanRow(r) {
     }
   }
   const hasLinks = Object.keys(links).length > 0;
-  const plats = PLATS.filter((x) => platforms.split(",").includes(x) || links[x]).join(",");
+  const plats = PLATS.filter((x) => platforms.split(",").includes(x) || links[x] || (x === "Spotify" && sp)).join(",");
   const row = [name, genres, plats];
   if (onRadio || sp || hasLinks) row.push(onRadio ? 1 : 0);
   if (sp || hasLinks) row.push(sp);

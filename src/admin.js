@@ -29,9 +29,7 @@ export const CATALOG = [
   { path: "assets/atlas/covers-2.webp", group: "Cover atlas", label: "Covers sheet 2", where: "Album cover mosaic. One sheet of tiles.", kinds: ["webp"], max: 12 * MB, exact: true },
   { path: "assets/atlas/covers-3.webp", group: "Cover atlas", label: "Covers sheet 3", where: "Album cover mosaic. One sheet of tiles.", kinds: ["webp"], max: 12 * MB, exact: true },
 ];
-const GROUP_NOTES = {
-  "Cover atlas": "Each sheet is cut into a fixed grid of covers (js/data/covers.js). Replacements need the exact same pixel size, otherwise the covers will be misaligned.",
-};
+const GROUP_NOTES = {}; // category descriptions are not shown in the admin panel
 const BY_PATH = new Map(CATALOG.map((a) => [a.path, a]));
 const MIME = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", woff: "font/woff", woff2: "font/woff2", ttf: "font/ttf", otf: "font/otf" };
 

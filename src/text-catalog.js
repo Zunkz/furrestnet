@@ -2,38 +2,31 @@
 export const GROUPS = [
   {
     "name": "Whole site",
-    "page": "/",
-    "note": "Shown on every page."
+    "page": "/"
   },
   {
     "name": "Home page",
-    "page": "/home",
-    "note": "The home page only has social buttons, so you can change where they link."
+    "page": "/home"
   },
   {
     "name": "Radio page",
-    "page": "/radio",
-    "note": "Wrap words in {{double braces}} to give them the colourful gradient, e.g. Furry {{Radio}}."
+    "page": "/radio"
   },
   {
     "name": "Rules page",
-    "page": "/rules",
-    "note": "Wrap words in {{double braces}} to give them the colourful gradient."
+    "page": "/rules"
   },
   {
     "name": "Music Index page",
-    "page": "/radio/index/",
-    "note": "Wrap words in {{double braces}} to give them the colourful gradient. The artists and genres themselves come from the artist list, not from here."
+    "page": "/radio/index/"
   },
   {
     "name": "Music player",
-    "page": "/radio",
-    "note": "The small player in the corner."
+    "page": "/radio"
   },
   {
     "name": "404 page",
-    "page": "/this-page-does-not-exist",
-    "note": "Shown when someone visits an address that doesn't exist."
+    "page": "/this-page-does-not-exist"
   }
 ];
 export const TEXTS = [
@@ -115,7 +108,8 @@ export const TEXTS = [
     "group": "Radio page",
     "label": "Main heading",
     "default": "Furry {{Radio}}",
-    "gradient": true
+    "gradient": true,
+    "hint": "Wrap words in {{double braces}} for the gradient colour, e.g. Furry {{Radio}}"
   },
   {
     "key": "radio.btn.spotify",
@@ -236,7 +230,8 @@ export const TEXTS = [
     "group": "Radio page",
     "label": "Request form: heading",
     "default": "Request a {{track}}",
-    "gradient": true
+    "gradient": true,
+    "hint": "Wrap words in {{double braces}} for the gradient colour, e.g. Request a {{track}}"
   },
   {
     "key": "radio.req.name",
@@ -272,7 +267,8 @@ export const TEXTS = [
     "group": "Rules page",
     "label": "Main heading",
     "default": "Community {{Rules}}",
-    "gradient": true
+    "gradient": true,
+    "hint": "Wrap words in {{double braces}} for the gradient colour, e.g. Community {{Rules}}"
   },
   {
     "key": "rules.rule1",
@@ -434,7 +430,8 @@ export const TEXTS = [
     "group": "Music Index page",
     "label": "Main heading",
     "default": "Furry {{Music}} Index",
-    "gradient": true
+    "gradient": true,
+    "hint": "Wrap words in {{double braces}} for the gradient colour, e.g. Furry {{Music}} Index"
   },
   {
     "key": "music.lede",

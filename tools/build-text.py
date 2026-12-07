@@ -70,7 +70,9 @@ def main():
             if not lab: print("WARNING: no label for", key); lab = ["Other", key]
             e = {"key": key, "kind": "link" if kind == "link" else "text", "group": lab[0], "label": lab[1], "default": default}
             if len(lab) > 2: e["hint"] = lab[2]
-            if "{{" in default: e["gradient"] = True
+            if "{{" in default:
+                e["gradient"] = True
+                e.setdefault("hint", "Wrap words in {{double braces}} for the gradient colour, e.g. " + default)
             if len(default) > 70: e["long"] = True
             seen[key] = e; entries.append(e)
     for k in LABELS:
