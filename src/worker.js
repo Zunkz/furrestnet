@@ -2,12 +2,16 @@ import { onRequestPost, onRequest } from "./request.js";
 import { handleAdmin, handleAsset } from "./admin.js";
 import { loadText, applyText } from "./text.js";
 import { serveArtists } from "./artists.js";
+import { onSubmitPost, onSubmitOther } from "./submissions.js";
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/request") {
       return request.method === "POST" ? onRequestPost({ request, env }) : onRequest();
+    }
+    if (url.pathname === "/api/submit") {
+      return request.method === "POST" ? onSubmitPost({ request, env }) : onSubmitOther();
     }
     const admin = await handleAdmin(request, env);
     if (admin) return admin;

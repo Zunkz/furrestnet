@@ -1,0 +1,184 @@
+// Artist submissions: artists fill in a form on the Music Index page, the entry waits in a queue,
+// and the admin panel (Submissions tab) adds it to the index with one click.
+//   POST /api/submit                        public: put a submission in the queue
+//   GET  /api/admin/submissions             the queue
+//   POST /api/admin/submissions/approve     { id }  adds the artist to the Music Index and removes it from the queue
+//   POST /api/admin/submissions/reject      { id }  removes it from the queue
+// The queue is one small file in R2 (submissions.json). Writes are conditional on the file's etag, so two
+// submissions arriving at the same moment can't overwrite each other.
+import { cleanRow, PLATS, liveNames, addArtist } from "./artists.js";
+
+const KEY = "submissions.json";
+const MAX_PENDING = 100;
+const MAX_BODY = 8 * 1024;
+const lc = (s) => String(s).toLowerCase();
+const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
+
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+
+// Where each platform's link may point. Bandcamp is open because artists use their own domains (the admin sees the address before approving).
+const HOSTS = {
+  Spotify: /(^|\.)spotify\.com$/,
+  YouTube: /(^|\.)(youtube\.com|youtu\.be)$/,
+  "Apple Music": /(^|\.)(music|itunes)\.apple\.com$/,
+  SoundCloud: /(^|\.)soundcloud\.com$/,
+  Mixcloud: /(^|\.)mixcloud\.com$/,
+};
+
+/* ---------------- the queue ---------------- */
+
+async function readQueue(env) {
+  const obj = await env.ASSET_STORE.get(KEY);
+  if (!obj) return { items: [], etag: null };
+  let raw;
+  try {
+    raw = JSON.parse(await obj.text());
+  } catch (_) {
+    throw new Error("submissions.json is unreadable");
+  }
+  const items = (Array.isArray(raw.items) ? raw.items : []).filter((s) => s && typeof s.id === "string" && Array.isArray(s.row) && typeof s.row[0] === "string");
+  return { items, etag: obj.etag };
+}
+
+// fn(items) returns { items: newItems, out } to save, or { error, status } to stop.
+async function mutateQueue(env, fn) {
+  for (let i = 0; i < 6; i++) {
+    const q = await readQueue(env);
+    const r = await fn(q.items);
+    if (r.error) return r;
+    const body = JSON.stringify({ items: r.items });
+    const opts = { httpMetadata: { contentType: "application/json" } };
+    let put;
+    try {
+      put = await env.ASSET_STORE.put(KEY, body, { ...opts, onlyIf: q.etag ? { etagMatches: q.etag } : { etagDoesNotMatch: "*" } });
+    } catch (_) {
+      put = q.etag ? null : await env.ASSET_STORE.put(KEY, body, opts); // conditional create not available: plain create
+    }
+    if (put) return { ok: true, out: r.out };
+  }
+  return { error: "The queue is busy. Try again in a moment.", status: 503 };
+}
+
+/* ---------------- public: POST /api/submit ---------------- */
+
+function fail(error, status) {
+  return json({ ok: false, error }, status);
+}
+
+export async function onSubmitPost({ request, env }) {
+  if (!env.ASSET_STORE) return fail("Submissions aren't set up yet.", 500);
+
+  const origin = request.headers.get("origin");
+  if (origin) {
+    const own = new URL(request.url).host;
+    const extra = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+    let ok = false;
+    try {
+      const oh = new URL(origin).host;
+      ok = oh === own || extra.includes(origin) || extra.includes(oh);
+    } catch (_) {}
+    if (!ok) return fail("Not allowed.", 403);
+  }
+  if (!/application\/json/i.test(request.headers.get("content-type") || "")) return fail("Bad request.", 415);
+  if (Number(request.headers.get("content-length") || 0) > MAX_BODY) return fail("That's too much text.", 413);
+
+  let body;
+  try {
+    const text = await request.text();
+    if (text.length > MAX_BODY) return fail("That's too much text.", 413);
+    body = JSON.parse(text);
+  } catch (_) {
+    return fail("Bad request.", 400);
+  }
+  if (!body || typeof body !== "object") return fail("Bad request.", 400);
+  if (body.website) return json({ ok: true }); // honeypot
+
+  const name = clean(body.name, 120);
+  if (!name) return fail("Please add your artist name.", 400);
+
+  const genreList = [...new Set(String(body.genres || "").split(",").map((g) => clean(g, 40).toUpperCase()).filter(Boolean))];
+  if (!genreList.length) return fail("Please add at least one genre.", 400);
+  if (genreList.length > 8) return fail("Please keep it to 8 genres or fewer.", 400);
+
+  const contact = clean(body.contact, 100);
+  if (!contact) return fail("Please add a Discord/Fluxer username or another way to reach you.", 400);
+  const note = clean(body.note, 300);
+
+  // links: { "Bandcamp": "https://...", "Spotify": "https://open.spotify.com/artist/...", ... }
+  const given = body.links && typeof body.links === "object" ? body.links : {};
+  const links = {};
+  let spotify = "";
+  for (const p of PLATS) {
+    const u = clean(given[p], 400);
+    if (!u) continue;
+    let parsed;
+    try {
+      parsed = new URL(u);
+    } catch (_) {}
+    if (!parsed || parsed.protocol !== "https:" || /\s/.test(u)) return fail(`The ${p} link needs to be a full web address starting with https://`, 400);
+    if (HOSTS[p] && !HOSTS[p].test(parsed.hostname.toLowerCase())) return fail(`That doesn't look like a ${p} link.`, 400);
+    if (p === "Spotify") spotify = u;
+    else links[p] = u;
+  }
+  if (!spotify && !Object.keys(links).length) return fail("Please add at least one link to your music so we can check it's you.", 400);
+
+  // same checks the admin panel uses when it adds an artist; onRadio is never set from here
+  const c = cleanRow({ name, genres: genreList.join(", "), spotify, links });
+  if (c.error) return fail(c.error.replace(/^[^:]*: /, ""), 400);
+
+  let live;
+  try {
+    live = await liveNames(env, request.url);
+  } catch (_) {
+    live = new Set();
+  }
+  if (live.has(lc(name))) return fail(`${name} is already in the Music Index.`, 409);
+
+  const entry = { id: crypto.randomUUID(), at: Date.now(), row: c.row, contact, note };
+  let r;
+  try {
+    r = await mutateQueue(env, (items) => {
+      if (items.some((s) => lc(s.row[0]) === lc(name))) return { error: `${name} has already been submitted and is waiting for review.`, status: 409 };
+      if (items.length >= MAX_PENDING) return { error: "We have a lot of submissions waiting right now. Please try again later.", status: 503 };
+      return { items: [...items, entry] };
+    });
+  } catch (e) {
+    console.error("submission queue failed: " + (e && e.message));
+    return fail("Couldn't save your submission. Try again later.", 500);
+  }
+  if (r.error) return fail(r.error, r.status || 400);
+  return json({ ok: true });
+}
+
+export function onSubmitOther() {
+  return fail("Method not allowed.", 405);
+}
+
+/* ---------------- admin API helpers ---------------- */
+
+export async function describeSubmissions(env, url) {
+  const q = await readQueue(env);
+  let live = new Set();
+  try {
+    live = await liveNames(env, url);
+  } catch (_) {}
+  return { submissions: q.items.map((s) => ({ id: s.id, at: s.at, row: s.row, contact: s.contact || "", note: s.note || "", dup: live.has(lc(s.row[0])) })), platforms: PLATS };
+}
+
+export async function approveSubmission(env, url, id) {
+  const q = await readQueue(env);
+  const s = q.items.find((i) => i.id === id);
+  if (!s) return { error: "That submission is already gone.", status: 404 };
+  const r = await addArtist(env, url, s.row);
+  if (r.error) return r;
+  const d = await mutateQueue(env, (items) => ({ items: items.filter((i) => i.id !== id) }));
+  if (d.error) return d;
+  return { ok: true, name: s.row[0] };
+}
+
+export async function rejectSubmission(env, id) {
+  const d = await mutateQueue(env, (items) => (items.some((i) => i.id === id) ? { items: items.filter((i) => i.id !== id) } : { error: "That submission is already gone.", status: 404 }));
+  if (d.error) return d;
+  return { ok: true };
+}

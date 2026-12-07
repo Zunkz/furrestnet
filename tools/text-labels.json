@@ -284,6 +284,10 @@
     "Music Index page",
     "Credit 3: name"
   ],
+  "music.submit.btn": [
+    "Music Index page",
+    "Submit your music button"
+  ],
   "music.search": [
     "Music Index page",
     "Search box hint"

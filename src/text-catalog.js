@@ -484,6 +484,13 @@ export const TEXTS = [
     "default": "MusicBrainz"
   },
   {
+    "key": "music.submit.btn",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Submit your music button",
+    "default": "Submit your music"
+  },
+  {
     "key": "music.search",
     "kind": "text",
     "group": "Music Index page",

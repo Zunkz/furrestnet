@@ -1,9 +1,10 @@
 # Admin panel (edit text, swap images and fonts)
 
-Go to `https://your-site/admin` and log in. There are three tabs:
+Go to `https://your-site/admin` and log in. There are four tabs:
 
 - **Text**: change the wording on the site (headings, menu, rules, buttons, the artist spotlight, form hints, the page title and description) and where its buttons link to. Edit the boxes, press **Save changes**, and it is live straight away.
 - **Artists**: add, edit or remove artists in the Music Index. Changes are staged until you press **Save changes**, then they are live straight away.
+- **Submissions**: artists who used **Submit your music** on the Music Index page wait here for review. **Approve** adds them to the index straight away, **Reject** removes them from the queue.
 - **Images & fonts**: replace any logo, icon, font or cover sheet. Also live straight away.
 
 No rebuild, no redeploy for either.
@@ -31,6 +32,14 @@ No rebuild, no redeploy for either.
 - **Edit** on a shipped artist saves your version in place of theirs; **Back to original** undoes that. **Remove** hides a shipped artist (bring it back with the **Removed** filter) or deletes one you added.
 - Names must be unique (ignoring capitals). Genre and platform filters on the page update by themselves from the list.
 - If you later change `artists.js` itself (for example with `tools/fill-genres.py`), your admin changes still apply on top of it.
+
+## How artist submissions work
+- The Music Index page has a **Submit your music** button. It opens a form: artist name, genres, links (at least one), a Discord/Fluxer username so you can check it's really them, and an optional note. The button's wording can be changed in the Text tab.
+- The form posts to `/api/submit`. The Worker checks it (https links only, YouTube/Spotify/Apple Music/SoundCloud/Mixcloud links must point at that service, names already in the index or already in the queue are refused) and saves it in the R2 bucket as `submissions.json`. The queue holds at most 100 entries.
+- Submitters can't set the Furry Radio star or hide platforms; you can still do that afterwards with **Edit** in the Artists tab.
+- **Approve** adds the artist to `artists.json` (the same list the Artists tab edits), so they are live straight away, and removes the entry from the queue. Look at the links in the entry first: Bandcamp links can be any address because artists use their own domains.
+- If you have unsaved changes in the Artists tab, **Approve** asks you to save or discard them first (otherwise saving them would overwrite the new artist).
+- No extra setup: it uses the same bucket and password. Add a Cloudflare rate-limiting rule on `/api/submit` (like the one suggested for `/api/request`) to keep spam down.
 
 ## How image swapping works
 - Swapped files are stored in an R2 bucket (`ASSET_STORE`). The Worker serves a swapped file instead of the one in `public/assets/` and passes everything else straight through to the static files.

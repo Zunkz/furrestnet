@@ -364,3 +364,22 @@
 .mx-more::before { inset: var(--bw); z-index: -1; background: var(--fill); }
 .mx-more:hover, .mx-more:focus-visible { color: #fff; background: none !important; box-shadow: none !important; transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); outline: none; }
 .mx-more:hover::after, .mx-more:focus-visible::after { background: #b9d6ff; }
+
+/* artist submissions: the "Submit your music" button and its pop-up */
+.mx-submit { align-self: center; min-height: 48px; padding-left: 26px; padding-right: 26px; cursor: pointer; }
+.subpop .reqpop-card { max-width: 580px; text-align: left; padding: 30px 28px 24px; }
+.subpop .sub-scroll { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); overflow-y: auto; padding: 2px 6px 4px; margin: 0 -6px; overscroll-behavior: contain; }
+.subpop h3 { text-align: center; margin-bottom: 8px; }
+.sub-intro { margin: 0 0 6px; text-align: center; color: var(--soft); line-height: 1.5; }
+.sub-l { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
+.sub-f { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: var(--ink); background: rgba(14, 10, 52, 0.7); border: 3px solid rgba(170, 215, 255, 0.55); border-radius: 0; padding: 10px 12px; transition: border-color 0.2s; }
+.sub-f::placeholder { color: var(--mute); }
+.sub-f:hover { border-color: var(--lav); }
+.sub-f:focus { outline: none; border-color: var(--lav); }
+textarea.sub-f { resize: vertical; min-height: 64px; }
+.sub-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.sub-link { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sub-lp { font-size: 13px; color: var(--mute); }
+.sub-msg { margin: 12px 0 0; }
+.sub-btns { margin-top: 16px; }
+@media (max-width: 560px) { .sub-links { grid-template-columns: 1fr; } .subpop .reqpop-card { padding: 26px 18px 20px; } }

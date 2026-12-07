@@ -157,6 +157,9 @@ header.top #viewSite { margin-left: auto; }
 .arow .ap { margin-top: 3px; display: flex; gap: 6px; flex-wrap: wrap; }
 .arow .ap .chip { font-size: 11px; }
 .arow .ab { display: flex; gap: 8px; flex-wrap: wrap; }
+.arow .al { margin-top: 5px; display: flex; gap: 4px 14px; flex-wrap: wrap; font-size: 13px; }
+.arow .al a { color: var(--lav); word-break: break-all; }
+.arow .aw { margin-top: 5px; color: var(--soft); font-size: 13px; line-height: 1.45; word-break: break-word; }
 @media (max-width: 560px) { .aform .two { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .tlist { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } .cmp.two { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .btn, .toast { transition: none; } }
@@ -186,6 +189,7 @@ header.top #viewSite { margin-left: auto; }
     <div class="tabs" role="tablist" aria-label="Admin sections">
       <button class="btn sm" id="tabText" type="button" role="tab" aria-selected="true">Text</button>
       <button class="btn sm" id="tabArtists" type="button" role="tab" aria-selected="false">Artists</button>
+      <button class="btn sm" id="tabSubmissions" type="button" role="tab" aria-selected="false">Submissions</button>
       <button class="btn sm" id="tabImages" type="button" role="tab" aria-selected="false">Images &amp; fonts</button>
     </div>
     <section id="textPane">
@@ -222,6 +226,10 @@ header.top #viewSite { margin-left: auto; }
         <button class="btn sm" id="artDiscard" type="button">Discard</button>
         <button class="btn pri" id="artSave" type="button">Save changes</button>
       </div>
+    </section>
+    <section id="submissionsPane" hidden>
+      <div class="atools"><div class="meta" id="sCount"></div></div>
+      <div class="alist" id="sList"></div>
     </section>
     <section id="imagesPane" hidden>
     <div id="groups"></div>
@@ -301,9 +309,10 @@ header.top #viewSite { margin-left: auto; }
   function load() {
     if (!tdata || !dirtyCount()) loadText();
     if (!adata || !artDirty()) loadArtists();
+    loadSubs();
     return api("/api/admin/assets").then(function (d) {
       show("main"); render(d.assets, d.groups);
-      setTab(location.hash === "#images" ? "images" : location.hash === "#artists" ? "artists" : "text");
+      setTab(location.hash === "#images" ? "images" : location.hash === "#artists" ? "artists" : location.hash === "#submissions" ? "submissions" : "text");
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
   function render(assets, groups) {
@@ -451,7 +460,7 @@ header.top #viewSite { margin-left: auto; }
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {};
   function setTab(which) {
-    ["text", "artists", "images"].forEach(function (n) {
+    ["text", "artists", "submissions", "images"].forEach(function (n) {
       var on = n === which;
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
@@ -679,6 +688,63 @@ header.top #viewSite { margin-left: auto; }
   });
   $("#artDiscard").addEventListener("click", function () { if (confirm("Throw away the artist changes you haven't saved?")) loadArtists(); });
   $("#tabArtists").addEventListener("click", function () { setTab("artists"); });
+
+  /* ---------- artist submissions ---------- */
+  var sdata = null;
+  function loadSubs() {
+    return api("/api/admin/submissions").then(function (d) { sdata = d; renderSubs(); })
+      .catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
+  }
+  function subLinks(row) {
+    var out = [], links = row[5] || {};
+    if (row[4]) out.push(["Spotify", "https://open.spotify.com/artist/" + row[4]]);
+    Object.keys(links).forEach(function (p) { out.push([p, links[p]]); });
+    return out;
+  }
+  function renderSubs() {
+    var list = $("#sList"); list.innerHTML = "";
+    var subs = sdata.submissions, n = subs.length;
+    $("#tabSubmissions").textContent = n ? "Submissions (" + n + ")" : "Submissions";
+    $("#sCount").textContent = n ? n + " waiting for review, newest first. Approve adds the artist to the Music Index straight away." : "";
+    if (!n) list.appendChild(el("div", "meta", "Nothing waiting. Artists who use \"Submit your music\" on the Music Index page show up here."));
+    subs.slice().reverse().forEach(function (s) { list.appendChild(subRow(s)); });
+  }
+  function subRow(s) {
+    var r = s.row, row = el("div", "arow fr added");
+    var ai = el("div", "ai"); ai.appendChild(el("div", "an", r[0]));
+    ai.appendChild(el("div", "ag", r[1] || "No genres"));
+    var al = el("div", "al");
+    subLinks(r).forEach(function (l) {
+      if (!/^https:\/\//i.test(l[1])) return;
+      var host = l[1].replace(/^https:\/\//i, "").replace(/^www\./i, "").split("/")[0];
+      var a = el("a", null, l[0] + ": " + host); a.href = l[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; al.appendChild(a);
+    });
+    ai.appendChild(al);
+    ai.appendChild(el("div", "aw", "Contact: " + (s.contact || "-") + " · " + new Date(s.at).toLocaleString()));
+    if (s.note) ai.appendChild(el("div", "aw", "Note: " + s.note));
+    if (s.dup) { var ap = el("div", "ap"); ap.appendChild(el("span", "chip", "Already in the index")); ai.appendChild(ap); }
+    row.appendChild(ai);
+    var ab = el("div", "ab");
+    var yes = el("button", "btn sm pri", "Approve"); yes.type = "button"; yes.disabled = !!s.dup;
+    var no = el("button", "btn sm danger", "Reject"); no.type = "button";
+    function lock(on) { yes.disabled = on || !!s.dup; no.disabled = on; }
+    yes.addEventListener("click", function () {
+      if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
+      lock(true);
+      api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: s.id }) })
+        .then(function () { toast(r[0] + " is now in the Music Index!"); return Promise.all([loadSubs(), loadArtists()]); })
+        .catch(function (e) { lock(false); toast(e.message, true); if (e.status === 404 || e.status === 409) loadSubs(); });
+    });
+    no.addEventListener("click", function () {
+      if (!confirm("Reject " + r[0] + "? It is removed from the queue.")) return;
+      lock(true);
+      api("/api/admin/submissions/reject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: s.id }) })
+        .then(function () { toast("Rejected."); return loadSubs(); })
+        .catch(function (e) { lock(false); toast(e.message, true); if (e.status === 404) loadSubs(); });
+    });
+    ab.appendChild(yes); ab.appendChild(no); row.appendChild(ab); return row;
+  }
+  $("#tabSubmissions").addEventListener("click", function () { setTab("submissions"); loadSubs(); });
 
   boot();
 })();

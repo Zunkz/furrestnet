@@ -6,6 +6,7 @@
 import PAGE from "./admin-page.js";
 import { describeText, saveText } from "./text.js";
 import { describeArtists, saveArtists } from "./artists.js";
+import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
 
 const COOKIE = "furrest_admin";
 const SESSION_SECONDS = 12 * 3600;
@@ -224,6 +225,30 @@ export async function handleAdmin(request, env) {
     const r = await saveArtists(env, body);
     if (r.error) return json({ error: r.error }, r.status || 400);
     return json(await describeArtists(env, url));
+  }
+
+  // Artist submissions (the "Submissions" tab): the queue, and one-click approve / reject (see submissions.js).
+  if (route === "submissions" && request.method === "GET") {
+    try {
+      return json(await describeSubmissions(env, url));
+    } catch (e) {
+      return json({ error: "Couldn't read the submissions: " + (e && e.message) }, 500);
+    }
+  }
+  if ((route === "submissions/approve" || route === "submissions/reject") && request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    const id = typeof body.id === "string" ? body.id : "";
+    if (!id) return json({ error: "Bad request" }, 400);
+    try {
+      const r = route.endsWith("approve") ? await approveSubmission(env, url, id) : await rejectSubmission(env, id);
+      if (r.error) return json({ error: r.error }, r.status || 400);
+      return json(r);
+    } catch (e) {
+      return json({ error: "Something went wrong: " + (e && e.message) }, 500);
+    }
   }
 
   // Editable page text (the "Text" tab). Original wording lives in the page HTML; edits are stored in R2 (see text.js).

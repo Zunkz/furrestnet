@@ -114,6 +114,29 @@ async function baseList(env, url) {
   return rows.map((r) => [r[0], r[1] || "", r[2] || "", ...(r.length > 3 ? [r[3] ? 1 : 0, r[4] || ""] : []), ...(r.length > 5 ? [r[5] || {}] : []), ...(r.length > 6 ? [r[6] || []] : [])]);
 }
 
+/* Lower-case names of every artist currently shown on the site (shipped list minus removed, plus added). */
+export async function liveNames(env, url) {
+  const ed = await loadArtists(env);
+  const gone = new Set(ed.removed.map(lc));
+  const live = new Set();
+  for (const r of await baseList(env, url)) if (!gone.has(lc(r[0]))) live.add(lc(r[0]));
+  for (const r of ed.added) live.add(lc(r[0]));
+  return live;
+}
+
+/* Adds one artist (an artists.js-shaped row) to the saved edits. Used when a submission is approved. */
+export async function addArtist(env, url, row) {
+  const c = cleanRow(row);
+  if (c.error) return { error: c.error, status: 400 };
+  const ed = await loadArtists(env, true);
+  if ((await liveNames(env, url)).has(lc(c.row[0]))) return { error: `${c.row[0]} is already in the Music Index.`, status: 409 };
+  if (ed.added.length >= MAX_ADDED) return { error: "The list of added artists is full.", status: 400 };
+  const next = { added: [...ed.added, c.row], removed: ed.removed };
+  await env.ASSET_STORE.put(KEY, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
+  cache = { at: Date.now(), ed: next };
+  return { ok: true };
+}
+
 export async function describeArtists(env, url) {
   const ed = await loadArtists(env, true);
   return { base: await baseList(env, url), added: ed.added, removed: ed.removed, platforms: PLATS };
