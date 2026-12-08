@@ -397,3 +397,51 @@ textarea.sub-f { resize: vertical; min-height: 64px; }
 #mxSecS { margin-bottom: 18px; }
 /* page behind the open filter panel stays where it is */
 html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll-behavior: none; }
+
+/* ---- share buttons: copy link to an artist / to the current search + filters ---- */
+.mx-share, .mx-view {
+  --q: polygon(0 0, 100% 5%, 99% 100%, 1% 95%);
+  --tilt: 0.6deg; --bw: 3px;
+  --frame: rgba(170, 215, 255, 0.6); --fill: rgba(14, 34, 96, 0.96);
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--soft);
+  border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+  transform: rotate(var(--tilt)); transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), color 0.2s;
+}
+.mx-share::before, .mx-share::after, .mx-view::before, .mx-view::after {
+  content: ""; position: absolute; clip-path: var(--q); transform: rotate(calc(var(--tilt) * -1)); transition: background 0.2s;
+}
+.mx-share::after, .mx-view::after { inset: 0; z-index: -2; background: var(--frame); }
+.mx-share::before, .mx-view::before { inset: var(--bw); z-index: -1; background: var(--fill); }
+.mx-share:hover, .mx-share:focus-visible, .mx-view:hover, .mx-view:focus-visible { color: #fff; transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); outline: none; }
+.mx-share:hover::after, .mx-share:focus-visible::after, .mx-view:hover::after, .mx-view:focus-visible::after { background: #b9d6ff; }
+.mx-share:focus-visible::after, .mx-view:focus-visible::after { background: #fff; }
+.mx-share { width: 38px; min-height: 38px; padding: 0; margin-left: auto; --q: polygon(1% 5%, 100% 0, 98% 95%, 0 100%); }
+.mx-view {
+  min-height: 52px; padding: 3px 20px 0; gap: 8px; flex: none; --tilt: -0.6deg; color: var(--ink);
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase;
+  filter: drop-shadow(0 8px 12px rgba(8, 5, 40, 0.55));
+}
+.mx-view[hidden] { display: none; }
+.mx-view svg { margin-top: -3px; }
+.mx-share .i-ok, .mx-view .i-ok { display: none; }
+.mx-copied { color: #fff; }
+.mx-copied::before { background: linear-gradient(135deg, #3f6cf2, #1f8fcf) !important; }
+.mx-copied .i-link { display: none; }
+.mx-copied .i-ok { display: block; }
+.mx-toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 60; max-width: calc(100vw - 32px); padding: 12px 22px 9px; text-align: center;
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; color: #fff; pointer-events: none;
+  background: rgba(14, 34, 96, 0.98); border: 3px solid rgba(170, 215, 255, 0.6); clip-path: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
+  opacity: 0; transform: translate(-50%, 14px); transition: opacity 0.2s, transform 0.2s;
+}
+.mx-toast.on { opacity: 1; transform: translate(-50%, 0); }
+/* the artist a shared link points at */
+.mx-card.mx-focus { border-color: #b9d6ff; box-shadow: 0 0 0 4px rgba(185, 214, 255, 0.55), 0 0 36px -4px rgba(79, 214, 236, 0.45); animation: mxfocus 1.4s ease-out 2; }
+@keyframes mxfocus { 50% { box-shadow: 0 0 0 9px rgba(185, 214, 255, 0.55), 0 0 44px 2px rgba(79, 214, 236, 0.45); } }
+@media (max-width: 640px) {
+  .mx-view { min-height: 44px; padding: 3px 14px 0; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mx-toast { transition: none; }
+  .mx-card.mx-focus { animation: none; }
+}

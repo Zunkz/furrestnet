@@ -41,7 +41,8 @@
     ["Bandcamp", "https://bandcamp.com/search?q="],
     ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="],
   ];
-  var cards = [], tg = {}, tp = {}, tr = 0, frag = document.createDocumentFragment();
+  var ICON_LINK = '<svg class="i-link" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"/></svg><svg class="i-ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var cards = [], tg = {}, tp = {}, tr = 0, allG = Object.create(null), frag = document.createDocumentFragment();
   // alphabetical by name: case-insensitive, numbers first, leading symbols/punctuation ignored
   function sortKey(n) { return String(n).replace(/^[^\p{L}\p{N}]+/u, "") || String(n); }
   var sorted = window.FM_ARTISTS.slice().sort(function (a, b) {
@@ -65,10 +66,13 @@
     });
     el._q = (r[0] + " " + r[1]).toLowerCase();
     el._n = r[0]; el._gc = el._g.length; el._pc = el._p.length;
-    el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; });
+    el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; allG[g.toLowerCase()] = g; });
     el._p.forEach(function (p) { tp[p] = (tp[p] || 0) + 1; });
     f.type = "button"; f.className = "mx-find"; f.textContent = "Find on…"; f.setAttribute("aria-haspopup", "true");
     if (el._h.length < PLATS.length) lk.appendChild(f); // no button if every platform is switched off
+    var sh = document.createElement("button");
+    sh.type = "button"; sh.className = "mx-share"; sh.title = "Copy link to this artist"; sh.setAttribute("aria-label", "Copy link to " + r[0]);
+    sh.innerHTML = ICON_LINK; lk.appendChild(sh);
     el.appendChild(h); el.appendChild(gb); el.appendChild(lk);
     el._r = !!r[3]; if (el._r) tr++;
     if (r[3]) {
@@ -102,8 +106,11 @@
     dlg.style.top = (r.bottom + gap + h + m > innerHeight && r.top - gap - h > m ? r.top - gap - h : r.bottom + gap) + "px";
   }
   grid.addEventListener("click", function (e) {
-    var more = e.target.closest(".mx-more"), find = e.target.closest(".mx-find"), star = e.target.closest(".mx-star");
-    if (star) {
+    var more = e.target.closest(".mx-more"), find = e.target.closest(".mx-find"), star = e.target.closest(".mx-star"), share = e.target.closest(".mx-share");
+    if (share) {
+      var sc = share.closest(".mx-card");
+      copyLink(pageUrl("artist=" + encodeURIComponent(sc._n)), share, "Link to " + sc._n + " copied");
+    } else if (star) {
       openAt(radPop, star); e.stopPropagation();
     } else if (more) {
       var c = more.closest(".mx-card");
@@ -147,7 +154,7 @@
   document.addEventListener("click", function (e) { if (!genPop.contains(e.target) && !menu.contains(e.target) && !radPop.contains(e.target)) closePops(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePops(); });
   menu.addEventListener("click", function (e) { if (e.target.closest("a")) closePops(); });
-  document.addEventListener("pointerdown", function (e) { if (!genPop.contains(e.target) && !menu.contains(e.target) && !radPop.contains(e.target) && !e.target.closest(".mx-find, .mx-more, .mx-star")) closePops(); });
+  document.addEventListener("pointerdown", function (e) { if (!genPop.contains(e.target) && !menu.contains(e.target) && !radPop.contains(e.target) && !e.target.closest(".mx-find, .mx-more, .mx-star, .mx-share")) closePops(); });
   addEventListener("scroll", function (e) {
     var t = e.target;
     if (t && t.nodeType === 1 && (genPop.contains(t) || menu.contains(t) || radPop.contains(t))) return;
@@ -255,6 +262,7 @@
         b.setAttribute("aria-label", "Remove filter " + name); b.textContent = name; act.appendChild(b);
       });
     });
+    syncUrl();
     window.dispatchEvent(new Event("resize"));
   }
   function toggle(name, kind, force) {
@@ -321,9 +329,97 @@
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { openPanel(false); fbtn.focus(); } });
   document.addEventListener("click", function (e) { if (!panel.hidden && !e.target.closest("#mxBar")) openPanel(false); });
+  /* ---- shareable links: ?genre=synthwave&platform=Spotify&radio=1&match=all&sort=za&q=text, and ?artist=Name ---- */
+  var PARAMS = ["q", "genre", "platform", "radio", "match", "sort", "artist"], booting = true, viewBtn, toastEl, toastT;
+  function enc(list) { return list.map(encodeURIComponent).join(","); }
+  function stateQuery() {
+    var parts = [], text = q.value.trim().replace(/\s+/g, " "), g = Object.keys(selG), p = Object.keys(selP);
+    if (text) parts.push("q=" + encodeURIComponent(text));
+    if (g.length) parts.push("genre=" + enc(g));
+    if (p.length) parts.push("platform=" + enc(p));
+    if (Object.keys(selR).length) parts.push("radio=1");
+    if (mode === "all" && (g.length > 1 || p.length > 1)) parts.push("match=all");
+    if (sortBy !== "az") parts.push("sort=" + sortBy);
+    return parts.join("&");
+  }
+  // the Music Index page address (works from any of the site's page copies), with or without a query string
+  function pageUrl(qs) { return new URL("radio/index/", document.baseURI).href.split(/[?#]/)[0] + (qs ? "?" + qs : ""); }
+  function otherParams() {
+    var sp = new URLSearchParams(location.search);
+    PARAMS.forEach(function (k) { sp.delete(k); });
+    return sp.toString();
+  }
+  function writeUrl(qs) {
+    if (location.protocol === "file:") return;
+    var rest = otherParams(), all = [qs, rest].filter(Boolean).join("&");
+    try { history.replaceState(history.state, "", location.pathname + (all ? "?" + all : "") + location.hash); } catch (_) {}
+  }
+  function syncUrl() {
+    var qs = stateQuery();
+    if (viewBtn) viewBtn.hidden = !qs;
+    if (booting || !onMusic()) return;
+    cards.forEach(function (c) { c.classList.remove("mx-focus"); });
+    writeUrl(qs);
+  }
+  function toast(msg) {
+    if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "mx-toast"; toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); document.body.appendChild(toastEl); }
+    toastEl.textContent = "";
+    clearTimeout(toastT);
+    setTimeout(function () { toastEl.textContent = msg; toastEl.classList.add("on"); }, 20);
+    toastT = setTimeout(function () { toastEl.classList.remove("on"); }, 2400);
+  }
+  function flash(btn) { btn.classList.add("mx-copied"); setTimeout(function () { btn.classList.remove("mx-copied"); }, 1600); }
+  function copyLink(url, btn, msg) {
+    function ok() { toast(msg); flash(btn); }
+    function fallback() {
+      var ta = document.createElement("textarea"), good = false;
+      ta.value = url; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+      document.body.appendChild(ta); ta.select();
+      try { good = document.execCommand("copy"); } catch (_) {}
+      ta.remove(); try { btn.focus({ preventScroll: true }); } catch (_) {}
+      if (good) ok(); else window.prompt("Copy this link:", url);
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(ok, fallback); else fallback();
+  }
+  viewBtn = document.createElement("button");
+  viewBtn.type = "button"; viewBtn.className = "mx-view"; viewBtn.hidden = true;
+  viewBtn.setAttribute("aria-label", "Copy link to this search and these filters");
+  viewBtn.innerHTML = ICON_LINK + "<span>Copy link</span>";
+  count.parentNode.insertBefore(viewBtn, $("mxSubmit"));
+  viewBtn.addEventListener("click", function () { copyLink(pageUrl(stateQuery()), viewBtn, "Link to this view copied"); });
+  function readParams() {
+    var sp = new URLSearchParams(location.search), focus = "";
+    function list(k) { return (sp.get(k) || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean); }
+    function mark(box, name) { [].forEach.call(box.children, function (b) { if (b.dataset.n === name) b.setAttribute("aria-pressed", "true"); }); }
+    list("genre").forEach(function (g) { var n = allG[g.toLowerCase()]; if (n) { selG[n] = 1; mark(gp, n); } });
+    list("platform").forEach(function (p) { PLATS.forEach(function (x) { if (x.toLowerCase() === p.toLowerCase() && tp[x]) { selP[x] = 1; mark(pp, x); } }); });
+    if (/^(1|true|yes)$/i.test(sp.get("radio") || "") && tr) { selR["Furry Radio"] = 1; mark(rp, "Furry Radio"); }
+    var m = panel.querySelector('.mx-sg[data-m="' + (sp.get("match") === "all" ? "all" : "any") + '"]');
+    if (sp.get("match") === "all" && m) m.click();
+    var s = sp.get("sort");
+    if (s && s !== "az" && Object.prototype.hasOwnProperty.call(CMP, s)) { var sb = sortBox.querySelector('[data-s="' + s + '"]'); if (sb) sb.click(); }
+    var a = (sp.get("artist") || "").trim().slice(0, 200), t = (sp.get("q") || "").trim().slice(0, 200);
+    if (a) { q.value = a; focus = a.toLowerCase(); } else if (t) q.value = t;
+    return focus;
+  }
+  function showFocus(name) {
+    var hit = cards.filter(function (c) { return c._n.toLowerCase() === name; });
+    hit.forEach(function (c) { c.classList.add("mx-focus"); });
+    if (!hit.length) return;
+    setTimeout(function () {
+      var c = hit[0];
+      if (c.hidden || !root.classList.contains("on")) return;
+      scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + pageYOffset - 150) });
+    }, 400);
+  }
+  addEventListener("hashchange", function () { if (onMusic()) syncUrl(); else if (otherParamsChanged()) writeUrl(""); });
+  function otherParamsChanged() { var sp = new URLSearchParams(location.search); return PARAMS.some(function (k) { return sp.has(k); }); }
   function stuck() { if (!root.classList.contains("on")) return barwrap.classList.remove("sc"); barwrap.classList.toggle("sc", barwrap.getBoundingClientRect().top <= parseFloat(getComputedStyle(barwrap).top) + 2); }
   addEventListener("scroll", stuck, { passive: true }); stuck();
+  var focusName = readParams();
   run();
+  booting = false;
+  if (focusName) showFocus(focusName);
   }
   check();
   addEventListener("hashchange", check);
