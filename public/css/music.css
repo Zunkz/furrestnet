@@ -438,8 +438,8 @@ html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll
   opacity: 0; transform: translate(-50%, 14px); transition: opacity 0.2s, transform 0.2s;
 }
 .mx-toast.on { opacity: 1; transform: translate(-50%, 0); }
-/* the artist a shared link points at: a plain outline in the secondary colour */
-.mx-card.mx-focus { outline: 3px solid var(--cyan); outline-offset: 3px; }
+/* the artist a shared link points at: its existing border, in the secondary colour */
+.mx-card.mx-focus { border-color: var(--cyan); }
 @media (max-width: 640px) {
   .mx-view { min-height: 44px; padding: 3px 14px 0; font-size: 18px; }
 }

@@ -234,6 +234,7 @@
     sortBy = b.dataset.s;
     [].forEach.call(sortBox.children, function (x) { x.setAttribute("aria-pressed", x === b); });
     applySort();
+    syncUrl();
   });
   var selG = {}, selP = {}, selR = {}, mode = "any", t;
   function passes(c) {
@@ -330,10 +331,11 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { openPanel(false); fbtn.focus(); } });
   document.addEventListener("click", function (e) { if (!panel.hidden && !e.target.closest("#mxBar")) openPanel(false); });
   /* ---- shareable links: ?genre=synthwave&platform=Spotify&radio=1&match=all&sort=za&q=text, and ?artist=Name ---- */
-  var PARAMS = ["q", "genre", "platform", "radio", "match", "sort", "artist"], booting = true, viewBtn, toastEl, toastT;
+  var PARAMS = ["q", "genre", "platform", "radio", "match", "sort", "artist"], booting = true, focusParam = "", viewBtn, toastEl, toastT;
   function enc(list) { return list.map(encodeURIComponent).join(","); }
   function stateQuery() {
     var parts = [], text = q.value.trim().replace(/\s+/g, " "), g = Object.keys(selG), p = Object.keys(selP);
+    if (focusParam) parts.push("artist=" + encodeURIComponent(focusParam));
     if (text) parts.push("q=" + encodeURIComponent(text));
     if (g.length) parts.push("genre=" + enc(g));
     if (p.length) parts.push("platform=" + enc(p));
@@ -358,7 +360,6 @@
     var qs = stateQuery();
     if (viewBtn) viewBtn.hidden = !qs;
     if (booting || !onMusic()) return;
-    cards.forEach(function (c) { c.classList.remove("mx-focus"); });
     writeUrl(qs);
   }
   function toast(msg) {
@@ -400,7 +401,7 @@
     if (s && s !== "az" && Object.prototype.hasOwnProperty.call(CMP, s)) { var sb = sortBox.querySelector('[data-s="' + s + '"]'); if (sb) sb.click(); }
     var a = (sp.get("artist") || "").trim().slice(0, 200), t = (sp.get("q") || "").trim().slice(0, 200);
     if (t) q.value = t;
-    if (a) focus = a.toLowerCase();
+    if (a) { focus = a.toLowerCase(); focusParam = a; }
     return focus;
   }
   function showFocus(name) {
@@ -415,6 +416,8 @@
     }
     setTimeout(go, 400); setTimeout(go, 1300);
   }
+  // the highlighted artist stays until someone searches for something else
+  q.addEventListener("input", function () { if (focusParam) { focusParam = ""; cards.forEach(function (c) { c.classList.remove("mx-focus"); }); } });
   addEventListener("hashchange", function () { if (onMusic()) syncUrl(); else if (otherParamsChanged()) writeUrl(""); });
   function otherParamsChanged() { var sp = new URLSearchParams(location.search); return PARAMS.some(function (k) { return sp.has(k); }); }
   function stuck() { if (!root.classList.contains("on")) return barwrap.classList.remove("sc"); barwrap.classList.toggle("sc", barwrap.getBoundingClientRect().top <= parseFloat(getComputedStyle(barwrap).top) + 2); }
