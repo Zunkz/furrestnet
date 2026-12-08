@@ -52,6 +52,9 @@
     var el = document.createElement("article"), h = document.createElement("h3"), gb = document.createElement("div"), lk = document.createElement("div"), f = document.createElement("button");
     el.className = "mx-card"; gb.className = "mx-genres"; lk.className = "mx-links";
     h.textContent = r[0];
+    var sh = document.createElement("button");
+    sh.type = "button"; sh.className = "mx-share"; sh.title = "Copy link to this artist"; sh.setAttribute("aria-label", "Copy link to " + r[0]);
+    sh.innerHTML = ICON_LINK; h.appendChild(sh);
     el._g = r[1] ? r[1].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [];
     el._p = r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(function (x) { return PLATS.indexOf(x) > -1; }) : [];
     if (r[4] && el._p.indexOf("Spotify") < 0) el._p.push("Spotify");
@@ -70,9 +73,6 @@
     el._p.forEach(function (p) { tp[p] = (tp[p] || 0) + 1; });
     f.type = "button"; f.className = "mx-find"; f.textContent = "Find on…"; f.setAttribute("aria-haspopup", "true");
     if (el._h.length < PLATS.length) lk.appendChild(f); // no button if every platform is switched off
-    var sh = document.createElement("button");
-    sh.type = "button"; sh.className = "mx-share"; sh.title = "Copy link to this artist"; sh.setAttribute("aria-label", "Copy link to " + r[0]);
-    sh.innerHTML = ICON_LINK; lk.appendChild(sh);
     el.appendChild(h); el.appendChild(gb); el.appendChild(lk);
     el._r = !!r[3]; if (el._r) tr++;
     if (r[3]) {
@@ -399,18 +399,21 @@
     var s = sp.get("sort");
     if (s && s !== "az" && Object.prototype.hasOwnProperty.call(CMP, s)) { var sb = sortBox.querySelector('[data-s="' + s + '"]'); if (sb) sb.click(); }
     var a = (sp.get("artist") || "").trim().slice(0, 200), t = (sp.get("q") || "").trim().slice(0, 200);
-    if (a) { q.value = a; focus = a.toLowerCase(); } else if (t) q.value = t;
+    if (t) q.value = t;
+    if (a) focus = a.toLowerCase();
     return focus;
   }
   function showFocus(name) {
-    var hit = cards.filter(function (c) { return c._n.toLowerCase() === name; });
+    var hit = cards.filter(function (c) { return c._n.toLowerCase() === name; }), moved = false;
     hit.forEach(function (c) { c.classList.add("mx-focus"); });
     if (!hit.length) return;
-    setTimeout(function () {
+    ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (ev) { addEventListener(ev, function () { moved = true; }, { passive: true, once: true }); });
+    function go() {
       var c = hit[0];
-      if (c.hidden || !root.classList.contains("on")) return;
-      scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + pageYOffset - 150) });
-    }, 400);
+      if (moved || c.hidden || !root.classList.contains("on")) return;
+      scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + pageYOffset - (parseFloat(getComputedStyle(barwrap).top) || 0) - barwrap.offsetHeight - 24), behavior: "instant" });
+    }
+    setTimeout(go, 400); setTimeout(go, 1300);
   }
   addEventListener("hashchange", function () { if (onMusic()) syncUrl(); else if (otherParamsChanged()) writeUrl(""); });
   function otherParamsChanged() { var sp = new URLSearchParams(location.search); return PARAMS.some(function (k) { return sp.has(k); }); }
