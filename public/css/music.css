@@ -406,29 +406,8 @@ html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll
 .mx-share svg { width: 16px; height: 16px; }
 .mx-share:hover, .mx-share:focus-visible { color: var(--cyan); transform: translateY(-1px); }
 .mx-share:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.mx-view {
-  --q: polygon(0 0, 100% 5%, 99% 100%, 1% 95%);
-  --tilt: -0.6deg; --bw: 3px;
-  --frame: rgba(170, 215, 255, 0.6); --fill: rgba(14, 34, 96, 0.96);
-  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--ink);
-  border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
-  transform: rotate(var(--tilt)); transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), color 0.2s;
-  min-height: 52px; padding: 3px 20px 0; gap: 8px; flex: none;
-  font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase;
-  filter: drop-shadow(0 8px 12px rgba(8, 5, 40, 0.55));
-}
-.mx-view::before, .mx-view::after { content: ""; position: absolute; clip-path: var(--q); transform: rotate(calc(var(--tilt) * -1)); transition: background 0.2s; }
-.mx-view::after { inset: 0; z-index: -2; background: var(--frame); }
-.mx-view::before { inset: var(--bw); z-index: -1; background: var(--fill); }
-.mx-view:hover, .mx-view:focus-visible { color: #fff; transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); outline: none; }
-.mx-view:hover::after { background: #b9d6ff; }
-.mx-view:focus-visible::after { background: #fff; }
-.mx-view[hidden] { display: none; }
-.mx-view svg { margin-top: -3px; }
-.mx-share .i-ok, .mx-view .i-ok { display: none; }
+.mx-share .i-ok { display: none; }
 .mx-copied { color: var(--cyan); }
-.mx-view.mx-copied { color: #fff; }
-.mx-view.mx-copied::before { background: linear-gradient(135deg, #3f6cf2, #1f8fcf); }
 .mx-copied .i-link { display: none; }
 .mx-copied .i-ok { display: block; }
 .mx-toast {
@@ -440,9 +419,6 @@ html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll
 .mx-toast.on { opacity: 1; transform: translate(-50%, 0); }
 /* the artist a shared link points at: its existing border, in the secondary colour */
 .mx-card.mx-focus { border-color: var(--cyan); }
-@media (max-width: 640px) {
-  .mx-view { min-height: 44px; padding: 3px 14px 0; font-size: 18px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .mx-toast { transition: none; }
 }

@@ -331,7 +331,7 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { openPanel(false); fbtn.focus(); } });
   document.addEventListener("click", function (e) { if (!panel.hidden && !e.target.closest("#mxBar")) openPanel(false); });
   /* ---- shareable links: ?genre=synthwave&platform=Spotify&radio=1&match=all&sort=za&q=text, and ?artist=Name ---- */
-  var PARAMS = ["q", "genre", "platform", "radio", "match", "sort", "artist"], booting = true, focusParam = "", viewBtn, toastEl, toastT;
+  var PARAMS = ["q", "genre", "platform", "radio", "match", "sort", "artist"], booting = true, focusParam = "", toastEl, toastT;
   function enc(list) { return list.map(encodeURIComponent).join(","); }
   function stateQuery() {
     var parts = [], text = q.value.trim().replace(/\s+/g, " "), g = Object.keys(selG), p = Object.keys(selP);
@@ -358,7 +358,6 @@
   }
   function syncUrl() {
     var qs = stateQuery();
-    if (viewBtn) viewBtn.hidden = !qs;
     if (booting || !onMusic()) return;
     writeUrl(qs);
   }
@@ -382,12 +381,6 @@
     }
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(ok, fallback); else fallback();
   }
-  viewBtn = document.createElement("button");
-  viewBtn.type = "button"; viewBtn.className = "mx-view"; viewBtn.hidden = true;
-  viewBtn.setAttribute("aria-label", "Copy link to this search and these filters");
-  viewBtn.innerHTML = ICON_LINK + "<span>Copy link</span>";
-  count.parentNode.insertBefore(viewBtn, $("mxSubmit"));
-  viewBtn.addEventListener("click", function () { copyLink(pageUrl(stateQuery()), viewBtn, "Link to this view copied"); });
   function readParams() {
     var sp = new URLSearchParams(location.search), focus = "";
     function list(k) { return (sp.get(k) || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean); }
