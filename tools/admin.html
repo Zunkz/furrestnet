@@ -181,6 +181,12 @@ header.top #viewSite { margin-left: auto; }
 .bulk .brow .field { margin: 0; flex: 1 1 220px; min-width: 160px; }
 .bulk .bhead b { font-size: 15px; }
 .bulk .bhint { color: var(--mute); font-size: 12.5px; }
+.needs { padding: 10px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.needs .meta { margin-right: 6px; }
+.pastebox { width: 100%; min-height: 140px; resize: vertical; margin: 8px 0; }
+.pl { max-height: 280px; overflow: auto; display: grid; gap: 4px; margin: 6px 0 10px; }
+.pl label { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; }
+.pl small { color: var(--mute); }
 .glist { display: grid; max-height: 460px; overflow: auto; }
 .grow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--line); }
 .grow .gn { flex: 1 1 200px; font-weight: 700; word-break: break-word; }
@@ -272,12 +278,14 @@ header.top #viewSite { margin-left: auto; }
           <button class="btn sm" id="aCancel" type="button" hidden>Cancel edit</button>
         </div>
       </form>
+      <div class="needs fr" id="aNeeds"></div>
       <div class="abar">
         <button class="btn sm" id="aCheck" type="button">Check for duplicates &amp; typos</button>
         <button class="btn sm" id="aGenreMgr" type="button">Genres…</button>
         <button class="btn sm" id="aExportCsv" type="button">Export CSV</button>
         <button class="btn sm" id="aExportJson" type="button">Export JSON</button>
         <button class="btn sm" id="aImport" type="button">Import…</button>
+        <button class="btn sm" id="aPaste" type="button">Paste names…</button>
         <input type="file" id="aImportFile" accept=".csv,.json,text/csv,application/json" hidden />
       </div>
       <div class="atool fr" id="aTools" hidden>
@@ -307,6 +315,7 @@ header.top #viewSite { margin-left: auto; }
         <div class="brow">
           <button class="btn sm" id="bRadioOn" type="button">Put on Furry Radio ★</button>
           <button class="btn sm" id="bRadioOff" type="button">Take off Furry Radio</button>
+          <button class="btn sm" id="bSuggest" type="button">Suggest genres &amp; links…</button>
           <button class="btn sm danger" id="bRemove" type="button">Remove selected</button>
         </div>
         <div class="bhint">Applies to every selected artist, including ones the filters are hiding right now. Nothing goes live until you press Save changes.</div>
@@ -772,6 +781,7 @@ header.top #viewSite { margin-left: auto; }
   function renderArtists() {
     var all = entries(), q = lc($("#aSearch").value.trim()), f = $("#aFilter").value;
     fillFilters(all);
+    renderNeeds(all);
     // drop selections for artists that are no longer on the site (removed, renamed away, reloaded)
     var liveK = {}; all.forEach(function (e) { if (e.state !== "removed") liveK[lc(e.row[0])] = 1; });
     Object.keys(aSel).forEach(function (k) { if (!liveK[k]) delete aSel[k]; });
@@ -1202,6 +1212,174 @@ header.top #viewSite { margin-left: auto; }
     renderArtists();
   });
   $("#bClear").addEventListener("click", function () { aSel = {}; renderArtists(); });
+
+  /* ---------- needs-info dashboard ---------- */
+  function renderNeeds(all) {
+    var box = $("#aNeeds"), live = all.filter(function (e) { return e.state !== "removed"; });
+    var c = { gen: 0, plat: 0, spot: 0, links: 0, full: 0 };
+    live.forEach(function (e) {
+      var r = e.row, ng = !genresOf(r).length, np = platCount(r) === 0, ns = !r[4], nl = !hasLinks(r);
+      if (ng) c.gen++; if (np) c.plat++; if (ns) c.spot++; if (nl) c.links++;
+      if (!ng && !np && !ns) c.full++;
+    });
+    box.innerHTML = "";
+    box.appendChild(el("span", "meta", c.full + " of " + live.length + " artists have genres, a platform and a Spotify ID"));
+    [["No genres", c.gen, "gen"], ["No platforms", c.plat, "plat"], ["No Spotify ID", c.spot, "spot"]].forEach(function (x) {
+      if (!x[1]) return;
+      var b = el("button", "btn sm", x[0] + " (" + x[1] + ")"); b.type = "button"; b.dataset.k = x[2]; box.appendChild(b);
+    });
+  }
+  $("#aNeeds").addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-k]"); if (!b) return;
+    $("#aFilter").value = "all"; $("#fGenre").value = ""; $("#fPlat").value = ""; $("#fRadio").value = ""; $("#fMissing").value = "";
+    if (b.dataset.k === "gen") $("#fGenre").value = "\u0000none";
+    else if (b.dataset.k === "plat") $("#fPlat").value = "\u0000none";
+    else if (b.dataset.k === "spot") $("#fMissing").value = "nospot";
+    else $("#fMissing").value = "nolinks";
+    aShown = 60; renderArtists();
+    $("#aList").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  /* ---------- paste a list of names (or a Spotify playlist) ---------- */
+  var MULTI = /,\s| & | feat\.? | ft\.? | × /i;
+  function postJSON(path, data) { return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); }
+  function checkList(box, title, items, checked, open) {
+    var d = el("details"), s = el("summary", null, title + " (" + items.length + ")"), list = el("div", "pl"), boxes = [];
+    if (open) d.open = true;
+    d.appendChild(s); d.appendChild(list);
+    items.forEach(function (it) {
+      var lab = el("label"), cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = checked; lab.appendChild(cb);
+      lab.appendChild(el("span", null, it.label)); if (it.note) lab.appendChild(el("small", null, it.note));
+      list.appendChild(lab); boxes.push({ cb: cb, it: it });
+    });
+    box.appendChild(d); return boxes;
+  }
+  $("#aPaste").addEventListener("click", function () {
+    if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
+    checkOn = false;
+    var box = toolsOpen("Paste names"), ids = {};
+    box.appendChild(el("div", "meta", "One artist per line. Names already on the index are left out, and look-alikes (different spacing or punctuation) are flagged instead of added."));
+    var ta = el("textarea", "field pastebox"); ta.setAttribute("aria-label", "Artist names, one per line"); ta.placeholder = "polyana\nelliestation\nCan of Bliss";
+    var pr = el("div", "acts"), url = el("input", "field"), getB = el("button", "btn sm", "Get artists from playlist"), prevB = el("button", "btn pri sm", "Preview");
+    url.placeholder = "…or paste a Spotify playlist link"; url.setAttribute("aria-label", "Spotify playlist link"); getB.type = "button"; prevB.type = "button";
+    pr.appendChild(url); pr.appendChild(getB); pr.appendChild(prevB);
+    var out = el("div");
+    box.appendChild(ta); box.appendChild(pr); box.appendChild(out);
+    getB.addEventListener("click", function () {
+      if (!url.value.trim()) { toast("Paste a playlist link first.", true); return; }
+      getB.disabled = true; getB.textContent = "Fetching…";
+      postJSON("/api/admin/playlist", { url: url.value.trim() }).then(function (j) {
+        var names = j.artists.map(function (a) { ids[lc(a.name)] = a.id; return a.name; });
+        ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, "") + "\n" : "") + names.join("\n");
+        toast(names.length + " artists fetched" + (j.truncated ? " (only the first 1000 tracks were read)" : "") + ". Press Preview.");
+      }).catch(function (e) { toast(e.message, true); }).then(function () { getB.disabled = false; getB.textContent = "Get artists from playlist"; });
+    });
+    prevB.addEventListener("click", function () {
+      var live = {}, loose = {}, seen = {}, g = { add: [], same: [], like: [], multi: [], rep: 0 };
+      liveEntries().forEach(function (e) { live[lc(e.row[0])] = 1; var n = normName(e.row[0]); if (!loose[n]) loose[n] = e.row[0]; });
+      ta.value.split(/\r?\n/).forEach(function (line) {
+        var name = line.replace(/\s+/g, " ").trim(); if (!name) return;
+        var k = lc(name); if (seen[k]) { g.rep++; return; } seen[k] = 1;
+        if (live[k]) { g.same.push(name); return; }
+        var n = normName(name);
+        if (loose[n]) { g.like.push({ label: name, note: "looks like " + loose[n] }); return; }
+        if (MULTI.test(name)) { g.multi.push({ label: name, note: "may credit two artists" }); return; }
+        g.add.push({ label: name, name: name });
+      });
+      g.like.forEach(function (x) { x.name = x.label; }); g.multi.forEach(function (x) { x.name = x.label; });
+      out.innerHTML = "";
+      out.appendChild(el("div", "meta", g.add.length + " new · " + g.same.length + " already on the index · " + g.like.length + " look-alikes · " + g.multi.length + " may credit two artists" + (g.rep ? " · " + g.rep + " repeated" : "")));
+      var boxes = [];
+      if (g.add.length) boxes = boxes.concat(checkList(out, "New", g.add, true, true));
+      if (g.like.length) boxes = boxes.concat(checkList(out, "Probably already on the index (tick to add anyway)", g.like, false, false));
+      if (g.multi.length) boxes = boxes.concat(checkList(out, "May credit two artists (tick to add anyway)", g.multi, false, false));
+      if (g.same.length) { var ds = el("details"); ds.appendChild(el("summary", null, "Already on the index (" + g.same.length + ")")); ds.appendChild(el("div", "meta", g.same.join(" · "))); out.appendChild(ds); }
+      var acts = el("div", "acts"), go = el("button", "btn pri sm", "Stage ticked artists"), no = el("button", "btn sm", "Cancel"); go.type = "button"; no.type = "button";
+      go.addEventListener("click", function () {
+        var rows = [], bad = 0;
+        boxes.forEach(function (b) {
+          if (!b.cb.checked) return;
+          var r = objToRow({ name: b.it.name, spotify: ids[lc(b.it.name)] || "" });
+          if (r.error) bad++; else rows.push(r.row);
+        });
+        if (!rows.length) { toast("Nothing is ticked.", true); return; }
+        if (aAdded.length + rows.length > 3000) { toast("That would go over the 3000 added-artist limit. Save your changes first.", true); return; }
+        rows.forEach(function (r) { aAdded.push(r); });
+        $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; aShown = 60; renderArtists();
+        toast(rows.length + " added" + (bad ? ", " + bad + " skipped (invalid name)" : "") + ". Save changes to make it live.");
+      });
+      no.addEventListener("click", function () { $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; });
+      if (!boxes.length) go.disabled = true;
+      acts.appendChild(go); acts.appendChild(no); out.appendChild(acts);
+    });
+    $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+
+  /* ---------- suggest genres & links for the selected artists (MusicBrainz, fills blanks only) ---------- */
+  var suggestBusy = false;
+  function sugFor(row, s) {
+    var o = rowToObj(row), add = { genres: [], spotify: "", links: {} };
+    if (!genresOf(row).length && s.genres && s.genres.length) add.genres = s.genres;
+    if (!row[4] && s.spotify) add.spotify = s.spotify;
+    Object.keys(s.links || {}).forEach(function (p) { if (!(o.links && o.links[p]) && (o.hidden || []).indexOf(p) < 0) add.links[p] = s.links[p]; });
+    return add;
+  }
+  function sugEmpty(a) { return !a.genres.length && !a.spotify && !Object.keys(a.links).length; }
+  $("#bSuggest").addEventListener("click", function () {
+    if (suggestBusy) { toast("A lookup is already running.", true); return; }
+    var sel = selEntries(), todo = sel.filter(function (e) { return !genresOf(e.row).length || !e.row[4] || !hasLinks(e.row); });
+    if (!todo.length) { toast("Everything selected already has genres, a Spotify ID and links.", true); return; }
+    var CAP = 40, list = todo.slice(0, CAP), found = [], missed = 0, stop = false, box = toolsOpen("Suggest genres & links");
+    box.appendChild(el("div", "meta", "Looking up " + list.length + " of " + todo.length + " artists in MusicBrainz (about 3 seconds each; exact name matches only). Only blanks get filled; nothing is overwritten." + (todo.length > CAP ? " Select the rest and run it again afterwards." : "")));
+    var status = el("div", "meta"), stopB = el("button", "btn sm", "Stop and review"), out = el("div"); stopB.type = "button";
+    box.appendChild(status); box.appendChild(stopB); box.appendChild(out);
+    stopB.addEventListener("click", function () { stop = true; });
+    suggestBusy = true;
+    function finish(note) {
+      suggestBusy = false; stopB.hidden = true; status.textContent = note || "";
+      if (!found.length) { out.appendChild(el("div", "meta", "Nothing new found" + (missed ? " (" + missed + " artists not matched). MusicBrainz knows fewer very small artists, so they'll need filling in by hand." : "."))); return; }
+      out.appendChild(el("div", "meta", found.length + " with suggestions · " + missed + " not found"));
+      var items = found.map(function (f) {
+        var parts = []; if (f.add.genres.length) parts.push(f.add.genres.join(", ")); if (f.add.spotify) parts.push("Spotify ID");
+        Object.keys(f.add.links).forEach(function (p) { parts.push(p + " link"); });
+        return { label: f.name, note: parts.join(" · "), name: f.name, add: f.add };
+      });
+      var boxes = checkList(out, "Suggestions", items, true, true);
+      var acts = el("div", "acts"), go = el("button", "btn pri sm", "Stage ticked suggestions"), no = el("button", "btn sm", "Cancel"); go.type = "button"; no.type = "button";
+      go.addEventListener("click", function () {
+        var plan = [], need = 0;
+        boxes.forEach(function (b) {
+          if (!b.cb.checked) return;
+          var cur = liveEntries().filter(function (x) { return lc(x.row[0]) === lc(b.it.name); })[0]; if (!cur) return;
+          var a = sugFor(cur.row, { genres: b.it.add.genres, spotify: b.it.add.spotify, links: b.it.add.links }), o = rowToObj(cur.row);
+          if (a.genres.length) o.genres = a.genres; if (a.spotify) o.spotify = a.spotify;
+          o.links = Object.assign({}, o.links || {}, a.links);
+          var c = objToRow(o); if (c.error) return;
+          plan.push({ e: cur, row: c.row }); if (cur.src === "base") need++;
+        });
+        if (!plan.length) { toast("Nothing is ticked.", true); return; }
+        if (aAdded.length + need > 3000) { toast("That would go over the limit of 3000 added or edited artists. Save your changes first, then try again.", true); return; }
+        plan.forEach(function (p) { setRow(p.e, p.row); });
+        $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; if (aEdit) resetForm(); renderArtists();
+        toast(plural(plan.length, "artist") + " filled in. Save changes to make it live.");
+      });
+      no.addEventListener("click", function () { $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; });
+      acts.appendChild(go); acts.appendChild(no); out.appendChild(acts);
+    }
+    (function next(i) {
+      if (!$("#aToolsBody").contains(status)) { suggestBusy = false; return; } // panel was closed
+      if (stop) return finish("Stopped after " + i + " of " + list.length + ".");
+      if (i >= list.length) return finish("Done.");
+      status.textContent = "Looking up " + (i + 1) + " of " + list.length + ": " + list[i].row[0] + "…";
+      postJSON("/api/admin/suggest", { name: list[i].row[0] }).then(function (s) {
+        var a = sugFor(list[i].row, s);
+        if (sugEmpty(a)) missed++; else found.push({ name: list[i].row[0], add: a });
+      }).then(function () { setTimeout(function () { next(i + 1); }, 1100); }, function (e) {
+        if (e.status === 401) return finish("You were logged out. Log in again and re-run.");
+        missed++; setTimeout(function () { next(i + 1); }, 1100);
+      });
+    })(0);
+  });
   function bulkGenre(add) {
     var gs = gParse($("#bGenre").value);
     if (!gs.length) { toast("Type a genre first.", true); $("#bGenre").focus(); return; }

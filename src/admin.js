@@ -9,6 +9,7 @@ import { describeText, saveText, restoreText } from "./text.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
+import { suggestArtist, playlistArtists } from "./lookup.js";
 
 const COOKIE = "furrest_admin";
 const SESSION_SECONDS = 12 * 3600;
@@ -208,6 +209,24 @@ export async function handleAdmin(request, env) {
     return json({ ok: true }, 200, { "set-cookie": cookie("", 0, url.protocol === "https:") });
 
   if (!(await authed(request, env))) return json({ error: "Please log in" }, 401);
+
+  // lookups used by the Artists tab (MusicBrainz suggestions, Spotify playlist import)
+  if ((route === "suggest" || route === "playlist") && request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    try {
+      if (route === "suggest") {
+        const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 120);
+        if (!name) return json({ error: "Missing name" }, 400);
+        return json(await suggestArtist(name));
+      }
+      return json(await playlistArtists(env, String(body.url || "").slice(0, 300)));
+    } catch (e) {
+      return json({ error: (e && e.message) || "Lookup failed" }, (e && e.status) || 502);
+    }
+  }
 
   if (route === "assets" && request.method === "GET") {
     const ov = await overrides(env, true);
