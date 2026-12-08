@@ -88,13 +88,7 @@ export async function playlistArtists(env, input) {
     throw Object.assign(new Error("Playlist import isn't set up: add SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET as Worker secrets (see docs/admin-setup.md). You can still paste the names."), { status: 503 });
   const m = /playlist[/:]([A-Za-z0-9]{22})/.exec(input) || /^([A-Za-z0-9]{22})$/.exec(input.trim());
   if (!m) throw Object.assign(new Error("That doesn't look like a Spotify playlist link."), { status: 400 });
-  const tr = await fetch("https://accounts.spotify.com/api/token", {
-    method: "POST",
-    headers: { authorization: "Basic " + btoa(env.SPOTIFY_CLIENT_ID + ":" + env.SPOTIFY_CLIENT_SECRET), "content-type": "application/x-www-form-urlencoded" },
-    body: "grant_type=client_credentials",
-  });
-  if (!tr.ok) throw Object.assign(new Error("Spotify refused the saved client ID / secret."), { status: 502 });
-  const token = (await tr.json()).access_token;
+  const token = await spotifyToken(env);
   let next = "https://api.spotify.com/v1/playlists/" + m[1] + "/tracks?limit=100&fields=" + encodeURIComponent("items(track(artists(id,name))),next");
   const seen = new Set(), artists = [];
   let pages = 0;
@@ -112,4 +106,38 @@ export async function playlistArtists(env, input) {
     next = j.next; pages++;
   }
   return { artists, truncated: !!next };
+}
+
+// Cached Spotify app token (client-credentials flow), shared by playlist import and ID search.
+let spTok = { v: "", exp: 0 };
+async function spotifyToken(env) {
+  if (spTok.v && Date.now() < spTok.exp) return spTok.v;
+  if (!env.SPOTIFY_CLIENT_ID || !env.SPOTIFY_CLIENT_SECRET)
+    throw Object.assign(new Error("Spotify isn't set up: add SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET as Worker secrets (see docs/admin-setup.md)."), { status: 503 });
+  const tr = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: { authorization: "Basic " + btoa(env.SPOTIFY_CLIENT_ID + ":" + env.SPOTIFY_CLIENT_SECRET), "content-type": "application/x-www-form-urlencoded" },
+    body: "grant_type=client_credentials",
+  });
+  if (!tr.ok) throw Object.assign(new Error("Spotify refused the saved client ID / secret."), { status: 502 });
+  const j = await tr.json();
+  spTok = { v: j.access_token, exp: Date.now() + Math.max(60, (j.expires_in || 3600) - 60) * 1000 };
+  return spTok.v;
+}
+
+// Spotify artists whose name matches exactly (ignoring case/punctuation), most-followed first: { matches: [{ id, name, followers }] }
+export async function spotifyMatches(env, name) {
+  const token = await spotifyToken(env);
+  const q = new URLSearchParams({ q: 'artist:"' + name.replace(/"/g, " ") + '"', type: "artist", limit: "10" });
+  const r = await fetch("https://api.spotify.com/v1/search?" + q, { headers: { authorization: "Bearer " + token } });
+  if (r.status === 429) throw Object.assign(new Error("Spotify is rate-limiting. Wait a minute and run it again."), { status: 429 });
+  if (!r.ok) throw Object.assign(new Error("Spotify answered " + r.status), { status: 502 });
+  const want = norm(name);
+  const items = ((await r.json()).artists || {}).items || [];
+  const matches = items
+    .filter((a) => a && a.id && norm(a.name) === want)
+    .map((a) => ({ id: a.id, name: a.name, followers: (a.followers && a.followers.total) || 0, popularity: a.popularity || 0 }))
+    .sort((a, b) => b.followers - a.followers || b.popularity - a.popularity)
+    .slice(0, 3);
+  return { matches };
 }

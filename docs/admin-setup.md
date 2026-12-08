@@ -32,10 +32,10 @@ No rebuild, no redeploy for either.
 3. Run `python3 tools/build-text.py` (regenerates `src/text-catalog.js`), then `python3 tools/build.py` (copies the page to home/, radio/, rules/ and radio/index/).
 
 ## Finding gaps and filling them in (Artists tab)
-- **Needs-info bar:** above the list it says how many artists have genres, a platform and a Spotify ID, and has a button for each gap (no genres, no platforms, no Spotify ID). A button filters the list to those artists.
-- **Paste names…:** paste one artist per line (or a Spotify playlist link, see below) and press **Preview**. Names already on the index are left out, look-alikes (different spacing or punctuation, e.g. `r u s s e l b u c k` vs `RUSSELBUCK`) and names that may credit two artists (`A, B`, `A & B`, `A feat. B`) are listed unticked, and the rest are ticked as new. **Stage ticked artists** adds them like any other change; nothing is live until Save changes.
-- **Playlist link:** needs a Spotify app (free, developer.spotify.com/dashboard). Add its credentials as Worker secrets: `npx wrangler secret put SPOTIFY_CLIENT_ID` and `npx wrangler secret put SPOTIFY_CLIENT_SECRET`. Only public playlists work; the first artist of every track is used and their Spotify ID is saved with them. Without the secrets, pasting names still works.
-- **Suggest genres & links…:** select artists (the checkboxes) and press it in the bar that appears when artists are selected. For up to 40 of them at a time it looks the name up in MusicBrainz (exact name matches only, about 3 seconds each) and offers genres, the Spotify ID and artist-page links (Bandcamp, SoundCloud, YouTube, Apple Music). You tick what to keep and stage it. Only blanks are filled; existing genres, IDs and links are never overwritten. MusicBrainz doesn't know many very small artists, so expect some to come back empty.
+- The bar above the list shows how many artists are complete (genres, a platform, a Spotify ID) and has a button per gap that filters the list to it.
+- **Paste names:** one artist per line, or a Spotify playlist link. Preview splits them into new, look-alikes (e.g. `r u s s e l b u c k` vs `RUSSELBUCK`) and possible two-artist credits; only the new ones are ticked.
+- **Select artists, then:** **Suggest genres & links** (MusicBrainz, 40 at a time, blanks only) or **Find Spotify IDs** (Spotify search, 100 at a time; if several artists share the name it's left unticked, with a link to check).
+- **Spotify setup (playlist link + ID search):** `npx wrangler secret put SPOTIFY_CLIENT_ID` and `npx wrangler secret put SPOTIFY_CLIENT_SECRET`, using an app from developer.spotify.com/dashboard. Playlists must be public.
 
 ## How artist editing works
 - The shipped list stays in `public/js/data/artists.js`. Your changes are saved in the R2 bucket as `artists.json` (what you added, and the names you removed).
