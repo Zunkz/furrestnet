@@ -129,7 +129,10 @@ header.top #viewSite { margin-left: auto; }
 .trow .orig b { color: var(--soft); font-weight: 600; }
 .trow .hint { font-size: 13px; color: var(--soft); line-height: 1.4; }
 .trow .ra { display: flex; gap: 8px; }
-.savebar { position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 18px 10px; margin-top: 8px; }
+.savebar { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(1120px, 100% - 32px); box-sizing: border-box; margin: 0; z-index: 40; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 18px 10px; }
+.savebar[hidden] { display: none; }
+body:has(.savebar:not([hidden])) .wrap { padding-bottom: 150px; }
+body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .savebar .meta { flex: 1 1 200px; color: var(--soft); font-size: 14px; }
 /* artists editor */
 .aform { padding: 18px 18px 14px; margin-bottom: 22px; display: grid; gap: 12px; }
@@ -184,6 +187,7 @@ header.top #viewSite { margin-left: auto; }
 .needs { margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .needs .meta { margin-right: 6px; }
 .aform[hidden] { display: none; }
+.alist > .aform { margin: 0; }
 .more { position: relative; }
 .more summary { list-style: none; cursor: pointer; }
 .more summary::-webkit-details-marker { display: none; }
@@ -271,6 +275,7 @@ header.top #viewSite { margin-left: auto; }
       </div>
     </section>
     <section id="artistsPane" hidden>
+      <div id="aFormHome">
       <form class="aform fr" id="aForm" autocomplete="off" hidden>
         <h3 class="dig" id="aFormTitle">Add artist</h3>
         <div class="two">
@@ -281,9 +286,10 @@ header.top #viewSite { margin-left: auto; }
         <div><label class="l">Furry Radio</label><div class="checks"><label><input type="checkbox" id="aRadio" /> Plays on Furry Radio</label></div></div>
         <div class="acts">
           <button class="btn pri sm" id="aSubmit" type="submit">Add artist</button>
-          <button class="btn sm" id="aCancel" type="button" hidden>Cancel edit</button>
+          <button class="btn sm" id="aCancel" type="button" hidden>Cancel</button>
         </div>
       </form>
+      </div>
       <div class="needs" id="aNeeds"></div>
       <div class="abar">
         <button class="btn pri sm" id="aAddBtn" type="button">Add artist</button>
@@ -698,7 +704,7 @@ header.top #viewSite { margin-left: auto; }
     $("#aRadio").checked = !!r[3];
   }
   function resetForm() {
-    aEdit = null; aSubEdit = null; $("#aForm").reset(); $("#aForm").hidden = true; $("#aFormTitle").textContent = "Add artist"; $("#aSubmit").textContent = "Add artist"; $("#aCancel").hidden = true;
+    aEdit = null; aSubEdit = null; aEditKey = ""; $("#aForm").reset(); $("#aForm").hidden = true; placeForm(); $("#aFormTitle").textContent = "Add artist"; $("#aSubmit").textContent = "Add artist"; $("#aCancel").hidden = true;
   }
   function formRow() {
     var ticked = {}, hidden = [];
@@ -820,9 +826,10 @@ header.top #viewSite { margin-left: auto; }
     var nAdd = all.filter(function (e) { return e.state === "added"; }).length, nEd = all.filter(function (e) { return e.state === "edited"; }).length;
     var nRm = all.filter(function (e) { return e.state === "removed"; }).length;
     $("#aCount").textContent = live + " artists on the site · " + nAdd + " added · " + nEd + " edited · " + nRm + " removed · showing " + Math.min(visible.length, aShown) + " of " + visible.length;
-    var list = $("#aList"); list.innerHTML = "";
+    var list = $("#aList"); $("#aFormHome").appendChild($("#aForm")); list.innerHTML = "";
     visible.slice(0, aShown).forEach(function (e) { list.appendChild(artistRow(e)); });
     if (!visible.length) list.appendChild(el("div", "meta", f === "removed" && !q && !fg && !fp && !fr && !fm ? "No artists removed." : "No artists match."));
+    placeForm();
     $("#aMore").hidden = visible.length <= aShown;
     var dirty = artDirty(); $("#artBar").hidden = !dirty;
     paintArtistBar();
@@ -832,6 +839,7 @@ header.top #viewSite { margin-left: auto; }
   }
   function artistRow(e, noPick) {
     var r = e.row, row = el("div", "arow fr" + (e.state === "added" || e.state === "edited" ? " added" : "") + (e.state === "removed" ? " removed" : ""));
+    row.dataset.k = lc(r[0]);
     if (!noPick && e.state !== "removed") {
       var pk = el("input", "pick"); pk.type = "checkbox"; pk.checked = !!aSel[lc(r[0])]; pk.setAttribute("aria-label", "Select " + r[0]);
       if (pk.checked) row.classList.add("picked");
@@ -852,7 +860,7 @@ header.top #viewSite { margin-left: auto; }
     function btn(t, cls, fn) { var b = el("button", "btn sm " + cls, t); b.type = "button"; b.addEventListener("click", fn); ab.appendChild(b); }
     if (e.state === "removed") btn("Restore", "pri", function () { delete aRemoved[lc(r[0])]; renderArtists(); });
     else {
-      btn("Edit", "", function () { aEdit = e; rowToForm(r); $("#aFormTitle").textContent = "Edit artist"; $("#aSubmit").textContent = "Update artist"; $("#aCancel").hidden = false; $("#aForm").hidden = false; $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus(); });
+      btn("Edit", "", function () { aEdit = e; aEditKey = lc(r[0]); rowToForm(r); $("#aFormTitle").textContent = "Edit artist"; $("#aSubmit").textContent = "Update artist"; $("#aCancel").hidden = false; $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus(); });
       if (e.state === "edited") btn("Back to original", "", function () { aAdded.splice(e.idx, 1); delete aRemoved[lc(r[0])]; if (aEdit) resetForm(); renderArtists(); });
       btn("Remove", "danger", function () {
         if (e.src === "added") { aAdded.splice(e.idx, 1); }
@@ -1224,9 +1232,19 @@ header.top #viewSite { margin-left: auto; }
   });
   $("#bClear").addEventListener("click", function () { aSel = {}; renderArtists(); });
 
+  var aEditKey = "";
+  // while editing an existing artist the form sits where its row was; otherwise it lives in its home spot above the list
+  function placeForm() {
+    var f = $("#aForm"), home = $("#aFormHome"), list = $("#aList"), tgt = null;
+    [].forEach.call(list.children, function (c) { if (c.dataset && c.dataset.k) { c.style.display = ""; if (aEdit && aEditKey && !f.hidden && c.dataset.k === aEditKey) tgt = c; } });
+    if (tgt) { tgt.style.display = "none"; list.insertBefore(f, tgt); }
+    else if (f.parentNode !== home) home.appendChild(f);
+  }
   $("#aAddBtn").addEventListener("click", function () {
-    resetForm(); $("#aForm").hidden = false; $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();
+    if (!$("#aForm").hidden && !aEdit && !aSubEdit) { resetForm(); return; }
+    resetForm(); $("#aForm").hidden = false; $("#aCancel").hidden = false; $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();
   });
+  $("#aForm").addEventListener("keydown", function (ev) { if (ev.key === "Escape") $("#aCancel").click(); });
   $("#aMoreMenu .menu").addEventListener("click", function (ev) { if (ev.target.closest("button")) $("#aMoreMenu").open = false; });
 
   /* ---------- needs-info dashboard ---------- */
@@ -1610,7 +1628,7 @@ header.top #viewSite { margin-left: auto; }
       resetForm(); rowToForm(r); aSubEdit = s.id;
       $("#aFormTitle").textContent = "Review submission"; $("#aSubmit").textContent = "Add to Music Index"; $("#aCancel").hidden = false;
       setTab("artists");
-      $("#aForm").hidden = false; $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();
+      $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();
     });
     yes.addEventListener("click", function () {
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
