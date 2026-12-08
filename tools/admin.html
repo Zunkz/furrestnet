@@ -166,6 +166,9 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .atool .thead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .atool[hidden] { display: none; }
 .atool details { margin: 6px 0; font-size: 14px; }
+.bfbar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bfbar > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--coral), var(--cyan)); transition: width .25s; }
+.bfbar[hidden] { display: none; }
 .atool summary { cursor: pointer; font-weight: 700; }
 .tsec { margin-top: 10px; color: var(--mute); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .tgroup { display: grid; gap: 8px; padding: 12px 0 4px; border-top: 1px solid rgba(150, 160, 255, 0.2); }
@@ -295,6 +298,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
         <button class="btn pri sm" id="aAddBtn" type="button">Add artist</button>
         <button class="btn sm" id="aPaste" type="button">Paste names</button>
         <button class="btn sm" id="aImport" type="button">Import</button>
+        <button class="btn sm" id="aBackfill" type="button">Spotify backfill</button>
         <input type="file" id="aImportFile" accept=".csv,.json,text/csv,application/json" hidden />
         <details class="more" id="aMoreMenu">
           <summary class="btn sm">More</summary>
@@ -388,7 +392,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
     opt.headers = Object.assign({ "X-Admin": "1" }, opt.headers || {});
     return fetch(path, opt).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (j) {
-        if (!r.ok) { var e = new Error((j && j.error) || "Request failed (" + r.status + ")"); e.status = r.status; throw e; }
+        if (!r.ok) { var e = new Error((j && j.error) || "Request failed (" + r.status + ")"); e.status = r.status; if (j && j.retryAfter) e.retryAfter = j.retryAfter; throw e; }
         return j;
       });
     });
@@ -1256,6 +1260,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
       if (ng) c.gen++; if (np) c.plat++; if (ns) c.spot++; if (nl) c.links++;
       if (!ng && !np && !ns) c.full++;
     });
+    var bfb = $("#aBackfill"); if (bfb) bfb.textContent = c.spot ? "Spotify backfill (" + c.spot + ")" : "Spotify backfill";
     box.innerHTML = "";
     box.appendChild(el("span", "meta", c.full + " / " + live.length + " complete"));
     [["No genres", c.gen, "gen"], ["No platforms", c.plat, "plat"], ["No Spotify ID", c.spot, "spot"]].forEach(function (x) {
@@ -1432,6 +1437,108 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
   }
   $("#bSuggest").addEventListener("click", function () { lookupTool(LOOKUPS.suggest); });
   $("#bSpotify").addEventListener("click", function () { lookupTool(LOOKUPS.spotify); });
+
+  /* ---------- Spotify backfill: look up every artist that has no Spotify ID ---------- */
+  var bfCache = {}; // lowercase name -> match or { miss: 1 }. Kept until the page reloads, so a stopped run carries on where it left off.
+  function spotifyBackfill() {
+    if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
+    if (lookupBusy) { toast("A lookup is already running.", true); return; }
+    var todo = liveEntries().filter(function (e) { return !e.row[4]; });
+    if (!todo.length) { toast("Every artist already has a Spotify ID.", true); return; }
+    var box = toolsOpen("Spotify backfill"), stop = false, failed = 0;
+    var cached = todo.filter(function (e) { return bfCache[lc(e.row[0])]; }).length, left = todo.length - cached;
+    box.appendChild(el("div", "meta", plural(todo.length, "artist") + " without a Spotify ID" + (cached ? " (" + cached + " already looked up since you opened this page)" : "") + ". Only exact name matches are used. Nothing changes until you tick results, press Stage ticked and then Save changes."));
+    var acts = el("div", "acts"), startB = el("button", "btn pri sm", left ? "Start (about " + Math.max(1, Math.round(left * 0.6 / 60)) + " min)" : "Show results"), stopB = el("button", "btn sm", "Stop");
+    startB.type = "button"; stopB.type = "button"; stopB.hidden = true; acts.appendChild(startB); acts.appendChild(stopB); box.appendChild(acts);
+    var bar = el("div", "bfbar"), fill = el("div"), status = el("div", "meta"), out = el("div");
+    bar.hidden = true; bar.appendChild(fill); box.appendChild(bar); box.appendChild(status); box.appendChild(out);
+    function close() { $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; }
+    function alive() { return $("#aToolsBody").contains(status); }
+    function results(msg) {
+      status.textContent = msg || ""; out.innerHTML = "";
+      var sure = [], shared = [], miss = [];
+      todo.forEach(function (e) {
+        var c = bfCache[lc(e.row[0])], n = e.row[0]; if (!c) return;
+        if (c.miss) { miss.push(n); return; }
+        var it = { label: n, name: n, href: "https://open.spotify.com/artist/" + c.id, add: c };
+        if (c.n > 1) { it.note = c.n + " artists share this name" + (c.followers ? " · top one has " + kfmt(c.followers) + " followers" : ""); shared.push(it); }
+        else { it.note = c.followers ? kfmt(c.followers) + " followers" : ""; sure.push(it); }
+      });
+      var looked = sure.length + shared.length + miss.length;
+      out.appendChild(el("div", "meta", sure.length + " exact · " + shared.length + " shared names · " + miss.length + " not found" + (looked < todo.length ? " · " + (todo.length - looked) + " not looked up yet" : "") + (failed ? " · " + failed + " lookups failed (they are retried next time)" : "")));
+      var boxes = [];
+      if (sure.length) boxes = boxes.concat(checkList(out, "Exact matches", sure, true, true));
+      if (shared.length) boxes = boxes.concat(checkList(out, "Several Spotify artists share the name (open the link, then tick the right ones)", shared, false, true));
+      if (miss.length) {
+        var d = el("details"), l = el("div", "pl"); d.appendChild(el("summary", null, "Not found (" + miss.length + ") - open to search Spotify by hand"));
+        miss.forEach(function (n) { var a = el("a", null, n); a.href = "https://open.spotify.com/search/" + encodeURIComponent(n) + "/artists"; a.target = "_blank"; a.rel = "noopener"; l.appendChild(a); });
+        d.appendChild(l); out.appendChild(d);
+      }
+      var row = el("div", "acts"), go = el("button", "btn pri sm", "Stage ticked"), no = el("button", "btn sm", "Close"); go.type = "button"; no.type = "button";
+      go.disabled = !boxes.length;
+      go.addEventListener("click", function () {
+        var plan = [], need = 0;
+        boxes.forEach(function (b) {
+          if (!b.cb.checked) return;
+          var cur = liveEntries().filter(function (x) { return lc(x.row[0]) === lc(b.it.name); })[0]; if (!cur || cur.row[4]) return;
+          var ob = rowToObj(cur.row); ob.spotify = b.it.add.id;
+          var c = objToRow(ob); if (c.error || c.row.join("|") === cur.row.join("|")) return;
+          plan.push({ e: cur, row: c.row }); if (cur.src === "base") need++;
+        });
+        if (!plan.length) { toast("Nothing is ticked.", true); return; }
+        if (aAdded.length + need > 3000) { toast("Over the limit of 3000 added or edited artists. Save first.", true); return; }
+        plan.forEach(function (p) { setRow(p.e, p.row); });
+        close(); if (aEdit) resetForm(); renderArtists(); toast(plural(plan.length, "artist") + " staged. Press Save changes to make them live.");
+      });
+      no.addEventListener("click", close);
+      row.appendChild(go); row.appendChild(no); out.appendChild(row);
+    }
+    function wait(sec, then) {
+      (function tick(s) {
+        if (!alive()) { lookupBusy = false; return; }
+        if (stop || s <= 0) return then();
+        status.textContent = "Spotify is rate-limiting. Carrying on in " + s + "s...";
+        setTimeout(function () { tick(s - 1); }, 1000);
+      })(sec);
+    }
+    function run() {
+      stop = false; failed = 0; lookupBusy = true; startB.hidden = true; stopB.hidden = false; bar.hidden = false; out.innerHTML = "";
+      var i = 0, waits = 0;
+      function done(msg, resume) {
+        lookupBusy = false; stopB.hidden = true; bar.hidden = true;
+        startB.hidden = !resume; startB.textContent = "Continue";
+        results(msg);
+      }
+      (function next() {
+        if (!alive()) { lookupBusy = false; return; }
+        while (i < todo.length && bfCache[lc(todo[i].row[0])]) i++;
+        fill.style.width = Math.round(i / todo.length * 100) + "%";
+        if (stop) return done("Stopped at " + i + " of " + todo.length + ". Press Continue to carry on.", true);
+        if (i >= todo.length) return done("");
+        var nm = todo[i].row[0];
+        status.textContent = (i + 1) + " / " + todo.length + " · " + nm;
+        postJSON("/api/admin/spotify", { name: nm }).then(function (s) {
+          waits = 0;
+          var m = (s.matches || [])[0];
+          bfCache[lc(nm)] = m ? { id: m.id, n: s.matches.length, followers: m.followers } : { miss: 1 };
+          i++; setTimeout(next, 300);
+        }, function (e) {
+          if (e.status === 401 || e.status === 503) return done(e.message);
+          if (e.status === 429) {
+            var w = Math.max(5, Number(e.retryAfter) || 30);
+            if (w > 180 || ++waits > 5) return done("Spotify is rate-limiting" + (w > 180 ? " and asked us to wait about " + Math.ceil(w / 60) + " minutes" : "") + ". What was found so far is below; press Continue later to carry on.", true);
+            return wait(w, next);
+          }
+          failed++; i++; setTimeout(next, 300);
+        });
+      })();
+    }
+    startB.addEventListener("click", run);
+    stopB.addEventListener("click", function () { stop = true; stopB.disabled = true; setTimeout(function () { stopB.disabled = false; }, 1500); });
+    if (!left) results("");
+    $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  $("#aBackfill").addEventListener("click", spotifyBackfill);
   function bulkGenre(add) {
     var gs = gParse($("#bGenre").value);
     if (!gs.length) { toast("Type a genre first.", true); $("#bGenre").focus(); return; }

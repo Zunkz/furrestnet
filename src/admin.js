@@ -224,7 +224,7 @@ export async function handleAdmin(request, env) {
       }
       return json(await playlistArtists(env, String(body.url || "").slice(0, 300)));
     } catch (e) {
-      return json({ error: (e && e.message) || "Lookup failed" }, (e && e.status) || 502);
+      return json({ error: (e && e.message) || "Lookup failed", ...(e && e.retryAfter ? { retryAfter: e.retryAfter } : {}) }, (e && e.status) || 502);
     }
   }
 

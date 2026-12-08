@@ -130,7 +130,7 @@ export async function spotifyMatches(env, name) {
   const token = await spotifyToken(env);
   const q = new URLSearchParams({ q: 'artist:"' + name.replace(/"/g, " ") + '"', type: "artist", limit: "10" });
   const r = await fetch("https://api.spotify.com/v1/search?" + q, { headers: { authorization: "Bearer " + token } });
-  if (r.status === 429) throw Object.assign(new Error("Spotify is rate-limiting. Wait a minute and run it again."), { status: 429 });
+  if (r.status === 429) throw Object.assign(new Error("Spotify is rate-limiting. Wait a minute and run it again."), { status: 429, retryAfter: Number(r.headers.get("retry-after")) || 30 });
   if (!r.ok) throw Object.assign(new Error("Spotify answered " + r.status), { status: 502 });
   const want = norm(name);
   const items = ((await r.json()).artists || {}).items || [];
