@@ -171,9 +171,9 @@
   var prof = document.createElement("dialog"), profCard = null, profSeq = 0, profCache = {};
   var AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   prof.className = "mx-prof"; prof.setAttribute("aria-labelledby", "mxProfName");
-  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="Close">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><h2 id="mxProfName"></h2><div class="mx-genres"></div><button type="button" class="mx-share mx-prof-share" title="Copy link to this artist">' + ICON_LINK + '</button></div></div><div class="mx-prof-songs"></div><div class="mx-prof-links"></div>';
+  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="Close">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><h2 id="mxProfName"></h2><div class="mx-genres"></div><button type="button" class="mx-share mx-prof-share" title="Copy link to this artist">' + ICON_LINK + '</button></div></div><div class="mx-prof-songs"></div>';
   document.body.appendChild(prof);
-  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links");
+  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs");
   function profPic(url) {
     pPic.innerHTML = AVATAR;
     if (!url) return;
@@ -212,14 +212,7 @@
     pName.textContent = c._n;
     pGen.innerHTML = ""; c._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; pGen.appendChild(s); });
     pGen.hidden = !c._g.length;
-    profPic(""); profSongs(null); pLinks.innerHTML = "";
-    FIND.filter(function (p) { return c._h.indexOf(p[0]) < 0; }).forEach(function (p) {
-      var a = document.createElement("a"); a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0];
-      if (p[0] === "Spotify" && c._sp) { a.href = "https://open.spotify.com/artist/" + c._sp; a.className = "mx-direct"; }
-      else if (c._l[p[0]]) { a.href = c._l[p[0]]; a.className = "mx-direct"; }
-      else a.href = p[1] + encodeURIComponent(c._n);
-      pLinks.appendChild(a);
-    });
+    profPic(""); profSongs(null);
     if (!prof.open) prof.showModal();
     prof.scrollTop = 0;
     syncUrl();

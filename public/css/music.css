@@ -427,12 +427,12 @@ html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll
 .mx-card { cursor: pointer; }
 .mx-prof {
   position: fixed; inset: 0; margin: auto; z-index: 40; width: min(560px, calc(100vw - 24px)); max-height: min(88dvh, 760px); overflow-y: auto; overscroll-behavior: contain;
-  padding: 26px 26px 24px; color: #fff; background: #000; border: 3px solid rgba(150, 160, 255, 0.6); border-radius: 0;
+  padding: 26px 26px 24px; color: #fff; background: rgba(14, 34, 96, 0.98); border: 3px solid rgba(170, 215, 255, 0.6); border-radius: 0;
   clip-path: polygon(0 0, 100% 8px, calc(100% - 4px) 100%, 4px calc(100% - 8px));
 }
 .mx-prof:not([open]) { display: none; }
 .mx-prof[open] { animation: mxpop 0.16s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.mx-prof::backdrop { background: rgba(5, 3, 24, 0.72); backdrop-filter: blur(3px); }
+.mx-prof::backdrop { background: rgba(3, 8, 28, 0.72); backdrop-filter: blur(3px); }
 html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-x {
   position: absolute; top: 10px; right: 12px; width: 38px; height: 38px; padding: 0 0 4px; font-size: 30px; line-height: 1; cursor: pointer; color: #fff; background: transparent; border: 0;
@@ -449,7 +449,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof .mx-genres[hidden] { display: none; }
 .mx-prof-share { justify-self: start; }
 .mx-prof-songs { display: grid; gap: 12px; margin-top: 24px; }
-.mx-prof-songs h3, .mx-prof-links:not(:empty)::before {
+.mx-prof-songs h3 {
   font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 16px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute);
 }
 .mx-prof-song {
@@ -461,14 +461,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-song span { overflow-wrap: anywhere; min-width: 0; }
 .mx-prof-song small { flex: 0 0 auto; font-family: "Figtree", system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #1a8f45; text-transform: uppercase; }
 .mx-prof-song:hover, .mx-prof-song:focus-visible { background: var(--ice); transform: translateY(-2px); outline: none; }
-.mx-prof-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; align-items: center; }
-.mx-prof-links:empty { display: none; }
-.mx-prof-links:not(:empty)::before { content: "Find on"; margin-right: 4px; }
-.mx-prof-links a {
-  padding: 8px 14px 5px; color: #fff; text-decoration: none; background: rgba(150, 160, 255, 0.18); clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px));
-  font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-size: 17px; letter-spacing: 0.04em; text-transform: uppercase;
-}
-.mx-prof-links a:hover, .mx-prof-links a:focus-visible { background: linear-gradient(135deg, #7f1fea, #4f6bf0); outline: none; }
 @media (max-width: 520px) {
   .mx-prof { padding: 20px 16px 18px; }
   .mx-prof-top { gap: 14px; }
@@ -477,3 +469,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   .mx-prof-song { font-size: 22px; padding: 12px 14px 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .mx-prof[open] { animation: none; } }
+
+/* artist cards: border brightens on hover, like the Find on button */
+.mx-card { transition: border-color 0.25s; }
+.mx-card:not(.mx-focus):hover { border-color: var(--lav); }
