@@ -160,9 +160,9 @@
   var prof = document.createElement("dialog"), profCard = null, profSeq = 0, profCache = {};
   var AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   prof.className = "mx-prof"; prof.setAttribute("aria-labelledby", "mxProfName");
-  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="Close">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="Copy link to this artist" aria-label="Copy link to this artist">' + ICON_LINK + '</button></div><div class="mx-genres"></div></div></div><div class="mx-prof-findbox"><h3>Find on</h3><div class="mx-menu mx-prof-links"></div></div><div class="mx-prof-songs"></div>';
+  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="Close">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="Copy link to this artist" aria-label="Copy link to this artist">' + ICON_LINK + '</button></div><div class="mx-menu mx-prof-links" role="group" aria-label="Find on"></div></div></div><div class="mx-genres"></div><div class="mx-prof-songs"></div>';
   document.body.appendChild(prof);
-  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pFind = prof.querySelector(".mx-prof-findbox"), pLinks = prof.querySelector(".mx-prof-links"), pShare = prof.querySelector(".mx-prof-share");
+  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links"), pShare = prof.querySelector(".mx-prof-share");
   function profPic(url) {
     pPic.innerHTML = AVATAR;
     if (!url) return;
@@ -212,7 +212,7 @@
     pGen.innerHTML = ""; c._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; pGen.appendChild(s); });
     pGen.hidden = !c._g.length;
     fillMenu(c, pLinks);
-    pFind.hidden = c._h.length >= PLATS.length;
+    pLinks.hidden = c._h.length >= PLATS.length;
     pShare.setAttribute("aria-label", "Copy link to " + c._n);
     profPic(""); profSongs(null);
     if (!prof.open) prof.showModal();
