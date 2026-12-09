@@ -447,7 +447,12 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-main { display: grid; gap: 10px; min-width: 0; align-content: start; }
 .mx-prof h2 { font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 36px; line-height: 1.05; letter-spacing: 0.03em; text-transform: uppercase; overflow-wrap: anywhere; padding-top: 6px; }
 .mx-prof .mx-genres[hidden] { display: none; }
-.mx-prof-share { justify-self: start; }
+.mx-prof-namerow { display: flex; align-items: flex-start; gap: 2px; min-width: 0; }
+.mx-prof-namerow h2 { min-width: 0; }
+.mx-prof-namerow .mx-share { flex: none; margin: 12px 0 0 8px; }
+.mx-prof-find { justify-self: start; margin-top: 4px; cursor: pointer; }
+.mx-prof-find[hidden] { display: none; }
+.mx-menu::backdrop { background: transparent; }
 .mx-prof-songs { display: grid; gap: 12px; margin-top: 24px; }
 .mx-prof-songs h3 {
   font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 16px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute);

@@ -95,15 +95,35 @@
   radPop.className = "mx-pop mx-radpop"; radPop.setAttribute("aria-label", "Furry Radio"); radPop.innerHTML = "<span>Furry Radio</span>";
   document.body.appendChild(genPop); document.body.appendChild(menu); document.body.appendChild(radPop);
   function closePops() { if (genPop.open) genPop.close(); if (menu.open) menu.close(); if (radPop.open) radPop.close(); }
-  function openAt(dlg, btn) {
+  function openAt(dlg, btn, modal) {
     var r = btn.getBoundingClientRect();
     closePops();
-    dlg._btn = btn;
-    dlg.show();
+    dlg._btn = btn; dlg._modal = !!modal;
+    if (modal) dlg.showModal(); else dlg.show();
     var w = dlg.offsetWidth, h = dlg.offsetHeight, m = 8, gap = 6;
     var x = dlg === menu ? r.left + r.width / 2 - w / 2 : r.left;
     dlg.style.left = Math.max(m, Math.min(x, innerWidth - w - m)) + "px";
     dlg.style.top = (r.bottom + gap + h + m > innerHeight && r.top - gap - h > m ? r.top - gap - h : r.bottom + gap) + "px";
+  }
+  function fillMenu(card) {
+    var name = card._n;
+    menu.innerHTML = "";
+    // every platform, except the ones switched off for this artist in the admin panel
+    FIND.filter(function (p) { return card._h.indexOf(p[0]) < 0; }).forEach(function (p) {
+      var a = document.createElement("a");
+      a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0];
+      if (p[0] === "Spotify" && card._sp) {
+        a.href = "https://open.spotify.com/artist/" + card._sp;
+        a.className = "mx-direct";
+        a.setAttribute("aria-label", "Open " + name + " on Spotify");
+      } else if (card._l[p[0]]) {
+        a.href = card._l[p[0]];
+        a.className = "mx-direct";
+        a.setAttribute("data-p", p[0]);
+        a.setAttribute("aria-label", "Open " + name + " on " + p[0]);
+      } else a.href = p[1] + encodeURIComponent(name);
+      menu.appendChild(a);
+    });
   }
   grid.addEventListener("click", function (e) {
     var more = e.target.closest(".mx-more"), find = e.target.closest(".mx-find"), star = e.target.closest(".mx-star"), share = e.target.closest(".mx-share");
@@ -120,24 +140,7 @@
     } else if (find && menu.open && menu._btn === find) {
       closePops(); e.stopPropagation();
     } else if (find) {
-      var card = find.closest(".mx-card"), name = card.querySelector("h3").textContent;
-      menu.innerHTML = "";
-      // every platform, except the ones switched off for this artist in the admin panel
-      FIND.filter(function (p) { return card._h.indexOf(p[0]) < 0; }).forEach(function (p) {
-        var a = document.createElement("a");
-        a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0];
-        if (p[0] === "Spotify" && card._sp) {
-          a.href = "https://open.spotify.com/artist/" + card._sp;
-          a.className = "mx-direct";
-          a.setAttribute("aria-label", "Open " + name + " on Spotify");
-        } else if (card._l[p[0]]) {
-          a.href = card._l[p[0]];
-          a.className = "mx-direct";
-          a.setAttribute("data-p", p[0]);
-          a.setAttribute("aria-label", "Open " + name + " on " + p[0]);
-        } else a.href = p[1] + encodeURIComponent(name);
-        menu.appendChild(a);
-      });
+      fillMenu(find.closest(".mx-card"));
       openAt(menu, find); e.stopPropagation();
     } else {
       var cc = e.target.closest(".mx-card");
@@ -155,8 +158,11 @@
   grid.addEventListener("focusin", function (e) { var star = e.target.closest && e.target.closest(".mx-star"); if (star) openAt(radPop, star); });
   grid.addEventListener("focusout", function (e) { if (e.target.closest && e.target.closest(".mx-star") && radPop.open) radPop.close(); });
   document.addEventListener("click", function (e) { if (!genPop.contains(e.target) && !menu.contains(e.target) && !radPop.contains(e.target)) closePops(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePops(); });
-  menu.addEventListener("click", function (e) { if (e.target.closest("a")) closePops(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !(menu.open && menu._modal)) closePops(); });
+  menu.addEventListener("click", function (e) {
+    if (e.target.closest("a")) { closePops(); return; }
+    if (e.target === menu) { var r = menu.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closePops(); }
+  });
   document.addEventListener("pointerdown", function (e) { if (!genPop.contains(e.target) && !menu.contains(e.target) && !radPop.contains(e.target) && !e.target.closest(".mx-find, .mx-more, .mx-star, .mx-share")) closePops(); });
   addEventListener("scroll", function (e) {
     var t = e.target;
@@ -171,9 +177,9 @@
   var prof = document.createElement("dialog"), profCard = null, profSeq = 0, profCache = {};
   var AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   prof.className = "mx-prof"; prof.setAttribute("aria-labelledby", "mxProfName");
-  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="Close">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><h2 id="mxProfName"></h2><div class="mx-genres"></div><button type="button" class="mx-share mx-prof-share" title="Copy link to this artist">' + ICON_LINK + '</button></div></div><div class="mx-prof-songs"></div>';
+  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="Close">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="Copy link to this artist" aria-label="Copy link to this artist">' + ICON_LINK + '</button></div><div class="mx-genres"></div><button type="button" class="mx-find mx-prof-find" aria-haspopup="true">Find on…</button></div></div><div class="mx-prof-songs"></div>';
   document.body.appendChild(prof);
-  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs");
+  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pFind = prof.querySelector(".mx-prof-find"), pShare = prof.querySelector(".mx-prof-share");
   function profPic(url) {
     pPic.innerHTML = AVATAR;
     if (!url) return;
@@ -212,6 +218,8 @@
     pName.textContent = c._n;
     pGen.innerHTML = ""; c._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; pGen.appendChild(s); });
     pGen.hidden = !c._g.length;
+    pFind.hidden = c._h.length >= PLATS.length; // no button if every platform is switched off
+    pShare.setAttribute("aria-label", "Copy link to " + c._n);
     profPic(""); profSongs(null);
     if (!prof.open) prof.showModal();
     prof.scrollTop = 0;
@@ -219,12 +227,17 @@
     loadProfile(c).then(function (p) { if (seq !== profSeq || !prof.open || !p) return; profPic(p.img); profSongs(p); });
   }
   prof.addEventListener("close", function () {
-    var c = profCard; profCard = null; profSeq++; focusParam = "";
+    var c = profCard; profCard = null; profSeq++; focusParam = ""; closePops();
     cards.forEach(function (x) { x.classList.remove("mx-focus"); });
     syncUrl();
   });
   prof.addEventListener("click", function (e) {
     if (e.target === prof || e.target.closest(".mx-prof-x")) { prof.close(); return; }
+    var fd = e.target.closest(".mx-prof-find");
+    if (fd && profCard) {
+      if (menu.open && menu._btn === fd) closePops(); else { fillMenu(profCard); openAt(menu, fd, true); }
+      e.stopPropagation(); return;
+    }
     var sh = e.target.closest(".mx-prof-share");
     if (sh && profCard) copyLink(pageUrl("artist=" + encodeURIComponent(profCard._n)), sh, "Link to " + profCard._n + " copied");
   });

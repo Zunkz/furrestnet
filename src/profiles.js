@@ -76,6 +76,6 @@ export async function saveProfiles(env, body, from) {
   if (Object.keys(map).length > MAX) return { error: "That's too many profiles.", status: 400 };
   await env.ASSET_STORE.put(KEY, JSON.stringify(map), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), map };
-  if (n && body.log) await logChange(env, { kind: "profiles", summary: "Fetched artist pictures and songs for " + body.log + " artists", from });
+  if (n && body.log) await logChange(env, { kind: "profiles", summary: "Fetched artist pictures and songs for " + body.log + (Number(body.log) === 1 ? " artist" : " artists"), from });
   return { ok: true, saved: n, count: Object.keys(map).length };
 }
