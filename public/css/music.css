@@ -499,3 +499,11 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof { border: 3px solid rgba(170, 215, 255, 0.35); border-radius: 0; clip-path: none; }
 .mx-prof-pic { border: 3px solid rgba(170, 215, 255, 0.35); border-radius: 0; clip-path: none; }
 .mx-prof-song, .mx-prof-song:nth-of-type(2n) { border: 3px solid rgba(170, 215, 255, 0.35); border-radius: 0; clip-path: none; }
+
+/* close button: same themed look as the Find on button */
+.mx-prof-x { top: 12px; right: 12px; width: 40px; height: 40px; padding: 0 0 3px; font-size: 28px; color: #fff; background: linear-gradient(135deg, var(--coral), var(--coral2)); border: 3px solid var(--lav); border-radius: 0; transform: rotate(1.5deg); transition: border-color 0.2s, transform 0.2s; }
+.mx-prof-x:hover, .mx-prof-x:focus-visible { color: #fff; border-color: var(--ice); transform: translateY(-2px) rotate(0.5deg); outline: none; }
+.mx-prof-top { padding-right: 48px; }
+
+/* song names stay on one line; long ones are cut with an ellipsis */
+.mx-prof-song span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }

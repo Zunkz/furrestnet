@@ -188,6 +188,14 @@
     im.onload = function () { pPic.innerHTML = ""; pPic.appendChild(im); };
     im.src = url;
   }
+  // song names never wrap: shrink the text until the name fits its button (cut off only as a last resort, below 12px)
+  function fitSongs() {
+    [].forEach.call(pSongs.querySelectorAll(".mx-prof-song"), function (a) {
+      var t = a.firstChild; a.style.fontSize = "";
+      var size = parseFloat(getComputedStyle(a).fontSize) || 28;
+      while (t.scrollWidth > t.clientWidth + 1 && size > 12) { size -= 1; a.style.fontSize = size + "px"; }
+    });
+  }
   function profSongs(p) {
     pSongs.innerHTML = "";
     if (!p || !p.songs || !p.songs.length) return;
@@ -199,9 +207,10 @@
       var a = document.createElement("a"), t = document.createElement("span"), sp = document.createElement("small");
       a.className = "mx-prof-song"; a.target = "_blank"; a.rel = "noopener noreferrer";
       a.href = "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id;
-      a.setAttribute("aria-label", "Open " + x.n + " on Spotify");
+      a.setAttribute("aria-label", "Open " + x.n + " on Spotify"); a.title = x.n;
       t.textContent = x.n; var lg = new Image(); lg.src = "assets/icons/logo-spotify.png"; lg.alt = ""; lg.width = 24; lg.height = 24; lg.draggable = false; sp.appendChild(lg); a.appendChild(t); a.appendChild(sp); pSongs.appendChild(a);
     });
+    fitSongs();
   }
   function loadProfile(c) {
     var k = c._n.toLowerCase();
@@ -242,6 +251,8 @@
     if (sh && profCard) copyLink(pageUrl("artist=" + encodeURIComponent(profCard._n)), sh, "Link to " + profCard._n + " copied");
   });
   addEventListener("hashchange", function () { if (prof.open && !onMusic()) prof.close(); });
+  addEventListener("resize", function () { if (prof.open) fitSongs(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (prof.open) fitSongs(); });
   var epoch = 0;
   function fitCard(c) {
     var box = c.querySelector(".mx-genres"), tags = [].slice.call(box.children).filter(function (e) { return e.tagName === "SPAN"; }), old = box.querySelector(".mx-more");
