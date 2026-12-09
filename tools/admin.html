@@ -300,6 +300,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
         <button class="btn sm" id="aImport" type="button">Import</button>
         <button class="btn sm" id="aBackfill" type="button">Spotify backfill</button>
         <button class="btn sm" id="aMbFill" type="button">MusicBrainz links</button>
+        <button class="btn sm" id="aProfFill" type="button">Profile pictures &amp; songs</button>
         <input type="file" id="aImportFile" accept=".csv,.json,text/csv,application/json" hidden />
         <details class="more" id="aMoreMenu">
           <summary class="btn sm">More</summary>
@@ -1681,6 +1682,76 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
     $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   $("#aMbFill").addEventListener("click", mbBackfill);
+
+  /* ---------- Profile pictures & songs: for artists with a Spotify ID, fetch the picture and two songs shown on their profile pop-up ---------- */
+  // These are saved straight away (not staged): they are looked up from the Spotify ID, and they live apart from the artist list.
+  function profFill() {
+    if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
+    if (lookupBusy) { toast("A lookup is already running.", true); return; }
+    var box = toolsOpen("Profile pictures & songs"), stop = false, failed = 0, saved = 0, have = {};
+    var info = el("div", "meta", "Loading..."), acts = el("div", "acts"), startB = el("button", "btn pri sm", "Start"), stopB = el("button", "btn sm", "Stop"), closeB = el("button", "btn sm", "Close");
+    var lab = el("label"), ck = document.createElement("input"); ck.type = "checkbox"; lab.appendChild(ck); lab.appendChild(document.createTextNode(" Also redo artists that already have a picture and songs"));
+    startB.type = "button"; stopB.type = "button"; closeB.type = "button"; stopB.hidden = true; startB.disabled = true;
+    acts.appendChild(startB); acts.appendChild(stopB); acts.appendChild(closeB);
+    var bar = el("div", "bfbar"), fill = el("div"), status = el("div", "meta"), out = el("div");
+    bar.hidden = true; bar.appendChild(fill);
+    [info, lab, acts, bar, status, out].forEach(function (n) { box.appendChild(n); });
+    closeB.addEventListener("click", function () { if (!lookupBusy) { $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; } else toast("Press Stop first.", true); });
+    function alive() { return $("#aToolsBody").contains(status); }
+    function todoList() {
+      return liveEntries().filter(function (e) { var k = lc(e.row[0]); return e.row[4] && (ck.checked || have[k] !== e.row[4]); });
+    }
+    function refresh() {
+      var n = todoList().length, nosp = liveEntries().filter(function (e) { return !e.row[4]; }).length;
+      info.textContent = n ? plural(n, "artist") + " to fetch (about " + Math.max(1, Math.round(n * 0.7 / 60)) + " min). Needs the Spotify keys (see docs/admin-setup.md). " + (nosp ? plural(nosp, "artist") + " have no Spotify ID, so they get a profile without a picture or songs; use Spotify backfill first. " : "") + "Keep this tab open. Results are saved as it goes." : "Every artist with a Spotify ID already has a profile.";
+      startB.disabled = !n;
+    }
+    ck.addEventListener("change", refresh);
+    api("/api/admin/profiles").then(function (j) { have = (j && j.have) || {}; refresh(); }, function (e) { info.textContent = e.message; });
+    startB.addEventListener("click", function () {
+      var todo = todoList(); if (!todo.length) return;
+      stop = false; failed = 0; saved = 0; lookupBusy = true; startB.hidden = true; stopB.hidden = false; bar.hidden = false; ck.disabled = true; out.innerHTML = "";
+      var i = 0, batch = {}, nb = 0, nothing = 0, waits = 0, flushing = null;
+      function flush(cb) {
+        if (!nb) return cb();
+        var items = batch, n = nb; batch = {}; nb = 0;
+        api("/api/admin/profiles", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: items, log: n }) }).then(function () { saved += n; cb(); }, function (e) { failed += n; status.textContent = "Couldn't save: " + e.message; cb(); });
+      }
+      function done(msg) {
+        flush(function () {
+          lookupBusy = false; stopB.hidden = true; bar.hidden = true; startB.hidden = false; startB.textContent = "Continue"; ck.disabled = false;
+          status.textContent = msg || "";
+          out.textContent = saved + " profiles saved" + (nothing ? " · " + nothing + " had no picture or songs on Spotify" : "") + (failed ? " · " + failed + " failed (retried next time)" : "") + ". Nothing else to do: they show on the site straight away.";
+          api("/api/admin/profiles").then(function (j) { have = (j && j.have) || {}; if (alive()) refresh(); }, function () {});
+        });
+      }
+      (function next() {
+        if (!alive()) { lookupBusy = false; return; }
+        fill.style.width = Math.round(i / todo.length * 100) + "%";
+        if (stop) return done("Stopped at " + i + " of " + todo.length + ". Press Continue to carry on.");
+        if (i >= todo.length) return done("");
+        var row = todo[i].row, nm = row[0];
+        status.textContent = (i + 1) + " / " + todo.length + " · " + nm;
+        postJSON("/api/admin/profile", { name: nm, id: row[4] }).then(function (p) {
+          waits = 0; i++;
+          if (p && (p.img || (p.songs && p.songs.length))) { batch[nm] = { sp: row[4], img: p.img || "", songs: p.songs || [] }; nb++; if (nb >= 20) return flush(function () { setTimeout(next, 250); }); }
+          else nothing++;
+          setTimeout(next, 250);
+        }, function (e) {
+          if (e.status === 401 || e.status === 503) return done(e.message);
+          if (e.status === 429) {
+            var w = Math.max(5, Number(e.retryAfter) || 30);
+            if (w > 180 || ++waits > 5) return done("Spotify is rate-limiting" + (w > 180 ? " and asked us to wait about " + Math.ceil(w / 60) + " minutes" : "") + ". Press Continue later to carry on.");
+            return (function tick(n) { if (!alive()) { lookupBusy = false; return; } if (stop || n <= 0) return next(); status.textContent = "Spotify is rate-limiting. Carrying on in " + n + "s..."; setTimeout(function () { tick(n - 1); }, 1000); })(w);
+          }
+          failed++; i++; setTimeout(next, 250);
+        });
+      })();
+    });
+    stopB.addEventListener("click", function () { stop = true; stopB.disabled = true; setTimeout(function () { stopB.disabled = false; }, 1500); });
+    $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  $("#aProfFill").addEventListener("click", profFill);
   function bulkGenre(add) {
     var gs = gParse($("#bGenre").value);
     if (!gs.length) { toast("Type a genre first.", true); $("#bGenre").focus(); return; }

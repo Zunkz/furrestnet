@@ -139,6 +139,9 @@
         menu.appendChild(a);
       });
       openAt(menu, find); e.stopPropagation();
+    } else {
+      var cc = e.target.closest(".mx-card");
+      if (cc && !e.target.closest("a, button") && !String(getSelection() || "")) { closePops(); openProfile(cc); }
     }
   });
   grid.addEventListener("pointerover", function (e) {
@@ -164,6 +167,75 @@
   addEventListener("touchmove", function (e) { if (!menu.contains(e.target) && !genPop.contains(e.target)) closePops(); }, { passive: true });
   addEventListener("blur", closePops);
   addEventListener("hashchange", closePops);
+  /* ---- artist profile pop-up (opens from the Profile button or a click on the card, and from ?artist=Name) ---- */
+  var prof = document.createElement("dialog"), profCard = null, profSeq = 0, profCache = {};
+  var AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
+  prof.className = "mx-prof"; prof.setAttribute("aria-labelledby", "mxProfName");
+  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="Close">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><h2 id="mxProfName"></h2><div class="mx-genres"></div><button type="button" class="mx-share mx-prof-share" title="Copy link to this artist">' + ICON_LINK + '</button></div></div><div class="mx-prof-songs"></div><div class="mx-prof-links"></div>';
+  document.body.appendChild(prof);
+  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links");
+  function profPic(url) {
+    pPic.innerHTML = AVATAR;
+    if (!url) return;
+    var im = new Image();
+    im.alt = ""; im.referrerPolicy = "no-referrer"; im.decoding = "async";
+    im.onload = function () { pPic.innerHTML = ""; pPic.appendChild(im); };
+    im.src = url;
+  }
+  function profSongs(p) {
+    pSongs.innerHTML = "";
+    if (!p || !p.songs || !p.songs.length) return;
+    var h = document.createElement("h3");
+    h.textContent = p.songs.every(function (x) { return x.t === "album"; }) ? "Latest releases" : "Songs";
+    pSongs.appendChild(h);
+    p.songs.slice(0, 5).forEach(function (x) {
+      if (!/^[A-Za-z0-9]{22}$/.test(x.id || "")) return;
+      var a = document.createElement("a"), t = document.createElement("span"), sp = document.createElement("small");
+      a.className = "mx-prof-song"; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.href = "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id;
+      a.setAttribute("aria-label", "Open " + x.n + " on Spotify");
+      t.textContent = x.n; sp.textContent = "Spotify"; a.appendChild(t); a.appendChild(sp); pSongs.appendChild(a);
+    });
+  }
+  function loadProfile(c) {
+    var k = c._n.toLowerCase();
+    if (profCache[k]) return Promise.resolve(profCache[k]);
+    if (!c._sp || location.protocol === "file:" || !window.fetch) return Promise.resolve(null);
+    return fetch("/api/artist?name=" + encodeURIComponent(c._n)).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
+      p = p && p.sp === c._sp ? p : null; profCache[k] = p; return p;
+    }, function () { return null; });
+  }
+  function openProfile(c) {
+    if (!c) return;
+    var seq = ++profSeq; profCard = c;
+    focusParam = c._n; cards.forEach(function (x) { x.classList.remove("mx-focus"); }); c.classList.add("mx-focus");
+    pName.textContent = c._n;
+    pGen.innerHTML = ""; c._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; pGen.appendChild(s); });
+    pGen.hidden = !c._g.length;
+    profPic(""); profSongs(null); pLinks.innerHTML = "";
+    FIND.filter(function (p) { return c._h.indexOf(p[0]) < 0; }).forEach(function (p) {
+      var a = document.createElement("a"); a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0];
+      if (p[0] === "Spotify" && c._sp) { a.href = "https://open.spotify.com/artist/" + c._sp; a.className = "mx-direct"; }
+      else if (c._l[p[0]]) { a.href = c._l[p[0]]; a.className = "mx-direct"; }
+      else a.href = p[1] + encodeURIComponent(c._n);
+      pLinks.appendChild(a);
+    });
+    if (!prof.open) prof.showModal();
+    prof.scrollTop = 0;
+    syncUrl();
+    loadProfile(c).then(function (p) { if (seq !== profSeq || !prof.open || !p) return; profPic(p.img); profSongs(p); });
+  }
+  prof.addEventListener("close", function () {
+    var c = profCard; profCard = null; profSeq++; focusParam = "";
+    cards.forEach(function (x) { x.classList.remove("mx-focus"); });
+    syncUrl();
+  });
+  prof.addEventListener("click", function (e) {
+    if (e.target === prof || e.target.closest(".mx-prof-x")) { prof.close(); return; }
+    var sh = e.target.closest(".mx-prof-share");
+    if (sh && profCard) copyLink(pageUrl("artist=" + encodeURIComponent(profCard._n)), sh, "Link to " + profCard._n + " copied");
+  });
+  addEventListener("hashchange", function () { if (prof.open && !onMusic()) prof.close(); });
   var epoch = 0;
   function fitCard(c) {
     var box = c.querySelector(".mx-genres"), tags = [].slice.call(box.children).filter(function (e) { return e.tagName === "SPAN"; }), old = box.querySelector(".mx-more");
@@ -419,6 +491,7 @@
   run();
   booting = false;
   if (focusName) showFocus(focusName);
+  if (focusName) openProfile(cards.filter(function (c) { return c._n.toLowerCase() === focusName; })[0]);
   }
   check();
   addEventListener("hashchange", check);

@@ -214,3 +214,41 @@ export async function spotifyMatches(env, name) {
     .slice(0, 3);
   return { matches };
 }
+
+// Picture and a few songs for one Spotify artist (for the profile pop-up): { img, songs: [{ n, id, t: "track" | "album" }] }.
+// Spotify removed the artist top-tracks call in Feb 2026, so this searches the artist's tracks (most popular first) and
+// falls back to their latest releases when the search finds none.
+const TOP_N = 2;
+export async function spotifyProfile(env, id, name) {
+  const token = await spotifyToken(env);
+  const get = async (url) => {
+    const r = await fetch(url, { headers: { authorization: "Bearer " + token } });
+    if (r.status === 429) throw Object.assign(new Error("Spotify is rate-limiting. Wait a minute and run it again."), { status: 429, retryAfter: Number(r.headers.get("retry-after")) || 30 });
+    if (r.status === 404) return null;
+    if (!r.ok) throw Object.assign(new Error("Spotify answered " + r.status), { status: 502 });
+    return r.json();
+  };
+  const out = { img: "", songs: [] };
+  const a = await get("https://api.spotify.com/v1/artists/" + id);
+  if (!a) return out;
+  const imgs = (a.images || []).filter((i) => i && i.url).sort((x, y) => (x.width || 0) - (y.width || 0));
+  const pic = imgs.find((i) => (i.width || 0) >= 300) || imgs[imgs.length - 1];
+  if (pic) out.img = pic.url;
+  const q = new URLSearchParams({ q: 'artist:"' + String(name).replace(/"/g, " ") + '"', type: "track", limit: "10" });
+  const t = await get("https://api.spotify.com/v1/search?" + q);
+  const seen = new Set();
+  const tracks = (((t || {}).tracks || {}).items || [])
+    .filter((x) => x && x.id && (x.artists || []).some((y) => y.id === id))
+    .sort((x, y) => (y.popularity || 0) - (x.popularity || 0));
+  for (const x of tracks) {
+    const k = norm(x.name);
+    if (seen.has(k)) continue;
+    seen.add(k); out.songs.push({ n: x.name, id: x.id, t: "track" });
+    if (out.songs.length >= TOP_N) break;
+  }
+  if (!out.songs.length) {
+    const al = await get("https://api.spotify.com/v1/artists/" + id + "/albums?include_groups=single,album&limit=" + TOP_N);
+    for (const x of (al && al.items) || []) if (x && x.id) out.songs.push({ n: x.name, id: x.id, t: "album" });
+  }
+  return out;
+}

@@ -9,7 +9,8 @@ import { describeText, saveText, restoreText } from "./text.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
-import { suggestArtist, playlistArtists, spotifyMatches } from "./lookup.js";
+import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile } from "./lookup.js";
+import { describeProfiles, saveProfiles } from "./profiles.js";
 
 const COOKIE = "furrest_admin";
 const SESSION_SECONDS = 12 * 3600;
@@ -227,6 +228,34 @@ export async function handleAdmin(request, env) {
     } catch (e) {
       return json({ error: (e && e.message) || "Lookup failed", ...(e && e.retryAfter ? { retryAfter: e.retryAfter } : {}) }, (e && e.status) || 502);
     }
+  }
+
+  // artist profile pop-up data (picture + songs from Spotify), see profiles.js
+  if (route === "profile" && request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    const id = String(body.id || "");
+    const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!/^[A-Za-z0-9]{22}$/.test(id) || !name) return json({ error: "Bad request" }, 400);
+    try {
+      return json(await spotifyProfile(env, id, name));
+    } catch (e) {
+      return json({ error: (e && e.message) || "Lookup failed", ...(e && e.retryAfter ? { retryAfter: e.retryAfter } : {}) }, (e && e.status) || 502);
+    }
+  }
+  if (route === "profiles" && request.method === "GET") return json(await describeProfiles(env));
+  if (route === "profiles" && request.method === "PUT") {
+    if (Number(request.headers.get("content-length") || 0) > 1024 * 1024) return json({ error: "That's too much at once." }, 413);
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return json({ error: "Bad request" }, 400);
+    }
+    const r = await saveProfiles(env, body, whoFrom(request));
+    return r.error ? json({ error: r.error }, r.status || 400) : json(r);
   }
 
   if (route === "assets" && request.method === "GET") {

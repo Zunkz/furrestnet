@@ -3,6 +3,7 @@ import { handleAdmin, handleAsset } from "./admin.js";
 import { loadText, applyText } from "./text.js";
 import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
+import { servePublicProfile } from "./profiles.js";
 
 export default {
   async fetch(request, env) {
@@ -13,6 +14,7 @@ export default {
     if (url.pathname === "/api/submit") {
       return request.method === "POST" ? onSubmitPost({ request, env }) : onSubmitOther();
     }
+    if (url.pathname === "/api/artist" && request.method === "GET" && env.ASSET_STORE) return servePublicProfile(request, env);
     const admin = await handleAdmin(request, env);
     if (admin) return admin;
     // Swapped files (admin panel) are served from R2; everything else comes from the static files.
