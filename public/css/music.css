@@ -514,3 +514,172 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-song.mx-over:hover .mx-song-t, .mx-prof-song.mx-over:focus-visible .mx-song-t { -webkit-mask-image: none; mask-image: none; }
 .mx-prof-song.mx-over:hover .mx-song-t > span, .mx-prof-song.mx-over:focus-visible .mx-song-t > span { transform: translateX(var(--mx-shift, 0px)); transition: transform var(--mx-dur, 3s) linear 0.35s; }
 @media (prefers-reduced-motion: reduce) { .mx-prof-song.mx-over:hover .mx-song-t > span, .mx-prof-song.mx-over:focus-visible .mx-song-t > span { transform: none; transition: none; } .mx-prof-song.mx-over:hover .mx-song-t, .mx-prof-song.mx-over:focus-visible .mx-song-t { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); } }
+
+/* ---- Short phone screens (in-app browsers such as X/Twitter, landscape-ish or small phones) ----
+   The layout above is tuned for a tall viewport. When the visible height is limited, everything scales down
+   with the height so the Radio page fits between the logo and the bottom nav instead of sliding under it. */
+@media (max-width: 640px) and (max-height: 700px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) and (max-height: 700px) {
+  :root {
+    --navb: calc(env(safe-area-inset-bottom, 0px) + clamp(18px, 4dvh, 56px));
+    --navclear: calc(var(--navb) + 51px + 10px);
+  }
+  html .nav {
+    padding-top: 10px;
+  }
+  html .nav img {
+    width: clamp(112px, 21dvh, 180px);
+  }
+  html #sfxBtn {
+    bottom: calc(var(--navb) + 58px + env(safe-area-inset-bottom, 0px));
+  }
+  html #radio.view {
+    padding-top: calc(clamp(72px, 13.5dvh, 118px) + env(safe-area-inset-top, 0px));
+    padding-bottom: var(--navclear);
+  }
+  html #radio .hero {
+    gap: clamp(8px, 2dvh, 14px);
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  html #radio #listen .rlinks {
+    gap: 8px;
+  }
+  #radio #listen .rbtn,
+  html #radio #listen .rbtn:nth-child(n) {
+    min-height: clamp(40px, 7.4dvh, 56px);
+    font-size: 15px;
+    gap: 8px;
+  }
+  html #radio #listen .rico {
+    width: 28px;
+    height: 28px;
+  }
+  html #radio #listen .rico svg {
+    width: 16px;
+    height: 16px;
+  }
+  html #radio #rside {
+    gap: 6px;
+  }
+  #radio #rside #spot,
+  html #radio #rside #request {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    gap: 8px;
+    border-radius: 24px;
+  }
+  html #radio #spot .spav {
+    min-height: 56px;
+    margin-bottom: 0;
+  }
+  html #radio #spot .spl {
+    font-size: 11px;
+  }
+  html #radio #spot .spn {
+    font-size: clamp(24px, 4.4dvh, 30px);
+  }
+  html #radio #spot .row {
+    margin-top: 0;
+    gap: 10px;
+  }
+  html #radio #spot .btn {
+    min-height: 40px;
+    padding: 0 18px;
+    font-size: 14px;
+  }
+  html #radio #request h3 {
+    font-size: 22px;
+  }
+  html #radio #request .field {
+    min-height: 38px;
+    height: 38px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 16px;
+  }
+  #radio #request .form .sub,
+  html #radio #request .sub {
+    min-height: 42px;
+    margin-top: 0;
+  }
+  html #radio #request .hint {
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+  #rules.view,
+  html #music.view {
+    padding-bottom: var(--navclear);
+  }
+  html #rules.view {
+    padding-top: calc(clamp(72px, 13.5dvh, 120px) + env(safe-area-inset-top, 0px));
+  }
+  html #home.view {
+    padding-top: calc(clamp(64px, 11dvh, 70px) + env(safe-area-inset-top, 0px));
+    padding-bottom: var(--navclear);
+  }
+  html #home .hero {
+    padding-top: 8px;
+    padding-bottom: 12px;
+    gap: clamp(10px, 3dvh, 24px);
+  }
+  html #home .socials {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: min(320px, 90vw);
+    gap: 6px 8px;
+  }
+  html #home #socials a.card {
+    width: calc((100% - 16px) / 3);
+    max-width: 96px;
+  }
+}
+@media (max-width: 640px) and (max-height: 560px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) and (max-height: 560px) {
+  :root {
+    --navb: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  }
+  html .nav img {
+    width: 104px;
+  }
+  html #radio.view,
+  html #rules.view {
+    padding-top: calc(78px + env(safe-area-inset-top, 0px));
+  }
+  html #radio .hero {
+    gap: 6px;
+  }
+  html #radio #listen .rlinks {
+    gap: 6px;
+    padding-bottom: 6px;
+  }
+  html #radio #listen .rbtn,
+  html #radio #listen .rbtn:nth-child(n) {
+    min-height: 36px;
+    font-size: 14px;
+    padding-right: 8px;
+  }
+  html #radio #spot .spav {
+    min-height: 40px;
+  }
+  html #radio #rside #spot,
+  html #radio #rside #request {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    gap: 6px;
+  }
+  html #radio #request h3 {
+    font-size: 20px;
+  }
+  html #radio #request .field {
+    min-height: 32px;
+    height: 32px;
+  }
+  html #radio #request .sub {
+    min-height: 38px;
+  }
+  html #home #socials a.card {
+    max-width: 78px;
+  }
+}
