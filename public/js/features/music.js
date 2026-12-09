@@ -10,14 +10,28 @@
     var sc = document.createElement("script");
     sc.src = "js/data/artists.js" + vq;
     sc.onload = cb;
-    sc.onerror = function () { var c = document.getElementById("mxCount"); if (c) c.textContent = "Could not load the artist list."; started = false; };
+    sc.onerror = function () { var c = document.getElementById("mxCount"); if (c) c.textContent = "Could not load the artist list."; hideSkeleton(); started = false; };
     document.head.appendChild(sc);
+  }
+  function showSkeleton() {
+    var g = document.getElementById("mxGrid");
+    if (!g || g.querySelector(".mx-skel")) return;
+    var h = "";
+    for (var i = 0; i < 12; i++) h += '<div class="mx-skel" aria-hidden="true"><i class="mx-skel-t"></i><span class="mx-skel-g"><i></i><i></i></span></div>';
+    g.setAttribute("aria-busy", "true"); g.innerHTML = h;
+  }
+  function hideSkeleton() {
+    var g = document.getElementById("mxGrid");
+    if (!g) return;
+    [].forEach.call(g.querySelectorAll(".mx-skel"), function (e) { e.remove(); });
+    g.removeAttribute("aria-busy");
   }
   function check() {
     if (started || !onMusic()) return;
     started = true;
     var c = document.getElementById("mxCount");
     if (c) c.textContent = "Loading artists…";
+    showSkeleton();
     loadData(init);
   }
   function warm() {
@@ -81,6 +95,7 @@
   var empty = document.createElement("p");
   empty.className = "mx-empty"; empty.textContent = "No artists match your search."; empty.hidden = true;
   frag.appendChild(empty);
+  hideSkeleton();
   grid.appendChild(frag);
   var genPop = document.createElement("dialog"), genTitle = document.createElement("h3"), genList = document.createElement("div"),
     radPop = document.createElement("dialog");
@@ -163,12 +178,16 @@
   prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="Close">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="Copy link to this artist" aria-label="Copy link to this artist">' + ICON_LINK + '</button></div><div class="mx-menu mx-prof-links" role="group" aria-label="Find on"></div></div></div><div class="mx-genres"></div><div class="mx-prof-songs"></div>';
   document.body.appendChild(prof);
   var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links"), pShare = prof.querySelector(".mx-prof-share");
+  function picBusy(on) { pPic.classList.toggle("mx-loading", !!on); pPic.setAttribute("aria-busy", on ? "true" : "false"); }
   function profPic(url) {
+    var my = profSeq;
     pPic.innerHTML = AVATAR;
-    if (!url) return;
+    if (!url) { picBusy(false); return; }
+    picBusy(true);
     var im = new Image();
     im.alt = ""; im.referrerPolicy = "no-referrer"; im.decoding = "async";
-    im.onload = function () { pPic.innerHTML = ""; pPic.appendChild(im); };
+    im.onload = function () { if (my !== profSeq) return; pPic.innerHTML = ""; pPic.appendChild(im); picBusy(false); };
+    im.onerror = function () { if (my === profSeq) picBusy(false); };
     im.src = url;
   }
   function measureSong(a) {
@@ -215,10 +234,15 @@
     pLinks.hidden = c._h.length >= PLATS.length;
     pShare.setAttribute("aria-label", "Copy link to " + c._n);
     profPic(""); profSongs(null);
+    picBusy(!!c._sp && location.protocol !== "file:" && !!window.fetch);
     if (!prof.open) prof.showModal();
     prof.scrollTop = 0;
     syncUrl();
-    loadProfile(c).then(function (p) { if (seq !== profSeq || !prof.open || !p) return; profPic(p.img); profSongs(p); });
+    loadProfile(c).then(function (p) {
+      if (seq !== profSeq) return;
+      if (!prof.open || !p) { picBusy(false); return; }
+      profPic(p.img); profSongs(p);
+    });
   }
   prof.addEventListener("close", function () {
     var c = profCard; profCard = null; profSeq++; focusParam = ""; closePops();

@@ -444,6 +444,32 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   clip-path: polygon(0 0, 100% 3%, 98% 100%, 0 97%);
 }
 .mx-prof-pic svg, .mx-prof-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* loading indicator: the placeholder is dimmed and a ring spins on top until the photo has arrived */
+.mx-prof-pic { position: relative; }
+.mx-prof-pic.mx-loading::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(26, 20, 92, 0.38); }
+.mx-prof-pic.mx-loading::after {
+  content: ""; position: absolute; z-index: 2; top: 50%; left: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; box-sizing: border-box;
+  border: 4px solid rgba(255, 255, 255, 0.3); border-top-color: #fff; border-radius: 50%; animation: mxspin 0.8s linear infinite;
+}
+@keyframes mxspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mx-prof-pic.mx-loading::after { animation: none; border-color: #fff; opacity: 0.8; } }
+
+/* loading placeholder for the artist list: card-shaped blocks with a soft shimmer, replaced by the real cards once the list has arrived */
+.mx-skel {
+  display: flex; flex-direction: column; gap: 14px; padding: 22px; min-height: 114px; background: rgba(14, 34, 96, 0.9); border: 3px solid rgba(170, 215, 255, 0.35); pointer-events: none;
+}
+.mx-skel-t, .mx-skel-g i {
+  display: block; border-radius: 0; background: linear-gradient(100deg, rgba(170, 215, 255, 0.16) 30%, rgba(170, 215, 255, 0.34) 50%, rgba(170, 215, 255, 0.16) 70%); background-size: 250% 100%; animation: mxshimmer 1.4s linear infinite;
+}
+.mx-skel-t { height: 24px; width: 62%; }
+.mx-skel:nth-child(3n+2) .mx-skel-t { width: 48%; }
+.mx-skel:nth-child(3n) .mx-skel-t { width: 74%; }
+.mx-skel-g { display: flex; gap: 6px; }
+.mx-skel-g i { height: 22px; width: 84px; background-color: rgba(79, 214, 236, 0.1); border: 1px solid rgba(79, 214, 236, 0.26); }
+.mx-skel-g i + i { width: 66px; }
+.mx-skel:nth-child(2n) .mx-skel-g i + i { display: none; }
+@keyframes mxshimmer { from { background-position: 125% 0; } to { background-position: -125% 0; } }
+@media (prefers-reduced-motion: reduce) { .mx-skel-t, .mx-skel-g i { animation: none; } }
 .mx-prof-main { display: grid; gap: 10px; min-width: 0; align-content: start; }
 .mx-prof h2 { font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 36px; line-height: 1.05; letter-spacing: 0.03em; text-transform: uppercase; overflow-wrap: anywhere; padding-top: 6px; }
 .mx-prof .mx-genres[hidden] { display: none; }
