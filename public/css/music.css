@@ -489,3 +489,13 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-find:hover, .mx-find:focus-visible { color: #fff; }
 .mx-prof-song small { display: flex; align-items: center; align-self: center; }
 .mx-prof-song small img { display: block; width: 24px; height: 24px; }
+
+/* popup card + song links: same plain border as the artist cards */
+.mx-prof { border: 3px solid rgba(170, 215, 255, 0.35); clip-path: none; }
+.mx-prof-song, .mx-prof-song:nth-of-type(2n) { border: 3px solid rgba(170, 215, 255, 0.35); background-clip: padding-box; clip-path: none; transform: none; }
+.mx-prof-song:hover, .mx-prof-song:focus-visible { transform: translateY(-2px); }
+
+/* profile pop-up, its picture and song links use the same border as the artist cards */
+.mx-prof { border: 3px solid rgba(170, 215, 255, 0.35); border-radius: 0; clip-path: none; }
+.mx-prof-pic { border: 3px solid rgba(170, 215, 255, 0.35); border-radius: 0; clip-path: none; }
+.mx-prof-song, .mx-prof-song:nth-of-type(2n) { border: 3px solid rgba(170, 215, 255, 0.35); border-radius: 0; clip-path: none; }
