@@ -43,14 +43,13 @@
   ];
   var ICON_LINK = '<svg class="i-link" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"/></svg><svg class="i-ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var cards = [], tg = {}, tp = {}, tr = 0, allG = Object.create(null), frag = document.createDocumentFragment();
-  // alphabetical by name: case-insensitive, numbers first, leading symbols/punctuation ignored
   function sortKey(n) { return String(n).replace(/^[^\p{L}\p{N}]+/u, "") || String(n); }
   var sorted = window.FM_ARTISTS.slice().sort(function (a, b) {
     return sortKey(a[0]).localeCompare(sortKey(b[0]), undefined, { sensitivity: "base" }) || String(a[0]).localeCompare(String(b[0]));
   });
   sorted.forEach(function (r) {
-    var el = document.createElement("article"), h = document.createElement("h3"), gb = document.createElement("div"), lk = document.createElement("div"), f = document.createElement("button");
-    el.className = "mx-card"; gb.className = "mx-genres"; lk.className = "mx-links";
+    var el = document.createElement("article"), h = document.createElement("h3"), gb = document.createElement("div");
+    el.className = "mx-card"; gb.className = "mx-genres";
     h.textContent = r[0];
     var sh = document.createElement("button");
     sh.type = "button"; sh.className = "mx-share"; sh.title = "Copy link to this artist"; sh.setAttribute("aria-label", "Copy link to " + r[0]);
@@ -59,9 +58,7 @@
     el._p = r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(function (x) { return PLATS.indexOf(x) > -1; }) : [];
     if (r[4] && el._p.indexOf("Spotify") < 0) el._p.push("Spotify");
     el._sp = r[4] && /^[A-Za-z0-9]{22}$/.test(r[4]) ? r[4] : "";
-    // direct links to other platforms, set from the admin panel: r[5] = { "Bandcamp": "https://...", ... }
     el._l = {};
-    // platforms switched off for this artist in the admin panel: r[6] = ["Bandcamp", ...]
     el._h = Array.isArray(r[6]) ? r[6].filter(function (x) { return PLATS.indexOf(x) > -1; }) : [];
     if (r[5] && typeof r[5] === "object") PLATS.forEach(function (p) {
       var u = r[5][p];
@@ -71,9 +68,7 @@
     el._n = r[0]; el._gc = el._g.length; el._pc = el._p.length;
     el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; allG[g.toLowerCase()] = g; });
     el._p.forEach(function (p) { tp[p] = (tp[p] || 0) + 1; });
-    f.type = "button"; f.className = "mx-find"; f.textContent = "Find on…"; f.setAttribute("aria-haspopup", "true");
-    if (el._h.length < PLATS.length) lk.appendChild(f); // no button if every platform is switched off
-    el.appendChild(h); el.appendChild(gb); el.appendChild(lk);
+    el.appendChild(h); el.appendChild(gb);
     el._r = !!r[3]; if (el._r) tr++;
     if (r[3]) {
       var st = document.createElement("button");
@@ -108,7 +103,6 @@
   function fillMenu(card) {
     var name = card._n;
     menu.innerHTML = "";
-    // every platform, except the ones switched off for this artist in the admin panel
     FIND.filter(function (p) { return card._h.indexOf(p[0]) < 0; }).forEach(function (p) {
       var a = document.createElement("a");
       a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0];
@@ -173,7 +167,7 @@
   addEventListener("touchmove", function (e) { if (!menu.contains(e.target) && !genPop.contains(e.target)) closePops(); }, { passive: true });
   addEventListener("blur", closePops);
   addEventListener("hashchange", closePops);
-  /* ---- artist profile pop-up (opens from the Profile button or a click on the card, and from ?artist=Name) ---- */
+  
   var prof = document.createElement("dialog"), profCard = null, profSeq = 0, profCache = {};
   var AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   prof.className = "mx-prof"; prof.setAttribute("aria-labelledby", "mxProfName");
@@ -188,8 +182,6 @@
     im.onload = function () { pPic.innerHTML = ""; pPic.appendChild(im); };
     im.src = url;
   }
-  // song names never wrap and never push the button past the pop-up. A name that is too long is faded at the end,
-  // and slides sideways while the button is hovered / focused so the whole title can be read.
   function measureSong(a) {
     var box = a.querySelector(".mx-song-t"), inn = box && box.firstChild; if (!inn) return;
     var over = Math.ceil(inn.scrollWidth - box.clientWidth);
@@ -230,7 +222,7 @@
     pName.textContent = c._n;
     pGen.innerHTML = ""; c._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; pGen.appendChild(s); });
     pGen.hidden = !c._g.length;
-    pFind.hidden = c._h.length >= PLATS.length; // no button if every platform is switched off
+    pFind.hidden = c._h.length >= PLATS.length;
     pShare.setAttribute("aria-label", "Copy link to " + c._n);
     profPic(""); profSongs(null);
     if (!prof.open) prof.showModal();
@@ -298,7 +290,7 @@
   var ptally = {}; PLATS.forEach(function (p) { if (tp[p]) ptally[p] = tp[p]; });
   mk(pp, ptally, "plat"); mk(gp, tg, "gen");
   mk(rp, tr ? { "Furry Radio": tr } : {}, "radio");
-  /* ---- sort ---- */
+  
   var SORTS = [["az", "Name A–Z"], ["za", "Name Z–A"], ["gen", "Most genres"], ["genl", "Fewest genres"], ["radio", "Furry Radio first"], ["plat", "Most platforms"]], sortBy = "az", sortBox = $("mxSort");
   function cmpName(a, b) { return sortKey(a._n).localeCompare(sortKey(b._n), undefined, { sensitivity: "base" }) || String(a._n).localeCompare(String(b._n)); }
   var CMP = {
@@ -364,15 +356,13 @@
     [].forEach.call((kind === "plat" ? pp : kind === "radio" ? rp : gp).children, function (b) { if (b.dataset.n === name) b.setAttribute("aria-pressed", !!on); });
     run();
   }
-  /* The panel sits inside the sticky bar. Size it to the room left under the bar (as stuck at the top of the screen),
-     so it never runs off the bottom of the viewport when the page itself is scrolled, and make sure it scrolls on its own. */
+  
   function sizePanel() {
     if (panel.hidden) return;
     var top = parseFloat(getComputedStyle(barwrap).top) || 0;
     panel.style.maxHeight = Math.max(160, Math.min(560, innerHeight - top - panel.offsetTop - 34)) + "px";
   }
   addEventListener("resize", sizePanel);
-  // anything that happens over the open panel never scrolls the page behind it
   panel.addEventListener("wheel", function (e) {
     if (e.ctrlKey) return;
     e.preventDefault();
@@ -386,11 +376,9 @@
     if (e.touches.length !== 1) return;
     var y = e.touches[0].clientY, d = y - ty, max = panel.scrollHeight - panel.clientHeight;
     ty = y;
-    // nothing to scroll, or already at the top/bottom edge: swallow the gesture so it can't pass to the page
     if (max <= 1 || (d > 0 && panel.scrollTop <= 0) || (d < 0 && panel.scrollTop >= max - 1)) { if (e.cancelable) e.preventDefault(); }
   }, { passive: false });
   function openPanel(o) { panel.hidden = !o; fbtn.setAttribute("aria-expanded", o); if (!o) lockPage(false); sizePanel(); window.dispatchEvent(new Event("resize")); }
-  // the page is only held still while the pointer / finger is on the panel; everywhere else it scrolls as usual
   function lockPage(on) { document.documentElement.classList.toggle("mx-lock", !!on); }
   panel.addEventListener("mouseenter", function () { lockPage(true); });
   panel.addEventListener("mouseleave", function () { lockPage(false); });
@@ -422,7 +410,7 @@
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { openPanel(false); fbtn.focus(); } });
   document.addEventListener("click", function (e) { if (!panel.hidden && !e.target.closest("#mxBar")) openPanel(false); });
-  /* ---- shareable links: ?genre=synthwave&platform=Spotify&radio=1&match=all&sort=za&q=text, and ?artist=Name ---- */
+  
   var PARAMS = ["q", "genre", "platform", "radio", "match", "sort", "artist"], booting = true, focusParam = "", toastEl, toastT;
   function enc(list) { return list.map(encodeURIComponent).join(","); }
   function stateQuery() {
@@ -436,7 +424,6 @@
     if (sortBy !== "az") parts.push("sort=" + sortBy);
     return parts.join("&");
   }
-  // the Music Index page address (works from any of the site's page copies), with or without a query string
   function pageUrl(qs) { return new URL("radio/index/", document.baseURI).href.split(/[?#]/)[0] + (qs ? "?" + qs : ""); }
   function otherParams() {
     var sp = new URLSearchParams(location.search);
@@ -501,7 +488,6 @@
     }
     setTimeout(go, 400); setTimeout(go, 1300);
   }
-  // the highlighted artist stays until someone searches for something else
   q.addEventListener("input", function () { if (focusParam) { focusParam = ""; cards.forEach(function (c) { c.classList.remove("mx-focus"); }); } });
   addEventListener("hashchange", function () { if (onMusic()) syncUrl(); else if (otherParamsChanged()) writeUrl(""); });
   function otherParamsChanged() { var sp = new URLSearchParams(location.search); return PARAMS.some(function (k) { return sp.has(k); }); }

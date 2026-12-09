@@ -683,3 +683,11 @@ html:has(.mx-prof[open]) { overflow: hidden; }
     max-width: 78px;
   }
 }
+
+/* Phone layout: spotlight panel first, link buttons below it */
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  html #radio #rside {
+    order: -1;
+  }
+}
