@@ -505,5 +505,12 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-x:hover, .mx-prof-x:focus-visible { color: #fff; border-color: var(--ice); transform: translateY(-2px) rotate(0.5deg); outline: none; }
 .mx-prof-top { padding-right: 48px; }
 
-/* song names stay on one line; long ones are cut with an ellipsis */
-.mx-prof-song span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+/* song buttons never grow past the pop-up; names stay on one line, fade out when too long and slide sideways on hover / focus */
+.mx-prof-songs { grid-template-columns: minmax(0, 1fr); }
+.mx-prof-song { min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; }
+.mx-prof-song .mx-song-t { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; overflow-wrap: normal; text-overflow: clip; }
+.mx-prof-song .mx-song-t > span { display: inline-block; white-space: nowrap; transform: translateX(0); transition: transform 0.25s ease-out; will-change: transform; }
+.mx-prof-song.mx-over .mx-song-t { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.mx-prof-song.mx-over:hover .mx-song-t, .mx-prof-song.mx-over:focus-visible .mx-song-t { -webkit-mask-image: none; mask-image: none; }
+.mx-prof-song.mx-over:hover .mx-song-t > span, .mx-prof-song.mx-over:focus-visible .mx-song-t > span { transform: translateX(var(--mx-shift, 0px)); transition: transform var(--mx-dur, 3s) linear 0.35s; }
+@media (prefers-reduced-motion: reduce) { .mx-prof-song.mx-over:hover .mx-song-t > span, .mx-prof-song.mx-over:focus-visible .mx-song-t > span { transform: none; transition: none; } .mx-prof-song.mx-over:hover .mx-song-t, .mx-prof-song.mx-over:focus-visible .mx-song-t { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); } }
