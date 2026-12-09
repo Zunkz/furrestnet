@@ -299,6 +299,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
         <button class="btn sm" id="aPaste" type="button">Paste names</button>
         <button class="btn sm" id="aImport" type="button">Import</button>
         <button class="btn sm" id="aBackfill" type="button">Spotify backfill</button>
+        <button class="btn sm" id="aMbFill" type="button">MusicBrainz links</button>
         <input type="file" id="aImportFile" accept=".csv,.json,text/csv,application/json" hidden />
         <details class="more" id="aMoreMenu">
           <summary class="btn sm">More</summary>
@@ -1539,6 +1540,147 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
     $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   $("#aBackfill").addEventListener("click", spotifyBackfill);
+
+  /* ---------- MusicBrainz backfill: fill blank genres and links (Spotify, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud) for every artist ---------- */
+  // Same job as tools/fill-genres.py. Answers are remembered in this browser for 60 days, so a stopped run carries on where it left off.
+  var MB_KEY = "fm_mb_cache_v1", MB_DAYS = 60;
+  var mbCache = (function () {
+    var m = {};
+    try { var j = JSON.parse(localStorage.getItem(MB_KEY) || "{}"), now = Date.now(); Object.keys(j).forEach(function (k) { if (j[k] && now - (j[k].t || 0) < MB_DAYS * 864e5) m[k] = j[k]; }); } catch (_) {}
+    return m;
+  })();
+  function mbSave() { try { localStorage.setItem(MB_KEY, JSON.stringify(mbCache)); } catch (_) {} }
+  function mbMissing(row, wantG, wantL) {
+    if (wantG && !genresOf(row).length) return true;
+    if (!wantL) return false;
+    var lk = row[5] && typeof row[5] === "object" ? row[5] : {};
+    return APL().some(function (p) { return p === "Spotify" ? !row[4] : !lk[p]; });
+  }
+  // what MusicBrainz's answer would add to this row (blanks only); null when it adds nothing
+  function mbAdd(row, s, wantG, wantL) {
+    if (!s || s.miss) return null;
+    var add = { genres: [], spotify: "", links: {}, mbid: s.mbid || "" }, lk = row[5] && typeof row[5] === "object" ? row[5] : {};
+    if (wantG && !genresOf(row).length && s.genres && s.genres.length) add.genres = s.genres;
+    if (wantL) {
+      if (!row[4] && s.spotify) add.spotify = s.spotify;
+      Object.keys(s.links || {}).forEach(function (p) { if (!lk[p] && APL().indexOf(p) >= 0) add.links[p] = s.links[p]; });
+    }
+    return add.genres.length || add.spotify || Object.keys(add.links).length ? add : null;
+  }
+  // true when something already on the artist's line agrees with the match (same Spotify id, or the platform is already listed for them)
+  function mbBacked(row, s) {
+    if (row[4] && s.spotify && s.spotify === row[4]) return true;
+    var listed = platsOf(row);
+    return Object.keys(s.links || {}).some(function (p) { return listed.indexOf(p) >= 0; }) || (!!s.spotify && listed.indexOf("Spotify") >= 0);
+  }
+  function mbNote(a) { var p = []; if (a.genres.length) p.push(a.genres.join(", ")); if (a.spotify) p.push("Spotify"); Object.keys(a.links).forEach(function (k) { p.push(k); }); return p.join(" · "); }
+  function mbBackfill() {
+    if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
+    if (lookupBusy) { toast("A lookup is already running.", true); return; }
+    var box = toolsOpen("MusicBrainz links & genres"), stop = false, failed = 0;
+    var opts = el("div", "acts"), cl = el("label"), cg = el("label"), ckL = document.createElement("input"), ckG = document.createElement("input");
+    ckL.type = "checkbox"; ckG.type = "checkbox"; ckL.checked = true; ckG.checked = true;
+    cl.appendChild(ckL); cl.appendChild(document.createTextNode(" Links (Spotify, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud)"));
+    cg.appendChild(ckG); cg.appendChild(document.createTextNode(" Genres"));
+    opts.style.display = "grid"; opts.appendChild(cl); opts.appendChild(cg); box.appendChild(opts);
+    var info = el("div", "meta"), acts = el("div", "acts"), startB = el("button", "btn pri sm", "Start"), stopB = el("button", "btn sm", "Stop"), refB = el("button", "btn sm", "Ask MusicBrainz again for everything");
+    startB.type = "button"; stopB.type = "button"; refB.type = "button"; stopB.hidden = true; refB.hidden = true;
+    acts.appendChild(startB); acts.appendChild(stopB); acts.appendChild(refB); box.appendChild(info); box.appendChild(acts);
+    var bar = el("div", "bfbar"), fill = el("div"), status = el("div", "meta"), out = el("div");
+    bar.hidden = true; bar.appendChild(fill); box.appendChild(bar); box.appendChild(status); box.appendChild(out);
+    function wantG() { return ckG.checked; }
+    function wantL() { return ckL.checked; }
+    function todoList() { return liveEntries().filter(function (e) { return mbMissing(e.row, wantG(), wantL()); }); }
+    function fresh(e) { return !!mbCache[lc(e.row[0])]; }
+    function alive() { return $("#aToolsBody").contains(status); }
+    function close() { $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; }
+    function refresh() {
+      var todo = todoList(), left = todo.filter(function (e) { return !fresh(e); }).length;
+      info.textContent = todo.length ? plural(todo.length, "artist") + " with something blank" + (todo.length - left ? " (" + (todo.length - left) + " already looked up in this browser)" : "") + ". Only blanks are filled; nothing existing is replaced. About 2 seconds per artist, so keep this tab open. Nothing changes until you tick results, press Stage ticked and then Save changes." : "Nothing is blank for the things ticked above.";
+      startB.disabled = !todo.length; startB.textContent = left ? "Start (about " + Math.max(1, Math.round(left * 2.2 / 60)) + " min)" : "Show results";
+      refB.hidden = !todo.length || left === todo.length || running;
+    }
+    var running = false;
+    ckL.addEventListener("change", function () { if (!running) { out.innerHTML = ""; refresh(); } });
+    ckG.addEventListener("change", function () { if (!running) { out.innerHTML = ""; refresh(); } });
+    function results(msg) {
+      status.textContent = msg || ""; out.innerHTML = "";
+      var todo = todoList(), sure = [], maybe = [], amb = [], none = [], waiting = 0;
+      todo.forEach(function (e) {
+        var s = mbCache[lc(e.row[0])], n = e.row[0]; if (!s) { waiting++; return; }
+        if (s.status === "ambiguous") { amb.push(n); return; }
+        var a = mbAdd(e.row, s, wantG(), wantL()); if (!a) { none.push(n); return; }
+        var it = { label: n, name: n, note: mbNote(a), href: a.mbid ? "https://musicbrainz.org/artist/" + a.mbid : "", add: a };
+        if (!a.spotify && !Object.keys(a.links).length) sure.push(it); // genres only: low risk
+        else if (mbBacked(e.row, s)) sure.push(it); else maybe.push(it);
+      });
+      out.appendChild(el("div", "meta", sure.length + " backed up · " + maybe.length + " not backed up · " + amb.length + " ambiguous names · " + none.length + " nothing new" + (waiting ? " · " + waiting + " not looked up yet" : "") + (failed ? " · " + failed + " lookups failed (retried next time)" : "")));
+      var boxes = [];
+      if (sure.length) boxes = boxes.concat(checkList(out, "Backed up by what we already know about the artist (ticked)", sure, true, true));
+      if (maybe.length) boxes = boxes.concat(checkList(out, "Nothing else on the artist's line backs these up - open the MusicBrainz page and check (unticked)", maybe, false, true));
+      if (amb.length) { var d = el("details"), l = el("div", "pl"); d.appendChild(el("summary", null, "Ambiguous - more than one MusicBrainz artist has this name (" + amb.length + ")")); amb.forEach(function (n) { l.appendChild(el("span", null, n)); }); d.appendChild(l); out.appendChild(d); }
+      var row = el("div", "acts"), go = el("button", "btn pri sm", "Stage ticked"), no = el("button", "btn sm", "Close"); go.type = "button"; no.type = "button";
+      go.disabled = !boxes.length;
+      go.addEventListener("click", function () {
+        var plan = [], need = 0;
+        boxes.forEach(function (b) {
+          if (!b.cb.checked) return;
+          var cur = liveEntries().filter(function (x) { return lc(x.row[0]) === lc(b.it.name); })[0]; if (!cur) return;
+          var ob = rowToObj(cur.row), a = b.it.add;
+          if (!ob.genres.length && a.genres.length) ob.genres = a.genres;
+          if (!ob.spotify && a.spotify) ob.spotify = a.spotify;
+          ob.links = Object.assign({}, a.links, ob.links || {});
+          var on = [].concat(Object.keys(a.links), a.spotify ? ["Spotify"] : []);
+          ob.hidden = (ob.hidden || []).filter(function (h) { return on.indexOf(h) < 0 && !on.some(function (p) { return lc(p) === lc(h); }); }); // MusicBrainz says they are on it, so show it again
+          var c = objToRow(ob); if (c.error || c.row.join("|") === cur.row.join("|")) return;
+          plan.push({ e: cur, row: c.row }); if (cur.src === "base") need++;
+        });
+        if (!plan.length) { toast("Nothing is ticked.", true); return; }
+        if (aAdded.length + need > 3000) { toast("Over the limit of 3000 added or edited artists. Save first.", true); return; }
+        plan.forEach(function (p) { setRow(p.e, p.row); });
+        close(); if (aEdit) resetForm(); renderArtists(); toast(plural(plan.length, "artist") + " staged. Press Save changes to make them live.");
+      });
+      no.addEventListener("click", close);
+      row.appendChild(go); row.appendChild(no); out.appendChild(row);
+    }
+    function run(again) {
+      var todo = todoList();
+      if (again) todo.forEach(function (e) { delete mbCache[lc(e.row[0])]; });
+      stop = false; failed = 0; lookupBusy = true; running = true; startB.hidden = true; stopB.hidden = false; refB.hidden = true; bar.hidden = false; out.innerHTML = ""; ckL.disabled = ckG.disabled = true;
+      var i = 0, bad = 0, waits = 0;
+      function done(msg, resume) {
+        lookupBusy = false; running = false; stopB.hidden = true; bar.hidden = true; mbSave(); ckL.disabled = ckG.disabled = false;
+        refresh(); startB.hidden = false; if (resume) startB.textContent = "Continue";
+        results(msg);
+      }
+      (function next() {
+        if (!alive()) { lookupBusy = false; running = false; mbSave(); return; }
+        while (i < todo.length && mbCache[lc(todo[i].row[0])]) i++;
+        fill.style.width = Math.round(i / todo.length * 100) + "%";
+        if (stop) return done("Stopped at " + i + " of " + todo.length + ". Press Continue to carry on.", true);
+        if (i >= todo.length) return done("");
+        var row = todo[i].row, nm = row[0];
+        status.textContent = (i + 1) + " / " + todo.length + " · " + nm;
+        postJSON("/api/admin/suggest", { name: nm, spotify: row[4] || "" }).then(function (s) {
+          bad = 0; waits = 0;
+          mbCache[lc(nm)] = { t: Date.now(), status: s.status || (s.found ? "found" : "none"), mbid: s.mbid || "", genres: s.genres || [], spotify: s.spotify || "", links: s.links || {} };
+          i++; if (i % 20 === 0) mbSave(); setTimeout(next, 1100);
+        }, function (e) {
+          if (e.status === 401 || e.status === 503) return done(e.message);
+          failed++; bad++;
+          if (bad >= 5) return done("MusicBrainz isn't answering right now (" + e.message + "). What was found so far is below; press Continue later to carry on.", true);
+          if (bad >= 2) { return (function (s) { (function tick(n) { if (!alive()) { lookupBusy = false; running = false; return; } if (stop || n <= 0) return next(); status.textContent = "MusicBrainz is slow. Carrying on in " + n + "s..."; setTimeout(function () { tick(n - 1); }, 1000); })(s); })(10 * bad); }
+          i++; setTimeout(next, 1100);
+        });
+      })();
+    }
+    startB.addEventListener("click", function () { run(false); });
+    refB.addEventListener("click", function () { run(true); });
+    stopB.addEventListener("click", function () { stop = true; stopB.disabled = true; setTimeout(function () { stopB.disabled = false; }, 1500); });
+    refresh();
+    $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  $("#aMbFill").addEventListener("click", mbBackfill);
   function bulkGenre(add) {
     var gs = gParse($("#bGenre").value);
     if (!gs.length) { toast("Type a genre first.", true); $("#bGenre").focus(); return; }

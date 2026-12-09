@@ -17,14 +17,6 @@ const CANON = {
   "pop punk": "POP PUNK", "post-rock": "POST ROCK", "post rock": "POST ROCK", "post-hardcore": "POST HARDCORE",
   "midwest emo": "EMO", emo: "EMO", "r&b": "RNB", rnb: "RNB", "dark ambient": "DARK AMBIENT",
 };
-const LINKS = [
-  ["Spotify", /open\.spotify\.com\/(?:intl-[a-z]+\/)?artist\/([A-Za-z0-9]{22})/],
-  ["Bandcamp", /^https?:\/\/[a-z0-9-]+\.bandcamp\.com\/?$/i],
-  ["SoundCloud", /^https?:\/\/(?:www\.)?soundcloud\.com\/[^/?#]+\/?$/i],
-  ["YouTube", /^https?:\/\/(?:www\.)?youtube\.com\/(?:channel\/|c\/|user\/|@)[^/?#]+\/?$/i],
-  ["Apple Music", /^https?:\/\/music\.apple\.com\/[^?#]*\/artist\/[^?#]+$/i],
-];
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const norm = (s) => String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 const mbEscape = (s) => s.replace(/([+\-&|!(){}[\]^"~*?:\\/])/g, "\\$1");
@@ -51,35 +43,116 @@ async function mb(url, first) {
   }
 }
 
-// Genres, Spotify ID and artist-page links for one name. Exact name (or alias) matches only, so look-alikes aren't picked up.
-export async function suggestArtist(name) {
-  const out = { genres: [], spotify: "", links: {}, found: false };
-  const want = norm(name);
-  if (!want) return out;
-  if (SKIP.has(name.toLowerCase())) return { ...out, skipped: true };
-  const q = new URLSearchParams({ query: 'artist:"' + mbEscape(name) + '"', fmt: "json", limit: "8" });
-  const d = await mb("https://musicbrainz.org/ws/2/artist?" + q, true);
-  for (const a of d.artists || []) {
-    const names = [a.name, a["sort-name"], ...(a.aliases || []).map((x) => x.name)].filter(Boolean);
-    if ((a.score || 0) < 90 || !names.some((n) => norm(n) === want)) continue;
-    const full = await mb("https://musicbrainz.org/ws/2/artist/" + a.id + "?inc=genres+tags+url-rels&fmt=json");
-    const pairs = (full.genres || []).map((g) => [g.name, g.count || 1]);
-    const tags = (full.tags || []).map((t) => [t.name, t.count || 1]);
-    const use = pairs.length ? pairs : tags;
-    use.sort((x, y) => y[1] - x[1]);
-    out.genres = cleanTags(use);
-    for (const rel of full.relations || []) {
-      const u = (rel.url && rel.url.resource) || "";
-      for (const [p, re] of LINKS) {
-        const m = re.exec(u);
-        if (!m) continue;
-        if (p === "Spotify") { if (!out.spotify) out.spotify = m[1]; }
-        else if (!out.links[p] && u.length <= 400) out.links[p] = u.replace(/^http:/i, "https:");
+// Links MusicBrainz lists for an artist -> the platforms the Music Index shows (same rules as tools/fill-genres.py).
+// Spotify's value is the 22-character artist id; every other value is a clean https:// profile address.
+const SC_RESERVED = new Set(["you", "discover", "search", "stream", "upload", "pages", "charts", "tags", "playlists", "settings", "terms-of-use", "jobs", "imprint", "community-guidelines", "feed", "notifications", "messages", "popular"]);
+const MC_RESERVED = new Set(["discover", "upload", "select", "pro", "about", "categories", "tag", "live", "search", "settings", "dashboard"]);
+const BC_NOT_ARTIST = new Set(["www", "daily", "bandcamp", "get", "blog", "help", "forum"]);
+
+function classify(url, relType) {
+  let u;
+  try { u = new URL(String(url || "").trim()); } catch (_) { return null; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+  let host = u.hostname.toLowerCase();
+  if (!host) return null;
+  if (host.startsWith("www.")) host = host.slice(4);
+  let parts = u.pathname.split("/").filter(Boolean);
+  const dec = (x) => { try { return decodeURIComponent(x); } catch (_) { return x; } };
+
+  if (host === "open.spotify.com") {
+    if (parts[0] && parts[0].startsWith("intl-")) parts = parts.slice(1);
+    if (parts.length >= 2 && parts[0] === "artist" && /^[A-Za-z0-9]{22}$/.test(parts[1])) return ["Spotify", parts[1]];
+    return null;
+  }
+  if (host.endsWith(".bandcamp.com")) {
+    const sub = host.slice(0, -".bandcamp.com".length);
+    if (sub && !sub.includes(".") && !BC_NOT_ARTIST.has(sub)) return ["Bandcamp", "https://" + sub + ".bandcamp.com"];
+    return null;
+  }
+  if (relType === "bandcamp" && host !== "bandcamp.com") return ["Bandcamp", "https://" + host]; // an artist's own domain that MusicBrainz files as their Bandcamp
+  if (host === "soundcloud.com" || host === "m.soundcloud.com") {
+    if (parts[0] && !SC_RESERVED.has(parts[0].toLowerCase())) return ["SoundCloud", "https://soundcloud.com/" + parts[0]];
+    return null;
+  }
+  if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com") {
+    if (parts[0] && parts[0].startsWith("@") && parts[0].length > 1) return ["YouTube", "https://www.youtube.com/" + parts[0]];
+    if (parts.length >= 2 && ["channel", "user", "c"].includes(parts[0])) return ["YouTube", "https://www.youtube.com/" + parts[0] + "/" + parts[1]];
+    return null;
+  }
+  if (host === "music.apple.com" || host === "itunes.apple.com" || host === "geo.music.apple.com") {
+    const i = parts.indexOf("artist");
+    if (i >= 0) {
+      const rest = parts.slice(i + 1);
+      if (rest.length && /^\d+$/.test(rest[rest.length - 1])) {
+        const cc = i > 0 && /^[a-z]{2}$/.test(parts[0]) ? parts[0] : "us";
+        return ["Apple Music", "https://music.apple.com/" + cc + "/artist/" + rest.slice(0, 2).map(dec).map(encodeURIComponent).join("/")];
       }
     }
-    if (out.genres.length || out.spotify || Object.keys(out.links).length) { out.found = true; return out; }
+    return null;
+  }
+  if (host === "tidal.com" || host === "listen.tidal.com" || host === "play.tidal.com") {
+    const i = parts.indexOf("artist");
+    if (i >= 0 && parts[i + 1] && /^\d+$/.test(parts[i + 1])) return ["Tidal", "https://tidal.com/artist/" + parts[i + 1]];
+    return null;
+  }
+  if (host === "mixcloud.com") {
+    if (parts[0] && !MC_RESERVED.has(parts[0].toLowerCase())) return ["Mixcloud", "https://www.mixcloud.com/" + parts[0] + "/"];
+    return null;
+  }
+  return null;
+}
+
+function collectLinks(relations) {
+  const out = { spotify: "", links: {} };
+  for (const rel of relations || []) {
+    if (rel.ended) continue;
+    const hit = classify((rel.url && rel.url.resource) || "", rel.type || "");
+    if (!hit) continue;
+    if (hit[0] === "Spotify") { if (!out.spotify) out.spotify = hit[1]; }
+    else if (!out.links[hit[0]] && hit[1].length <= 400) out.links[hit[0]] = hit[1];
   }
   return out;
+}
+
+async function detail(id) {
+  const full = await mb("https://musicbrainz.org/ws/2/artist/" + id + "?inc=genres+tags+url-rels&fmt=json");
+  const pairs = (full.genres || []).map((g) => [g.name, g.count || 1]);
+  const tags = (full.tags || []).map((t) => [t.name, t.count || 1]);
+  const use = pairs.length ? pairs : tags;
+  use.sort((x, y) => y[1] - x[1]);
+  return { genres: cleanTags(use), ...collectLinks(full.relations) };
+}
+
+// Genres, Spotify ID and artist-page links for one name. Exact name (or alias) matches only, so look-alikes aren't picked up.
+// If several MusicBrainz artists share the name, none is used ("ambiguous") unless one of them has the Spotify id the artist already has (hintSpotify).
+// Returns { genres, spotify, links, found, status: "found" | "empty" | "none" | "ambiguous" | "skipped", mbid }.
+export async function suggestArtist(name, hintSpotify = "") {
+  const out = { genres: [], spotify: "", links: {}, found: false, status: "none", mbid: "" };
+  const want = norm(name);
+  if (!want) return out;
+  if (SKIP.has(name.toLowerCase())) return { ...out, skipped: true, status: "skipped" };
+  const q = new URLSearchParams({ query: 'artist:"' + mbEscape(name) + '"', fmt: "json", limit: "8" });
+  const d = await mb("https://musicbrainz.org/ws/2/artist?" + q, true);
+  const cands = (d.artists || []).filter((a) => {
+    const names = [a.name, a["sort-name"], ...(a.aliases || []).map((x) => x.name)].filter(Boolean);
+    return (a.score || 0) >= 90 && names.some((n) => norm(n) === want);
+  });
+  if (!cands.length) return out;
+  const pool = cands.filter((a) => norm(a.name || "") === want);
+  const use = pool.length ? pool : cands;
+  let pick = null;
+  if (use.length === 1) pick = { a: use[0], ...(await detail(use[0].id)) };
+  else {
+    if (hintSpotify) {
+      for (const a of use.slice(0, 3)) {
+        const x = await detail(a.id);
+        if (x.spotify === hintSpotify) { pick = { a, ...x }; break; }
+      }
+    }
+    if (!pick) return { ...out, status: "ambiguous" };
+  }
+  const found = !!(pick.genres.length || pick.spotify || Object.keys(pick.links).length);
+  return { genres: pick.genres, spotify: pick.spotify, links: pick.links, found, status: found ? "found" : "empty", mbid: pick.a.id };
 }
 
 // First artist of every track in a public Spotify playlist: [{ name, id }]. Needs SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET.

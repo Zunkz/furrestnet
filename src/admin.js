@@ -220,7 +220,8 @@ export async function handleAdmin(request, env) {
       if (route === "suggest" || route === "spotify") {
         const name = String(body.name || "").replace(/\s+/g, " ").trim().slice(0, 120);
         if (!name) return json({ error: "Missing name" }, 400);
-        return json(await (route === "spotify" ? spotifyMatches(env, name) : suggestArtist(name)));
+        const hint = /^[A-Za-z0-9]{22}$/.test(String(body.spotify || "")) ? String(body.spotify) : "";
+        return json(await (route === "spotify" ? spotifyMatches(env, name) : suggestArtist(name, hint)));
       }
       return json(await playlistArtists(env, String(body.url || "").slice(0, 300)));
     } catch (e) {
