@@ -192,7 +192,7 @@
     pSongs.innerHTML = "";
     if (!p || !p.songs || !p.songs.length) return;
     var h = document.createElement("h3");
-    h.textContent = p.songs.every(function (x) { return x.t === "album"; }) ? "Latest releases" : "Songs";
+    h.textContent = p.songs.every(function (x) { return x.t === "album"; }) ? "Latest releases" : "Top Songs";
     pSongs.appendChild(h);
     p.songs.slice(0, 5).forEach(function (x) {
       if (!/^[A-Za-z0-9]{22}$/.test(x.id || "")) return;
@@ -200,7 +200,7 @@
       a.className = "mx-prof-song"; a.target = "_blank"; a.rel = "noopener noreferrer";
       a.href = "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id;
       a.setAttribute("aria-label", "Open " + x.n + " on Spotify");
-      t.textContent = x.n; sp.textContent = "Spotify"; a.appendChild(t); a.appendChild(sp); pSongs.appendChild(a);
+      t.textContent = x.n; var lg = new Image(); lg.src = "assets/icons/logo-spotify.png"; lg.alt = ""; lg.width = 24; lg.height = 24; lg.draggable = false; sp.appendChild(lg); a.appendChild(t); a.appendChild(sp); pSongs.appendChild(a);
     });
   }
   function loadProfile(c) {
