@@ -27,7 +27,7 @@
       : { matches: false };
 
   function V() {
-    return mq.matches;
+    return false; // the switch is horizontal on every screen size
   }
   function pk() {
     return V() ? "top" : "left";

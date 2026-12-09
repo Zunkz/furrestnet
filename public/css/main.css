@@ -2669,9 +2669,13 @@ html.lowfx .pill {
   pointer-events: none;
 }
 /* snow is drawn above the page backgrounds (radio album mosaic + veil) but behind every piece of UI on every page */
-.mosaic,
 .mdim,
 .veil {
+  z-index: -2;
+}
+/* Album tiles sit under the snow while they rest, but the .mosaic itself must NOT be a stacking context,
+   otherwise a grabbed or thrown tile (inline z-index set by throw-physics.js) stays trapped behind the UI. */
+.mosaic .mtile:not(.tlift):not(.thr-free) {
   z-index: -2;
 }
 .view > .wrap:not(.mx-barwrap),

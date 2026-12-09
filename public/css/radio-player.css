@@ -422,98 +422,8 @@ html.lowfx .stage * {
     height: calc(3 * clamp(44px, 6vh, 54px) + 2 * 16px - 90px);
   }
 
-  #rside {
-    position: relative;
-  }
-  #rside .seg {
-    position: absolute;
-    right: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 6;
-    align-self: auto;
-    flex-direction: column;
-    padding: 6px 4px;
-    order: 0;
-  }
-  .seg .bubble {
-    top: 0;
-    bottom: auto;
-    left: 4px;
-    right: 4px;
-    width: auto;
-    height: 0;
-  }
-  .seg .bubble:not(.nt0) {
-    transition:
-      top 0.4s cubic-bezier(0.65, 0, 0.2, 1),
-      height 0.4s cubic-bezier(0.65, 0, 0.2, 1),
-      transform 0.25s ease,
-      box-shadow 0.25s ease;
-  }
-  .segbtn {
-    min-width: 0;
-    width: 12px;
-    height: 40px;
-    padding: 0;
-    font-size: 0;
-    line-height: 0;
-    color: transparent;
-  }
-  .segbtn::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -10px;
-    right: -10px;
-  }
-  .stage {
-    touch-action: none;
-  }
   #request textarea {
     touch-action: pan-y;
-  }
-  #rside #spot,
-  #rside #request {
-    padding-right: 40px;
-  }
-  #rside #spot {
-    padding-left: 40px;
-  }
-  .stage.clip {
-    margin: -40px -24px;
-    padding: 40px 24px;
-    -webkit-mask-image:
-      linear-gradient(
-        90deg,
-        transparent,
-        #000 24px,
-        #000 calc(100% - 24px),
-        transparent
-      ),
-      linear-gradient(
-        180deg,
-        transparent,
-        #000 40px,
-        #000 calc(100% - 40px),
-        transparent
-      );
-    mask-image:
-      linear-gradient(
-        90deg,
-        transparent,
-        #000 24px,
-        #000 calc(100% - 24px),
-        transparent
-      ),
-      linear-gradient(
-        180deg,
-        transparent,
-        #000 40px,
-        #000 calc(100% - 40px),
-        transparent
-      );
   }
 }
 
@@ -963,7 +873,7 @@ html.lowfx .stage * {
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   :root {
-    --navb: calc(env(safe-area-inset-bottom, 0px) + clamp(24px, calc(7.8dvh - 38px), 66px));
+    --navb: calc(env(safe-area-inset-bottom, 0px) + clamp(16px, calc(7.8dvh - 46px), 58px));
   }
   .navlink {
     --np: clamp(6px, calc((100vw - 280px) / 6), 22px);
@@ -1726,17 +1636,11 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #radio #listen .rbtn:focus-visible .rico.rico-brand { width: 40px; height: 40px; background: none; clip-path: none; border: 0; padding: 0; overflow: visible; }
 #radio #listen .rico-brand img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0; filter: none; }
 
-/* Mobile layout: the Spotlight / Request switch is a labelled side tab instead of a tiny unlabelled bar. */
+/* Mobile layout: the Spotlight / Request switch is the same horizontal toggle as on desktop, just with bigger tap targets. */
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  #rside .seg { right: 6px; padding: 6px 4px; }
-  .segbtn, .segbtn:hover, .segbtn.act, .segbtn.act:hover {
-    width: 32px; height: auto; min-width: 0; padding: 14px 0 10px;
-    font-size: 17px; line-height: 1; letter-spacing: 0.08em; color: var(--soft);
-    writing-mode: vertical-rl; text-align: center;
-  }
-  .segbtn.act, .segbtn.act:hover { color: #fff; }
-  .segbtn::after { left: -6px; right: -6px; }
+  #rside .seg { align-self: center; width: min(100%, 300px); }
+  #rside .seg .segbtn { flex: 1 1 0; min-width: 0; padding: 13px 10px 10px; font-size: 21px; }
 }
 
 /* mobile layout: no "Furry Radio" heading on the radio page (kept for screen readers) */

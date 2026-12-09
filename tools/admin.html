@@ -243,6 +243,39 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 @media (max-width: 560px) { .aform .two { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .tlist { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } .cmp.two { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .btn, .toast { transition: none; } }
+
+/* ---- cleanup: tidier header, tabs, toolbar and menus ---- */
+.tabs .btn, .abar .btn, .atools .btn, .acts .btn, .brow .btn, .lkbtns .btn { --tilt: 0deg; }
+.tabs .btn[aria-selected="true"] { transform: none; }
+.tabs { gap: 10px; margin-bottom: 22px; }
+header.top { gap: 10px; margin-bottom: 20px; }
+header.top h1 { flex: 1 1 auto; min-width: 0; }
+header.top #viewSite { margin-left: 0; }
+.abar { position: relative; align-items: center; }
+.atools { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 12px; align-items: center; }
+.atools .field, .atools select.field { width: 100%; max-width: none; flex: none; min-width: 0; padding: 10px 12px; font-size: 15px; }
+.atools #aSearch { grid-column: 1 / -1; }
+.atools .meta, .atools #aClearF { grid-column: 1 / -1; }
+.atools #aClearF { justify-self: start; }
+.more .menu { min-width: 250px; max-width: calc(100vw - 32px); gap: 6px; }
+.more .menu .btn { width: 100%; justify-content: flex-start; }
+.more .menu .msep { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+.more[open] > summary { --frame: var(--hov); }
+.acts .btn, .lkbtns .btn { flex: 0 0 auto; }
+@media (max-width: 560px) {
+  .wrap { width: calc(100% - 24px); padding-top: 18px; }
+  header.top h1 { flex-basis: 100%; font-size: 34px; }
+  header.top .btn { flex: 1 1 0; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; padding: 6px 4px 12px; margin: 0 -4px 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs .btn { flex: none; }
+  .abar .btn.pri, .abar .btn:not(summary) { flex: 1 1 auto; }
+  .more { position: static; }
+  .more .menu { left: 0; right: 0; min-width: 0; max-width: none; }
+  .acts .btn { flex: 1 1 auto; }
+  .atools { grid-template-columns: 1fr 1fr; }
+  .atools select.field { font-size: 14px; }
+}
 </style>
 </head>
 <body>
@@ -314,13 +347,14 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
         <button class="btn pri sm" id="aAddBtn" type="button">Add artist</button>
         <button class="btn sm" id="aPaste" type="button">Paste names</button>
         <button class="btn sm" id="aImport" type="button">Import</button>
-        <button class="btn sm" id="aBackfill" type="button">Spotify backfill</button>
-        <button class="btn sm" id="aMbFill" type="button">MusicBrainz links</button>
-        <button class="btn sm" id="aProfFill" type="button">Profile pictures &amp; songs</button>
         <input type="file" id="aImportFile" accept=".csv,.json,text/csv,application/json" hidden />
         <details class="more" id="aMoreMenu">
-          <summary class="btn sm">More</summary>
+          <summary class="btn sm">Tools &amp; export</summary>
           <div class="menu fr">
+            <button class="btn sm" id="aBackfill" type="button">Spotify backfill</button>
+            <button class="btn sm" id="aMbFill" type="button">MusicBrainz links</button>
+            <button class="btn sm" id="aProfFill" type="button">Profile pictures &amp; songs</button>
+            <hr class="msep" />
             <button class="btn sm" id="aCheck" type="button">Duplicates &amp; typos</button>
             <button class="btn sm" id="aGenreMgr" type="button">Genres</button>
             <button class="btn sm" id="aExportCsv" type="button">Export CSV</button>
