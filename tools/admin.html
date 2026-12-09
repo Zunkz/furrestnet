@@ -291,7 +291,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
           <div><label class="l" for="aName">Name</label><input class="field" id="aName" maxlength="120" required /></div>
           <div><label class="l" for="aGenres">Genres</label><input class="field" id="aGenres" placeholder="ELECTRONIC, AMBIENT" /></div>
         </div>
-        <div><label class="l">Find them on</label><div class="plist" id="aPlats"></div></div>
+        <div><label class="l">Find them on</label><div class="acts" style="margin:0 0 8px"><button class="btn sm" id="aUncheckEmpty" type="button">Uncheck platforms with no link</button></div><div class="plist" id="aPlats"></div></div>
         <div><label class="l">Furry Radio</label><div class="checks"><label><input type="checkbox" id="aRadio" /> Plays on Furry Radio</label></div></div>
         <div class="flook" id="aLook">
           <label class="l">Look up</label>
@@ -355,6 +355,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
         <div class="brow">
           <button class="btn sm" id="bRadioOn" type="button">Put on Furry Radio ★</button>
           <button class="btn sm" id="bRadioOff" type="button">Take off Furry Radio</button>
+          <button class="btn sm" id="bHideNoLink" type="button">Hide platforms with no link</button>
           <button class="btn sm" id="bSuggest" type="button">Suggest genres &amp; links</button>
           <button class="btn sm" id="bSpotify" type="button">Find Spotify IDs</button>
           <button class="btn sm danger" id="bRemove" type="button">Remove selected</button>
@@ -1303,9 +1304,9 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
   function applyToEntries(list, tf) {
     var plan = [], skipped = 0, need = 0;
     list.forEach(function (e) {
-      var o = rowToObj(e.row), before = JSON.stringify([o.genres.map(gNorm), o.radio]);
+      var o = rowToObj(e.row), snap = function () { return JSON.stringify([o.genres.map(gNorm), o.radio, (o.hidden || []).slice().sort()]); }, before = snap();
       tf(o);
-      if (JSON.stringify([o.genres.map(gNorm), o.radio]) === before) return;
+      if (snap() === before) return;
       var c = objToRow(o);
       if (c.error || c.row[1].length > 300) { skipped++; return; }
       plan.push({ e: e, row: c.row }); if (e.src === "base") need++;
@@ -1876,6 +1877,24 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
   }
   $("#bRadioOn").addEventListener("click", function () { bulkRadio(true); });
   $("#bRadioOff").addEventListener("click", function () { bulkRadio(false); });
+  // hide (untick) every platform an artist has no link for; platforms with a link stay shown
+  function noLinkHidden(o) { return APL().filter(function (p) { return !(p === "Spotify" ? o.spotify : (o.links && o.links[p])); }); }
+  $("#bHideNoLink").addEventListener("click", function () {
+    var sel = selEntries(); if (!sel.length) return;
+    var r = applyToEntries(sel, function (o) { o.hidden = noLinkHidden(o); });
+    if (r.error) { toast(r.error, true); return; }
+    if (!r.changed) { toast((r.skipped ? "Nothing changed" + skipNote(r.skipped) : "They already hide every platform without a link") + ".", !!r.skipped); return; }
+    bulkDone("Hid platforms with no link on " + plural(r.changed, "artist") + skipNote(r.skipped) + ".");
+  });
+  // in the add / edit form: untick every platform whose link box is empty
+  $("#aUncheckEmpty").addEventListener("click", function () {
+    var n = 0;
+    Array.prototype.forEach.call($("#aPlats").querySelectorAll(".pi"), function (w) {
+      var c = w.querySelector("input[type=checkbox]"), u = w.querySelector("input[type=url]");
+      if (c && u && c.checked && !u.value.trim()) { c.checked = false; n++; }
+    });
+    toast(n ? "Unticked " + plural(n, "platform") + " with no link. Press " + $("#aSubmit").textContent + " to keep it." : "Every ticked platform already has a link.", !n);
+  });
   $("#bRemove").addEventListener("click", function () {
     var sel = selEntries(); if (!sel.length) return;
     if (!confirm("Remove " + plural(sel.length, "artist") + " from the Music Index?")) return;

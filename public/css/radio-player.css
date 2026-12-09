@@ -1738,3 +1738,20 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   .segbtn.act, .segbtn.act:hover { color: #fff; }
   .segbtn::after { left: -6px; right: -6px; }
 }
+
+/* mobile layout: no "Furry Radio" heading on the radio page (kept for screen readers) */
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  #radio #listen > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+}
