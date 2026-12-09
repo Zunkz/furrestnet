@@ -450,9 +450,30 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-namerow { display: flex; align-items: flex-start; gap: 2px; min-width: 0; }
 .mx-prof-namerow h2 { min-width: 0; }
 .mx-prof-namerow .mx-share { flex: none; margin: 12px 0 0 8px; }
-.mx-prof-find { justify-self: start; margin-top: 4px; cursor: pointer; }
-.mx-prof-find[hidden] { display: none; }
-.mx-menu::backdrop { background: transparent; }
+.mx-prof-findbox { display: grid; gap: 10px; margin-top: 22px; }
+.mx-prof-findbox[hidden] { display: none; }
+.mx-prof-findbox h3 {
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 16px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute);
+}
+/* the platform links sit right on the profile: same framed, tilted entries as before, laid out in a wrapping row instead of a dropdown box */
+.mx-prof-links.mx-menu { display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px 12px; min-width: 0; padding: 4px 0 0; background: none; clip-path: none; isolation: auto; }
+.mx-prof-links.mx-menu::after { display: none; }
+.mx-prof-links.mx-menu a { padding: 9px 18px 5px; }
+/* every platform link in the profile keeps its own brand color: frame always, and it stays that color on hover */
+.mx-prof-links.mx-menu a[data-p="Spotify"] { --frame: #1ed760; }
+.mx-prof-links.mx-menu a[data-p="Spotify"]:hover::after, .mx-prof-links.mx-menu a[data-p="Spotify"]:focus-visible::after { background: #1ed760; }
+.mx-prof-links.mx-menu a[data-p="YouTube"] { --frame: #ff3b3b; }
+.mx-prof-links.mx-menu a[data-p="YouTube"]:hover::after, .mx-prof-links.mx-menu a[data-p="YouTube"]:focus-visible::after { background: #ff3b3b; }
+.mx-prof-links.mx-menu a[data-p="Apple Music"] { --frame: #fa5c70; }
+.mx-prof-links.mx-menu a[data-p="Apple Music"]:hover::after, .mx-prof-links.mx-menu a[data-p="Apple Music"]:focus-visible::after { background: #fa5c70; }
+.mx-prof-links.mx-menu a[data-p="Tidal"] { --frame: #33e6e6; }
+.mx-prof-links.mx-menu a[data-p="Tidal"]:hover::after, .mx-prof-links.mx-menu a[data-p="Tidal"]:focus-visible::after { background: #33e6e6; }
+.mx-prof-links.mx-menu a[data-p="SoundCloud"] { --frame: #ff7733; }
+.mx-prof-links.mx-menu a[data-p="SoundCloud"]:hover::after, .mx-prof-links.mx-menu a[data-p="SoundCloud"]:focus-visible::after { background: #ff7733; }
+.mx-prof-links.mx-menu a[data-p="Bandcamp"] { --frame: #1da0c3; }
+.mx-prof-links.mx-menu a[data-p="Bandcamp"]:hover::after, .mx-prof-links.mx-menu a[data-p="Bandcamp"]:focus-visible::after { background: #1da0c3; }
+.mx-prof-links.mx-menu a[data-p="Mixcloud"] { --frame: #7a5cff; }
+.mx-prof-links.mx-menu a[data-p="Mixcloud"]:hover::after, .mx-prof-links.mx-menu a[data-p="Mixcloud"]:focus-visible::after { background: #7a5cff; }
 .mx-prof-songs { display: grid; gap: 12px; margin-top: 24px; }
 .mx-prof-songs h3 {
   font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 16px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mute);

@@ -4,7 +4,7 @@ The same lookup is also in the admin panel (Artists tab > **MusicBrainz links**)
 
 `tools/fill-genres.py` fills blank genres and the direct links on each Music Index card from MusicBrainz
 (free, no key). Links it understands: Spotify, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud.
-Without a direct link the card's "Find on..." menu opens a search for the artist; with one it opens their page.
+Without a direct link the "Find on" links on the artist's profile pop-up open a search for the artist; with one it opens their page.
 
 ## Usual run (about 45 minutes the first time)
 ```
