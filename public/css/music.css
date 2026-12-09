@@ -482,11 +482,10 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 /* themed buttons in the profile pop-up (colours come from each site's --coral / --coral2 / --lav / --ice) */
 .mx-prof-song { color: #fff; background: linear-gradient(135deg, var(--coral), var(--coral2)); }
 .mx-prof-song small { color: var(--ice); }
-.mx-prof-song:hover, .mx-prof-song:focus-visible { color: #0b0b2a; background: var(--ice); }
-.mx-prof-song:hover small, .mx-prof-song:focus-visible small { color: #0b0b2a; }
-.mx-prof-find { --frame: var(--lav); --fill: linear-gradient(135deg, var(--coral), var(--coral2)); color: #fff; }
-.mx-prof-find::before { background: var(--fill); }
-.mx-prof-find:hover::after, .mx-prof-find:focus-visible::after { background: var(--ice); }
-.mx-prof-find:hover, .mx-prof-find:focus-visible { color: #fff; }
+.mx-prof-song:hover, .mx-prof-song:focus-visible { color: #fff; background: linear-gradient(135deg, var(--coral), var(--coral2)); }
+.mx-find { --frame: var(--lav); --fill: linear-gradient(135deg, var(--coral), var(--coral2)); color: #fff; }
+.mx-find::before { background: var(--fill); }
+.mx-find:hover::after, .mx-find:focus-visible::after { background: var(--ice); }
+.mx-find:hover, .mx-find:focus-visible { color: #fff; }
 .mx-prof-song small { display: flex; align-items: center; align-self: center; }
 .mx-prof-song small img { display: block; width: 24px; height: 24px; }
