@@ -151,7 +151,7 @@ export async function handleAsset(request, env) {
       "cache-control": "public, no-cache",
       "x-content-type-options": "nosniff",
     };
-    if (type === "image/svg+xml") headers["content-security-policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+    if (type === "image/svg+xml") headers["content-security-policy"] = "default-src 'none'; style-src 'self' 'unsafe-inline'; sandbox";
     return new Response(request.method === "HEAD" ? null : obj.body, { headers });
   } catch (_) {
     return env.ASSETS.fetch(request);
@@ -175,7 +175,7 @@ export async function handleAdmin(request, env) {
         "x-frame-options": "DENY",
         "referrer-policy": "no-referrer",
         "content-security-policy":
-          `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'self' blob: data: https:; font-src 'self' blob: data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+          `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; font-src 'self' blob: data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
       },
     });
   }

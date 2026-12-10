@@ -155,6 +155,13 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .fsongs { display: grid; gap: 8px; }
 .fsongs .shead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .fsongs .shead label.l { margin: 0; }
+.pvmask { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 3, 24, 0.78); }
+.pvbox { width: min(820px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--fill); border: 3px solid var(--frameC); }
+.pvbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pvbar h3 { margin: 0 auto 0 0; font-size: 16px; }
+.pvframe { display: block; width: 100%; height: min(600px, 70vh); border: 0; background: #0d0a2e; margin: 0 auto; }
+.pvframe.phone { width: 390px; max-width: 100%; }
+.pvnote { font-size: 13px; color: var(--mute); line-height: 1.45; }
 .fpic { margin-bottom: 16px; }
 .fpic .hint { color: var(--mute); font-size: 13px; line-height: 1.45; max-width: 72ch; margin-top: 4px; }
 .fpic img { display: block; width: 96px; height: 96px; object-fit: cover; margin-top: 8px; border: 3px solid var(--frameC, #fff); }
@@ -374,6 +381,7 @@ header.top #viewSite { margin-left: 0; }
         </div>
         <div class="acts">
           <button class="btn pri sm" id="aSubmit" type="submit">Add artist</button>
+          <button class="btn sm" id="aPreview" type="button">Preview pop-up</button>
           <button class="btn sm" id="aCancel" type="button" hidden>Cancel</button>
         </div>
       </form>
@@ -1007,6 +1015,72 @@ header.top #viewSite { margin-left: 0; }
       .catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
   });
   $("#artDiscard").addEventListener("click", function () { if (confirm("Throw away the artist changes you haven't saved?")) loadArtists(); });
+  /* ---------- preview: the artist's profile pop-up as the Music Index would show it ---------- */
+  // Drawn in a sandboxed frame that loads the site's own stylesheets (the same ones the Music Index page links), with the same markup music.js builds.
+  var PV_FIND = [["Spotify", "https://open.spotify.com/search/"], ["YouTube", "https://www.youtube.com/results?search_query="], ["Apple Music", "https://music.apple.com/us/search?term="], ["Tidal", "https://tidal.com/search?q="], ["SoundCloud", "https://soundcloud.com/search?q="], ["Bandcamp", "https://bandcamp.com/search?q="], ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="]];
+  var PV_AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
+  var pvCss = null;
+  function pvStyles() {
+    if (!pvCss) pvCss = fetch("/radio/index/").then(function (r) { return r.text(); }).then(function (h) {
+      var out = []; h.replace(/<link[^>]+rel="stylesheet"[^>]*>/g, function (t) { var m = /href="([^"]+)"/.exec(t); if (m && /^css\//.test(m[1])) out.push("/" + m[1]); return t; });
+      return out;
+    }, function () { return []; });
+    return pvCss;
+  }
+  function pvEsc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  // row = an artists.js row; prof = { pic, songs } (optional)
+  function pvHtml(r, prof, css) {
+    prof = prof || {};
+    var sp = /^[A-Za-z0-9]{22}$/.test(r[4] || "") ? r[4] : "", L = r[5] && typeof r[5] === "object" ? r[5] : {}, H = Array.isArray(r[6]) ? r[6] : [];
+    var gen = (r[1] || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    var links = PV_FIND.filter(function (p) { return H.indexOf(p[0]) < 0; }).map(function (p) {
+      var u = p[0] === "Spotify" && sp ? "https://open.spotify.com/artist/" + sp : (typeof L[p[0]] === "string" && /^https?:\/\//i.test(L[p[0]]) ? L[p[0]] : "");
+      return '<a target="_blank" rel="noopener noreferrer" data-p="' + pvEsc(p[0]) + '"' + (u ? ' class="mx-direct" href="' + pvEsc(u) + '"' : ' href="' + pvEsc(p[1] + encodeURIComponent(r[0])) + '"') + ">" + pvEsc(p[0]) + "</a>";
+    }).join("");
+    var pic = /^https:\/\/\S+$/i.test(prof.pic || "") ? '<img alt="" referrerpolicy="no-referrer" src="' + pvEsc(prof.pic) + '">' : PV_AVATAR;
+    var songs = (prof.songs || []).filter(function (x) { return /^[A-Za-z0-9]{22}$/.test((x && x.id) || ""); }).slice(0, 5);
+    var sh = "";
+    if (songs.length) {
+      sh = "<h3>" + (songs.every(function (x) { return x.t === "album"; }) ? "Latest releases" : "Top Songs") + "</h3>" + songs.map(function (x) {
+        return '<a class="mx-prof-song" target="_blank" rel="noopener noreferrer" href="https://open.spotify.com/' + (x.t === "album" ? "album" : "track") + "/" + pvEsc(x.id) + '" title="' + pvEsc(x.n) + '"><span class="mx-song-t"><span>' + pvEsc(x.n) + '</span></span><small><img src="/assets/icons/logo-spotify.png" alt="" width="24" height="24"></small></a>';
+      }).join("");
+    }
+    var head = css.map(function (h) { return '<link rel="stylesheet" href="' + pvEsc(h) + '">'; }).join("");
+    return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + head +
+      '<style>.mx-prof[open]{animation:none}</style></head><body><dialog class="mx-prof" open><button type="button" class="mx-prof-x" aria-label="Close">\u00d7</button>' +
+      '<div class="mx-prof-top"><div class="mx-prof-pic">' + pic + '</div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2>' + pvEsc(r[0]) + '</h2></div>' +
+      '<div class="mx-menu mx-prof-links"' + (H.length >= PV_FIND.length ? " hidden" : "") + ">" + links + "</div></div></div>" +
+      '<div class="mx-genres"' + (gen.length ? "" : " hidden") + ">" + gen.map(function (g) { return "<span>" + pvEsc(g) + "</span>"; }).join("") + '</div><div class="mx-prof-songs">' + sh + "</div></dialog></body></html>";
+  }
+  function openPreview(r, prof, note) {
+    pvStyles().then(function (css) {
+      var mask = el("div", "pvmask"), box = el("div", "pvbox"), bar = el("div", "pvbar"), frame = document.createElement("iframe");
+      mask.setAttribute("role", "dialog"); mask.setAttribute("aria-modal", "true"); mask.setAttribute("aria-label", "Pop-up preview");
+      bar.appendChild(el("h3", null, "Preview: " + r[0]));
+      var bd = el("button", "btn sm pri", "Desktop"), bp = el("button", "btn sm", "Phone"), bc = el("button", "btn sm", "Close");
+      [bd, bp, bc].forEach(function (b) { b.type = "button"; });
+      function mode(ph) { frame.classList.toggle("phone", ph); bd.classList.toggle("pri", !ph); bp.classList.toggle("pri", ph); }
+      bd.addEventListener("click", function () { mode(false); }); bp.addEventListener("click", function () { mode(true); });
+      function close() { document.removeEventListener("keydown", key, true); mask.remove(); }
+      function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+      bc.addEventListener("click", close); mask.addEventListener("click", function (e) { if (e.target === mask) close(); });
+      document.addEventListener("keydown", key, true);
+      [bd, bp, bc].forEach(function (b) { bar.appendChild(b); });
+      frame.className = "pvframe"; frame.title = "Pop-up preview"; frame.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox"); // no allow-scripts: nothing can run in it; same-origin only lets the site fonts load
+      frame.srcdoc = pvHtml(r, prof, css);
+      box.appendChild(bar); box.appendChild(frame); box.appendChild(el("div", "pvnote", note || ""));
+      mask.appendChild(box); document.body.appendChild(mask); bc.focus();
+    });
+  }
+  // the preview button on the artist form: what is typed in the form right now, including the custom picture and songs
+  $("#aPreview").addEventListener("click", function () {
+    var fr = formRow(); if (fr.error) { toast(fr.error, true); return; }
+    if (!fr.row[0]) { toast("Add a name first.", true); $("#aName").focus(); return; }
+    var ps = pfCollect(), pic = $("#aPic").value.trim();
+    var prof = { pic: /^https:\/\/\S+$/i.test(pic) ? pic : "", songs: ps.songs || pf.songs };
+    openPreview(fr.row, prof, "This is the form as it is now, not saved yet." + (pic ? "" : " The picture is the Spotify one once it has been fetched; none is shown here."));
+  });
+
   /* ---------- look-ups on the add / edit form: Spotify match, MusicBrainz genres & links, profile picture & songs ---------- */
   var lkSeq = 0;
   function lkReset() { lkSeq++; pfReset(); $("#aLkMsg").textContent = ""; $("#aLkOut").innerHTML = ""; ["#aLkSpot", "#aLkMb", "#aLkProf"].forEach(function (id) { $(id).disabled = false; }); }
@@ -2287,7 +2361,7 @@ header.top #viewSite { margin-left: 0; }
     var yes = el("button", "btn sm pri", "Approve"); yes.type = "button"; yes.disabled = stuck;
     var ed = el("button", "btn sm", "Edit"); ed.type = "button";
     var no = el("button", "btn sm danger", "Reject"); no.type = "button";
-    function lock(on) { yes.disabled = on || stuck; ed.disabled = on || !!s.gone; no.disabled = on; }
+    function lock(on) { yes.disabled = on || stuck; ed.disabled = on || !!s.gone; no.disabled = on; pv.disabled = on; }
     ed.disabled = !!s.gone;
     // open the submission in the artist editor to fix names, genres, links or platforms before it goes in the index
     ed.addEventListener("click", function () {
@@ -2312,7 +2386,18 @@ header.top #viewSite { margin-left: 0; }
         .then(function () { toast("Rejected."); return loadSubs(); })
         .catch(function (e) { lock(false); toast(e.message, true); if (e.status === 404) loadSubs(); });
     });
-    ab.appendChild(yes); ab.appendChild(ed); ab.appendChild(no); row.appendChild(ab); return row;
+    var pv = el("button", "btn sm", "Preview"); pv.type = "button";
+    pv.addEventListener("click", function () {
+      if (!s.update) { openPreview(r, null, "Exactly as it would appear after Approve. A request has no picture or songs; you can add them from the Artists tab afterwards."); return; }
+      pv.disabled = true;
+      api("/api/admin/profile?name=" + encodeURIComponent(r[0])).then(function (p) { return p || {}; }, function () { return {}; }).then(function (p) {
+        pv.disabled = false;
+        // a Spotify picture belongs to one Spotify artist: it is not shown if the request changes the Spotify link
+        var img = p.pic || (p.img && (!p.sp || p.sp === r[4]) ? p.img : "");
+        openPreview(r, { pic: img, songs: p.songs || [] }, "As it would appear after Approve: the links are merged into the artist's current profile." + (p.img && !p.pic && !img ? " Their Spotify picture is dropped because this request changes the Spotify link." : ""));
+      });
+    });
+    ab.appendChild(pv); ab.appendChild(yes); ab.appendChild(ed); ab.appendChild(no); row.appendChild(ab); return row;
   }
   $("#tabSubmissions").addEventListener("click", function () { setTab("submissions"); loadSubs(); });
 
