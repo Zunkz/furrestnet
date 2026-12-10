@@ -1,7 +1,7 @@
 // "Submit your music" on the Music Index page: a form in a pop-up. It posts to /api/submit, and the entry
 // waits in the approval queue in the admin panel (see src/submissions.js).
 // If the name typed in is an artist that is already in the index, the form switches to "add missing links":
-// genres are hidden, platforms that already have a link are locked, and only the missing ones can be filled in.
+// genres are hidden and platforms that already have a link are marked (they can still be filled in, to send a different link).
 (function () {
   var btn = document.getElementById("mxSubmit");
   if (!btn) return;
@@ -102,10 +102,10 @@
     }
     return byName[norm(n)] || null;
   }
-  // does this artist already have a direct link for the platform?
+  // the link this artist already has for the platform ("" if none)
   function linked(r, plat) {
-    if (plat === "Spotify") return !!r[4];
-    return !!(r[5] && typeof r[5] === "object" && r[5][plat]);
+    if (plat === "Spotify") return r[4] ? "https://open.spotify.com/artist/" + r[4] : "";
+    return (r[5] && typeof r[5] === "object" && r[5][plat]) || "";
   }
 
   function field(wrap, label, node, id) {
@@ -204,22 +204,18 @@
       if (r === cur) return;
       cur = r;
       genres.hidden = gl.hidden = !!r;
-      var open = 0;
       PLATS.forEach(function (p) {
         var i = links[p[0]],
-          lock = !!r && linked(r, p[0]);
-        wraps[p[0]].classList.toggle("locked", lock);
-        wraps[p[0]].firstChild.textContent = lock ? p[0] + " \u2713 already linked" : p[0];
-        i.disabled = lock;
-        if (lock) i.value = "";
-        else open++;
+          has = r ? linked(r, p[0]) : "";
+        wraps[p[0]].classList.toggle("has", !!has);
+        wraps[p[0]].firstChild.textContent = has ? p[0] + " \u2713 has a link" : p[0];
+        i.placeholder = has || p[1]; // shows the link we have now
       });
       info.hidden = !r;
       info.textContent = "";
       if (!r) return;
       info.appendChild(el("b", null, r[0]));
-      info.appendChild(document.createTextNode(open ? " is already in the Music Index. Add links for the platforms it is missing and we will add them to its card." : " is already in the Music Index with a link for every platform, so there is nothing to add."));
-      send.disabled = !open || busy;
+      info.appendChild(document.createTextNode(" is already in the Music Index. Add links for the platforms it is missing. If a platform marked \u2713 has the wrong link, send the right one and we will check it."));
     }
 
     function say(t) {
@@ -263,7 +259,7 @@
       });
       if (!n) return say("Please add your artist name."), name.focus();
       if (!cur && !g) return say("Please add at least one genre."), genres.focus();
-      if (!any) return say(cur ? "Please add a link for at least one of the missing platforms." : "Please add at least one link to your music."), (firstOpen || name).focus();
+      if (!any) return say("Please add at least one link to your music."), (firstOpen || name).focus();
       var w = wait();
       if (w > 0) return say("Please wait " + Math.ceil(w / 1000) + "s before sending another submission.");
       if (location.protocol === "file:") return say("Submissions only work on the live site.");
@@ -296,9 +292,7 @@
         })
         .then(function () {
           busy = false;
-          send.disabled = !!cur && PLATS.every(function (p) {
-            return links[p[0]].disabled;
-          });
+          send.disabled = false;
           send.textContent = "Send";
         });
     }

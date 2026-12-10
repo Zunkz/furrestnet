@@ -1,5 +1,6 @@
 // Artist profile data (picture + a couple of songs) for the Music Index profile pop-up.
-// Stored in R2 as profiles.json: { "<lowercase artist name>": { sp, img, songs: [{ n, id, t }] } }.
+// Stored in R2 as profiles.json: { "<lowercase artist name>": { sp, img, pic?, songs: [{ n, id, t }] } }.
+//   img = the Spotify picture (tied to the artist's Spotify id); pic = a custom picture link set by hand (any https image), shown instead of img.
 //   GET /api/artist?name=...   public, used by the pop-up (one artist at a time)
 //   /api/admin/profiles        list what is stored (GET) / save fetched profiles (PUT), used by the Artists tab
 import { logChange } from "./history.js";
@@ -33,13 +34,13 @@ export async function loadProfiles(env, force) {
 export async function servePublicProfile(request, env) {
   const name = (new URL(request.url).searchParams.get("name") || "").trim().slice(0, 120);
   const p = name ? (await loadProfiles(env))[lc(name)] : null;
-  return json(p ? { sp: p.sp || "", img: p.img || "", songs: p.songs || [] } : {}, 200, { "cache-control": "public, max-age=300" });
+  return json(p ? { sp: p.sp || "", img: p.img || "", pic: p.pic || "", songs: p.songs || [] } : {}, 200, { "cache-control": "public, max-age=300" });
 }
 
 /* GET /api/admin/profile?name=... -> one artist's whole profile, for the song editor in the Artists tab */
 export async function getProfile(env, name) {
   const p = (await loadProfiles(env, true))[lc(String(name).trim().slice(0, 120))];
-  return p ? { sp: p.sp || "", img: p.img || "", songs: p.songs || [] } : {};
+  return p ? { sp: p.sp || "", img: p.img || "", pic: p.pic || "", songs: p.songs || [] } : {};
 }
 
 /* GET /api/admin/profiles -> which artists already have a profile (and the Spotify id it came from) */
@@ -60,6 +61,14 @@ function cleanProfile(name, p) {
   } catch (_) {
     img = "";
   }
+  // custom picture: any https image link, not tied to Spotify
+  let pic = String(p.pic || "").trim();
+  try {
+    const u = new URL(pic);
+    if (u.protocol !== "https:" || pic.length > 500 || /[\s\u0000-\u001f\u007f]/.test(pic)) pic = "";
+  } catch (_) {
+    pic = "";
+  }
   const songs = [];
   for (const s of Array.isArray(p.songs) ? p.songs.slice(0, MAX_SONGS) : []) {
     const id = String((s && s.id) || "");
@@ -67,8 +76,8 @@ function cleanProfile(name, p) {
     if (/^[A-Za-z0-9]{22}$/.test(id) && n) songs.push({ n, id, t: s.t === "album" ? "album" : "track" });
   }
   // songs added by hand don't need a Spotify artist id; the picture is the only part tied to it
-  if (!img && !songs.length) return null;
-  return { sp, img, songs };
+  if (!img && !pic && !songs.length) return null;
+  return pic ? { sp, img, pic, songs } : { sp, img, songs };
 }
 
 /* PUT /api/admin/profiles  body: { items: { "<name>": { sp, img, songs } }, remove?: ["<name>"], log?: <count>, logName?: "<name>" } */
@@ -78,7 +87,10 @@ export async function saveProfiles(env, body, from) {
   let n = 0;
   const kept = new Set();
   for (const [name, p] of Object.entries(body.items && typeof body.items === "object" ? body.items : {})) {
-    const c = cleanProfile(String(name).trim(), p);
+    // a save that doesn't mention "pic" (the bulk picture fetch) keeps the custom picture already set
+    const key = lc(String(name).trim());
+    const keepPic = p && typeof p === "object" && !("pic" in p) && map[key] && map[key].pic;
+    const c = cleanProfile(String(name).trim(), keepPic ? { ...p, pic: map[key].pic } : p);
     if (c) { map[lc(String(name).trim())] = c; kept.add(lc(String(name).trim())); n++; }
   }
   // (a name saved in this same request is never removed by it, so a rename can't delete the new profile)
@@ -87,7 +99,7 @@ export async function saveProfiles(env, body, from) {
   await env.ASSET_STORE.put(KEY, JSON.stringify(map), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), map };
   const one = typeof body.logName === "string" ? body.logName.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) : "";
-  if (one) await logChange(env, { kind: "profiles", summary: "Edited the profile songs of " + one, from });
+  if (one) await logChange(env, { kind: "profiles", summary: "Edited the profile of " + one, from });
   else if (n && body.log) await logChange(env, { kind: "profiles", summary: "Fetched artist pictures and songs for " + body.log + (Number(body.log) === 1 ? " artist" : " artists"), from });
   return { ok: true, saved: n, count: Object.keys(map).length };
 }

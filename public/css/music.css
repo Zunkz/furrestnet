@@ -787,5 +787,4 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .subpop [hidden] { display: none; }
 .sub-existing { margin: 14px 0 12px; padding: 10px 14px; border: 2px solid var(--cyan); background: var(--card); color: var(--ice); font-size: 14px; line-height: 1.5; text-align: left; }
 .sub-existing b { color: #fff; }
-.sub-link.locked .sub-lp { color: var(--cyan); }
-.sub-link.locked .sub-f { opacity: 0.45; border-style: dashed; cursor: not-allowed; }
+.sub-link.has .sub-lp { color: var(--cyan); }

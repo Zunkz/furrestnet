@@ -155,6 +155,9 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .fsongs { display: grid; gap: 8px; }
 .fsongs .shead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .fsongs .shead label.l { margin: 0; }
+.fpic { margin-bottom: 16px; }
+.fpic .hint { color: var(--mute); font-size: 13px; line-height: 1.45; max-width: 72ch; margin-top: 4px; }
+.fpic img { display: block; width: 96px; height: 96px; object-fit: cover; margin-top: 8px; border: 3px solid var(--frameC, #fff); }
 .fsongs .hint { color: var(--mute); font-size: 13px; line-height: 1.45; max-width: 72ch; }
 .fsongs .acts { margin: 0; }
 .fsongs.busy { opacity: 0.6; pointer-events: none; }
@@ -350,6 +353,12 @@ header.top #viewSite { margin-left: 0; }
           </div>
           <div class="meta" id="aLkMsg" aria-live="polite"></div>
           <div id="aLkOut"></div>
+        </div>
+        <div class="fpic" id="aPicBox">
+          <label class="l" for="aPic">Custom profile picture link</label>
+          <input class="field" id="aPic" type="url" maxlength="500" placeholder="https://... (optional)" />
+          <div class="hint">Replaces the Spotify picture on their profile pop-up. Paste a direct link to an image (https only). Leave it empty to use the Spotify one. Like the songs, it goes live when you press the button below; the artist list itself still needs Save changes.</div>
+          <div id="aPicPrev" aria-live="polite"></div>
         </div>
         <div class="fsongs" id="aSongsBox">
           <div class="shead"><label class="l">Songs on their profile pop-up</label><span class="meta" id="aSongsCount"></span></div>
@@ -962,14 +971,14 @@ header.top #viewSite { margin-left: 0; }
     var r = res.row; if (!r[0]) { toast("Add a name first.", true); return; }
     var taken = liveKeys(aEdit); if (!aSubUpd && taken[lc(r[0])]) { toast(r[0] + " is already in the list.", true); return; }
     var ps = pfCollect(); if (ps.error) { toast(ps.error, true); ps.field.focus(); return; }
-    var snap = pfSnapshot(ps.songs, aEdit ? aEdit.row[0] : "");
+    var snap = pfSnapshot(ps.songs, aEdit ? aEdit.row[0] : "", ps.pic);
     if (aSubEdit) {
       // reviewing a submission: add it to the Music Index with the edits and take it off the queue
       if (artDirty()) { toast("Save or discard your unsaved artist changes first.", true); return; }
       var sid = aSubEdit, sb = $("#aSubmit"); sb.disabled = true;
       api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sid, row: r }) })
         .then(function () { return pfSave(snap, r[0], r[4] || ""); })
-        .then(function () { toast(aSubUpd ? "Links added to " + r[0] + "." : r[0] + " is now in the Music Index!"); resetForm(); return Promise.all([loadSubs(), loadArtists()]); })
+        .then(function () { toast(aSubUpd ? "Links saved for " + r[0] + "." : r[0] + " is now in the Music Index!"); resetForm(); return Promise.all([loadSubs(), loadArtists()]); })
         .then(function () { setTab("submissions"); })
         .catch(function (e) { toast(e.message, true); if (e.status === 404 || e.status === 409) loadSubs(); })
         .then(function () { sb.disabled = false; });
@@ -1070,8 +1079,8 @@ header.top #viewSite { margin-left: 0; }
   /* ---------- songs on the artist's profile pop-up: edit, add, remove, reorder, find ---------- */
   // pf = the saved profile as the form opened: { sp, img, songs, key, ready }. The rows in the Songs box are the working copy.
   // Like the profile picture, song edits are saved when the form is submitted; the artist list itself still needs Save changes.
-  var SONG_MAX = 5, pf = { sp: "", img: "", songs: [], key: "", ready: true, seq: 0, sgSeq: 0 };
-  function pfKey(img, songs) { return JSON.stringify([img || "", songs.map(function (s) { return [s.n, s.t, s.id]; })]); }
+  var SONG_MAX = 5, pf = { sp: "", img: "", pic: "", songs: [], key: "", ready: true, seq: 0, sgSeq: 0 };
+  function pfKey(img, songs, pic) { return JSON.stringify([img || "", pic || "", songs.map(function (s) { return [s.n, s.t, s.id]; })]); }
   function songUrl(s) { return s && s.id ? "https://open.spotify.com/" + (s.t === "album" ? "album" : "track") + "/" + s.id : ""; }
   // a pasted Spotify song or album link (or spotify:track:ID, or just the 22-character ID) -> { t, id }, or null
   function parseSong(v) {
@@ -1119,8 +1128,19 @@ header.top #viewSite { margin-left: 0; }
     }, function (e) { if (row.isConnected) songMsg("Couldn't get the title (" + e.message + "). Type it in yourself.", true); });
   }
   function fillSongs(list) { var box = $("#aSongs"); box.innerHTML = ""; list.slice(0, SONG_MAX).forEach(function (s) { box.appendChild(songRow(s)); }); songsUI(); }
+  // small preview under the custom picture box, so a bad or broken link is obvious before saving
+  function picPrev() {
+    var box = $("#aPicPrev"), v = $("#aPic").value.trim(); box.innerHTML = "";
+    if (!v) return;
+    if (!/^https:\/\/\S+$/i.test(v)) { box.appendChild(el("div", "hint", "That needs to be a link starting with https://")); return; }
+    var im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer";
+    im.onerror = function () { if (im.parentNode) { box.innerHTML = ""; box.appendChild(el("div", "hint", "That link didn't load as an image. Check it opens in a browser tab.")); } };
+    im.src = v; box.appendChild(im);
+  }
+  $("#aPic").addEventListener("input", picPrev);
   function pfReset() {
-    pf.seq++; pf.sgSeq++; pf.sp = ""; pf.img = ""; pf.songs = []; pf.key = pfKey("", []); pf.ready = true;
+    pf.seq++; pf.sgSeq++; pf.sp = ""; pf.img = ""; pf.pic = ""; pf.songs = []; pf.key = pfKey("", [], ""); pf.ready = true;
+    $("#aPic").value = ""; picPrev();
     $("#aSongsBox").classList.remove("busy"); $("#aSongFind").disabled = false; fillSongs([]); songMsg("");
   }
   // editing an existing artist: fetch what is saved for them
@@ -1130,7 +1150,8 @@ header.top #viewSite { margin-left: 0; }
       if (seq !== pf.seq) return;
       p = p || {};
       var songs = (Array.isArray(p.songs) ? p.songs : []).map(function (s) { return { n: String((s && s.n) || ""), id: String((s && s.id) || ""), t: s && s.t === "album" ? "album" : "track" }; }).filter(function (s) { return s.n && s.id; });
-      pf.sp = p.sp || ""; pf.img = p.img || ""; pf.songs = songs; pf.key = pfKey(pf.img, songs); pf.ready = true;
+      pf.sp = p.sp || ""; pf.img = p.img || ""; pf.pic = p.pic || ""; pf.songs = songs; pf.key = pfKey(pf.img, songs, pf.pic); pf.ready = true;
+      $("#aPic").value = pf.pic; picPrev();
       $("#aSongsBox").classList.remove("busy"); fillSongs(songs); songMsg("");
     }, function (e) {
       if (seq !== pf.seq) return;
@@ -1139,7 +1160,8 @@ header.top #viewSite { margin-left: 0; }
   }
   // the rows as clean songs, or { error, field } for the first row that isn't right
   function pfCollect() {
-    var out = [], seen = {}, rows = songRows();
+    var out = [], seen = {}, rows = songRows(), pic = $("#aPic").value.trim();
+    if (pic && (!/^https:\/\/\S+$/i.test(pic) || pic.length > 500)) return { error: "The custom picture needs to be a link starting with https://", field: $("#aPic") };
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i], n = r._n.value.replace(/\s+/g, " ").trim(), v = r._u.value.trim();
       if (!n && !v) continue;
@@ -1149,23 +1171,23 @@ header.top #viewSite { margin-left: 0; }
       if (seen[it.id]) return { error: "Song " + (i + 1) + " is the same song as one above it.", field: r._u };
       seen[it.id] = 1; out.push({ n: n, id: it.id, t: it.t });
     }
-    return { songs: out };
+    return { songs: out, pic: pic };
   }
-  function pfSnapshot(songs, oldName) { return { songs: songs, old: oldName || "", sp: pf.sp, img: pf.img, key: pf.key, ready: pf.ready }; }
+  function pfSnapshot(songs, oldName, pic) { return { songs: songs, old: oldName || "", sp: pf.sp, img: pf.img, pic: pic || "", key: pf.key, ready: pf.ready }; }
   // called when the artist form is submitted: saves the songs (and picture) under the artist's final name
   function pfSave(snap, name, sp) {
     if (!snap.ready) return Promise.resolve(); // the saved songs never loaded, so don't touch them
     var renamed = !!snap.old && lc(snap.old) !== lc(name), img = snap.img;
     if (img && snap.sp !== sp) img = ""; // the picture belongs to one Spotify artist; the form's Spotify link is a different one now
-    var changed = pfKey(img, snap.songs) !== snap.key;
+    var changed = pfKey(img, snap.songs, snap.pic) !== snap.key;
     if (!changed && !renamed) return Promise.resolve();
-    var empty = !img && !snap.songs.length, items = {}, remove = [];
+    var empty = !img && !snap.pic && !snap.songs.length, items = {}, remove = [];
     if (renamed) remove.push(snap.old);
-    if (empty) remove.push(name); else items[name] = { sp: sp, img: img, songs: snap.songs };
+    if (empty) remove.push(name); else items[name] = { sp: sp, img: img, pic: snap.pic, songs: snap.songs };
     var body = { items: items, remove: remove };
     if (changed) body.logName = name;
     return api("/api/admin/profiles", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(function () { if (changed) toast((empty ? "Songs removed for " : "Songs saved for ") + name + "."); },
+      .then(function () { if (changed) toast((empty ? "Profile cleared for " : "Profile saved for ") + name + "."); },
         function (e) { toast("Couldn't save the songs: " + e.message, true); });
   }
   $("#aSongAdd").addEventListener("click", function () {
@@ -2242,10 +2264,13 @@ header.top #viewSite { margin-left: 0; }
     ai.appendChild(el("div", "ag", r[1] || "No genres"));
     var al = el("div", "al");
     // a request for an artist that is already listed: show only the links it would add (the row itself is the artist as it would be after approving)
-    (s.update ? (s.offered || []).filter(function (o) { return o[2]; }).map(function (o) { return [o[0], o[1]]; }) : subLinks(r)).forEach(function (l) {
+    (s.update ? (s.offered || []).filter(function (o) { return o[2]; }).map(function (o) { return [o[0], o[1], o[3]]; }) : subLinks(r)).forEach(function (l) {
       if (!/^https:\/\//i.test(l[1])) return;
       var host = l[1].replace(/^https:\/\//i, "").replace(/^www\./i, "").split("/")[0];
-      var a = el("a", null, l[0] + ": " + host); a.href = l[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; al.appendChild(a);
+      var full = l[1].replace(/^https:\/\//i, "").replace(/^www\./i, ""), a = el("a", null, l[0] + ": " + (l[2] ? (full.length > 48 ? full.slice(0, 47) + "\u2026" : full) : host)); a.href = l[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; al.appendChild(a);
+      if (l[2]) { // it would replace a link the artist already has: show the old one so both can be compared
+        var oh = l[2].replace(/^https:\/\//i, "").replace(/^www\./i, ""), ol = el("a", null, "replaces " + (oh.length > 48 ? oh.slice(0, 47) + "\u2026" : oh)); ol.href = l[2]; ol.target = "_blank"; ol.rel = "noopener noreferrer"; ol.style.opacity = "0.7"; al.appendChild(ol);
+      }
     });
     ai.appendChild(al);
     ai.appendChild(el("div", "aw", "Submitted " + new Date(s.at).toLocaleString()));
@@ -2253,7 +2278,7 @@ header.top #viewSite { margin-left: 0; }
     if (s.dup) { var ap = el("div", "ap"); ap.appendChild(el("span", "chip", "Already in the index")); ai.appendChild(ap); }
     if (s.update) {
       var au = el("div", "ap");
-      au.appendChild(el("span", s.gone || s.noop ? "chip" : "chip on", s.gone ? "No longer in the index" : s.noop ? "Links already in the index" : "Adds links to an artist already listed"));
+      au.appendChild(el("span", s.gone || s.noop ? "chip" : "chip on", s.gone ? "No longer in the index" : s.noop ? "Links already in the index" : (s.offered || []).some(function (o) { return o[3]; }) ? "Adds or replaces links on an artist already listed" : "Adds links to an artist already listed"));
       ai.appendChild(au);
     }
     row.appendChild(ai);
@@ -2277,7 +2302,7 @@ header.top #viewSite { margin-left: 0; }
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
       lock(true);
       api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: s.id }) })
-        .then(function (d) { toast(d && d.update ? "Links added to " + r[0] + "." : r[0] + " is now in the Music Index!"); return Promise.all([loadSubs(), loadArtists()]); })
+        .then(function (d) { toast(d && d.update ? "Links saved for " + r[0] + "." : r[0] + " is now in the Music Index!"); return Promise.all([loadSubs(), loadArtists()]); })
         .catch(function (e) { lock(false); toast(e.message, true); if (e.status === 404 || e.status === 409) loadSubs(); });
     });
     no.addEventListener("click", function () {

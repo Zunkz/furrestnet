@@ -220,9 +220,10 @@
     if (profCache[k]) return Promise.resolve(profCache[k]);
     if (location.protocol === "file:" || !window.fetch) return Promise.resolve(null);
     return fetch("/api/artist?name=" + encodeURIComponent(c._n)).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
-      if (p && !p.img && !(p.songs && p.songs.length)) p = null;
+      if (p && !p.img && !p.pic && !(p.songs && p.songs.length)) p = null;
       // a picture belongs to one Spotify artist: if the artist's Spotify ID has changed since, don't show it (the songs stay, they are edited by hand)
-      if (p && p.sp && p.sp !== c._sp) p = { sp: p.sp, img: "", songs: p.songs };
+      // (a custom picture link is not tied to Spotify, so it stays)
+      if (p && p.sp && p.sp !== c._sp) p = { sp: p.sp, img: "", pic: p.pic, songs: p.songs };
       profCache[k] = p; return p;
     }, function () { return null; });
   }
@@ -244,7 +245,7 @@
     loadProfile(c).then(function (p) {
       if (seq !== profSeq) return;
       if (!prof.open || !p) { picBusy(false); return; }
-      profPic(p.img); profSongs(p);
+      profPic(p.pic || p.img); profSongs(p);
     });
   }
   prof.addEventListener("close", function () {

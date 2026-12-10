@@ -4,11 +4,11 @@
 //   GET  /api/admin/submissions             the queue
 //   POST /api/admin/submissions/approve     { id }  adds the artist to the Music Index and removes it from the queue
 //   POST /api/admin/submissions/reject      { id }  removes it from the queue
-// An artist that is already in the Music Index can be submitted too, to fill in platforms it has no link for yet:
-// that goes in the queue as an "update" (links only), and approving it adds those links to the artist.
+// An artist that is already in the Music Index can be submitted too, to fill in platforms it has no link for yet, or to send a
+// different link for one it has: that goes in the queue as an "update" (links only), and approving it puts those links on the artist.
 // The queue is one small file in R2 (submissions.json). Writes are conditional on the file's etag, so two
 // submissions arriving at the same moment can't overwrite each other.
-import { cleanRow, PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, hasLink } from "./artists.js";
+import { cleanRow, PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, linkOf } from "./artists.js";
 
 // A submission only shows the platforms the artist gave a link for: the rest go in the row's "hidden" list
 // (the admin can tick them back on while reviewing). Older queue entries without that list get it worked out here.
@@ -134,7 +134,6 @@ export async function onSubmitPost({ request, env }) {
   for (const p of PLATS) {
     const u = clean(given[p], 400);
     if (!u) continue;
-    if (existing && hasLink(existing, p)) continue; // already linked in the index: nothing to fill in
     let parsed;
     try {
       parsed = new URL(u);
@@ -144,26 +143,27 @@ export async function onSubmitPost({ request, env }) {
     if (p === "Spotify") spotify = u;
     else links[p] = u;
   }
-  if (!spotify && !Object.keys(links).length) {
-    const gave = PLATS.filter((p) => clean(given[p], 400));
-    return fail(existing && gave.length ? `${existing[0]} already has a link for ${gave.join(", ")}. Add a link for a platform it is missing.` : "Please add at least one link to your music.", 400);
-  }
+  if (!spotify && !Object.keys(links).length) return fail("Please add at least one link to your music.", 400);
 
   // same checks the admin panel uses when it adds an artist; onRadio is never set from here
   const hidden = existing ? [] : PLATS.filter((p) => (p === "Spotify" ? !spotify : !links[p]));
   const c = cleanRow({ name: existing ? existing[0] : name, genres: genreList.join(", "), spotify, links, hidden });
   if (c.error) return fail(c.error.replace(/^[^:]*: /, ""), 400);
 
+  if (existing) {
+    const f = fullRow(c.row);
+    if (!PLATS.some((p) => linkOf(f, p) && linkOf(f, p) !== linkOf(existing, p))) return fail(`${existing[0]} already has ${PLATS.filter((p) => linkOf(f, p)).length > 1 ? "those links" : "that link"}.`, 409);
+  }
   const entry = { id: crypto.randomUUID(), at: Date.now(), row: c.row, note };
   if (existing) entry.update = true;
   let r;
   try {
     r = await mutateQueue(env, (items) => {
       if (existing) {
-        // links for the same platforms may already be waiting from someone else
-        const offered = PLATS.filter((p) => hasLink(fullRow(c.row), p));
-        const waiting = new Set(items.filter((s) => s.update && s.row && lc(s.row[0]) === lc(existing[0])).flatMap((s) => PLATS.filter((p) => hasLink(fullRow(s.row), p))));
-        if (offered.every((p) => waiting.has(p))) return { error: `Links for ${existing[0]} on ${offered.join(", ")} have already been sent and are waiting for review.`, status: 409 };
+        // the same links may already be waiting from someone else
+        const pairs = (row) => PLATS.filter((p) => linkOf(fullRow(row), p)).map((p) => p + "|" + linkOf(fullRow(row), p));
+        const waiting = new Set(items.filter((s) => s.update && s.row && lc(s.row[0]) === lc(existing[0])).flatMap((s) => pairs(s.row)));
+        if (pairs(c.row).every((x) => waiting.has(x))) return { error: `Those links for ${existing[0]} have already been sent and are waiting for review.`, status: 409 };
       } else if (items.some((s) => s.row && !s.update && lc(s.row[0]) === lc(name))) return { error: `${name} has already been submitted and is waiting for review.`, status: 409 };
       if (items.filter((s) => s.row).length >= MAX_PENDING) return { error: "We have a lot of submissions waiting right now. Please try again later.", status: 503 };
       return { items: [...items, entry] };
@@ -208,7 +208,9 @@ export async function describeSubmissions(env, url) {
     const cur = rows.get(lc(s.row[0]));
     const o = fullRow(s.row);
     const m = cur ? mergeOffered(cur, s.row) : { row: o, fresh: [] };
-    const offered = PLATS.filter((p) => hasLink(o, p)).map((p) => [p, p === "Spotify" ? "https://open.spotify.com/artist/" + o[4] : o[5][p], m.fresh.includes(p)]);
+    const full = (r, p) => (p === "Spotify" ? "https://open.spotify.com/artist/" + r[4] : r[5][p]);
+    // [platform, link, is it a change, the link it would replace ("" if none)]
+    const offered = PLATS.filter((p) => linkOf(o, p)).map((p) => [p, full(o, p), !!cur && !m.error && m.fresh.includes(p), cur && !m.error && (m.replaced || []).includes(p) ? full(cur, p) : ""]);
     return { id: s.id, at: s.at, update: true, gone: !cur, noop: !!cur && !m.error && !m.fresh.length, row: m.error || !cur ? o : m.row, offered, contact: s.contact || "", note: s.note || "", dup: false };
   });
   return { tracks, submissions, platforms: PLATS };

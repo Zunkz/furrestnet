@@ -175,7 +175,7 @@ export async function handleAdmin(request, env) {
         "x-frame-options": "DENY",
         "referrer-policy": "no-referrer",
         "content-security-policy":
-          `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'self' blob: data: https://i.scdn.co; font-src 'self' blob: data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+          `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'self' blob: data: https:; font-src 'self' blob: data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
       },
     });
   }
