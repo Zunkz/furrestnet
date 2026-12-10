@@ -84,6 +84,7 @@ header.top #viewSite { margin-left: auto; }
 .ch h3 { margin: 0; font-size: 21px; line-height: 1.1; padding-top: 3px; }
 .chip { flex: none; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 3px 9px; color: var(--mute); background: rgba(255, 255, 255, 0.07); clip-path: polygon(0 0, 100% 8%, 99% 100%, 1% 92%); }
 .chip.on { color: #0b0a22; background: var(--cyan); }
+.field[readonly] { opacity: 0.6; cursor: not-allowed; }
 .path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--mute); word-break: break-all; margin-top: -6px; }
 .where { color: var(--soft); font-size: 14px; line-height: 1.45; }
 .cmp { display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -755,7 +756,7 @@ header.top #viewSite { margin-left: 0; }
   window.addEventListener("beforeunload", function (e) { if (dirtyCount() || artDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
   /* ---------- artists editor ---------- */
-  var adata = null, aBase = [], aAdded = [], aRemoved = {}, aOrig = "", aEdit = null, aShown = 60, aSubEdit = null;
+  var adata = null, aBase = [], aAdded = [], aRemoved = {}, aOrig = "", aEdit = null, aShown = 60, aSubEdit = null, aSubUpd = null; // aSubUpd: the merged row while reviewing a request to add links to an artist that is already listed
   var aSel = {}, aVisible = [], genOn = false, genUI = null;
   var lc = function (s) { return String(s).toLowerCase(); };
   function aSnap() { return JSON.stringify([aAdded, Object.keys(aRemoved).sort()]); }
@@ -789,13 +790,13 @@ header.top #viewSite { margin-left: 0; }
   }
   function resetForm() {
     lkReset();
-    aEdit = null; aSubEdit = null; aEditKey = ""; $("#aForm").reset(); $("#aForm").hidden = true; placeForm(); $("#aFormTitle").textContent = "Add artist"; $("#aSubmit").textContent = "Add artist"; $("#aCancel").hidden = true;
+    aEdit = null; aSubEdit = null; aSubUpd = null; $("#aName").readOnly = false; aEditKey = ""; $("#aForm").reset(); $("#aForm").hidden = true; placeForm(); $("#aFormTitle").textContent = "Add artist"; $("#aSubmit").textContent = "Add artist"; $("#aCancel").hidden = true;
   }
   function formRow() {
     var ticked = {}, hidden = [];
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) { if (c.checked) ticked[c.value] = 1; else hidden.push(c.value); });
     // platforms the artist is known to be on: what the row already had, plus any with a link
-    var plats = aEdit ? (aEdit.row[2] || "").split(",").filter(Boolean) : [];
+    var plats = aEdit ? (aEdit.row[2] || "").split(",").filter(Boolean) : aSubUpd ? (aSubUpd[2] || "").split(",").filter(Boolean) : [];
     // a link only counts while its platform is ticked; unticking a platform hides it (and drops its link) for this artist
     var links = {}, nl = 0, sp = "";
     var err = "";
@@ -959,7 +960,7 @@ header.top #viewSite { margin-left: 0; }
     ev.preventDefault();
     var res = formRow(); if (res.error) { toast(res.error, true); return; }
     var r = res.row; if (!r[0]) { toast("Add a name first.", true); return; }
-    var taken = liveKeys(aEdit); if (taken[lc(r[0])]) { toast(r[0] + " is already in the list.", true); return; }
+    var taken = liveKeys(aEdit); if (!aSubUpd && taken[lc(r[0])]) { toast(r[0] + " is already in the list.", true); return; }
     var ps = pfCollect(); if (ps.error) { toast(ps.error, true); ps.field.focus(); return; }
     var snap = pfSnapshot(ps.songs, aEdit ? aEdit.row[0] : "");
     if (aSubEdit) {
@@ -968,7 +969,7 @@ header.top #viewSite { margin-left: 0; }
       var sid = aSubEdit, sb = $("#aSubmit"); sb.disabled = true;
       api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sid, row: r }) })
         .then(function () { return pfSave(snap, r[0], r[4] || ""); })
-        .then(function () { toast(r[0] + " is now in the Music Index!"); resetForm(); return Promise.all([loadSubs(), loadArtists()]); })
+        .then(function () { toast(aSubUpd ? "Links added to " + r[0] + "." : r[0] + " is now in the Music Index!"); resetForm(); return Promise.all([loadSubs(), loadArtists()]); })
         .then(function () { setTab("submissions"); })
         .catch(function (e) { toast(e.message, true); if (e.status === 404 || e.status === 409) loadSubs(); })
         .then(function () { sb.disabled = false; });
@@ -2240,7 +2241,8 @@ header.top #viewSite { margin-left: 0; }
     var ai = el("div", "ai"); ai.appendChild(el("div", "an", r[0]));
     ai.appendChild(el("div", "ag", r[1] || "No genres"));
     var al = el("div", "al");
-    subLinks(r).forEach(function (l) {
+    // a request for an artist that is already listed: show only the links it would add (the row itself is the artist as it would be after approving)
+    (s.update ? (s.offered || []).filter(function (o) { return o[2]; }).map(function (o) { return [o[0], o[1]]; }) : subLinks(r)).forEach(function (l) {
       if (!/^https:\/\//i.test(l[1])) return;
       var host = l[1].replace(/^https:\/\//i, "").replace(/^www\./i, "").split("/")[0];
       var a = el("a", null, l[0] + ": " + host); a.href = l[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; al.appendChild(a);
@@ -2249,17 +2251,25 @@ header.top #viewSite { margin-left: 0; }
     ai.appendChild(el("div", "aw", "Submitted " + new Date(s.at).toLocaleString()));
     if (s.note) ai.appendChild(el("div", "aw", "Note: " + s.note));
     if (s.dup) { var ap = el("div", "ap"); ap.appendChild(el("span", "chip", "Already in the index")); ai.appendChild(ap); }
+    if (s.update) {
+      var au = el("div", "ap");
+      au.appendChild(el("span", s.gone || s.noop ? "chip" : "chip on", s.gone ? "No longer in the index" : s.noop ? "Links already in the index" : "Adds links to an artist already listed"));
+      ai.appendChild(au);
+    }
     row.appendChild(ai);
     var ab = el("div", "ab");
-    var yes = el("button", "btn sm pri", "Approve"); yes.type = "button"; yes.disabled = !!s.dup;
+    var stuck = !!(s.dup || s.gone || s.noop); // nothing to approve
+    var yes = el("button", "btn sm pri", "Approve"); yes.type = "button"; yes.disabled = stuck;
     var ed = el("button", "btn sm", "Edit"); ed.type = "button";
     var no = el("button", "btn sm danger", "Reject"); no.type = "button";
-    function lock(on) { yes.disabled = on || !!s.dup; ed.disabled = on; no.disabled = on; }
+    function lock(on) { yes.disabled = on || stuck; ed.disabled = on || !!s.gone; no.disabled = on; }
+    ed.disabled = !!s.gone;
     // open the submission in the artist editor to fix names, genres, links or platforms before it goes in the index
     ed.addEventListener("click", function () {
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
       resetForm(); rowToForm(r); aSubEdit = s.id;
-      $("#aFormTitle").textContent = "Review submission"; $("#aSubmit").textContent = "Add to Music Index"; $("#aCancel").hidden = false;
+      if (s.update) { aSubUpd = r; $("#aName").readOnly = true; }
+      $("#aFormTitle").textContent = s.update ? "Review links for " + r[0] : "Review submission"; $("#aSubmit").textContent = s.update ? "Save links" : "Add to Music Index"; $("#aCancel").hidden = false;
       setTab("artists");
       $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();
     });
@@ -2267,7 +2277,7 @@ header.top #viewSite { margin-left: 0; }
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
       lock(true);
       api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: s.id }) })
-        .then(function () { toast(r[0] + " is now in the Music Index!"); return Promise.all([loadSubs(), loadArtists()]); })
+        .then(function (d) { toast(d && d.update ? "Links added to " + r[0] + "." : r[0] + " is now in the Music Index!"); return Promise.all([loadSubs(), loadArtists()]); })
         .catch(function (e) { lock(false); toast(e.message, true); if (e.status === 404 || e.status === 409) loadSubs(); });
     });
     no.addEventListener("click", function () {

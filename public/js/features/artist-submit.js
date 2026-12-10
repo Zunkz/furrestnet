@@ -1,5 +1,7 @@
 // "Submit your music" on the Music Index page: a form in a pop-up. It posts to /api/submit, and the entry
 // waits in the approval queue in the admin panel (see src/submissions.js).
+// If the name typed in is an artist that is already in the index, the form switches to "add missing links":
+// genres are hidden, platforms that already have a link are locked, and only the missing ones can be filled in.
 (function () {
   var btn = document.getElementById("mxSubmit");
   if (!btn) return;
@@ -82,6 +84,30 @@
     }
   }
 
+  // The artist list is the one the Music Index shows (window.FM_ARTISTS). Looked up by name, ignoring case and extra spaces.
+  var byName = null,
+    byLen = -1;
+  function norm(n) {
+    return String(n || "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+  function findArtist(n) {
+    var list = window.FM_ARTISTS;
+    if (!n || !list || !list.length) return null;
+    if (!byName || byLen !== list.length) {
+      byName = {};
+      byLen = list.length;
+      list.forEach(function (r) {
+        byName[norm(r[0])] = r;
+      });
+    }
+    return byName[norm(n)] || null;
+  }
+  // does this artist already have a direct link for the platform?
+  function linked(r, plat) {
+    if (plat === "Spotify") return !!r[4];
+    return !!(r[5] && typeof r[5] === "object" && r[5][plat]);
+  }
+
   function field(wrap, label, node, id) {
     var l = el("label", "sub-l", label);
     l.setAttribute("for", id);
@@ -125,8 +151,17 @@
     scroll.appendChild(msg);
 
     var name = field(scroll, "Artist name", input("text", 120), "subName");
+    // shown under the name box (not above it) so the box doesn't jump while the name is being typed
+    var info = el("div", "sub-existing");
+    info.setAttribute("role", "status");
+    info.setAttribute("aria-live", "polite");
+    info.hidden = true;
+    scroll.appendChild(info);
     var genres = field(scroll, "Genres (comma separated)", input("text", 200, "ELECTRONIC, AMBIENT"), "subGenres");
-    var links = {};
+    var gl = genres.previousSibling;
+    var links = {},
+      wraps = {},
+      cur = null; // the existing artist the name matches, if any
     var grid = el("div", "sub-links");
     PLATS.forEach(function (p, n) {
       var w = el("div", "sub-link");
@@ -137,6 +172,7 @@
       w.appendChild(i);
       grid.appendChild(w);
       links[p[0]] = i;
+      wraps[p[0]] = w;
     });
     scroll.appendChild(grid);
     var note = field(scroll, "Anything else? (optional)", el("textarea", "sub-f"), "subNote");
@@ -162,6 +198,30 @@
     card.appendChild(btns);
     pop.appendChild(card);
 
+    // Match the typed name against the index and switch between "new artist" and "add missing links".
+    function sync() {
+      var r = findArtist(name.value);
+      if (r === cur) return;
+      cur = r;
+      genres.hidden = gl.hidden = !!r;
+      var open = 0;
+      PLATS.forEach(function (p) {
+        var i = links[p[0]],
+          lock = !!r && linked(r, p[0]);
+        wraps[p[0]].classList.toggle("locked", lock);
+        wraps[p[0]].firstChild.textContent = lock ? p[0] + " \u2713 already linked" : p[0];
+        i.disabled = lock;
+        if (lock) i.value = "";
+        else open++;
+      });
+      info.hidden = !r;
+      info.textContent = "";
+      if (!r) return;
+      info.appendChild(el("b", null, r[0]));
+      info.appendChild(document.createTextNode(open ? " is already in the Music Index. Add links for the platforms it is missing and we will add them to its card." : " is already in the Music Index with a link for every platform, so there is nothing to add."));
+      send.disabled = !open || busy;
+    }
+
     function say(t) {
       msg.textContent = t;
       msg.hidden = !t;
@@ -175,7 +235,7 @@
       t.appendChild(document.createTextNode("Request "));
       t.appendChild(el("span", "grad", "sent!"));
       scroll.appendChild(t);
-      scroll.appendChild(el("p", "sub-intro", "Thanks! We will have a look, and if everything checks out you will show up in the Music Index."));
+      scroll.appendChild(el("p", "sub-intro", cur ? "Thanks! We will have a look, and if everything checks out the new links will show up on " + cur[0] + "'s card in the Music Index." : "Thanks! We will have a look, and if everything checks out you will show up in the Music Index."));
       var b = el("div", "reqpop-btns sub-btns");
       var c = el("button", "btn btn-primary qbtn qbtn-lit", "Close");
       c.type = "button";
@@ -186,20 +246,24 @@
     }
     function submit() {
       if (busy) return;
+      sync();
       var n = name.value.trim(),
-        g = genres.value.trim(),
+        g = cur ? "" : genres.value.trim(),
         l = {},
-        any = false;
+        any = false,
+        firstOpen = null;
       PLATS.forEach(function (p) {
-        var v = links[p[0]].value.trim();
+        var i = links[p[0]],
+          v = i.disabled ? "" : i.value.trim();
+        if (!i.disabled && !firstOpen) firstOpen = i;
         if (v) {
           l[p[0]] = v;
           any = true;
         }
       });
       if (!n) return say("Please add your artist name."), name.focus();
-      if (!g) return say("Please add at least one genre."), genres.focus();
-      if (!any) return say("Please add at least one link to your music."), links.Bandcamp.focus();
+      if (!cur && !g) return say("Please add at least one genre."), genres.focus();
+      if (!any) return say(cur ? "Please add a link for at least one of the missing platforms." : "Please add at least one link to your music."), (firstOpen || name).focus();
       var w = wait();
       if (w > 0) return say("Please wait " + Math.ceil(w / 1000) + "s before sending another submission.");
       if (location.protocol === "file:") return say("Submissions only work on the live site.");
@@ -232,12 +296,16 @@
         })
         .then(function () {
           busy = false;
-          send.disabled = false;
+          send.disabled = !!cur && PLATS.every(function (p) {
+            return links[p[0]].disabled;
+          });
           send.textContent = "Send";
         });
     }
     send.addEventListener("click", submit);
     cancel.addEventListener("click", close);
+    name.addEventListener("input", sync);
+    name.addEventListener("change", sync);
     pop.addEventListener("mousedown", function (e) {
       if (e.target === pop) close();
     });

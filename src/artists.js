@@ -126,6 +126,45 @@ export async function liveNames(env, url) {
   return live;
 }
 
+/* A row with every slot filled in: [name, genres, platforms, onRadio, spotifyId, links, hidden]. */
+export const fullRow = (r) => [r[0], r[1] || "", r[2] || "", r[3] ? 1 : 0, r[4] || "", r[5] && typeof r[5] === "object" && !Array.isArray(r[5]) ? r[5] : {}, Array.isArray(r[6]) ? r[6] : []];
+
+/* Every artist currently shown on the site, as lower-case name -> full row (shipped list minus removed, plus added). */
+export async function liveRows(env, url) {
+  const ed = await loadArtists(env);
+  const gone = new Set(ed.removed.map(lc));
+  const live = new Map();
+  for (const r of await baseList(env, url)) if (!gone.has(lc(r[0]))) live.set(lc(r[0]), fullRow(r));
+  for (const r of ed.added) live.set(lc(r[0]), fullRow(r));
+  return live;
+}
+
+/* Does this artist have a direct link for the platform? (Without one, the "Find on…" menu only offers a search.) */
+export const hasLink = (row, p) => (p === "Spotify" ? !!row[4] : !!(row[5] && row[5][p]));
+export const missingPlats = (row) => PLATS.filter((p) => !hasLink(row, p));
+
+/* Puts the links someone offered (an artists.js-shaped row holding only links) into an artist's current row.
+   Only platforms with no link yet are filled in: an existing link is never replaced. A platform that gets a link is switched
+   back on if it had been hidden. Returns { row, fresh: [platforms that got a link] } or { error }. */
+export function mergeOffered(cur, offered) {
+  const [name, genres, plats, onRadio, sp0, links0, hidden0] = fullRow(cur);
+  const o = fullRow(offered);
+  let sp = sp0;
+  const links = { ...links0 };
+  const fresh = [];
+  for (const p of PLATS) {
+    if (p === "Spotify") {
+      if (!sp && o[4]) { sp = o[4]; fresh.push(p); }
+    } else if (!links[p] && o[5][p]) {
+      links[p] = o[5][p];
+      fresh.push(p);
+    }
+  }
+  if (!fresh.length) return { row: cur, fresh };
+  const c = cleanRow({ name, genres, platforms: plats, onRadio, spotify: sp, links, hidden: hidden0.filter((p) => !fresh.includes(p)) });
+  return c.error ? { error: c.error } : { row: c.row, fresh };
+}
+
 /* Adds one artist (an artists.js-shaped row) to the saved edits. Used when a submission is approved. */
 export async function addArtist(env, url, row, ctx) {
   const c = cleanRow(row);
@@ -138,6 +177,39 @@ export async function addArtist(env, url, row, ctx) {
   cache = { at: Date.now(), ed: next };
   await track(env, "artists", next, { summary: "Approved a submission: " + c.row[0], details: [] }, (ctx && ctx.from) || "", ed, "submission");
   return { ok: true };
+}
+
+/* Approves a request to add links to an artist that is already in the index. `offered` is the queued row (links only);
+   `edited` (optional) is the whole row as the admin changed it in the editor. Saved like any other edit of an artist:
+   a shipped artist goes in "removed" with its new row in "added"; one that was added by hand is replaced in place. */
+export async function updateArtist(env, url, offered, edited, ctx) {
+  const ed = await loadArtists(env, true);
+  const cur = (await liveRows(env, url)).get(lc(offered[0]));
+  if (!cur) return { error: `${offered[0]} isn't in the Music Index any more.`, status: 404 };
+  let row, fresh;
+  if (edited) {
+    const c = cleanRow(edited);
+    if (c.error) return { error: c.error, status: 400 };
+    if (lc(c.row[0]) !== lc(cur[0])) return { error: "Keep the artist's name as it is when adding links to an artist that is already listed.", status: 400 };
+    row = c.row;
+    fresh = missingPlats(cur).filter((p) => hasLink(fullRow(row), p));
+  } else {
+    const m = mergeOffered(cur, offered);
+    if (m.error) return { error: m.error, status: 400 };
+    if (!m.fresh.length) return { error: `${cur[0]} already has links for those platforms.`, status: 409 };
+    row = m.row;
+    fresh = m.fresh;
+  }
+  const k = lc(cur[0]);
+  const inAdded = ed.added.some((r) => lc(r[0]) === k);
+  const added = inAdded ? ed.added.map((r) => (lc(r[0]) === k ? row : r)) : [...ed.added, row];
+  const removed = inAdded || ed.removed.some((n) => lc(n) === k) ? ed.removed : [...ed.removed, cur[0]];
+  const next = { added, removed };
+  await env.ASSET_STORE.put(KEY, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
+  cache = { at: Date.now(), ed: next };
+  const summary = fresh.length ? `Approved a request: added ${fresh.join(", ")} to ${cur[0]}` : `Approved a request: updated ${cur[0]}`;
+  await track(env, "artists", next, { summary, details: [] }, (ctx && ctx.from) || "", ed, "submission");
+  return { ok: true, fresh };
 }
 
 export async function describeArtists(env, url) {
