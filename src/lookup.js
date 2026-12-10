@@ -215,6 +215,18 @@ export async function spotifyMatches(env, name) {
   return { matches };
 }
 
+// Title of one Spotify track or album, so the song editor can fill the title in when a link is pasted: { n, t, by }
+export async function spotifyItem(env, id, type) {
+  const token = await spotifyToken(env);
+  const album = type === "album";
+  const r = await fetch("https://api.spotify.com/v1/" + (album ? "albums/" : "tracks/") + id, { headers: { authorization: "Bearer " + token } });
+  if (r.status === 429) throw Object.assign(new Error("Spotify is rate-limiting. Wait a minute and try again."), { status: 429, retryAfter: Number(r.headers.get("retry-after")) || 30 });
+  if (r.status === 404) return {};
+  if (!r.ok) throw Object.assign(new Error("Spotify answered " + r.status), { status: 502 });
+  const j = await r.json();
+  return { n: String(j.name || ""), t: album ? "album" : "track", by: String(((j.artists || [])[0] || {}).name || "") };
+}
+
 // Picture and a few songs for one Spotify artist (for the profile pop-up): { img, songs: [{ n, id, t: "track" | "album" }] }.
 // Spotify removed the artist top-tracks call in Feb 2026, so this searches the artist's tracks (most popular first) and
 // falls back to their latest releases when the search finds none.

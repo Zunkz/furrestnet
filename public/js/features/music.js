@@ -218,9 +218,12 @@
   function loadProfile(c) {
     var k = c._n.toLowerCase();
     if (profCache[k]) return Promise.resolve(profCache[k]);
-    if (!c._sp || location.protocol === "file:" || !window.fetch) return Promise.resolve(null);
+    if (location.protocol === "file:" || !window.fetch) return Promise.resolve(null);
     return fetch("/api/artist?name=" + encodeURIComponent(c._n)).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
-      p = p && p.sp === c._sp ? p : null; profCache[k] = p; return p;
+      if (p && !p.img && !(p.songs && p.songs.length)) p = null;
+      // a picture belongs to one Spotify artist: if the artist's Spotify ID has changed since, don't show it (the songs stay, they are edited by hand)
+      if (p && p.sp && p.sp !== c._sp) p = { sp: p.sp, img: "", songs: p.songs };
+      profCache[k] = p; return p;
     }, function () { return null; });
   }
   function openProfile(c) {

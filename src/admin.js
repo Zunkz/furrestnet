@@ -9,8 +9,8 @@ import { describeText, saveText, restoreText } from "./text.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
-import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile } from "./lookup.js";
-import { describeProfiles, saveProfiles } from "./profiles.js";
+import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile, spotifyItem } from "./lookup.js";
+import { describeProfiles, getProfile, saveProfiles } from "./profiles.js";
 
 const COOKIE = "furrest_admin";
 const SESSION_SECONDS = 12 * 3600;
@@ -175,7 +175,7 @@ export async function handleAdmin(request, env) {
         "x-frame-options": "DENY",
         "referrer-policy": "no-referrer",
         "content-security-policy":
-          `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+          `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'self' blob: data: https://i.scdn.co; font-src 'self' blob: data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
       },
     });
   }
@@ -241,6 +241,26 @@ export async function handleAdmin(request, env) {
     if (!/^[A-Za-z0-9]{22}$/.test(id) || !name) return json({ error: "Bad request" }, 400);
     try {
       return json(await spotifyProfile(env, id, name));
+    } catch (e) {
+      return json({ error: (e && e.message) || "Lookup failed", ...(e && e.retryAfter ? { retryAfter: e.retryAfter } : {}) }, (e && e.status) || 502);
+    }
+  }
+  // one artist's saved profile (picture + songs), for the song editor on the artist form
+  if (route === "profile" && request.method === "GET") {
+    const name = (url.searchParams.get("name") || "").replace(/\s+/g, " ").trim();
+    if (!name) return json({ error: "Bad request" }, 400);
+    return json(await getProfile(env, name));
+  }
+  // title of a pasted Spotify song / album link
+  if (route === "track" && request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    const id = String(body.id || "");
+    if (!/^[A-Za-z0-9]{22}$/.test(id)) return json({ error: "Bad request" }, 400);
+    try {
+      return json(await spotifyItem(env, id, body.type === "album" ? "album" : "track"));
     } catch (e) {
       return json({ error: (e && e.message) || "Lookup failed", ...(e && e.retryAfter ? { retryAfter: e.retryAfter } : {}) }, (e && e.status) || 502);
     }

@@ -150,6 +150,20 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .flook .lkprev { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .flook .lkprev img { width: 96px; height: 96px; object-fit: cover; border: 3px solid var(--frameC, #fff); }
 .flook .lkprev ul { margin: 0; padding-left: 18px; font-size: 14px; }
+/* songs on the profile pop-up (artist form) */
+.fsongs { display: grid; gap: 8px; }
+.fsongs .shead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.fsongs .shead label.l { margin: 0; }
+.fsongs .hint { color: var(--mute); font-size: 13px; line-height: 1.45; max-width: 72ch; }
+.fsongs .acts { margin: 0; }
+.fsongs.busy { opacity: 0.6; pointer-events: none; }
+.slist { display: grid; gap: 8px; }
+.slist:empty { display: none; }
+.srow { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.3fr) auto; gap: 8px; align-items: center; }
+.srow .sn { color: var(--mute); font-weight: 700; font-size: 14px; text-align: center; }
+.srow .field { margin: 0; padding: 8px 10px; font-size: 14px; }
+.srow .sb { display: flex; gap: 6px; }
+@media (max-width: 760px) { .srow { grid-template-columns: 22px minmax(0, 1fr); } .srow .su, .srow .sb { grid-column: 2; } }
 .checks { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 15px; }
 .checks label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .atools { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
@@ -331,10 +345,22 @@ header.top #viewSite { margin-left: 0; }
           <div class="lkbtns">
             <button class="btn sm" id="aLkSpot" type="button">Find on Spotify</button>
             <button class="btn sm" id="aLkMb" type="button">Search genres &amp; links</button>
-            <button class="btn sm" id="aLkProf" type="button">Profile picture &amp; songs</button>
+            <button class="btn sm" id="aLkProf" type="button">Profile picture</button>
           </div>
           <div class="meta" id="aLkMsg" aria-live="polite"></div>
           <div id="aLkOut"></div>
+        </div>
+        <div class="fsongs" id="aSongsBox">
+          <div class="shead"><label class="l">Songs on their profile pop-up</label><span class="meta" id="aSongsCount"></span></div>
+          <div class="hint">Listed under Top Songs when someone opens the artist (up to 5). Paste a Spotify song link and the title fills itself in. Songs go live when you press the button below; the artist list itself still needs Save changes.</div>
+          <div class="slist" id="aSongs"></div>
+          <div class="meta" id="aSongsEmpty">No songs yet.</div>
+          <div class="acts">
+            <button class="btn sm" id="aSongAdd" type="button">Add song</button>
+            <button class="btn sm" id="aSongFind" type="button">Find songs</button>
+            <button class="btn sm" id="aSongReset" type="button" hidden>Undo song changes</button>
+          </div>
+          <div class="meta" id="aSongsMsg" aria-live="polite"></div>
         </div>
         <div class="acts">
           <button class="btn pri sm" id="aSubmit" type="submit">Add artist</button>
@@ -919,7 +945,7 @@ header.top #viewSite { margin-left: 0; }
     function btn(t, cls, fn) { var b = el("button", "btn sm " + cls, t); b.type = "button"; b.addEventListener("click", fn); ab.appendChild(b); }
     if (e.state === "removed") btn("Restore", "pri", function () { delete aRemoved[lc(r[0])]; renderArtists(); });
     else {
-      btn("Edit", "", function () { aEdit = e; aEditKey = lc(r[0]); rowToForm(r); $("#aFormTitle").textContent = "Edit artist"; $("#aSubmit").textContent = "Update artist"; $("#aCancel").hidden = false; $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus(); });
+      btn("Edit", "", function () { aEdit = e; aEditKey = lc(r[0]); rowToForm(r); pfLoad(r[0]); $("#aFormTitle").textContent = "Edit artist"; $("#aSubmit").textContent = "Update artist"; $("#aCancel").hidden = false; $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus(); });
       if (e.state === "edited") btn("Back to original", "", function () { aAdded.splice(e.idx, 1); delete aRemoved[lc(r[0])]; if (aEdit) resetForm(); renderArtists(); });
       btn("Remove", "danger", function () {
         if (e.src === "added") { aAdded.splice(e.idx, 1); }
@@ -934,12 +960,14 @@ header.top #viewSite { margin-left: 0; }
     var res = formRow(); if (res.error) { toast(res.error, true); return; }
     var r = res.row; if (!r[0]) { toast("Add a name first.", true); return; }
     var taken = liveKeys(aEdit); if (taken[lc(r[0])]) { toast(r[0] + " is already in the list.", true); return; }
+    var ps = pfCollect(); if (ps.error) { toast(ps.error, true); ps.field.focus(); return; }
+    var snap = pfSnapshot(ps.songs, aEdit ? aEdit.row[0] : "");
     if (aSubEdit) {
       // reviewing a submission: add it to the Music Index with the edits and take it off the queue
       if (artDirty()) { toast("Save or discard your unsaved artist changes first.", true); return; }
-      var sid = aSubEdit, sb = $("#aSubmit"), lkPf = lkPending; sb.disabled = true;
+      var sid = aSubEdit, sb = $("#aSubmit"); sb.disabled = true;
       api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sid, row: r }) })
-        .then(function () { lkPending = lkPf; return lkSaveProfile(r[0], r[4] || ""); })
+        .then(function () { return pfSave(snap, r[0], r[4] || ""); })
         .then(function () { toast(r[0] + " is now in the Music Index!"); resetForm(); return Promise.all([loadSubs(), loadArtists()]); })
         .then(function () { setTab("submissions"); })
         .catch(function (e) { toast(e.message, true); if (e.status === 404 || e.status === 409) loadSubs(); })
@@ -953,7 +981,7 @@ header.top #viewSite { margin-left: 0; }
       aAdded.push(r);
       toast("Updated.");
     }
-    lkSaveProfile(r[0], r[4] || "");
+    pfSave(snap, r[0], r[4] || "");
     var keep = $("#aSearch").value; resetForm(); $("#aSearch").value = keep; renderArtists();
   });
   $("#aCancel").addEventListener("click", function () { var wasSub = !!aSubEdit; resetForm(); if (wasSub) setTab("submissions"); });
@@ -970,8 +998,8 @@ header.top #viewSite { margin-left: 0; }
   });
   $("#artDiscard").addEventListener("click", function () { if (confirm("Throw away the artist changes you haven't saved?")) loadArtists(); });
   /* ---------- look-ups on the add / edit form: Spotify match, MusicBrainz genres & links, profile picture & songs ---------- */
-  var lkPending = null, lkSeq = 0;
-  function lkReset() { lkSeq++; lkPending = null; $("#aLkMsg").textContent = ""; $("#aLkOut").innerHTML = ""; ["#aLkSpot", "#aLkMb", "#aLkProf"].forEach(function (id) { $(id).disabled = false; }); }
+  var lkSeq = 0;
+  function lkReset() { lkSeq++; pfReset(); $("#aLkMsg").textContent = ""; $("#aLkOut").innerHTML = ""; ["#aLkSpot", "#aLkMb", "#aLkProf"].forEach(function (id) { $(id).disabled = false; }); }
   function lkUrlBox(p) { return $("#aPlats").querySelector('input[type=url][data-p="' + p + '"]'); }
   function lkSpotifyId() {
     var u = lkUrlBox("Spotify"), v = u ? u.value.trim() : "";
@@ -1024,28 +1052,163 @@ header.top #viewSite { margin-left: 0; }
     });
   });
   $("#aLkProf").addEventListener("click", function () {
+    if (!pf.ready) { toast("Still loading this artist's profile. Try again in a moment.", true); return; }
     var id = lkSpotifyId();
     if (!id) { toast("Add the artist's Spotify link first (Find on Spotify can do it).", true); return; }
-    lkRun(this, "Fetching from Spotify", function (name, seq, msg, out) {
+    lkRun(this, "Fetching the picture from Spotify", function (name, seq, msg, out) {
       return postJSON("/api/admin/profile", { name: name, id: id }).then(function (p) {
         if (seq !== lkSeq) return;
-        if (!p || (!p.img && !(p.songs && p.songs.length))) { lkPending = null; msg.textContent = "Spotify has no picture or songs for this artist."; return; }
-        lkPending = { sp: id, img: p.img || "", songs: p.songs || [] };
+        if (!p || !p.img) { msg.textContent = "Spotify has no picture for this artist."; return; }
+        pf.img = p.img; pf.sp = id;
         msg.textContent = "Fetched. It goes live when you press " + $("#aSubmit").textContent + " (the artist list itself still needs Save changes).";
-        var box = el("div", "lkprev");
-        if (p.img) { var im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = p.img; box.appendChild(im); }
-        if (p.songs && p.songs.length) { var ul = el("ul"); p.songs.forEach(function (x) { ul.appendChild(el("li", null, x.n)); }); box.appendChild(ul); }
-        out.appendChild(box);
+        var box = el("div", "lkprev"), im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = p.img; box.appendChild(im); out.appendChild(box);
       });
     });
   });
-  // called when the form is submitted: saves a fetched picture & songs under the artist's final name (only if the Spotify ID still matches)
-  function lkSaveProfile(name, sp) {
-    var p = lkPending; if (!p || !sp || p.sp !== sp) return Promise.resolve();
-    var items = {}; items[name] = p;
-    return api("/api/admin/profiles", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: items, log: 1 }) })
-      .then(function () { toast("Picture & songs saved for " + name + "."); }, function (e) { toast("Couldn't save the picture & songs: " + e.message, true); });
+
+  /* ---------- songs on the artist's profile pop-up: edit, add, remove, reorder, find ---------- */
+  // pf = the saved profile as the form opened: { sp, img, songs, key, ready }. The rows in the Songs box are the working copy.
+  // Like the profile picture, song edits are saved when the form is submitted; the artist list itself still needs Save changes.
+  var SONG_MAX = 5, pf = { sp: "", img: "", songs: [], key: "", ready: true, seq: 0, sgSeq: 0 };
+  function pfKey(img, songs) { return JSON.stringify([img || "", songs.map(function (s) { return [s.n, s.t, s.id]; })]); }
+  function songUrl(s) { return s && s.id ? "https://open.spotify.com/" + (s.t === "album" ? "album" : "track") + "/" + s.id : ""; }
+  // a pasted Spotify song or album link (or spotify:track:ID, or just the 22-character ID) -> { t, id }, or null
+  function parseSong(v) {
+    v = String(v || "").trim();
+    var m = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album)\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/i.exec(v) || /^spotify:(track|album):([A-Za-z0-9]{22})$/i.exec(v);
+    if (m) return { t: m[1].toLowerCase(), id: m[2] };
+    return /^[A-Za-z0-9]{22}$/.test(v) ? { t: "track", id: v } : null;
   }
+  function songMsg(t, bad) { var m = $("#aSongsMsg"); m.textContent = t || ""; m.style.color = bad ? "#ff9aa6" : ""; }
+  function songRows() { return [].slice.call($("#aSongs").children); }
+  function songsUI() {
+    var rows = songRows(), n = rows.length;
+    rows.forEach(function (r, i) { r._i.textContent = i + 1; r._up.disabled = i === 0; r._dn.disabled = i === n - 1; });
+    $("#aSongsCount").textContent = n ? n + " of " + SONG_MAX : "";
+    $("#aSongsEmpty").hidden = n > 0;
+    $("#aSongAdd").disabled = n >= SONG_MAX;
+    var raw = JSON.stringify(rows.map(function (r) { return [r._n.value.trim(), r._u.value.trim()]; }).filter(function (x) { return x[0] || x[1]; }));
+    $("#aSongReset").hidden = raw === JSON.stringify(pf.songs.map(function (s) { return [s.n, songUrl(s)]; }));
+  }
+  function songRow(s) {
+    var row = el("div", "srow"), i = el("span", "sn"), n = el("input", "field sf"), u = el("input", "field su"), bs = el("div", "sb");
+    n.type = "text"; n.maxLength = 150; n.placeholder = "Song title"; n.setAttribute("aria-label", "Song title"); n.value = (s && s.n) || "";
+    u.type = "text"; u.placeholder = "Spotify song link (open.spotify.com/track/\u2026)"; u.setAttribute("aria-label", "Spotify song link");
+    u.spellcheck = false; u.autocapitalize = "off"; u.autocomplete = "off"; u.value = songUrl(s);
+    function b(t, cls, label, fn) { var x = el("button", "btn sm " + cls, t); x.type = "button"; x.setAttribute("aria-label", label); x.addEventListener("click", fn); bs.appendChild(x); return x; }
+    row._i = i; row._n = n; row._u = u;
+    row._up = b("Up", "", "Move this song up", function () { var p = row.previousElementSibling; if (!p) return; row.parentNode.insertBefore(row, p); songsUI(); (row._up.disabled ? row._dn : row._up).focus(); });
+    row._dn = b("Down", "", "Move this song down", function () { var x = row.nextElementSibling; if (!x) return; row.parentNode.insertBefore(x, row); songsUI(); (row._dn.disabled ? row._up : row._dn).focus(); });
+    b("Remove", "danger", "Remove this song", function () { row.remove(); songsUI(); songMsg(""); $("#aSongAdd").focus(); });
+    [i, n, u, bs].forEach(function (x) { row.appendChild(x); });
+    u.addEventListener("change", function () { songTitle(row); });
+    u.addEventListener("paste", function () { setTimeout(function () { songTitle(row); }, 0); });
+    return row;
+  }
+  // a link was pasted into a row with no title: ask Spotify for the song's name
+  function songTitle(row) {
+    var it = parseSong(row._u.value);
+    if (!it || row._n.value.trim() || row._got === it.id) return;
+    row._got = it.id; songMsg("Getting the title\u2026");
+    postJSON("/api/admin/track", { id: it.id, type: it.t }).then(function (j) {
+      if (!row.isConnected) return;
+      if (j && j.n) { if (!row._n.value.trim()) row._n.value = j.n; songMsg("Title filled in" + (j.by ? " (" + j.by + ")" : "") + ". Check it's the right song."); }
+      else songMsg("Spotify doesn't know that link. Check it, or type the title in yourself.", true);
+      songsUI();
+    }, function (e) { if (row.isConnected) songMsg("Couldn't get the title (" + e.message + "). Type it in yourself.", true); });
+  }
+  function fillSongs(list) { var box = $("#aSongs"); box.innerHTML = ""; list.slice(0, SONG_MAX).forEach(function (s) { box.appendChild(songRow(s)); }); songsUI(); }
+  function pfReset() {
+    pf.seq++; pf.sgSeq++; pf.sp = ""; pf.img = ""; pf.songs = []; pf.key = pfKey("", []); pf.ready = true;
+    $("#aSongsBox").classList.remove("busy"); $("#aSongFind").disabled = false; fillSongs([]); songMsg("");
+  }
+  // editing an existing artist: fetch what is saved for them
+  function pfLoad(name) {
+    var seq = ++pf.seq; pf.ready = false; $("#aSongsBox").classList.add("busy"); songMsg("Loading songs\u2026");
+    api("/api/admin/profile?name=" + encodeURIComponent(name)).then(function (p) {
+      if (seq !== pf.seq) return;
+      p = p || {};
+      var songs = (Array.isArray(p.songs) ? p.songs : []).map(function (s) { return { n: String((s && s.n) || ""), id: String((s && s.id) || ""), t: s && s.t === "album" ? "album" : "track" }; }).filter(function (s) { return s.n && s.id; });
+      pf.sp = p.sp || ""; pf.img = p.img || ""; pf.songs = songs; pf.key = pfKey(pf.img, songs); pf.ready = true;
+      $("#aSongsBox").classList.remove("busy"); fillSongs(songs); songMsg("");
+    }, function (e) {
+      if (seq !== pf.seq) return;
+      songMsg("Couldn't load this artist's songs (" + e.message + "). Close and reopen the form to try again. Their songs won't be changed.", true);
+    });
+  }
+  // the rows as clean songs, or { error, field } for the first row that isn't right
+  function pfCollect() {
+    var out = [], seen = {}, rows = songRows();
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i], n = r._n.value.replace(/\s+/g, " ").trim(), v = r._u.value.trim();
+      if (!n && !v) continue;
+      var it = parseSong(v);
+      if (!it) return { error: v ? "Song " + (i + 1) + ": that isn't a Spotify song link (open.spotify.com/track/\u2026)." : "Song " + (i + 1) + " needs a Spotify link.", field: r._u };
+      if (!n) return { error: "Song " + (i + 1) + " needs a title.", field: r._n };
+      if (seen[it.id]) return { error: "Song " + (i + 1) + " is the same song as one above it.", field: r._u };
+      seen[it.id] = 1; out.push({ n: n, id: it.id, t: it.t });
+    }
+    return { songs: out };
+  }
+  function pfSnapshot(songs, oldName) { return { songs: songs, old: oldName || "", sp: pf.sp, img: pf.img, key: pf.key, ready: pf.ready }; }
+  // called when the artist form is submitted: saves the songs (and picture) under the artist's final name
+  function pfSave(snap, name, sp) {
+    if (!snap.ready) return Promise.resolve(); // the saved songs never loaded, so don't touch them
+    var renamed = !!snap.old && lc(snap.old) !== lc(name), img = snap.img;
+    if (img && snap.sp !== sp) img = ""; // the picture belongs to one Spotify artist; the form's Spotify link is a different one now
+    var changed = pfKey(img, snap.songs) !== snap.key;
+    if (!changed && !renamed) return Promise.resolve();
+    var empty = !img && !snap.songs.length, items = {}, remove = [];
+    if (renamed) remove.push(snap.old);
+    if (empty) remove.push(name); else items[name] = { sp: sp, img: img, songs: snap.songs };
+    var body = { items: items, remove: remove };
+    if (changed) body.logName = name;
+    return api("/api/admin/profiles", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function () { if (changed) toast((empty ? "Songs removed for " : "Songs saved for ") + name + "."); },
+        function (e) { toast("Couldn't save the songs: " + e.message, true); });
+  }
+  $("#aSongAdd").addEventListener("click", function () {
+    if (!pf.ready || songRows().length >= SONG_MAX) return;
+    var r = songRow({}); $("#aSongs").appendChild(r); songsUI(); songMsg(""); r._u.focus();
+  });
+  $("#aSongReset").addEventListener("click", function () { fillSongs(pf.songs); songMsg("Back to the saved songs."); });
+  $("#aSongs").addEventListener("input", songsUI);
+  // Enter in a song box fills in the title instead of submitting the whole artist form
+  $("#aSongs").addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter") return;
+    ev.preventDefault();
+    var row = ev.target.closest && ev.target.closest(".srow"); if (row) songTitle(row);
+  });
+  // "Find songs": look up this one artist on Spotify and put their top songs in the list (uses the Spotify link in the form, or finds it by name)
+  $("#aSongFind").addEventListener("click", function () {
+    if (!pf.ready) { toast("Still loading this artist's songs. Try again in a moment.", true); return; }
+    if (lookupBusy) { toast("A lookup is already running.", true); return; }
+    var name = $("#aName").value.replace(/\s+/g, " ").trim();
+    if (!name) { toast("Type the name first.", true); $("#aName").focus(); return; }
+    var btn = this, seq = ++pf.sgSeq, id = lkSpotifyId();
+    function live() { return seq === pf.sgSeq; }
+    function soft(t) { return Object.assign(new Error(t), { soft: true }); }
+    btn.disabled = true; songMsg("Finding songs on Spotify\u2026");
+    (id ? Promise.resolve(id) : postJSON("/api/admin/spotify", { name: name }).then(function (s) {
+      var ms = (s && s.matches) || [];
+      if (!ms.length) throw soft('No Spotify artist is called exactly "' + name + '", so there is nothing to find songs from. Add their Spotify link, or add songs by hand.');
+      if (ms.length > 1) throw soft("Several Spotify artists share this name. Use Find on Spotify (under Look up) to pick the right one, then try again.");
+      if (live()) lkSetUrl("Spotify", "https://open.spotify.com/artist/" + ms[0].id);
+      return ms[0].id;
+    })).then(function (aid) {
+      if (!live()) return;
+      return postJSON("/api/admin/profile", { name: name, id: aid }).then(function (p) {
+        if (!live()) return;
+        var songs = (p && p.songs) || [];
+        if (!songs.length) { songMsg("Spotify has no songs for this artist. You can add them by hand."); return; }
+        fillSongs(songs);
+        var pic = !pf.img && p.img; if (pic) { pf.img = p.img; pf.sp = aid; }
+        songMsg("Found " + songs.length + (songs.length === 1 ? " song" : " songs") + (pic ? " and a picture" : "") + " on Spotify. Edit them if you like, then press " + $("#aSubmit").textContent + ".");
+      });
+    }).then(null, function (e) {
+      if (live()) songMsg(e.soft ? e.message : e.status === 429 ? "Spotify is rate-limiting. Try again in a minute." : (e.message || "Lookup failed"), true);
+    }).then(function () { if (live()) btn.disabled = false; });
+  });
   /* ---------- list tools: duplicate / typo finder, export, import ---------- */
   var APL = function () { return (adata && adata.platforms) || ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"]; };
   var checkOn = false, checkT = 0, ignored = {};
@@ -1822,7 +1985,7 @@ header.top #viewSite { margin-left: 0; }
     if (lookupBusy) { toast("A lookup is already running.", true); return; }
     var box = toolsOpen("Profile pictures & songs"), stop = false, failed = 0, saved = 0, have = {};
     var info = el("div", "meta", "Loading..."), acts = el("div", "acts"), startB = el("button", "btn pri sm", "Start"), stopB = el("button", "btn sm", "Stop"), closeB = el("button", "btn sm", "Close");
-    var lab = el("label"), ck = document.createElement("input"); ck.type = "checkbox"; lab.appendChild(ck); lab.appendChild(document.createTextNode(" Also redo artists that already have a picture and songs"));
+    var lab = el("label"), ck = document.createElement("input"); ck.type = "checkbox"; lab.appendChild(ck); lab.appendChild(document.createTextNode(" Also redo artists that already have a picture and songs (replaces songs you edited by hand)"));
     startB.type = "button"; stopB.type = "button"; closeB.type = "button"; stopB.hidden = true; startB.disabled = true;
     acts.appendChild(startB); acts.appendChild(stopB); acts.appendChild(closeB);
     var bar = el("div", "bfbar"), fill = el("div"), status = el("div", "meta"), out = el("div");
