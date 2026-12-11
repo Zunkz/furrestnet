@@ -137,7 +137,6 @@
 .mx-pop[open] { animation: mxpop 0.14s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes mxpop { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
 .mx-genpop { width: min(320px, calc(100vw - 24px)); max-height: min(60vh, 420px); overflow-y: auto; padding: 14px 16px 16px; border-radius: 20px; }
-.mx-genpop h3 { font-size: 16px; line-height: 1.2; font-weight: 700; margin-bottom: 10px; overflow-wrap: anywhere; }
 .mx-genpop div { display: flex; flex-wrap: wrap; gap: 6px; }
 .mx-genpop span { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; color: var(--ice); background: rgba(79, 214, 236, 0.1); border: 1px solid rgba(79, 214, 236, 0.26); }
 .mx-menu { min-width: 170px; max-width: calc(100vw - 16px); padding: 6px; border-radius: 16px; }
@@ -295,16 +294,16 @@
 .mx-menu a:nth-child(2n) { --q: polygon(2px 4px, 100% 0, 100% calc(100% - 3px), 0 100%); }
 .mx-menu a:nth-child(3n) { --q: polygon(0 3px, calc(100% - 2px) 0, 100% calc(100% - 4px), 3px 100%); }
 .mx-menu a:hover, .mx-menu a:focus-visible { background: linear-gradient(135deg, #3f6cf2, #1f8fcf); color: #fff; }
-.mx-genpop { padding: 16px 18px 18px; }
-.mx-genpop h3 { font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase; }
+.mx-genpop { padding: 14px 16px 16px; max-height: none; overflow: visible; }
+.mx-genpop div { max-height: min(60vh, 380px); overflow-y: auto; }
 .mx-genpop span { border-radius: 0; clip-path: polygon(0 0, 100% 8%, 99% 100%, 1% 92%); }
 .mx-radpop { padding: 10px 20px 7px; font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
 
-.mx-menu, .mx-radpop {
+.mx-menu, .mx-radpop, .mx-genpop {
   --q: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
   border: 0; isolation: isolate; background: rgba(170, 215, 255, 0.6); clip-path: var(--q);
 }
-.mx-menu::after, .mx-radpop::after {
+.mx-menu::after, .mx-radpop::after, .mx-genpop::after {
   content: ""; position: absolute; inset: 3px; z-index: -1; background: rgba(14, 34, 96, 0.98); clip-path: var(--q); pointer-events: none;
 }
 .mx-menu { padding: 11px; }

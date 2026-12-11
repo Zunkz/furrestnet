@@ -97,13 +97,13 @@
   frag.appendChild(empty);
   hideSkeleton();
   grid.appendChild(frag);
-  var genPop = document.createElement("dialog"), genTitle = document.createElement("h3"), genList = document.createElement("div"),
+  var genPop = document.createElement("dialog"), genList = document.createElement("div"), genT = 0,
     radPop = document.createElement("dialog");
-  genPop.className = "mx-pop mx-genpop"; genPop.setAttribute("aria-label", "All genres");
-  genPop.appendChild(genTitle); genPop.appendChild(genList);
+  genPop.className = "mx-pop mx-genpop"; genPop.setAttribute("aria-label", "More genres");
+  genPop.appendChild(genList);
   radPop.className = "mx-pop mx-radpop"; radPop.setAttribute("aria-label", "Furry Radio"); radPop.innerHTML = "<span>Furry Radio</span>";
   document.body.appendChild(genPop); document.body.appendChild(radPop);
-  function closePops() { if (genPop.open) genPop.close(); if (radPop.open) radPop.close(); }
+  function closePops() { clearTimeout(genT); if (genPop.open) genPop.close(); if (radPop.open) radPop.close(); }
   function openAt(dlg, btn) {
     var r = btn.getBoundingClientRect();
     closePops();
@@ -132,6 +132,18 @@
       into.appendChild(a);
     });
   }
+  // The genres popup lists only the genres the card could not fit (the ones still hidden behind the +N button).
+  function openGenres(more) {
+    clearTimeout(genT);
+    if (genPop.open && genPop._for === more) return;
+    var c = more.closest(".mx-card");
+    genList.innerHTML = "";
+    [].slice.call(c.querySelectorAll(".mx-genres > span[hidden]")).forEach(function (h) { var s = document.createElement("span"); s.textContent = h.textContent; genList.appendChild(s); });
+    openAt(genPop, more); genPop._for = more;
+  }
+  function closeGenresSoon() { clearTimeout(genT); genT = setTimeout(function () { if (genPop.open) genPop.close(); }, 140); } // short grace so the pointer can travel from the button into the popup
+  genPop.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") clearTimeout(genT); });
+  genPop.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") closeGenresSoon(); });
   grid.addEventListener("click", function (e) {
     var more = e.target.closest(".mx-more"), star = e.target.closest(".mx-star"), share = e.target.closest(".mx-share");
     if (share) {
@@ -140,20 +152,24 @@
     } else if (star) {
       openAt(radPop, star); e.stopPropagation();
     } else if (more) {
-      var c = more.closest(".mx-card");
-      genTitle.textContent = c.querySelector("h3").textContent; genList.innerHTML = "";
-      c._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; genList.appendChild(s); });
-      openAt(genPop, more); e.stopPropagation();
+      // a mouse already opened it by hovering, so a click keeps it open; a tap toggles it
+      if (genPop.open && genPop._for === more) { if (e.pointerType !== "mouse") closePops(); }
+      else openGenres(more);
+      e.stopPropagation();
     } else {
       var cc = e.target.closest(".mx-card");
       if (cc && !e.target.closest("a, button") && !String(getSelection() || "")) { closePops(); openProfile(cc); }
     }
   });
   grid.addEventListener("pointerover", function (e) {
+    var mo = e.pointerType === "mouse" && e.target.closest(".mx-more");
+    if (mo && !(e.relatedTarget && mo.contains(e.relatedTarget))) openGenres(mo);
     var star = e.pointerType === "mouse" && e.target.closest(".mx-star");
     if (star && !(e.relatedTarget && star.contains(e.relatedTarget))) openAt(radPop, star);
   });
   grid.addEventListener("pointerout", function (e) {
+    var mo = e.pointerType === "mouse" && e.target.closest(".mx-more");
+    if (mo && !(e.relatedTarget && (mo.contains(e.relatedTarget) || genPop.contains(e.relatedTarget)))) closeGenresSoon();
     var star = e.pointerType === "mouse" && e.target.closest(".mx-star");
     if (star && !(e.relatedTarget && star.contains(e.relatedTarget)) && radPop.open) radPop.close();
   });
@@ -276,7 +292,7 @@
     var k = tags.length - over.length;
     for (;;) {
       for (var i = 0; i < tags.length; i++) tags[i].hidden = i >= k;
-      btn.textContent = "+" + (tags.length - k); btn.setAttribute("aria-label", "Show all " + tags.length + " genres");
+      btn.textContent = "+" + (tags.length - k); btn.setAttribute("aria-label", "Show " + (tags.length - k) + " more genres");
       if (k <= 1 || btn.offsetTop <= top + 2) break;
       k--;
     }
