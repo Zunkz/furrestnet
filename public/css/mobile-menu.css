@@ -1,0 +1,115 @@
+/* Mobile navigation: Home / Radio / Rules live in a dropdown opened from a button at the top right
+   (instead of the bar that used to sit at the bottom of the screen). Same breakpoint as the old bottom bar.
+   Loaded after the other stylesheets on purpose: it overrides the old bottom-bar rules. The toggle is in js/core/router.js. */
+:root {
+  --mm-frame: rgba(170, 215, 255, 0.6);
+  --mm-fill: rgba(14, 34, 96, 0.96);
+  --mm-panel: rgba(10, 18, 53, 0.97);
+  --mm-hi: #b9d6ff;
+  --mm-a: #3f6cf2;
+  --mm-b: #1f8fcf;
+}
+.menubtn { display: none; }
+
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  /* nothing is reserved at the bottom any more */
+  html:root { --navb: 0px; --navclear: 28px; }
+  .foot { padding-bottom: 48px; }
+
+  /* the header sits above the sound/player buttons so the open dropdown covers them, but only its own controls take taps */
+  .top { z-index: 70; pointer-events: none; }
+  .top .menubtn, .top #pill { pointer-events: auto; }
+
+  .menubtn {
+    display: block;
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 34px);
+    right: 12px;
+    width: 48px;
+    height: 42px;
+    z-index: 40;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    cursor: pointer;
+    isolation: isolate;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .menubtn::after,
+  .menubtn::before {
+    content: "";
+    position: absolute;
+    clip-path: polygon(0 0, 100% 6%, 98% 100%, 2% 94%);
+  }
+  .menubtn::after { inset: 0; z-index: -2; background: var(--mm-frame); }
+  .menubtn::before { inset: 3px; z-index: -1; background: var(--mm-fill); }
+  .menubtn[aria-expanded="true"]::before { background: linear-gradient(135deg, var(--mm-a), var(--mm-b)); }
+  .menubtn:focus-visible { outline: 2px solid var(--mm-hi); outline-offset: 3px; }
+  .menubtn .mb,
+  .menubtn .mb::before,
+  .menubtn .mb::after {
+    display: block;
+    width: 20px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .menubtn .mb { position: absolute; left: 14px; top: 20px; transition: background 0.15s; }
+  .menubtn .mb::before,
+  .menubtn .mb::after { content: ""; position: absolute; left: 0; transition: transform 0.15s, top 0.15s; }
+  .menubtn .mb::before { top: -7px; }
+  .menubtn .mb::after { top: 7px; }
+  .menubtn[aria-expanded="true"] .mb { background: transparent; }
+  .menubtn[aria-expanded="true"] .mb::before { top: 0; transform: rotate(45deg); }
+  .menubtn[aria-expanded="true"] .mb::after { top: 0; transform: rotate(-45deg); }
+
+  /* the nav pill becomes the dropdown panel */
+  html body #pill#pill {
+    display: none !important;
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 84px) !important;
+    right: 12px !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    width: 210px !important;
+    max-width: calc(100vw - 24px) !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px !important;
+    z-index: 30 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--mm-panel) !important;
+    box-shadow: 0 0 0 3px var(--mm-frame), 0 22px 44px -10px rgba(0, 0, 0, 0.75) !important;
+    filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html body #pill#pill.open { display: flex !important; }
+  #pill .bubble { display: none !important; }
+  #pill .navlink {
+    display: block;
+    min-width: 0;
+    padding: 15px 18px 13px;
+    text-align: center;
+    font-size: 1.05rem;
+  }
+  /* the active page is filled in directly (there is no sliding highlight in the dropdown) */
+  #pill .navlink.act::after { opacity: 1; background: var(--mm-hi); }
+  #pill .navlink.act::before { opacity: 1; background: linear-gradient(135deg, var(--mm-a), var(--mm-b)); }
+
+  /* the sound button, volume and now-playing box already lived at the top right: shift them left of the menu button */
+  #sfxBtn { right: 66px; }
+  #volBox { right: 65px; }
+  #npBox,
+  #npBox.shift {
+    right: 112px;
+    max-width: calc(100vw - 112px - var(--npl, 196px));
+    min-width: min(120px, calc(100vw - 112px - var(--npl, 196px)));
+  }
+}

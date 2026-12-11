@@ -10,6 +10,7 @@ import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
 import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile, spotifyItem } from "./lookup.js";
+import { describeAnalytics } from "./analytics.js";
 import { describeProfiles, getProfile, saveProfiles } from "./profiles.js";
 
 const COOKIE = "furrest_admin";
@@ -365,6 +366,7 @@ export async function handleAdmin(request, env) {
     if (r.error) return json({ error: r.error }, r.status || 400);
     return json(body.kind === "artists" ? await describeArtists(env, url) : await describeText(env));
   }
+  if (route === "analytics" && request.method === "GET") return json(await describeAnalytics(env, url.searchParams.get("days")));
   if (route === "changelog" && request.method === "GET") return json({ entries: (await readLog(env)).reverse() });
 
   const asset = BY_PATH.get(url.searchParams.get("path") || "");

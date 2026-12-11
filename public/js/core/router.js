@@ -36,6 +36,11 @@
       return;
     }
     window.dispatchEvent(new Event("hashchange"));
+    hit(v);
+  }
+  // In-app page switches never reload the page, so tell the Worker (for the admin Analytics tab). Full loads are counted there already.
+  function hit(v) {
+    try { if (!fileMode && navigator.sendBeacon) navigator.sendBeacon("/api/hit?v=" + v); } catch (_) {}
   }
   if (!fileMode && route() === "music" && !/(\/|\.html?)$/i.test(location.pathname)) {
     try {
@@ -51,8 +56,49 @@
     } catch (_) {}
   }
   window.addEventListener("popstate", function () {
-    if (!fileMode) window.dispatchEvent(new Event("hashchange"));
+    if (!fileMode) { window.dispatchEvent(new Event("hashchange")); hit(route()); }
   });
+  // Mobile menu: the nav links sit in a dropdown opened by #menuBtn (see css/mobile-menu.css). The button is hidden on wider screens.
+  function menuEls() { return { mb: document.getElementById("menuBtn"), pl: document.getElementById("pill") }; }
+  function setMenu(on) {
+    var m = menuEls();
+    if (!m.mb || !m.pl) return;
+    m.pl.classList.toggle("open", on);
+    m.mb.setAttribute("aria-expanded", String(on));
+    m.mb.setAttribute("aria-label", on ? "Close menu" : "Open menu");
+  }
+  document.addEventListener("click", function (e) {
+    var m = menuEls();
+    if (!m.mb || !m.pl) return;
+    if (m.mb.contains(e.target)) setMenu(!m.pl.classList.contains("open"));
+    else if (m.pl.classList.contains("open") && (!m.pl.contains(e.target) || (e.target.closest && e.target.closest("a")))) setMenu(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    var m = menuEls();
+    if (e.key === "Escape" && m.pl && m.pl.classList.contains("open")) { setMenu(false); m.mb.focus(); }
+  });
+  window.addEventListener("hashchange", function () { setMenu(false); });
+  window.addEventListener("resize", function () { var m = menuEls(); if (m.mb && getComputedStyle(m.mb).display === "none") setMenu(false); });
+  // In the dropdown the links are stacked, so the sideways "drag the highlight" gesture of the old bottom bar is switched off.
+  document.addEventListener("pointerdown", function (e) {
+    var m = menuEls();
+    if (m.mb && m.pl && m.pl.contains(e.target) && getComputedStyle(m.mb).display !== "none") e.stopPropagation();
+  }, true);
+
+  // Outbound link clicks for the admin Analytics tab: artist links in the Music Index, and the buttons on the Radio page.
+  function linkHit(e) {
+    try {
+      if (fileMode || !navigator.sendBeacon || (e.type === "auxclick" && e.button !== 1)) return;
+      var a = e.target.closest && e.target.closest("a[href]");
+      if (!a || !/^https?:/i.test(a.href) || a.hostname === location.hostname) return;
+      var artist = a.getAttribute("data-artist");
+      if (artist) { navigator.sendBeacon("/api/hit?c=artist&n=" + encodeURIComponent(artist) + "&p=" + encodeURIComponent(a.getAttribute("data-p") || a.hostname)); return; }
+      var main = a.closest("main.view");
+      if (main && main.id === "radio") navigator.sendBeacon("/api/hit?c=radio&l=" + encodeURIComponent(a.getAttribute("data-l") || "") + "&h=" + encodeURIComponent(a.hostname));
+    } catch (_) {}
+  }
+  document.addEventListener("click", linkHit, true);
+  document.addEventListener("auxclick", linkHit, true);
   document.addEventListener("click", function (e) {
     if (e.defaultPrevented || e.button !== 0) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

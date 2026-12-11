@@ -92,3 +92,7 @@ The page is `tools/admin.html`. After editing it run `python3 tools/build-admin.
 ## Notes
 - `run_worker_first` now includes `/admin*` and `/assets/*`, so every asset request runs the Worker (still cheap, but it counts toward Workers requests).
 - Rebuilding the cover atlas with `tools/make-atlas.py` changes the originals. Any swapped atlas sheets keep overriding them until you restore the originals in the panel.
+
+## Analytics tab
+
+The Worker counts page views (HTML pages only, bots skipped) plus song-request and artist-submission posts, one small file per day in the R2 bucket (`analytics/YYYY-MM-DD.json`, kept 90 days). No cookies, IP addresses or visitor IDs are stored, so it shows views, not unique visitors. No extra setup: it uses the same R2 bucket as the rest of the admin panel. Code: `src/analytics.js`.

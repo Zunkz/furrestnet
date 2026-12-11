@@ -330,6 +330,7 @@ header.top #viewSite { margin-left: 0; }
       <button class="btn sm" id="tabSubmissions" type="button" role="tab" aria-selected="false">Submissions</button>
       <button class="btn sm" id="tabImages" type="button" role="tab" aria-selected="false">Images &amp; fonts</button>
       <button class="btn sm" id="tabHistory" type="button" role="tab" aria-selected="false">History</button>
+      <button class="btn sm" id="tabAnalytics" type="button" role="tab" aria-selected="false">Analytics</button>
     </div>
     <section id="textPane">
       <div id="textGroups"></div>
@@ -460,6 +461,15 @@ header.top #viewSite { margin-left: 0; }
     <section id="imagesPane" hidden>
     <div id="groups"></div>
     </section>
+    <section id="analyticsPane" hidden>
+      <div class="tabs" role="tablist" aria-label="Time range" style="margin-bottom:14px">
+        <button class="btn sm" id="aRange7" type="button" role="tab" aria-selected="false">7 days</button>
+        <button class="btn sm" id="aRange30" type="button" role="tab" aria-selected="true">30 days</button>
+        <button class="btn sm" id="aRange90" type="button" role="tab" aria-selected="false">90 days</button>
+      </div>
+      <div class="meta" id="aNote"></div>
+      <div id="aBody"></div>
+    </section>
     <section id="historyPane" hidden>
       <div class="tabs" role="tablist" aria-label="History type" style="margin-bottom:14px">
         <button class="btn sm" id="hKindArtists" type="button" role="tab" aria-selected="true">Artist versions</button>
@@ -549,8 +559,9 @@ header.top #viewSite { margin-left: 0; }
     return api("/api/admin/assets").then(function (d) {
       show("main"); render(d.assets, d.groups);
       var h = location.hash.slice(1);
-      setTab(["images", "artists", "submissions", "history"].indexOf(h) >= 0 ? h : "text");
+      setTab(["images", "artists", "submissions", "history", "analytics"].indexOf(h) >= 0 ? h : "text");
       if (h === "history") loadHistory();
+      if (h === "analytics") loadAnalytics();
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
   function render(assets, groups) {
@@ -697,7 +708,7 @@ header.top #viewSite { margin-left: 0; }
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {};
   function setTab(which) {
-    ["text", "artists", "submissions", "images", "history"].forEach(function (n) {
+    ["text", "artists", "submissions", "images", "history", "analytics"].forEach(function (n) {
       var on = n === which;
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
@@ -2702,6 +2713,95 @@ header.top #viewSite { margin-left: 0; }
   $("#hKindText").addEventListener("click", function () { hKind = "text"; loadHistory(); });
   $("#hKindLog").addEventListener("click", function () { hKind = "log"; loadHistory(); });
   $("#tabHistory").addEventListener("click", function () { setTab("history"); loadHistory(); });
+
+  /* ---------- analytics ---------- */
+  var aDays = 30;
+  function aCard(label, value) {
+    var c = el("div", "fr"); c.style.cssText = "padding:14px 18px;min-width:130px;flex:1";
+    var v = el("div", null, String(value)); v.style.cssText = "font-size:28px;font-weight:700";
+    c.appendChild(v); c.appendChild(el("div", "meta", label)); return c;
+  }
+  function aList(title, rows, total) {
+    var box = el("div", "fr"); box.style.cssText = "padding:14px 18px;flex:1;min-width:240px";
+    var h = el("b", null, title); box.appendChild(h);
+    if (!rows.length) { box.appendChild(el("div", "meta", "Nothing yet.")); return box; }
+    rows.forEach(function (r) {
+      var line = el("div"); line.style.cssText = "display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:14px";
+      var n = el("span", null, r.name); n.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+      line.appendChild(n); line.appendChild(el("span", "meta", r.count + (total ? " (" + Math.round(r.count / total * 100) + "%)" : "")));
+      var bar = el("div"); bar.style.cssText = "height:3px;border-radius:2px;margin-top:3px;background:var(--coral);width:" + Math.max(2, Math.round(r.count / rows[0].count * 100)) + "%";
+      box.appendChild(line); box.appendChild(bar);
+    });
+    return box;
+  }
+  function aChart(series) {
+    var W = 720, H = 160, max = Math.max.apply(null, series.map(function (p) { return p.views; }).concat([1]));
+    var bw = W / series.length, NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + (H + 4)); svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Page views per day"); svg.style.cssText = "width:100%;height:auto;display:block";
+    series.forEach(function (p, i) {
+      var h = Math.round(p.views / max * H), r = document.createElementNS(NS, "rect");
+      r.setAttribute("x", String(i * bw + bw * 0.12)); r.setAttribute("width", String(bw * 0.76));
+      r.setAttribute("y", String(H - h)); r.setAttribute("height", String(Math.max(h, 1))); r.setAttribute("rx", "2");
+      r.setAttribute("fill", p.views ? "var(--coral)" : "var(--line)");
+      var t = document.createElementNS(NS, "title"); t.textContent = p.date + ": " + p.views + " view" + (p.views === 1 ? "" : "s");
+      r.appendChild(t); svg.appendChild(r);
+    });
+    var box = el("div", "fr"); box.style.cssText = "padding:14px 18px;margin:14px 0";
+    box.appendChild(el("b", null, "Page views per day"));
+    var wrap = el("div"); wrap.style.marginTop = "10px"; wrap.appendChild(svg); box.appendChild(wrap);
+    var ax = el("div", "meta"); ax.style.cssText = "display:flex;justify-content:space-between;margin-top:6px";
+    ax.appendChild(el("span", null, series[0].date)); ax.appendChild(el("span", null, "peak " + max)); ax.appendChild(el("span", null, series[series.length - 1].date));
+    box.appendChild(ax); return box;
+  }
+  function loadAnalytics() {
+    var body = $("#aBody"); $("#aNote").textContent = "Loading…";
+    [7, 30, 90].forEach(function (n) { $("#aRange" + n).setAttribute("aria-selected", String(n === aDays)); });
+    return api("/api/admin/analytics?days=" + aDays).then(function (d) {
+      body.innerHTML = "";
+      $("#aNote").textContent = "Counts page views, Music Index artist opens, link clicks, requests and submissions (bots skipped). No cookies, IP addresses or visitor IDs are stored, so there are no unique-visitor numbers.";
+      function row() { var r = el("div"); r.style.cssText = "display:flex;flex-wrap:wrap;gap:12px"; return r; }
+      function head(t) { var h = el("h3", null, t); h.style.cssText = "margin:26px 0 12px"; return h; }
+      var cards = row();
+      cards.appendChild(aCard("Views, last " + d.days + " days", d.total));
+      cards.appendChild(aCard("Views today", d.today));
+      cards.appendChild(aCard("Avg per day", Math.round(d.total / d.days * 10) / 10));
+      cards.appendChild(aCard("Artist submissions", d.events.submit || 0));
+      body.appendChild(cards); body.appendChild(aChart(d.series));
+
+      body.appendChild(head("Radio page"));
+      var rc = row();
+      rc.appendChild(aCard("Radio page views", d.radioViews || 0));
+      rc.appendChild(aCard("Song requests", d.events.request || 0));
+      rc.appendChild(aCard("Button clicks", d.radioLinkTotal || 0));
+      body.appendChild(rc);
+      var rl = row(); rl.style.marginTop = "12px";
+      rl.appendChild(aList("Radio page links clicked", d.radioLinks || [], d.radioLinkTotal));
+      body.appendChild(rl);
+
+      body.appendChild(head("Music Index"));
+      var mc = row();
+      mc.appendChild(aCard("Music Index views", d.musicViews || 0));
+      mc.appendChild(aCard("Artists opened", d.artistOpens || 0));
+      mc.appendChild(aCard("Artist link clicks", d.artistLinkTotal || 0));
+      body.appendChild(mc);
+      var ml = row(); ml.style.marginTop = "12px";
+      ml.appendChild(aList("Top artists opened", d.artists || [], 0));
+      ml.appendChild(aList("Artists whose links were clicked", d.artistLinks || [], 0));
+      ml.appendChild(aList("Platforms clicked", d.platforms || [], d.artistLinkTotal));
+      body.appendChild(ml);
+
+      body.appendChild(head("Whole site"));
+      var lists = row();
+      lists.appendChild(aList("Top pages", d.paths, d.total));
+      lists.appendChild(aList("Where visitors come from", d.refs, d.total));
+      lists.appendChild(aList("Countries", d.countries, d.total));
+      body.appendChild(lists);
+    }).catch(function (e) { if (e.status === 401) show("login"); else { $("#aNote").textContent = ""; toast(e.message, true); } });
+  }
+  [7, 30, 90].forEach(function (n) { $("#aRange" + n).addEventListener("click", function () { aDays = n; loadAnalytics(); }); });
+  $("#tabAnalytics").addEventListener("click", function () { setTab("analytics"); loadAnalytics(); });
 
   boot();
 })();

@@ -118,7 +118,7 @@
     FIND.filter(function (p) { return card._h.indexOf(p[0]) < 0; }).forEach(function (p) {
       var a = document.createElement("a");
       a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = p[0];
-      a.setAttribute("data-p", p[0]);
+      a.setAttribute("data-p", p[0]); a.setAttribute("data-artist", name);
       if (p[0] === "Spotify" && card._sp) {
         a.href = "https://open.spotify.com/artist/" + card._sp;
         a.className = "mx-direct";
@@ -172,7 +172,7 @@
   addEventListener("blur", closePops);
   addEventListener("hashchange", closePops);
   
-  var prof = document.createElement("dialog"), profCard = null, profSeq = 0, profCache = {};
+  var prof = document.createElement("dialog"), profCard = null, profSeq = 0, profCache = {}, profAt = {}; // profAt: when each cached profile was fetched
   var AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   prof.className = "mx-prof"; prof.setAttribute("aria-labelledby", "mxProfName");
   prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="Close">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="Copy link to this artist" aria-label="Copy link to this artist">' + ICON_LINK + '</button></div><div class="mx-menu mx-prof-links" role="group" aria-label="Find on"></div></div></div><div class="mx-genres"></div><div class="mx-prof-songs"></div>';
@@ -208,7 +208,7 @@
     p.songs.slice(0, 5).forEach(function (x) {
       if (!/^[A-Za-z0-9]{22}$/.test(x.id || "")) return;
       var a = document.createElement("a"), t = document.createElement("span"), ti = document.createElement("span"), sp = document.createElement("small");
-      a.className = "mx-prof-song"; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.className = "mx-prof-song"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-p", "Spotify"); a.setAttribute("data-artist", focusParam || "");
       a.href = "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id;
       a.setAttribute("aria-label", "Open " + x.n + " on Spotify"); a.title = x.n;
       t.className = "mx-song-t"; ti.textContent = x.n; t.appendChild(ti); var lg = new Image(); lg.src = "assets/icons/logo-spotify.png"; lg.alt = ""; lg.width = 24; lg.height = 24; lg.draggable = false; sp.appendChild(lg); a.appendChild(t); a.appendChild(sp); pSongs.appendChild(a);
@@ -217,14 +217,16 @@
   }
   function loadProfile(c) {
     var k = c._n.toLowerCase();
-    if (profCache[k]) return Promise.resolve(profCache[k]);
+    // a profile fetched in the last minute is reused; older than that (e.g. a tab left open) is asked for again, so admin edits show up
+    if (profCache[k] && Date.now() - (profAt[k] || 0) < 60000) return Promise.resolve(profCache[k]);
     if (location.protocol === "file:" || !window.fetch) return Promise.resolve(null);
-    return fetch("/api/artist?name=" + encodeURIComponent(c._n)).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
+    // cache: "no-cache" = always check with the server first (cheap 304 if unchanged), even if this browser saved an older copy under the old 5-minute rule
+    return fetch("/api/artist?name=" + encodeURIComponent(c._n), { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
       if (p && !p.img && !p.pic && !(p.songs && p.songs.length)) p = null;
       // a picture belongs to one Spotify artist: if the artist's Spotify ID has changed since, don't show it (the songs stay, they are edited by hand)
       // (a custom picture link is not tied to Spotify, so it stays)
       if (p && p.sp && p.sp !== c._sp) p = { sp: p.sp, img: "", pic: p.pic, songs: p.songs };
-      profCache[k] = p; return p;
+      profCache[k] = p; profAt[k] = Date.now(); return p;
     }, function () { return null; });
   }
   function openProfile(c) {

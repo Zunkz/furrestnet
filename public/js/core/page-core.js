@@ -868,6 +868,8 @@ window.FURREST_MOBILE_MQ =
   window.addEventListener(
     "pointerdown",
     function (e) {
+      // taps on the nav / mobile menu button never grab the logo, even where the open dropdown sits over it
+      if (e.target && e.target.closest && e.target.closest("#pill, #menuBtn")) return;
       if (window.__lowfx()) {
         if (e.button <= 0 && !held && hitLogo(e.clientX, e.clientY)) {
           var tx0 = e.clientX,
@@ -1159,6 +1161,7 @@ window.FURREST_MOBILE_MQ =
     "touchstart",
     function (e) {
       var t = e.touches[0];
+      if (e.target && e.target.closest && e.target.closest("#pill, #menuBtn")) return;
       if (t && e.touches.length === 1 && hitLogo(t.clientX, t.clientY))
         e.preventDefault();
     },

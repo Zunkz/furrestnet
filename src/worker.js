@@ -4,8 +4,18 @@ import { loadText, applyText } from "./text.js";
 import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
 import { servePublicProfile } from "./profiles.js";
+import { track, isPageView } from "./analytics.js";
 
-export default {
+// Friendly names for the Radio page buttons (the page's data-l keys). Anything else shows as the site it links to.
+const RADIO_LINKS = {
+  "radio.btn.spotify.url": "Spotify playlist",
+  "radio.btn.ytm.url": "YouTube Music playlist",
+  "radio.btn.bsky.url": "Follow artists (Bluesky)",
+  "radio.spot.listen.url": "Spotlight: Listen",
+  "radio.spot.follow.url": "Spotlight: Follow",
+};
+
+const handle = {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/request") {
@@ -38,5 +48,37 @@ export default {
     }
     if (!/text\/html/i.test(res.headers.get("content-type") || "")) return res;
     return applyText(res, edits);
+  },
+};
+
+// Wraps the handler above so every page view and form post is counted (see analytics.js) without slowing the response.
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    // The site switches pages without reloading, so the page reports those switches here (same-site only).
+    if (url.pathname === "/api/hit" && request.method === "POST") {
+      const VIEWS = { home: "/", radio: "/radio", rules: "/rules", music: "/radio/index" };
+      const q = url.searchParams, v = VIEWS[q.get("v")];
+      let same = false;
+      try { same = new URL(request.headers.get("origin") || request.headers.get("referer") || "").host === url.host; } catch (_) {}
+      if (same && v) ctx.waitUntil(track(request, env, "view", 200, v));
+      // Link clicks: out from an artist in the Music Index, or from a button on the Radio page.
+      else if (same && q.get("c") === "artist" && q.get("n")) ctx.waitUntil(track(request, env, "artistlink", 200, { name: q.get("n"), platform: q.get("p") || "?" }));
+      else if (same && q.get("c") === "radio") ctx.waitUntil(track(request, env, "radiolink", 200, RADIO_LINKS[q.get("l")] || q.get("h") || "other"));
+      return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+    }
+    const res = await handle.fetch(request, env);
+    try {
+      let kind = "";
+      if (request.method === "POST" && url.pathname === "/api/request") kind = "request";
+      else if (request.method === "POST" && url.pathname === "/api/submit") kind = "submit";
+      else if (isPageView(request, url, res)) kind = "view";
+      if (request.method === "GET" && url.pathname === "/api/artist" && res.status < 400) {
+        const n = (url.searchParams.get("name") || "").trim();
+        if (n) ctx.waitUntil(track(request, env, "artist", res.status, n));
+      }
+      if (kind) ctx.waitUntil(track(request, env, kind, res.status));
+    } catch (_) {}
+    return res;
   },
 };

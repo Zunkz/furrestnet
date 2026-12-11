@@ -30,11 +30,23 @@ export async function loadProfiles(env, force) {
   return map;
 }
 
-/* GET /api/artist?name=... (public) */
+async function sha(s) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/* GET /api/artist?name=... (public)
+   Never served from a browser's or the CDN's cache without asking first: "no-cache" + an ETag means every visit checks with the
+   Worker, which answers with a tiny 304 if nothing changed or the new songs / picture if the admin edited them. (It used to be
+   "max-age=300", so anyone who had opened an artist in the last 5 minutes kept seeing the old songs and picture.) */
 export async function servePublicProfile(request, env) {
   const name = (new URL(request.url).searchParams.get("name") || "").trim().slice(0, 120);
   const p = name ? (await loadProfiles(env))[lc(name)] : null;
-  return json(p ? { sp: p.sp || "", img: p.img || "", pic: p.pic || "", songs: p.songs || [] } : {}, 200, { "cache-control": "public, max-age=300" });
+  const body = JSON.stringify(p ? { sp: p.sp || "", img: p.img || "", pic: p.pic || "", songs: p.songs || [] } : {});
+  const etag = '"' + (await sha(body)) + '"';
+  const headers = { "content-type": "application/json", etag, "cache-control": "public, no-cache" };
+  if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
+  return new Response(body, { headers });
 }
 
 /* GET /api/admin/profile?name=... -> one artist's whole profile, for the song editor in the Artists tab */
