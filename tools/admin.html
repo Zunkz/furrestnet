@@ -462,6 +462,10 @@ header.top #viewSite { margin-left: 0; }
     <div id="groups"></div>
     </section>
     <section id="analyticsPane" hidden>
+      <div class="tabs" role="tablist" aria-label="Analytics section" style="margin-bottom:10px">
+        <button class="btn sm" id="aViewOverview" type="button" role="tab" aria-selected="true">Overview</button>
+        <button class="btn sm" id="aViewArtists" type="button" role="tab" aria-selected="false">Artists</button>
+      </div>
       <div class="tabs" role="tablist" aria-label="Time range" style="margin-bottom:14px">
         <button class="btn sm" id="aRange7" type="button" role="tab" aria-selected="false">7 days</button>
         <button class="btn sm" id="aRange30" type="button" role="tab" aria-selected="true">30 days</button>
@@ -2755,11 +2759,86 @@ header.top #viewSite { margin-left: 0; }
     ax.appendChild(el("span", null, series[0].date)); ax.appendChild(el("span", null, "peak " + max)); ax.appendChild(el("span", null, series[series.length - 1].date));
     box.appendChild(ax); return box;
   }
+  var aView = "overview", aData = null, aSort = "clicks", aQuery = "";
+  function setAView(v) {
+    aView = v;
+    $("#aViewOverview").setAttribute("aria-selected", String(v === "overview"));
+    $("#aViewArtists").setAttribute("aria-selected", String(v === "artists"));
+    if (aData) renderAnalytics(aData);
+  }
   function loadAnalytics() {
-    var body = $("#aBody"); $("#aNote").textContent = "Loading…";
+    $("#aNote").textContent = "Loading…";
     [7, 30, 90].forEach(function (n) { $("#aRange" + n).setAttribute("aria-selected", String(n === aDays)); });
     return api("/api/admin/analytics?days=" + aDays).then(function (d) {
+      aData = d; renderAnalytics(d);
+    }).catch(function (e) { if (e.status === 401) show("login"); else { $("#aNote").textContent = ""; toast(e.message, true); } });
+  }
+  /* Artists section: every artist with activity, most clicked first, and which links were opened on each artist's page. */
+  function renderArtistsView(d, body) {
+    var rows = d.artistTable || [];
+    function row() { var r = el("div"); r.style.cssText = "display:flex;flex-wrap:wrap;gap:12px"; return r; }
+    $("#aNote").textContent = "Every artist whose pop-up was opened or whose links were clicked in the last " + d.days + " days (bots skipped). Open an artist to see which links were clicked on their page.";
+    var cards = row();
+    cards.appendChild(aCard("Artists with activity", rows.length));
+    cards.appendChild(aCard("Artist pop-ups opened", d.artistOpens || 0));
+    cards.appendChild(aCard("Artist link clicks", d.artistLinkTotal || 0));
+    body.appendChild(cards);
+    var tops = row(); tops.style.marginTop = "14px";
+    tops.appendChild(aList("Most clicked artists", rows.filter(function (r) { return r.clicks > 0; }).slice(0, 10).map(function (r) { return { name: r.name, count: r.clicks }; }), 0));
+    tops.appendChild(aList("Most opened artists", rows.slice().sort(function (a, b) { return b.opens - a.opens; }).filter(function (r) { return r.opens > 0; }).slice(0, 10).map(function (r) { return { name: r.name, count: r.opens }; }), 0));
+    body.appendChild(tops);
+
+    var h = el("h3", null, "All artists"); h.style.cssText = "margin:26px 0 12px"; body.appendChild(h);
+    var tools = el("div"); tools.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px";
+    var q = el("input", "field"); q.type = "search"; q.placeholder = "Search artists"; q.setAttribute("aria-label", "Search artists"); q.value = aQuery; q.style.cssText = "width:260px;max-width:100%";
+    var sel = el("select", "field"); sel.setAttribute("aria-label", "Sort");
+    [["clicks", "Sort: Most link clicks"], ["opens", "Sort: Most opened"], ["az", "Sort: Name A–Z"]].forEach(function (o) { var op = el("option", null, o[1]); op.value = o[0]; sel.appendChild(op); });
+    sel.value = aSort; sel.style.cssText = "width:auto;max-width:100%";
+    var count = el("div", "meta"); tools.appendChild(q); tools.appendChild(sel); tools.appendChild(count);
+    body.appendChild(tools);
+    var list = el("div"); list.style.cssText = "display:flex;flex-direction:column;gap:8px"; body.appendChild(list);
+
+    function paint() {
+      aQuery = q.value; aSort = sel.value;
+      var needle = aQuery.trim().toLowerCase();
+      var out = rows.filter(function (r) { return !needle || r.name.toLowerCase().indexOf(needle) >= 0; });
+      out.sort(function (a, b) {
+        if (aSort === "az") return a.name.localeCompare(b.name);
+        if (aSort === "opens") return b.opens - a.opens || b.clicks - a.clicks || a.name.localeCompare(b.name);
+        return b.clicks - a.clicks || b.opens - a.opens || a.name.localeCompare(b.name);
+      });
+      list.innerHTML = "";
+      count.textContent = out.length === rows.length ? plural(rows.length, "artist") : out.length + " of " + plural(rows.length, "artist");
+      if (!out.length) { list.appendChild(el("div", "meta", rows.length ? "No artists match that search." : "Nothing yet.")); return; }
+      out.forEach(function (r) {
+        var det = document.createElement("details"); det.className = "fr"; det.style.cssText = "padding:10px 16px";
+        var sum = document.createElement("summary"); sum.style.cssText = "display:flex;justify-content:space-between;gap:12px;cursor:pointer;font-size:14px";
+        var n = el("span", null, r.name); n.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600";
+        var nums = el("span", "meta", plural(r.opens, "open") + " · " + plural(r.clicks, "link click")); nums.style.whiteSpace = "nowrap";
+        sum.appendChild(n); sum.appendChild(nums); det.appendChild(sum);
+        var body2 = el("div"); body2.style.cssText = "margin-top:10px;display:flex;flex-direction:column;gap:6px";
+        if (!r.links.length) body2.appendChild(el("div", "meta", r.clicks ? "No link details were recorded for these clicks." : "No links opened on this artist's page."));
+        else {
+          r.links.forEach(function (l) {
+            var line = el("div"); line.style.cssText = "display:flex;justify-content:space-between;gap:12px;font-size:14px";
+            line.appendChild(el("span", null, l.platform)); line.appendChild(el("span", "meta", plural(l.count, "click")));
+            var bar = el("div"); bar.style.cssText = "height:3px;border-radius:2px;margin-bottom:2px;background:var(--coral);width:" + Math.max(2, Math.round(l.count / r.links[0].count * 100)) + "%";
+            body2.appendChild(line); body2.appendChild(bar);
+          });
+          var rest = r.clicks - r.links.reduce(function (a, l) { return a + l.count; }, 0);
+          if (rest > 0) body2.appendChild(el("div", "meta", plural(rest, "earlier click") + " recorded without link details."));
+        }
+        det.appendChild(body2); list.appendChild(det);
+      });
+    }
+    q.addEventListener("input", paint); sel.addEventListener("change", paint);
+    paint();
+  }
+  function renderAnalytics(d) {
+    var body = $("#aBody");
+    {
       body.innerHTML = "";
+      if (aView === "artists") { renderArtistsView(d, body); return; }
       $("#aNote").textContent = "Counts page views, Music Index artist opens, link clicks, requests and submissions (bots skipped). No cookies, IP addresses or visitor IDs are stored, so there are no unique-visitor numbers.";
       function row() { var r = el("div"); r.style.cssText = "display:flex;flex-wrap:wrap;gap:12px"; return r; }
       function head(t) { var h = el("h3", null, t); h.style.cssText = "margin:26px 0 12px"; return h; }
@@ -2798,8 +2877,10 @@ header.top #viewSite { margin-left: 0; }
       lists.appendChild(aList("Where visitors come from", d.refs, d.total));
       lists.appendChild(aList("Countries", d.countries, d.total));
       body.appendChild(lists);
-    }).catch(function (e) { if (e.status === 401) show("login"); else { $("#aNote").textContent = ""; toast(e.message, true); } });
+    }
   }
+  $("#aViewOverview").addEventListener("click", function () { setAView("overview"); });
+  $("#aViewArtists").addEventListener("click", function () { setAView("artists"); });
   [7, 30, 90].forEach(function (n) { $("#aRange" + n).addEventListener("click", function () { aDays = n; loadAnalytics(); }); });
   $("#tabAnalytics").addEventListener("click", function () { setTab("analytics"); loadAnalytics(); });
 
