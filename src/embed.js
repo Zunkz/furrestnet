@@ -1,22 +1,21 @@
 // Link previews ("embeds"): when a link to the site is pasted into Discord, Bluesky, X, Telegram, Slack, iMessage... those apps read a
 // few <meta> tags from the page. This adds them to every page the Worker serves:
-//   - a shared artist link (/radio/index/?artist=Name) previews as that artist: their picture (custom picture, else Spotify's),
-//     their name, genres and top songs;
-//   - everything else, and artists with no picture yet, preview with the site's own image (assets/icons/embed.png, swappable
-//     in the admin panel under Images & fonts).
+//   - a shared artist link (/radio/index/?artist=Name) previews as that artist: a banner drawn on the fly with their cover art,
+//     name, genres and top songs (embed-image.js / banner.js), and no description text under the title;
+//   - everything else previews with the site's own image (assets/icons/embed.png, swappable in the admin panel under Images & fonts).
 // It only ever ADDS tags (any og:/twitter: tags already in the page are replaced), and if anything goes wrong the page is served as it was.
 import { liveRows } from "./artists.js";
 import { peekProfile } from "./profiles.js";
+import { bannerInfo, bannerKey, BANNER_PATH } from "./embed-image.js";
 
 const MUSIC = /^\/radio\/index(?:\/(?:index\.html)?)?$/;
 const DEFAULT_IMAGE = "/assets/icons/embed.png"; // 1200 x 630
-const ACRONYMS = new Set(["EDM", "DNB", "IDM", "EBM", "DJ", "UK", "US", "OST", "VGM", "R&B", "LGBT", "NES"]);
+// Apps that build link previews. They (and only they) get the site's accent colour as theme-color, which is the coloured stripe on the card.
+const PREVIEW_BOT = /discordbot|twitterbot|slackbot|telegrambot|whatsapp|facebookexternalhit|facebot|linkedinbot|mastodon|bluesky|cardyb|embedly|skypeuripreview|pinterest|redditbot|iframely|vkshare/i;
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const unesc = (s) => String(s).replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const squash = (s) => String(s || "").replace(/\s+/g, " ").trim();
-const nice = (g) => g.toLowerCase().replace(/[a-z0-9&]+/g, (w) => (ACRONYMS.has(w.toUpperCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)));
-const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "\u2026" : s);
 
 export const isArtistLink = (request) => {
   const u = new URL(request.url);
@@ -55,9 +54,16 @@ export async function addEmbed(res, request, env) {
     const pageDesc = squash(unesc(((descTag && /content="([^"]*)"/i.exec(descTag[0])) || [])[1] || ""));
 
     let title = siteName || "The Furrest";
+    let noDesc = false;
     let desc = pageDesc;
     let link = origin + url.pathname;
     let image = origin + DEFAULT_IMAGE, alt = title, card = "summary_large_image", size = true;
+
+    // the site's colours, for the banner and for the card's stripe (preview bots only)
+    const metaColor = (name) => {
+      const m = new RegExp('<meta\\s[^>]*name="' + name + '"[^>]*>', "i").exec(html);
+      return ((m && /content="#([0-9a-f]{6})"/i.exec(m[0])) || [])[1] || "";
+    };
 
     if (isArtistLink(request)) {
       try {
@@ -65,16 +71,23 @@ export async function addEmbed(res, request, env) {
         const row = (await liveRows(env, request.url)).get(q.toLowerCase());
         if (row) {
           const name = row[0];
-          const p = env.ASSET_STORE ? await peekProfile(env, name) : null;
-          const genres = String(row[1] || "").split(",").map((g) => squash(g)).filter(Boolean).map(nice);
-          const songs = p && Array.isArray(p.songs) ? p.songs.slice(0, 3).map((s) => squash(s.n)).filter(Boolean) : [];
           title = name + " \u00b7 Furry Music Index";
-          desc = clip([genres.join(", "), songs.length ? "Top songs: " + songs.join(" \u00b7 ") : "", "Find " + name + " on The Furrest."].filter(Boolean).join(" \u2014 "), 200);
+          desc = ""; noDesc = true; // no description under the title: the banner already shows the genres and songs
           link = origin + "/radio/index/?artist=" + encodeURIComponent(name);
-          const pic = p && (p.pic || p.img);
-          if (pic) {
-            image = new URL(pic, origin).href; alt = "Picture of " + name; card = "summary"; size = false; // a square picture: a small card, not a banner
-          } else alt = name + " on The Furrest";
+          const banner = await bannerInfo(env, request.url, name);
+          if (banner) {
+            // the banner: a wide picture drawn for this artist (the key in its address changes whenever what's on it changes)
+            const theme = { bg: metaColor("theme-color") || "140f43", accent: metaColor("embed-color") || "7f1fea" };
+            image = origin + BANNER_PATH + "?artist=" + encodeURIComponent(name) + "&bg=" + theme.bg + "&ac=" + theme.accent + "&v=" + (await bannerKey(banner, theme));
+            alt = name + " on The Furrest";
+          } else {
+            // a name the banner can't draw: the artist's own picture as a small card, else the site's image
+            const p = env.ASSET_STORE ? await peekProfile(env, name) : null;
+            const pic = p && (p.pic || p.img);
+            if (pic) {
+              image = new URL(pic, origin).href; alt = "Picture of " + name; card = "summary"; size = false;
+            } else alt = name + " on The Furrest";
+          }
         }
       } catch (_) {}
     }
@@ -96,11 +109,19 @@ export async function addEmbed(res, request, env) {
       tag("name", "twitter:image:alt", alt),
     ].filter(Boolean).join("\n    ");
 
-    const cleaned = html.replace(/<meta\s[^>]*(?:property|name)="(?:og|twitter):[^"]*"[^>]*>\s*/gi, "");
+    let cleaned = html.replace(/<meta\s[^>]*(?:property|name)="(?:og|twitter):[^"]*"[^>]*>\s*/gi, "");
+    // an artist's preview has no description line (apps would otherwise fall back to the page's own description)
+    if (noDesc) cleaned = cleaned.replace(/<meta\s[^>]*name="description"[^>]*>\s*/i, "");
+    // the card's stripe: the site's accent colour for preview bots (browsers keep theme-color, which tints their own address bar)
+    const accentTag = /<meta\s[^>]*name="embed-color"[^>]*>/i.exec(cleaned);
+    const accent = accentTag && (/content="(#[0-9a-f]{6})"/i.exec(accentTag[0]) || [])[1];
+    const forBot = !!accent && PREVIEW_BOT.test(request.headers.get("user-agent") || "");
+    if (forBot) cleaned = cleaned.replace(/<meta\s[^>]*name="theme-color"[^>]*>/i, '<meta name="theme-color" content="' + accent + '" />');
     const at = cleaned.search(/<\/head>/i);
     const out = cleaned.slice(0, at) + "    " + tags + "\n  " + cleaned.slice(at);
     const headers = new Headers(res.headers);
     headers.delete("content-length");
+    if (accent) headers.append("vary", "User-Agent"); // the page differs a little for preview bots
     // the static file's etag no longer describes this body, so the page gets its own: browsers still get a cheap 304 when nothing changed
     const etag = '"' + (await sha(out)) + '"';
     headers.set("etag", etag);

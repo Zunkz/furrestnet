@@ -22,7 +22,8 @@ const MB = 1024 * 1024;
 // Everything that can be swapped. To make another file swappable, add a line here.
 export const CATALOG = [
   { path: "assets/icons/favicon.png", group: "Icons", label: "Favicon", where: "Browser tab icon.", kinds: ["png"], max: 2 * MB },
-  { path: "assets/icons/embed.png", group: "Icons", label: "Link preview image", where: "Shown when a link to the site is shared (Discord, Bluesky, X, Telegram...), and for artists with no picture. 1200 x 630 works best.", kinds: ["png"], max: 2 * MB },
+  { path: "assets/icons/embed.png", group: "Icons", label: "Link preview image", where: "Shown when a link to the site is shared (Discord, Bluesky, X, Telegram...). Shared artist links get their own banner instead. 1200 x 630 works best.", kinds: ["png"], max: 2 * MB },
+  { path: "assets/icons/embed-logo.png", group: "Icons", label: "Link preview logo", where: "The logo in the corner of the banner shown when an artist link is shared. PNG, about 524 x 229, transparent background.", kinds: ["png"], max: 2 * MB },
   { path: "assets/icons/spotlight-avatar.webp", group: "Icons", label: "Spotlight avatar", where: "Artist spotlight picture on the radio page.", kinds: IMG, max: 6 * MB },
   { path: "assets/icons/social-fluxer.png", group: "Social logos", label: "Fluxer", where: "Home page social buttons.", kinds: IMG, max: 4 * MB },
   { path: "assets/icons/social-bluesky.png", group: "Social logos", label: "Bluesky", where: "Home page social buttons and the radio page Follow artists button.", kinds: IMG, max: 4 * MB },

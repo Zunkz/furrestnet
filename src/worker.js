@@ -5,6 +5,7 @@ import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
 import { servePublicProfile } from "./profiles.js";
 import { embedRequest, addEmbed } from "./embed.js";
+import { serveBanner, BANNER_PATH } from "./embed-image.js";
 import { track, isPageView } from "./analytics.js";
 
 // Friendly names for the Radio page buttons (the page's data-l keys). Anything else shows as the site it links to.
@@ -17,8 +18,10 @@ const RADIO_LINKS = {
 };
 
 const handle = {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // The artist link-preview banner (see embed-image.js).
+    if (url.pathname === BANNER_PATH) return serveBanner(request, env, ctx);
     if (url.pathname === "/api/request") {
       return request.method === "POST" ? onRequestPost({ request, env }) : onRequest();
     }
@@ -72,7 +75,7 @@ export default {
       else if (same && q.get("c") === "radio") ctx.waitUntil(track(request, env, "radiolink", 200, RADIO_LINKS[q.get("l")] || q.get("h") || "other"));
       return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
     }
-    const res = await handle.fetch(request, env);
+    const res = await handle.fetch(request, env, ctx);
     try {
       let kind = "";
       if (request.method === "POST" && url.pathname === "/api/request") kind = "request";
