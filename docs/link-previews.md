@@ -1,9 +1,10 @@
 # Link previews (Discord, Bluesky, X, Telegram...)
 
 - Normal pages preview with the site image (`assets/icons/embed.png`, swappable in the admin panel).
-- A shared artist link (`/radio/index/?artist=Name`) previews with a banner drawn for that artist: cover art, name, genres, top songs and the logo. There is no description text under the title.
-- The banner is made by the Worker at `/embed/artist.png` (`src/embed-image.js`, layout in `src/banner.js`). Change the layout in `banner.js` and bump `BANNER_VERSION` in `embed-image.js`.
-- The cover is the artist's custom picture, else their Spotify picture (PNG / JPEG / GIF; WebP can't be drawn, so it falls back to the next picture, then to a big letter). Names with characters the title font lacks (e.g. Japanese) use the small picture card instead.
-- `assets/icons/embed-logo.png` is the logo drawn on the banner. Swap it in the admin panel like any other image.
-- Banners are cached by Cloudflare, so each is drawn once. Drawing one takes a moment of CPU: if you are on the Workers Free plan and banners fail to appear, the Paid plan removes the 10 ms CPU limit.
-- The drawing libraries live in `src/vendor/` (see its README); no `npm install` is needed.
+- A shared artist link (`/radio/index/?artist=Name`) previews with a banner for that artist: cover art, name, genres, top songs and the logo. There is no description text under the title.
+- The banners are drawn in the admin panel, in your browser (Images & fonts tab -> "Artist link banners"), then saved to R2 by the Worker (`src/banners.js`). The Worker only serves the saved picture at `/embed/artist.jpg`, so this works on the Workers Free plan (drawing in the Worker itself exceeds its 10 ms CPU limit).
+- Press **Draw banners** after adding artists or changing an artist's picture, genres or songs: it only redraws the ones that are missing or out of date. **Redraw all** redraws everything (use it after changing the logo, the title font or `BN.VER` in `tools/admin.html`).
+- Until an artist has a banner, their link shows the small picture card (or the site image if they have no picture).
+- The cover is the artist's custom picture, else their Spotify picture, else a big letter. Pictures are fetched through `/api/admin/pic` so the browser can draw them.
+- `assets/icons/embed-logo.png` is the logo on the banner (swappable in the admin panel). The title font is `assets/fonts/Digitalt.woff`.
+- To change the layout, edit the `drawBanner` function in `tools/admin.html`, bump `BN.VER` (so every banner counts as out of date), run `python3 tools/build-admin.py`, deploy, and press **Redraw all**.

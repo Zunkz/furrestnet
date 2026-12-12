@@ -12,6 +12,7 @@ import { describeSubmissions, approveSubmission, rejectSubmission } from "./subm
 import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile, spotifyItem } from "./lookup.js";
 import { describeAnalytics } from "./analytics.js";
 import { describeProfiles, getProfile, saveProfiles } from "./profiles.js";
+import { describeBanners, bannerData, putBanner, proxyPic } from "./banners.js";
 
 const COOKIE = "furrest_admin";
 const SESSION_SECONDS = 12 * 3600;
@@ -280,6 +281,12 @@ export async function handleAdmin(request, env) {
     const r = await saveProfiles(env, body, whoFrom(request));
     return r.error ? json({ error: r.error }, r.status || 400) : json(r);
   }
+
+  // link-preview banners drawn by the panel (Images & fonts tab), see banners.js
+  if (route === "banners" && request.method === "GET") return json(await describeBanners(env));
+  if (route === "banner-data" && request.method === "GET") return json(await bannerData(env, request.url));
+  if (route === "banner" && request.method === "PUT") return putBanner(request, env);
+  if (route === "pic" && request.method === "GET") return proxyPic(request);
 
   if (route === "assets" && request.method === "GET") {
     const ov = await overrides(env, true);

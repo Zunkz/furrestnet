@@ -537,6 +537,7 @@
   })();
   function spPaused(v) {
     sp.paused = v;
+    stSet("furrest-paused", v ? 1 : 0); // remembered, so a reload keeps the music paused
     var b = document.getElementById("npPause");
     if (b) {
       b.classList.toggle("isp", v);
@@ -812,7 +813,12 @@
     });
     sp.i = -1;
     sp.timer = setInterval(spTick, 100);
+    var wasPaused = stGet("furrest-paused") === "1"; // read before spNext() resets it
     spNext();
+    if (wasPaused) {
+      spPaused(true);
+      a.pause();
+    }
     hDraw();
   }
   function spLoad() {

@@ -1,12 +1,12 @@
 // Link previews ("embeds"): when a link to the site is pasted into Discord, Bluesky, X, Telegram, Slack, iMessage... those apps read a
 // few <meta> tags from the page. This adds them to every page the Worker serves:
-//   - a shared artist link (/radio/index/?artist=Name) previews as that artist: a banner drawn on the fly with their cover art,
-//     name, genres and top songs (embed-image.js / banner.js), and no description text under the title;
+//   - a shared artist link (/radio/index/?artist=Name) previews as that artist: a wide banner with their cover art,
+//     name, genres and top songs (drawn in the admin panel, served by banners.js), and no description text under the title;
 //   - everything else previews with the site's own image (assets/icons/embed.png, swappable in the admin panel under Images & fonts).
 // It only ever ADDS tags (any og:/twitter: tags already in the page are replaced), and if anything goes wrong the page is served as it was.
 import { liveRows } from "./artists.js";
 import { peekProfile } from "./profiles.js";
-import { bannerInfo, bannerKey, BANNER_PATH } from "./embed-image.js";
+import { bannerStamp, BANNER_PATH } from "./banners.js";
 
 const MUSIC = /^\/radio\/index(?:\/(?:index\.html)?)?$/;
 const DEFAULT_IMAGE = "/assets/icons/embed.png"; // 1200 x 630
@@ -59,12 +59,6 @@ export async function addEmbed(res, request, env) {
     let link = origin + url.pathname;
     let image = origin + DEFAULT_IMAGE, alt = title, card = "summary_large_image", size = true;
 
-    // the site's colours, for the banner and for the card's stripe (preview bots only)
-    const metaColor = (name) => {
-      const m = new RegExp('<meta\\s[^>]*name="' + name + '"[^>]*>', "i").exec(html);
-      return ((m && /content="#([0-9a-f]{6})"/i.exec(m[0])) || [])[1] || "";
-    };
-
     if (isArtistLink(request)) {
       try {
         const q = squash(url.searchParams.get("artist")).slice(0, 120);
@@ -74,14 +68,13 @@ export async function addEmbed(res, request, env) {
           title = name + " \u00b7 Furry Music Index";
           desc = ""; noDesc = true; // no description under the title: the banner already shows the genres and songs
           link = origin + "/radio/index/?artist=" + encodeURIComponent(name);
-          const banner = await bannerInfo(env, request.url, name);
-          if (banner) {
-            // the banner: a wide picture drawn for this artist (the key in its address changes whenever what's on it changes)
-            const theme = { bg: metaColor("theme-color") || "140f43", accent: metaColor("embed-color") || "7f1fea" };
-            image = origin + BANNER_PATH + "?artist=" + encodeURIComponent(name) + "&bg=" + theme.bg + "&ac=" + theme.accent + "&v=" + (await bannerKey(banner, theme));
+          const stamp = await bannerStamp(env, name);
+          if (stamp) {
+            // the banner: a wide picture the admin panel drew for this artist (its address changes whenever a new one is uploaded)
+            image = origin + BANNER_PATH + "?artist=" + encodeURIComponent(name) + "&v=" + stamp;
             alt = name + " on The Furrest";
           } else {
-            // a name the banner can't draw: the artist's own picture as a small card, else the site's image
+            // no banner drawn yet: the artist's own picture as a small card, else the site's image
             const p = env.ASSET_STORE ? await peekProfile(env, name) : null;
             const pic = p && (p.pic || p.img);
             if (pic) {

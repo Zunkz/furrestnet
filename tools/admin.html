@@ -460,6 +460,18 @@ header.top #viewSite { margin-left: 0; }
       <div class="alist" id="sList"></div>
     </section>
     <section id="imagesPane" hidden>
+    <div class="dpanel fr" id="bnPanel">
+      <h3 class="dig">Artist link banners</h3>
+      <div class="meta">The picture shown when someone shares an artist's link (Discord, Bluesky, X...). It's drawn here, in your browser, from each artist's picture, genres and top songs, then saved to the site. Draw again after you add artists or change their picture, genres or songs.</div>
+      <div class="meta" id="bnInfo">Checking...</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn pri sm" id="bnGo" type="button" disabled>Draw banners</button>
+        <button class="btn sm" id="bnAllBtn" type="button" disabled>Redraw all</button>
+        <button class="btn sm" id="bnStop" type="button" hidden>Stop</button>
+      </div>
+      <div class="meta" id="bnProg"></div>
+      <canvas id="bnPrev" width="1200" height="630" hidden style="width:100%;max-width:480px;height:auto"></canvas>
+    </div>
     <div id="groups"></div>
     </section>
     <section id="analyticsPane" hidden>
@@ -710,6 +722,201 @@ header.top #viewSite { margin-left: 0; }
       .catch(function (e) { c.classList.remove("busy"); toast(e.message, true); });
   }
 
+  var BANNER_THEME = { bg: "#0a1235", accent: "#3f6cf2" };
+  /* ---------- artist link banners (the picture shown when an artist link is shared) ---------- */
+  /* BANNER-DRAW-START */
+  var BN = { W: 1200, H: 630, VER: 1, FONT: "FurrestBanner" };
+  function bnFit(ctx, text, maxW) { // cut the text (adding "..") until it fits
+    if (ctx.measureText(text).width <= maxW) return text;
+    while (text.length > 1 && ctx.measureText(text + "..").width > maxW) text = text.slice(0, -1);
+    return text.replace(/\s+$/, "") + "..";
+  }
+  function bnRound(ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+  function bnMix(a, b, t) {
+    var p = function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }, x = p(a), y = p(b);
+    return "rgb(" + x.map(function (v, i) { return Math.round(v + (y[i] - v) * t); }).join(",") + ")";
+  }
+  function bnSpacing(ctx, px) { try { ctx.letterSpacing = px + "px"; } catch (_) {} }
+  /* d = { name, genres[] (already cleaned), songs[] }; o = { pic (image or null), logo (image or null), bg, accent } */
+  function drawBanner(ctx, d, o) {
+    var W = BN.W, H = BN.H, F = BN.FONT + ", sans-serif", i;
+    var g = ctx.createLinearGradient(600 - 0.342 * 501, 315 - 0.94 * 501, 600 + 0.342 * 501, 315 + 0.94 * 501);
+    g.addColorStop(0, bnMix(o.bg, o.accent, 0.2)); g.addColorStop(0.55, o.bg); g.addColorStop(1, bnMix(o.bg, "#000000", 0.25));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    var seed = 20240611, rnd = function () { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    for (i = 0; i < 70; i++) {
+      var sz = rnd() < 0.15 ? 4 : rnd() < 0.5 ? 3 : 2;
+      ctx.fillStyle = "rgba(255,255,255," + (0.35 + rnd() * 0.5).toFixed(2) + ")";
+      ctx.fillRect(Math.round(rnd() * W), Math.round(rnd() * H), sz, sz);
+    }
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    [[90, 380, 17], [700, 140, 14], [650, 520, 12], [1110, 70, 11], [330, 560, 11], [960, 300, 9]].forEach(function (s) {
+      ctx.fillRect(s[0] - s[2], s[1], s[2] * 2, 2); ctx.fillRect(s[0], s[1] - s[2], 2, s[2] * 2 + 2);
+    });
+    ctx.strokeStyle = "rgba(190,205,255,0.6)"; ctx.lineWidth = 2; ctx.strokeRect(19, 19, W - 38, H - 38);
+
+    // cover art, tilted
+    ctx.save(); ctx.translate(291, 321); ctx.rotate(-5 * Math.PI / 180);
+    ctx.shadowColor = "rgba(130,170,255,0.55)"; ctx.shadowBlur = 46; ctx.fillStyle = "#e6edff"; bnRound(ctx, -199, -199, 398, 398, 6); ctx.fill();
+    ctx.shadowColor = "rgba(0,0,20,0.55)"; ctx.shadowBlur = 36; ctx.shadowOffsetY = 20; ctx.fill();
+    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.beginPath(); ctx.rect(-187, -187, 374, 374); ctx.clip();
+    if (o.pic) {
+      var pw = o.pic.width, ph = o.pic.height, k = Math.max(374 / pw, 374 / ph);
+      ctx.drawImage(o.pic, -187 + (374 - pw * k) / 2, -187 + (374 - ph * k) / 2, pw * k, ph * k);
+    } else {
+      var pg = ctx.createLinearGradient(-187, -187, 187, 187); pg.addColorStop(0, o.accent); pg.addColorStop(1, "#2bc8d7");
+      ctx.fillStyle = pg; ctx.fillRect(-187, -187, 374, 374);
+      ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = "230px " + F; ctx.textAlign = "center"; ctx.textBaseline = "middle"; bnSpacing(ctx, 0);
+      ctx.fillText(((d.name.replace(/[^A-Za-z0-9\u00c0-\u024f]/g, "")[0]) || (d.name[0] || "?")).toUpperCase(), 0, 12);
+    }
+    ctx.restore();
+
+    // text column
+    var X = 560, CW = 590;
+    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    var name = d.name.toUpperCase(), size = 128, lines;
+    ctx.font = size + "px " + F; bnSpacing(ctx, 1);
+    while (size > 60 && ctx.measureText(name).width > CW) { size -= 2; ctx.font = size + "px " + F; }
+    if (ctx.measureText(name).width <= CW) lines = [name];
+    else { // too long for one line: wrap onto two (cutting the end off as a last resort)
+      size = 68; ctx.font = size + "px " + F;
+      var words = name.split(" "), l1 = "", rest = words.slice();
+      while (rest.length) { var t = l1 ? l1 + " " + rest[0] : rest[0]; if (ctx.measureText(t).width > CW && l1) break; l1 = t; rest.shift(); }
+      lines = [bnFit(ctx, l1, CW)];
+      if (rest.length) lines.push(bnFit(ctx, rest.join(" "), CW));
+    }
+    var chips = d.genres.map(function (t) { return t.toUpperCase(); }), chipW = [], used = 0, shown = [];
+    ctx.font = "24px " + F; bnSpacing(ctx, 1.5);
+    for (i = 0; i < chips.length && shown.length < 3; i++) {
+      var cw = Math.ceil(ctx.measureText(chips[i]).width) + 28 + 4;
+      if (used + cw > CW - 70 && shown.length) break;
+      if (used + cw > CW) break;
+      shown.push(chips[i]); chipW.push(cw); used += cw + 12;
+    }
+    if (chips.length > shown.length) { var more = "+" + (chips.length - shown.length); shown.push(more); chipW.push(Math.ceil(ctx.measureText(more).width) + 32); }
+    ctx.font = "32px " + F; bnSpacing(ctx, 1);
+    var songs = d.songs.map(function (s) { return s.toUpperCase(); }).slice(0, 3), sepW = 24 + ctx.measureText("\u00b7").width;
+    function songsW(a) { var w = 0; a.forEach(function (s, j) { w += ctx.measureText(s).width + (j ? sepW : 0); }); return w; }
+    while (songs.length > 1 && songsW(songs) > CW) songs.pop();
+    if (songs.length) songs[0] = bnFit(ctx, songs[0], CW);
+    var nameH = lines.length * size * 0.98;
+    var total = 26 + 6 + nameH + 22 + (shown.length ? 44 + 14 : 0) + (songs.length ? 22 + 6 + 34 : 0);
+    var y = 112 + (410 - total) / 2;
+    ctx.font = "26px " + F; bnSpacing(ctx, 3.5); ctx.fillStyle = "#4fd2ea"; ctx.fillText("FURRY MUSIC INDEX", X, y + 22); y += 32;
+    ctx.font = size + "px " + F; bnSpacing(ctx, 1); ctx.lineJoin = "round";
+    lines.forEach(function (ln, j) {
+      var by = y + j * size * 0.98 + size * 0.83;
+      ctx.shadowColor = "rgba(120,160,255,0.45)"; ctx.shadowBlur = 22; ctx.fillStyle = "#ffffff"; ctx.fillText(ln, X, by);
+      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
+      ctx.fillStyle = "#070c3a"; ctx.strokeStyle = "#070c3a"; ctx.lineWidth = 6; ctx.fillText(ln, X + 4, by + 4); ctx.strokeText(ln, X + 2, by + 2);
+      ctx.strokeText(ln, X, by); ctx.fillStyle = "#ffffff"; ctx.fillText(ln, X, by);
+    });
+    y += nameH + 22;
+    if (shown.length) {
+      var cx = X; ctx.font = "24px " + F; bnSpacing(ctx, 1.5);
+      shown.forEach(function (t, j) {
+        ctx.fillStyle = "rgba(8,16,70,0.45)"; bnRound(ctx, cx + 1, y + 1, chipW[j] - 2, 42, 3); ctx.fill();
+        ctx.strokeStyle = "rgba(214,226,255,0.8)"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = "#eef3ff"; ctx.fillText(t, cx + 15, y + 30); cx += chipW[j] + 12;
+      });
+      y += 44 + 14;
+    }
+    if (songs.length) {
+      ctx.font = "22px " + F; bnSpacing(ctx, 3); ctx.fillStyle = "#4fd2ea"; ctx.fillText("TOP SONGS", X, y + 18); y += 28;
+      ctx.font = "32px " + F; bnSpacing(ctx, 1); var sx = X;
+      songs.forEach(function (s, j) {
+        if (j) { ctx.fillStyle = "#8fa6ff"; ctx.fillText("\u00b7", sx + 12, y + 28); sx += sepW; }
+        ctx.fillStyle = "#070c3a"; ctx.fillText(s, sx + 2, y + 30); ctx.fillStyle = "#ffffff"; ctx.fillText(s, sx, y + 28); sx += ctx.measureText(s).width;
+      });
+    }
+    bnSpacing(ctx, 0);
+    if (o.logo) ctx.drawImage(o.logo, W - 64 - 262, H - 46 - 115, 262, 115);
+  }
+  /* what goes on the banner for one artist: the genres and songs, tidied (the admin panel and a hash of this decide when a banner is out of date) */
+  function bnClean(a) {
+    var t = function (s) { return String(s || "").replace(/[\u2018\u2019\u201a\u2032]/g, "'").replace(/[\u201c\u201d\u201e\u2033]/g, '"').replace(/[\u00a0\u2009\u202f]/g, " ").replace(/\s+/g, " ").trim(); };
+    var clip = function (s, n) { return s.length > n ? s.slice(0, n - 2).trimEnd() + ".." : s; };
+    return {
+      name: t(a.name),
+      genres: String(a.genres || "").split(",").map(t).filter(Boolean).map(function (x) { return clip(x, 16); }),
+      songs: (a.songs || []).map(function (s) { return clip(t(s), 26); }).filter(Boolean)
+    };
+  }
+  /* BANNER-DRAW-END */
+  var bnHave = {}, bnList = [], bnBusy = false, bnStopNow = false;
+  function bnHex(buf) { return Array.prototype.slice.call(new Uint8Array(buf), 0, 8).map(function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
+  function bnSrc(a) { // fingerprint of everything drawn on this artist's banner
+    var d = bnClean(a);
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([BN.VER, d.name, d.genres, d.songs, a.pics, BANNER_THEME.bg, BANNER_THEME.accent]))).then(bnHex);
+  }
+  function bnRefresh() {
+    if (bnBusy) return Promise.resolve();
+    return Promise.all([api("/api/admin/banners"), api("/api/admin/banner-data")]).then(function (r) {
+      bnHave = r[0].have || {};
+      return Promise.all(r[1].artists.map(function (a) { return bnSrc(a).then(function (s) { return { a: a, src: s }; }); }));
+    }).then(function (list) {
+      bnList = list; bnShow();
+    }).catch(function (e) { if (e.status !== 401) $("#bnInfo").textContent = "Couldn't check the banners: " + e.message; });
+  }
+  function bnStale() { return bnList.filter(function (x) { return bnHave[x.a.name.toLowerCase()] !== x.src; }); }
+  function bnShow(msg) {
+    var stale = bnStale(), n = bnList.length;
+    $("#bnInfo").textContent = msg || (n ? (n - stale.length) + " of " + n + " artists have an up-to-date banner." + (stale.length ? " " + stale.length + " still need drawing." : "") : "No artists yet.");
+    $("#bnGo").disabled = bnBusy || !stale.length; $("#bnAllBtn").disabled = bnBusy || !n; $("#bnStop").hidden = !bnBusy;
+    $("#bnGo").textContent = stale.length ? "Draw " + stale.length + " missing / out of date" : "All banners are up to date";
+  }
+  function bnImage(url) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = url; }); }
+  function bnPic(urls) {
+    var chain = Promise.resolve(null);
+    urls.forEach(function (u) {
+      chain = chain.then(function (got) {
+        if (got) return got;
+        var same = u.charAt(0) === "/";
+        return fetch(same ? u : "/api/admin/pic?url=" + encodeURIComponent(u), { credentials: "same-origin" })
+          .then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return createImageBitmap(b); }).catch(function () { return null; });
+      });
+    });
+    return chain;
+  }
+  function bnRun(items) {
+    if (bnBusy || !items.length) return;
+    bnBusy = true; bnStopNow = false; bnShow("Getting ready...");
+    var cv = $("#bnPrev"), ctx = cv.getContext("2d"), done = 0, fails = 0, logo;
+    fetch("/assets/fonts/Digitalt.woff?t=" + Date.now()).then(function (r) { return r.arrayBuffer(); })
+      .then(function (buf) { var f = new FontFace(BN.FONT, buf); return f.load().then(function () { document.fonts.add(f); }); })
+      .then(function () { return bnImage("/assets/icons/embed-logo.png?t=" + Date.now()); })
+      .then(function (l) { logo = l; cv.hidden = false; })
+      .then(function () {
+        var chain = Promise.resolve();
+        items.forEach(function (x) {
+          chain = chain.then(function () {
+            if (bnStopNow) return;
+            $("#bnProg").textContent = "Drawing " + (done + fails + 1) + " of " + items.length + ": " + x.a.name;
+            return bnPic(x.a.pics).then(function (pic) {
+              drawBanner(ctx, bnClean(x.a), { pic: pic, logo: logo, bg: BANNER_THEME.bg, accent: BANNER_THEME.accent });
+              if (pic && pic.close) pic.close();
+              return new Promise(function (r) { cv.toBlob(r, "image/jpeg", 0.9); });
+            }).then(function (blob) {
+              return api("/api/admin/banner?name=" + encodeURIComponent(x.a.name) + "&src=" + x.src, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
+            }).then(function () { bnHave[x.a.name.toLowerCase()] = x.src; done++; }).catch(function (e) { fails++; if (e.status === 401) { bnStopNow = true; show("login"); } });
+          });
+        });
+        return chain;
+      }).catch(function (e) { toast("Couldn't start: " + (e && e.message || "something went wrong"), true); })
+      .then(function () {
+        bnBusy = false; $("#bnProg").textContent = "";
+        bnShow(); toast(done + " banner" + (done === 1 ? "" : "s") + " saved" + (fails ? ", " + fails + " failed" : "") + (bnStopNow ? " (stopped)" : ""), fails > 0);
+      });
+  }
+  $("#bnGo").addEventListener("click", function () { bnRun(bnStale()); });
+  $("#bnAllBtn").addEventListener("click", function () { if (confirm("Redraw every artist's banner?")) bnRun(bnList.slice()); });
+  $("#bnStop").addEventListener("click", function () { bnStopNow = true; });
+
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {};
   function setTab(which) {
@@ -718,6 +925,7 @@ header.top #viewSite { margin-left: 0; }
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
     });
+    if (which === "images") bnRefresh();
     try { if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which); } catch (_) {}
   }
   $("#tabText").addEventListener("click", function () { setTab("text"); });
