@@ -49,6 +49,12 @@ export async function servePublicProfile(request, env) {
   return new Response(body, { headers });
 }
 
+/* One artist's profile for the Worker's own use (link previews): cached like the public lookups. null if they have none. */
+export async function peekProfile(env, name) {
+  const p = (await loadProfiles(env))[lc(String(name).trim().slice(0, 120))];
+  return p ? { sp: p.sp || "", img: p.img || "", pic: p.pic || "", songs: p.songs || [] } : null;
+}
+
 /* GET /api/admin/profile?name=... -> one artist's whole profile, for the song editor in the Artists tab */
 export async function getProfile(env, name) {
   const p = (await loadProfiles(env, true))[lc(String(name).trim().slice(0, 120))];

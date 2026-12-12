@@ -4,6 +4,7 @@ import { loadText, applyText } from "./text.js";
 import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
 import { servePublicProfile } from "./profiles.js";
+import { embedRequest, addEmbed } from "./embed.js";
 import { track, isPageView } from "./analytics.js";
 
 // Friendly names for the Radio page buttons (the page's data-l keys). Anything else shows as the site it links to.
@@ -33,21 +34,25 @@ const handle = {
     // The artist list for the Music Index, with the admin panel's additions and removals applied.
     if (url.pathname === "/js/data/artists.js" && request.method === "GET" && env.ASSET_STORE) return serveArtists(request, env);
 
-    let res = await env.ASSETS.fetch(request);
-    if (request.method !== "GET" || !env.ASSET_STORE) return res;
+    // A shared artist link (?artist=Name) is always built fresh (never answered "unchanged"), so its link preview matches the artist's current picture.
+    let res = await env.ASSETS.fetch(embedRequest(request));
+    if (request.method !== "GET") return res;
 
     // Pages: apply the text edits made in the admin panel (Text tab), if there are any.
-    const edits = await loadText(env);
-    if (!Object.keys(edits).length) return res;
-    if (res.status === 304 && /text\/html/i.test(request.headers.get("accept") || "")) {
-      // The browser's cached copy may be from before an edit, so ask for the page again without the "unchanged?" headers.
-      const h = new Headers(request.headers);
-      h.delete("if-none-match");
-      h.delete("if-modified-since");
-      res = await env.ASSETS.fetch(new Request(request.url, { method: "GET", headers: h }));
+    const edits = env.ASSET_STORE ? await loadText(env) : {};
+    if (Object.keys(edits).length) {
+      if (res.status === 304 && /text\/html/i.test(request.headers.get("accept") || "")) {
+        // The browser's cached copy may be from before an edit, so ask for the page again without the "unchanged?" headers.
+        const h = new Headers(request.headers);
+        h.delete("if-none-match");
+        h.delete("if-modified-since");
+        res = await env.ASSETS.fetch(new Request(request.url, { method: "GET", headers: h }));
+      }
+      if (/text\/html/i.test(res.headers.get("content-type") || "")) res = applyText(res, edits);
     }
-    if (!/text\/html/i.test(res.headers.get("content-type") || "")) return res;
-    return applyText(res, edits);
+    // Link previews (Discord, Bluesky, X, Telegram...): the shared artist's picture, name and genres, or the site's own image (see embed.js).
+    if (res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) res = await addEmbed(res, request, env);
+    return res;
   },
 };
 

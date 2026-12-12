@@ -150,7 +150,7 @@
     repo: "Zunkz/furrest-songs",
     branch: "main",
     folders: [""],
-    first: "the rack.mp3",
+    first: "RUDOLPH REINDEER BOY.mp3",
     vol: 0.06,
     fadeIn: 0.25,
     fadeOut: 0.7,

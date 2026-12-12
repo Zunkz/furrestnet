@@ -68,6 +68,12 @@ No rebuild, no redeploy for either.
 - "Restore original" deletes the swapped file, so the copy that shipped in `public/assets/` is used again.
 - Swapped files are sent with `Cache-Control: no-cache` (they revalidate on every load). The built-in files are cached for an hour (`public/_headers`), so a visitor who already has the old file may need up to an hour to see a swap.
 
+## Link previews (embeds)
+When a link to the site is pasted into Discord, Bluesky, X, Telegram, Slack or a messaging app, it shows a preview card. The Worker adds the tags those apps read (`src/embed.js`) to every page:
+- A shared **artist link** (the Share button gives `/radio/index/?artist=Name`) previews as that artist: their name, genres and top songs, with their **picture** (the custom picture link if you set one, otherwise the Spotify picture). Artists with no picture yet show the site's image, so run **Profile pictures & songs** to fill pictures in for more artists.
+- Every other page, and artists without a picture, show the site's image: **Images & fonts → Icons → Link preview image** (`assets/icons/embed.png`, 1200 x 630). Swap it there like any other image.
+- Changes show up straight away on the site, but Discord, X and others keep their own copy of a preview for a while (hours to days). To refresh one: Discord, post the link with `?x=1` added; X and Bluesky have a card validator / "refresh" in their post tools.
+
 ## One-time setup
 1. Create the bucket: `npx wrangler r2 bucket create furrest-assets` (the name must match `r2_buckets` in `wrangler.jsonc`).
 2. Set the password: `npx wrangler secret put ADMIN_PASSWORD` (or Worker > Settings > Variables and Secrets, type **Secret**). Use a long one.
