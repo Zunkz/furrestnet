@@ -2026,6 +2026,11 @@ header.top #viewSite { margin-left: 0; }
     var d = el("details"), s = el("summary", null, title + " (" + items.length + ")"), list = el("div", "pl"), boxes = [];
     if (open) d.open = true;
     d.appendChild(s); d.appendChild(list);
+    if (items.length > 1) { // one click to tick (or untick) everything in this group
+      var all = el("button", "btn sm", "Tick all"); all.type = "button";
+      all.addEventListener("click", function () { var on = all.textContent === "Tick all"; boxes.forEach(function (b) { b.cb.checked = on; }); all.textContent = on ? "Untick all" : "Tick all"; });
+      list.appendChild(all);
+    }
     items.forEach(function (it) {
       var lab = el("label"), cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = it.on == null ? checked : it.on; lab.appendChild(cb);
       if (it.href) { var an = el("a", null, it.label); an.href = it.href; an.target = "_blank"; an.rel = "noopener"; lab.appendChild(an); } else lab.appendChild(el("span", null, it.label)); if (it.note) lab.appendChild(el("small", null, it.note));
@@ -2311,6 +2316,8 @@ header.top #viewSite { margin-left: 0; }
   // true when something already on the artist's line agrees with the match (same Spotify id, or the platform is already listed for them)
   function mbBacked(row, s) {
     if (row[4] && s.spotify && s.spotify === row[4]) return true;
+    var lk = row[5] && typeof row[5] === "object" ? row[5] : {}, same = function (a, b) { return String(a).toLowerCase().replace(/\/+$/, "") === String(b).toLowerCase().replace(/\/+$/, ""); };
+    if (Object.keys(s.links || {}).some(function (p) { return lk[p] && same(lk[p], s.links[p]); })) return true; // one of their saved links is exactly the one MusicBrainz lists
     var listed = platsOf(row);
     return Object.keys(s.links || {}).some(function (p) { return listed.indexOf(p) >= 0; }) || (!!s.spotify && listed.indexOf("Spotify") >= 0);
   }
