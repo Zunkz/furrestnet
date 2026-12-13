@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0A1235" />
+    <meta name="theme-color" content="#140F43" />
     <meta name="color-scheme" content="dark" />
     <meta name="robots" content="noindex" />
     <title data-t="404.title">Page not found | The Furrest</title>
@@ -19,11 +19,37 @@
         font-style: normal;
         font-display: swap;
       }
+:root {
+  --tc-night: 20, 15, 67;  /* #140f43 */
+  --tc-edge: 150, 160, 255;  /* #96a0ff */
+  --tc-soft: 198, 204, 245;  /* #c6ccf5 */
+  --tc-accent: 127, 31, 234;  /* #7f1fea */
+  --tc-cyan: 43, 200, 215;  /* #2bc8d7 */
+  --tc-c02: 102, 92, 255;  /* #665cff */
+  --tc-surface: 32, 27, 104;  /* #201b68 */
+  --tc-c03: 43, 37, 144;  /* #2b2590 */
+  --tc-grad-end: 182, 120, 255;  /* #b678ff */
+  --tc-lav-alt: 191, 192, 248;  /* #bfc0f8 */
+  --tc-accent-alt: 127, 31, 234;  /* #7f1fea */
+}
+html[data-theme="snow"] {
+  --tc-night: 10, 18, 53;  /* #0a1235 */
+  --tc-edge: 170, 215, 255;  /* #aad7ff */
+  --tc-soft: 198, 220, 245;  /* #c6dcf5 */
+  --tc-accent: 63, 108, 242;  /* #3f6cf2 */
+  --tc-cyan: 79, 214, 236;  /* #4fd6ec */
+  --tc-c02: 92, 141, 255;  /* #5c8dff */
+  --tc-surface: 19, 40, 106;  /* #13286a */
+  --tc-c03: 29, 69, 144;  /* #1d4590 */
+  --tc-grad-end: 120, 160, 255;  /* #78a0ff */
+  --tc-lav-alt: 191, 208, 248;  /* #bfd0f8 */
+  --tc-accent-alt: 31, 92, 234;  /* #1f5cea */
+}
       :root {
-        --bg: #0a1235;
+        --bg: rgb(var(--tc-night));
         --ink: #f4f7ff;
-        --soft: #c6dcf5;
-        --line: rgba(170, 215, 255, 0.2);
+        --soft: rgb(var(--tc-soft));
+        --line: rgba(var(--tc-edge), 0.2);
         color-scheme: dark;
       }
       * {
@@ -49,20 +75,20 @@
         background-image:
           radial-gradient(
             800px 500px at 85% -5%,
-            rgba(63, 108, 242, 0.32),
+            rgba(var(--tc-accent), 0.32),
             transparent 60%
           ),
           radial-gradient(
             700px 600px at -5% 30%,
-            rgba(92, 141, 255, 0.28),
+            rgba(var(--tc-c02), 0.28),
             transparent 60%
           ),
           radial-gradient(
             600px 500px at 60% 105%,
-            rgba(79, 214, 236, 0.16),
+            rgba(var(--tc-cyan), 0.16),
             transparent 60%
           ),
-          linear-gradient(180deg, #0a1235 0%, #13286a 45%, #1d4590 100%);
+          linear-gradient(180deg, rgb(var(--tc-night)) 0%, rgb(var(--tc-surface)) 45%, rgb(var(--tc-c03)) 100%);
         background-attachment: fixed;
       }
       main {
@@ -84,11 +110,11 @@
         font-size: clamp(110px, 28vw, 220px);
         line-height: 0.9;
         letter-spacing: 0.01em;
-        background: linear-gradient(100deg, #2bc8d7 0%, #8d9bff 50%, #78a0ff 100%);
+        background: linear-gradient(100deg, #2bc8d7 0%, #8d9bff 50%, rgb(var(--tc-grad-end)) 100%);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
-        filter: drop-shadow(0 12px 40px rgba(63, 108, 242, 0.45));
+        filter: drop-shadow(0 12px 40px rgba(var(--tc-accent), 0.45));
       }
       h2 {
         margin: 0;
@@ -118,20 +144,20 @@
         letter-spacing: 0.04em;
         text-decoration: none;
         color: #fff;
-        background: linear-gradient(135deg, #1f5cea, #4f6bf0);
+        background: linear-gradient(135deg, rgb(var(--tc-accent-alt)), #4f6bf0);
         box-shadow:
-          0 10px 30px -8px rgba(63, 108, 242, 0.7),
+          0 10px 30px -8px rgba(var(--tc-accent), 0.7),
           inset 0 1px 0 rgba(255, 255, 255, 0.28);
         transition: 0.25s;
       }
       .btn:hover {
         transform: translateY(-2px);
         box-shadow:
-          0 16px 36px -8px rgba(63, 108, 242, 0.85),
+          0 16px 36px -8px rgba(var(--tc-accent), 0.85),
           inset 0 1px 0 rgba(255, 255, 255, 0.28);
       }
       :focus-visible {
-        outline: 3px solid #bfd0f8;
+        outline: 3px solid rgb(var(--tc-lav-alt));
         outline-offset: 3px;
       }
       @media (prefers-reduced-motion: reduce) {

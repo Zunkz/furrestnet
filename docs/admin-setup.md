@@ -1,11 +1,12 @@
 # Admin panel (edit text, swap images and fonts)
 
-Go to `https://your-site/admin` and log in. There are five tabs:
+Go to `https://your-site/admin` and log in. The main tabs are:
 
 - **Text**: change the wording on the site (headings, menu, rules, buttons, the artist spotlight, form hints, the page title and description) and where its buttons link to. Edit the boxes, press **Save changes**, and it is live straight away.
 - **Artists**: add, edit or remove artists in the Music Index. Changes are staged until you press **Save changes**, then they are live straight away.
 - **Submissions**: artists who used the **Request** button on the Music Index page wait here for review. **Approve** adds them to the index straight away, **Reject** removes them from the queue.
 - **Images & fonts**: replace any logo, icon, font or cover sheet. Also live straight away.
+- **Theme**: switch the whole site between **Standard** and **Snow** (colours, logo, falling snow, first song). One click, live straight away, and the admin panel changes colour with it. See `docs/themes.md`.
 - **History**: the last 10 saved versions of the artist list and of the page text (with **Restore this version**), and a change log of what changed and when.
 
 No rebuild, no redeploy for either.

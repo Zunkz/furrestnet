@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="__THEME__">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -9,10 +9,34 @@
 <style>
 @font-face { font-family: "Digitalt"; src: url(/assets/fonts/Digitalt.woff) format("woff"); font-weight: 400; font-display: swap; }
 :root {
-  --bg: #0a1235; --line: rgba(170, 215, 255, 0.2); --ink: #f4f7ff; --soft: #c6dcf5; --mute: #9ec0dc;
-  --coral: #3f6cf2; --coral2: #1f8fcf; --lav: #b9d6ff; --cyan: #4fd6ec;
-  --frameC: rgba(170, 215, 255, 0.6); --fill: rgba(14, 34, 96, 0.96); --hov: #b9d6ff;
-  --glow1: rgba(63, 108, 242, 0.32); --glow2: rgba(79, 214, 236, 0.14);
+  --tc-night: 20, 15, 67;  /* #140f43 */
+  --tc-edge: 150, 160, 255;  /* #96a0ff */
+  --tc-soft: 198, 204, 245;  /* #c6ccf5 */
+  --tc-mute: 158, 165, 220;  /* #9ea5dc */
+  --tc-accent: 127, 31, 234;  /* #7f1fea */
+  --tc-accent2: 79, 107, 240;  /* #4f6bf0 */
+  --tc-lav: 191, 192, 248;  /* #bfc0f8 */
+  --tc-cyan: 43, 200, 215;  /* #2bc8d7 */
+  --tc-panel: 26, 20, 92;  /* #1a145c */
+  --tc-hi: 201, 182, 255;  /* #c9b6ff */
+}
+html[data-theme="snow"] {
+  --tc-night: 10, 18, 53;  /* #0a1235 */
+  --tc-edge: 170, 215, 255;  /* #aad7ff */
+  --tc-soft: 198, 220, 245;  /* #c6dcf5 */
+  --tc-mute: 158, 192, 220;  /* #9ec0dc */
+  --tc-accent: 63, 108, 242;  /* #3f6cf2 */
+  --tc-accent2: 31, 143, 207;  /* #1f8fcf */
+  --tc-lav: 185, 214, 255;  /* #b9d6ff */
+  --tc-cyan: 79, 214, 236;  /* #4fd6ec */
+  --tc-panel: 14, 34, 96;  /* #0e2260 */
+  --tc-hi: 185, 214, 255;  /* #b9d6ff */
+}
+:root {
+  --bg: rgb(var(--tc-night)); --line: rgba(var(--tc-edge), 0.2); --ink: #f4f7ff; --soft: rgb(var(--tc-soft)); --mute: rgb(var(--tc-mute));
+  --coral: rgb(var(--tc-accent)); --coral2: rgb(var(--tc-accent2)); --lav: rgb(var(--tc-lav)); --cyan: rgb(var(--tc-cyan));
+  --frameC: rgba(var(--tc-edge), 0.6); --fill: rgba(var(--tc-panel), 0.96); --hov: rgb(var(--tc-hi));
+  --glow1: rgba(var(--tc-accent), 0.32); --glow2: rgba(var(--tc-cyan), 0.14);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -302,6 +326,13 @@ header.top #viewSite { margin-left: 0; }
   .atools select.field { font-size: 14px; }
 }
 
+/* theme picker */
+.tswatch { display: flex; height: 54px; overflow: hidden; clip-path: polygon(0 0, 100% 5%, 99% 100%, 1% 95%); }
+.tswatch i { flex: 1; display: block; }
+.card.tcard.on { --frame: var(--cyan); }
+.tcard .tx { display: flex; flex-wrap: wrap; gap: 6px; min-height: 22px; }
+.tcard .bd { color: var(--soft); font-size: 15px; line-height: 1.5; }
+#themeMsg { margin-top: 16px; max-width: 80ch; }
 </style>
 </head>
 <body>
@@ -330,6 +361,7 @@ header.top #viewSite { margin-left: 0; }
       <button class="btn sm" id="tabArtists" type="button" role="tab" aria-selected="false">Artists</button>
       <button class="btn sm" id="tabSubmissions" type="button" role="tab" aria-selected="false">Submissions</button>
       <button class="btn sm" id="tabImages" type="button" role="tab" aria-selected="false">Images &amp; fonts</button>
+      <button class="btn sm" id="tabTheme" type="button" role="tab" aria-selected="false">Theme</button>
       <button class="btn sm" id="tabHistory" type="button" role="tab" aria-selected="false">History</button>
       <button class="btn sm" id="tabAnalytics" type="button" role="tab" aria-selected="false">Analytics</button>
     </div>
@@ -463,6 +495,14 @@ header.top #viewSite { margin-left: 0; }
       <div class="atools"><div class="meta" id="sCount"></div></div>
       <div class="alist" id="sList"></div>
     </section>
+    <section id="themePane" hidden>
+      <div class="group">
+        <h2 class="dig">Site theme</h2>
+        <p class="gd">Pick the look of the whole site: colours, logo and extras. It goes live straight away for every visitor, with no rebuild or redeploy, and you can switch back any time. This panel changes colour with it.</p>
+        <div class="grid" id="themeGrid"></div>
+        <div class="meta" id="themeMsg" aria-live="polite"></div>
+      </div>
+    </section>
     <section id="imagesPane" hidden>
     <div class="dpanel fr" id="bnPanel">
       <h3 class="dig">Artist link banners</h3>
@@ -577,10 +617,11 @@ header.top #viewSite { margin-left: 0; }
     if (!tdata || !dirtyCount()) loadText();
     if (!adata || !artDirty()) loadArtists();
     loadSubs();
+    loadTheme();
     return api("/api/admin/assets").then(function (d) {
       show("main"); render(d.assets, d.groups);
       var h = location.hash.slice(1);
-      setTab(["images", "artists", "submissions", "history", "analytics"].indexOf(h) >= 0 ? h : "text");
+      setTab(["images", "artists", "submissions", "theme", "history", "analytics"].indexOf(h) >= 0 ? h : "text");
       if (h === "history") loadHistory();
       if (h === "analytics") loadAnalytics();
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
@@ -726,7 +767,7 @@ header.top #viewSite { margin-left: 0; }
       .catch(function (e) { c.classList.remove("busy"); toast(e.message, true); });
   }
 
-  var BANNER_THEME = { bg: "#0a1235", accent: "#3f6cf2" };
+  var BANNER_THEME = { bg: "#140f43", accent: "#7f1fea" }, BN_LOGO = "/assets/icons/embed-logo.png"; // replaced by the active theme (see the Theme tab code)
   /* ---------- artist link banners (the picture shown when an artist link is shared) ---------- */
   /* BANNER-DRAW-START */
   var BN = { W: 1200, H: 630, VER: 1, FONT: "FurrestBanner" };
@@ -893,7 +934,7 @@ header.top #viewSite { margin-left: 0; }
     var cv = $("#bnPrev"), ctx = cv.getContext("2d"), done = 0, fails = 0, logo;
     fetch("/assets/fonts/Digitalt.woff?t=" + Date.now()).then(function (r) { return r.arrayBuffer(); })
       .then(function (buf) { var f = new FontFace(BN.FONT, buf); return f.load().then(function () { document.fonts.add(f); }); })
-      .then(function () { return bnImage("/assets/icons/embed-logo.png?t=" + Date.now()); })
+      .then(function () { return bnImage(BN_LOGO + "?t=" + Date.now()); })
       .then(function (l) { logo = l; cv.hidden = false; })
       .then(function () {
         var chain = Promise.resolve();
@@ -924,16 +965,67 @@ header.top #viewSite { margin-left: 0; }
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {};
   function setTab(which) {
-    ["text", "artists", "submissions", "images", "history", "analytics"].forEach(function (n) {
+    ["text", "artists", "submissions", "images", "theme", "history", "analytics"].forEach(function (n) {
       var on = n === which;
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
     });
-    if (which === "images") bnRefresh();
+    if (which === "images") (themeReady || Promise.resolve()).then(bnRefresh); // banners are drawn in the active theme's colours
     try { if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which); } catch (_) {}
   }
   $("#tabText").addEventListener("click", function () { setTab("text"); });
   $("#tabImages").addEventListener("click", function () { setTab("images"); });
+
+  /* ---------- theme ---------- */
+  var themeData = null, themeReady = null, themeBusy = false;
+  function useTheme(d) { // dress the panel and the banner drawing in the site's current theme
+    themeData = d;
+    document.documentElement.setAttribute("data-theme", d.current);
+    var t = d.themes.filter(function (x) { return x.id === d.current; })[0];
+    if (t) { BANNER_THEME = { bg: t.banner.bg, accent: t.banner.accent }; BN_LOGO = "/" + t.embedLogo; }
+  }
+  function loadTheme() {
+    themeReady = api("/api/admin/theme").then(function (d) { useTheme(d); renderTheme(); })
+      .catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
+    return themeReady;
+  }
+  function renderTheme() {
+    var grid = $("#themeGrid"); grid.innerHTML = "";
+    if (!themeData) return;
+    themeData.themes.forEach(function (t) {
+      var live = t.id === themeData.current;
+      var c = el("article", "card fr tcard" + (live ? " on" : ""));
+      var sw = el("div", "tswatch"); sw.setAttribute("aria-hidden", "true");
+      t.swatch.forEach(function (col) { var i = el("i"); i.style.background = col; sw.appendChild(i); });
+      c.appendChild(sw);
+      var head = el("div", "ch");
+      head.appendChild(el("h3", "dig", t.label));
+      if (live) head.appendChild(el("span", "chip on", "Live now"));
+      c.appendChild(head);
+      c.appendChild(el("div", "bd", t.blurb));
+      var tx = el("div", "tx");
+      (t.extras || []).forEach(function (x) { tx.appendChild(el("span", "chip", x)); });
+      c.appendChild(tx);
+      var acts = el("div", "acts");
+      var b = el("button", "btn sm" + (live ? "" : " pri"), live ? "In use" : "Use " + t.label);
+      b.type = "button"; b.disabled = live || themeBusy;
+      b.addEventListener("click", function () { pickTheme(t); });
+      acts.appendChild(b); c.appendChild(acts);
+      grid.appendChild(c);
+    });
+  }
+  function pickTheme(t) {
+    if (themeBusy || !themeData || t.id === themeData.current) return;
+    themeBusy = true; renderTheme();
+    api("/api/admin/theme", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme: t.id }) })
+      .then(function (d) {
+        useTheme(d); themeBusy = false; renderTheme();
+        $("#themeMsg").textContent = "Switched to " + t.label + ". Visitors see it the next time a page loads. Artist link banners drawn in the old colours show as out of date under Images & fonts: press Redraw all there to refresh them.";
+        toast(t.label + " theme is live");
+      })
+      .catch(function (e) { themeBusy = false; renderTheme(); if (e.status === 401) show("login"); else toast(e.message, true); });
+  }
+  $("#tabTheme").addEventListener("click", function () { setTab("theme"); loadTheme(); });
 
   function loadText() {
     return api("/api/admin/text").then(function (d) { tdata = d; tdirty = {}; renderText(); }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
@@ -2936,7 +3028,7 @@ header.top #viewSite { margin-left: 0; }
     }).catch(function (e) { if (e.status === 401) show("login"); else { toast(e.message, true); if (e.status === 404) loadHistory(); } })
       .then(function () { btn.disabled = false; });
   }
-  var KIND_LABEL = { artists: "Artists", text: "Text", image: "Images", restore: "Restore", submission: "Submission" };
+  var KIND_LABEL = { artists: "Artists", text: "Text", image: "Images", restore: "Restore", submission: "Submission", theme: "Theme" };
   function renderLog(entries) {
     var list = $("#hList"); list.innerHTML = "";
     $("#hCount").textContent = entries.length ? entries.length + " changes" : "";

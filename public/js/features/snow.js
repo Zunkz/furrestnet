@@ -1,4 +1,6 @@
 (function () {
+  // Snow theme only: the Worker puts data-theme="snow" on <html> (admin panel > Theme). Any other theme: do nothing.
+  if (document.documentElement.getAttribute("data-theme") !== "snow") return;
   var cv = document.createElement("canvas"),
     cx = cv.getContext && cv.getContext("2d");
   if (!cx) return;

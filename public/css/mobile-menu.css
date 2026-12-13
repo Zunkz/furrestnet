@@ -2,12 +2,12 @@
    (instead of the bar that used to sit at the bottom of the screen). Same breakpoint as the old bottom bar.
    Loaded after the other stylesheets on purpose: it overrides the old bottom-bar rules. The toggle is in js/core/router.js. */
 :root {
-  --mm-frame: rgba(170, 215, 255, 0.6);
-  --mm-fill: rgba(14, 34, 96, 0.96);
-  --mm-panel: rgba(10, 18, 53, 0.97);
-  --mm-hi: #b9d6ff;
-  --mm-a: #3f6cf2;
-  --mm-b: #1f8fcf;
+  --mm-frame: rgba(var(--tc-edge), 0.6);
+  --mm-fill: rgba(var(--tc-panel), 0.96);
+  --mm-panel: rgba(var(--tc-night), 0.97);
+  --mm-hi: rgb(var(--tc-hi));
+  --mm-a: rgb(var(--tc-accent));
+  --mm-b: rgb(var(--tc-accent2));
 }
 .menubtn { display: none; }
 

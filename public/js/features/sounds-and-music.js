@@ -150,7 +150,8 @@
     repo: "Zunkz/furrest-songs",
     branch: "main",
     folders: [""],
-    first: "the rack.mp3",
+    // the track that plays first, per theme (the Worker sets data-theme on <html>)
+    first: document.documentElement.getAttribute("data-theme") === "snow" ? "the rack.mp3" : "RUDOLPH REINDEER BOY.mp3",
     vol: 0.06,
     fadeIn: 0.25,
     fadeOut: 0.7,

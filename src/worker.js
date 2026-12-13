@@ -1,6 +1,7 @@
 import { onRequestPost, onRequest } from "./request.js";
 import { handleAdmin, handleAsset } from "./admin.js";
 import { loadText, applyText } from "./text.js";
+import { loadTheme, applyTheme } from "./theme.js";
 import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
 import { servePublicProfile } from "./profiles.js";
@@ -40,6 +41,9 @@ const handle = {
     // A shared artist link (?artist=Name) is always built fresh (never answered "unchanged"), so its link preview matches the artist's current picture.
     let res = await env.ASSETS.fetch(embedRequest(request));
     if (request.method !== "GET") return res;
+
+    // Pages: put the theme chosen in the admin panel on them (Standard is served as it is; see theme.js).
+    if (env.ASSET_STORE && /text\/html/i.test(res.headers.get("content-type") || "")) res = applyTheme(res, await loadTheme(env));
 
     // Pages: apply the text edits made in the admin panel (Text tab), if there are any.
     const edits = env.ASSET_STORE ? await loadText(env) : {};

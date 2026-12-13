@@ -2,10 +2,12 @@
 //   /admin                  the panel (password protected)
 //   /api/admin/*            JSON API used by the panel
 //   /assets/*               served from R2 when an override exists, otherwise from the static files
+//   /api/admin/theme        which site theme is on (see theme.js)
 //   /api/admin/history      kept versions of artists.json / text.json (+ restore), and /api/admin/changelog
 // Needs: R2 bucket bound as ASSET_STORE, secret ADMIN_PASSWORD (optional ADMIN_SECRET). See docs/admin-setup.md.
 import PAGE from "./admin-page.js";
 import { describeText, saveText, restoreText } from "./text.js";
+import { loadTheme, describeTheme, saveTheme } from "./theme.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
@@ -24,7 +26,8 @@ const MB = 1024 * 1024;
 export const CATALOG = [
   { path: "assets/icons/favicon.png", group: "Icons", label: "Favicon", where: "Browser tab icon.", kinds: ["png"], max: 2 * MB },
   { path: "assets/icons/embed.png", group: "Icons", label: "Link preview image", where: "Shown when a link to the site is shared (Discord, Bluesky, X, Telegram...). Shared artist links get their own banner instead. 1200 x 630 works best.", kinds: ["png"], max: 2 * MB },
-  { path: "assets/icons/embed-logo.png", group: "Icons", label: "Link preview logo", where: "The logo in the corner of the banner shown when an artist link is shared. PNG, about 524 x 229, transparent background.", kinds: ["png"], max: 2 * MB },
+  { path: "assets/icons/embed-logo.png", group: "Icons", label: "Link preview logo (Standard theme)", where: "The logo in the corner of the banner shown when an artist link is shared. PNG, about 524 x 229, transparent background.", kinds: ["png"], max: 2 * MB },
+  { path: "assets/icons/embed-logo-snow.png", group: "Icons", label: "Link preview logo (Snow theme)", where: "Same as above, used while the Snow theme is on.", kinds: ["png"], max: 2 * MB },
   { path: "assets/icons/spotlight-avatar.webp", group: "Icons", label: "Spotlight avatar", where: "Artist spotlight picture on the radio page.", kinds: IMG, max: 6 * MB },
   { path: "assets/icons/social-fluxer.png", group: "Social logos", label: "Fluxer", where: "Home page social buttons.", kinds: IMG, max: 4 * MB },
   { path: "assets/icons/social-bluesky.png", group: "Social logos", label: "Bluesky", where: "Home page social buttons and the radio page Follow artists button.", kinds: IMG, max: 4 * MB },
@@ -171,7 +174,8 @@ export async function handleAdmin(request, env) {
   if (p === "/admin") {
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
-    return new Response(request.method === "HEAD" ? null : PAGE.replace("__NONCE__", nonce), {
+    const theme = await loadTheme(env); // the panel is dressed in the site's current theme
+    return new Response(request.method === "HEAD" ? null : PAGE.replace("__NONCE__", nonce).replace("__THEME__", theme), {
       headers: {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
@@ -347,6 +351,20 @@ export async function handleAdmin(request, env) {
     const r = await saveText(env, body, { from: whoFrom(request), note: cleanNote(body, "Edited the page text") });
     if (r.error) return json({ error: r.error }, r.status || 400);
     return json(await describeText(env));
+  }
+
+  // Site theme (the "Theme" tab): which look the site has. Stored in R2, applied to every page by the Worker (see theme.js).
+  if (route === "theme" && request.method === "GET") return json(await describeTheme(env));
+  if (route === "theme" && request.method === "PUT") {
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return json({ error: "Bad request" }, 400);
+    }
+    const r = await saveTheme(env, body, { from: whoFrom(request) });
+    if (r.error) return json({ error: r.error }, r.status || 400);
+    return json(await describeTheme(env));
   }
 
   // Save history: the kept versions of artists.json / text.json, and putting one back. Plus the change log.
