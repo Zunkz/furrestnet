@@ -10,7 +10,8 @@
     ok =
       (seg.length === 1 && (first === "" || first === "index" || views.indexOf(first) > -1)) ||
       (seg.length === 2 && views.indexOf(first) > -1 && /^index\.html?$/i.test(seg[1])) ||
-      (first === "radio" && seg.length >= 2 && seg.length <= 3 && /^index(\.html?)?$/i.test(seg[1]) && (seg.length === 2 || /^index\.html?$/i.test(seg[2])));
+      (first === "radio" && seg.length >= 2 && seg.length <= 3 && /^index(\.html?)?$/i.test(seg[1]) && (seg.length === 2 || /^index\.html?$/i.test(seg[2]))) ||
+      (first === "radio" && /^index$/i.test(seg[1] || "") && /^request$/i.test(seg[2] || "") && (seg.length === 3 || (seg.length === 4 && /^index\.html?$/i.test(seg[3]))));
   if (ok) return;
   document.documentElement.style.visibility = "hidden";
   fetch("/404.html", { cache: "no-store" })
@@ -31,9 +32,9 @@
     .catch(function () { location.replace("/404.html"); });
 })();
 </script>
-    <script src="js/core/router.js?v=067083b2"></script>
-    <script src="js/core/low-effects-mode.js?v=067083b2"></script>
-    <script src="js/core/debug-downloads.js?v=067083b2"></script>
+    <script src="js/core/router.js?v=96087313"></script>
+    <script src="js/core/low-effects-mode.js?v=96087313"></script>
+    <script src="js/core/debug-downloads.js?v=96087313"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -63,10 +64,10 @@
         rel="stylesheet"
     /></noscript>
     <link rel="preload" href="assets/fonts/Digitalt.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="css/main.css?v=067083b2" />
-    <link rel="stylesheet" href="css/radio-player.css?v=067083b2" />
-    <link rel="stylesheet" href="css/music.css?v=067083b2" />
-    <link rel="stylesheet" href="css/mobile-menu.css?v=067083b2" />
+    <link rel="stylesheet" href="css/main.css?v=96087313" />
+    <link rel="stylesheet" href="css/radio-player.css?v=96087313" />
+    <link rel="stylesheet" href="css/music.css?v=96087313" />
+    <link rel="stylesheet" href="css/mobile-menu.css?v=96087313" />
   </head>
   <body>
     <header class="top">
@@ -442,15 +443,15 @@
       </div>
     </main>
 
-    <script src="js/data/logo.js?v=067083b2"></script>
-    <script src="js/data/covers.js?v=067083b2"></script>
-    <script src="js/core/page-core.js?v=067083b2"></script>
-    <script src="js/core/scroll-fit.js?v=067083b2"></script>
-    <script src="js/features/throw-physics.js?v=067083b2"></script>
-    <script src="js/features/stars.js?v=067083b2"></script>
-    <script src="js/features/snow.js?v=067083b2"></script>
-    <script src="js/features/cover-mosaic.js?v=067083b2"></script>
-    <script src="js/features/music.js?v=067083b2"></script>
+    <script src="js/data/logo.js?v=96087313"></script>
+    <script src="js/data/covers.js?v=96087313"></script>
+    <script src="js/core/page-core.js?v=96087313"></script>
+    <script src="js/core/scroll-fit.js?v=96087313"></script>
+    <script src="js/features/throw-physics.js?v=96087313"></script>
+    <script src="js/features/stars.js?v=96087313"></script>
+    <script src="js/features/snow.js?v=96087313"></script>
+    <script src="js/features/cover-mosaic.js?v=96087313"></script>
+    <script src="js/features/music.js?v=96087313"></script>
     <button
       id="sfxBtn"
       type="button"
@@ -588,9 +589,9 @@
         <ol id="npHistList"></ol>
       </div>
     </div>
-    <script src="js/features/sounds-and-music.js?v=067083b2"></script>
-    <script src="js/features/spotlight-request-switch.js?v=067083b2"></script>
-    <script src="js/features/request-form.js?v=067083b2"></script>
-    <script src="js/features/artist-submit.js?v=067083b2"></script>
+    <script src="js/features/sounds-and-music.js?v=96087313"></script>
+    <script src="js/features/spotlight-request-switch.js?v=96087313"></script>
+    <script src="js/features/request-form.js?v=96087313"></script>
+    <script src="js/features/artist-submit.js?v=96087313"></script>
   </body>
 </html>

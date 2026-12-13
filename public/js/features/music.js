@@ -269,17 +269,16 @@
     pGen.innerHTML = ""; c._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; pGen.appendChild(s); });
     pGen.hidden = !c._g.length;
     fillMenu(c, pLinks);
-    pLinks.hidden = c._h.length >= PLATS.length;
-    pSocials.innerHTML = "";
+        pSocials.innerHTML = "";
     [["Bluesky", "assets/icons/social-bluesky.png"], ["Twitter", "assets/icons/social-twitter.png"]].forEach(function (x) {
       if (!c._s[x[0]]) return;
       var a = document.createElement("a"), im = new Image();
       a.href = c._s[x[0]]; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-s", x[0]);
       a.setAttribute("aria-label", c._n + " on " + x[0]);
       im.src = x[1]; im.alt = ""; im.width = 18; im.height = 16; im.draggable = false;
-      a.appendChild(im); a.appendChild(document.createTextNode(x[0])); pSocials.appendChild(a);
+      a.appendChild(im); a.appendChild(document.createTextNode(x[0])); pLinks.appendChild(a);
     });
-    pSocials.hidden = !pSocials.children.length;
+    pSocials.hidden = true; pLinks.hidden = !pLinks.children.length;
     pShare.setAttribute("aria-label", "Copy link to " + c._n);
     profPic(""); profSongs(null);
     picBusy(!!c._sp && location.protocol !== "file:" && !!window.fetch);

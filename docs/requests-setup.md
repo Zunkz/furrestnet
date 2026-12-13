@@ -14,3 +14,7 @@ Without the bucket, the Request panel answers "Requests are not set up yet."
 
 ## Rebuilding the cover atlas
 `python3 tools/make-atlas.py` (reads/writes inside `public/assets` and `public/js/data`), then `python3 tools/build.py`.
+
+## Direct link to the Music Index request form
+
+`/radio/index/request` opens the Music Index with the artist request form already open (it posts to `/api/submit` like the Request button). The address bar switches to that link whenever the form is open, so it can be copied and shared. `tools/build.py` writes the page copy for it, and `public/_redirects` adds the trailing slash.

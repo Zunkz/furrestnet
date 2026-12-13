@@ -6,17 +6,17 @@
   var btn = document.getElementById("mxSubmit");
   if (!btn) return;
   var PLATS = [
-      ["Bandcamp", "yourname or https://yourname.bandcamp.com", 1],
-      ["Spotify", "https://open.spotify.com/artist/…"],
-      ["SoundCloud", "yourname or https://soundcloud.com/yourname", 1],
-      ["YouTube", "@yourname or https://www.youtube.com/@yourname", 1],
-      ["Apple Music", "https://music.apple.com/…/artist/…"],
-      ["Tidal", "https://tidal.com/artist/…"],
-      ["Mixcloud", "yourname or https://www.mixcloud.com/yourname", 1]
+      ["Bandcamp", "Username or link", 1],
+      ["Spotify", "Artist link"],
+      ["SoundCloud", "Username or link", 1],
+      ["YouTube", "@handle or link", 1],
+      ["Apple Music", "Artist link"],
+      ["Tidal", "Artist link"],
+      ["Mixcloud", "Username or link", 1]
     ],
     SOCS = [
-      ["Bluesky", "name.bsky.social or a bsky.app link"],
-      ["Twitter", "@name or a twitter.com / x.com link"]
+      ["Bluesky", "name.bsky.social or link"],
+      ["Twitter", "@handle or link"]
     ],
     COOLDOWN = 30000,
     KEY = "furrest-sub-last",
@@ -51,10 +51,23 @@
     return !!pop || (typeof prevOpen === "function" && prevOpen());
   };
 
+  // The form has its own shareable link: /radio/index/request. It opens the Music Index with the form already open,
+  // and the address bar shows that link while the form is open (and goes back to /radio/index/ when it closes).
+  var REQ_RE = /\/radio\/index\/request\/?$/i;
+  function setUrl(on) {
+    if (location.protocol === "file:") return;
+    try {
+      var isReq = REQ_RE.test(location.pathname);
+      if (on === isReq) return;
+      history.replaceState(history.state, "", new URL(on ? "radio/index/request/" : "radio/index/", document.baseURI).pathname + location.search + location.hash);
+    } catch (_) {}
+  }
+
   function close() {
     if (!pop) return;
     var p = pop;
     pop = null;
+    setUrl(false);
     document.removeEventListener("keydown", onKey, true);
     p.classList.remove("in");
     setTimeout(function () {
@@ -161,11 +174,12 @@
     info.setAttribute("aria-live", "polite");
     info.hidden = true;
     scroll.appendChild(info);
-    var genres = field(scroll, "Genres (comma separated)", input("text", 200, "ELECTRONIC, AMBIENT"), "subGenres");
+    var genres = field(scroll, "Genres (separate with commas)", input("text", 200, "e.g. Electronic, Ambient"), "subGenres");
     var gl = genres.previousSibling;
     var links = {},
       wraps = {},
       cur = null; // the existing artist the name matches, if any
+    scroll.appendChild(el("div", "sub-l", "Music links"));
     var grid = el("div", "sub-links");
     PLATS.forEach(function (p, n) {
       var w = el("div", "sub-link");
@@ -324,10 +338,16 @@
       if (e.target === pop) close();
     });
     document.body.appendChild(pop);
+    setUrl(true);
     document.addEventListener("keydown", onKey, true);
     void pop.offsetWidth;
     pop.classList.add("in");
     name.focus({ preventScroll: true });
   }
   btn.addEventListener("click", open);
+  if (REQ_RE.test(location.pathname)) {
+    // opened from the shared link: wait until the page has loaded so the pop-up animates in over the Music Index
+    if (document.readyState === "complete") setTimeout(open, 0);
+    else window.addEventListener("load", function () { setTimeout(open, 0); });
+  }
 })();

@@ -8,7 +8,7 @@ One command keeps the site consistent:
 public/index.html is the ONE page you edit. This script then:
   1. stamps every local css/js reference with ?v=<hash of all css+js files>, so visitors always get fresh files
      after a change (no more hand-bumping ?v=650);
-  2. writes the copies the host needs for real URLs: home/, radio/, rules/ and radio/index/ (the Music Index),
+  2. writes the copies the host needs for real URLs: home/, radio/, rules/, radio/index/ (the Music Index) and radio/index/request/ (the Music Index with its request form open),
      each identical to index.html except for its <base href>;
   3. checks every css/js/asset file the page points at really exists.
 Run it after editing index.html, any css/js file or artists.js, and before deploying.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 PUB = Path(__file__).resolve().parent.parent / "public"
 MASTER = PUB / "index.html"
-COPIES = {"home": "../", "radio": "../", "rules": "../", "radio/index": "../../"}
+COPIES = {"home": "../", "radio": "../", "rules": "../", "radio/index": "../../", "radio/index/request": "../../../"}
 REF = re.compile(r'((?:src|href)=")((?:css|js)/[^"?]+)(\?v=[0-9a-f]+|\?v=\d+)?(")')
 
 def version():
@@ -39,7 +39,7 @@ def stamped(html, v):
 def make_copy(html, folder, v):
     base = '    <base href="%s" />\n' % COPIES[folder]
     html = html.replace('    <script src="js/core/router.js', base + '    <script src="js/core/router.js', 1)
-    if folder == "radio/index":
+    if folder.startswith("radio/index"):
         html = html.replace('    <script src="js/core/router.js', '    <link rel="preload" as="script" href="js/data/artists.js?v=%s" />\n    <script src="js/core/router.js' % v, 1)
     return html
 

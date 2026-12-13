@@ -2,6 +2,8 @@
   var views = ["home", "radio", "rules", "music"];
   var fileMode = location.protocol === "file:";
   var parts = location.pathname.replace(/\/[^\/]*\.html?$/i, "").replace(/\/+$/, "").split("/");
+  // /radio/index/request is the Music Index page with its request form open
+  if (parts.length > 2 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "index" && parts[parts.length - 3].toLowerCase() === "radio") parts.pop();
   if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "index" && parts[parts.length - 2].toLowerCase() === "radio") parts.pop();
   if (views.indexOf(parts[parts.length - 1].toLowerCase()) > -1) parts.pop();
   var base = parts.join("/") + "/";
@@ -14,7 +16,7 @@
     var p = location.pathname;
     if (p.indexOf(base) === 0) p = p.slice(base.length);
     p = p.replace(/(^|\/)[^\/]*\.html?$/i, "").replace(/^\/+|\/+$/g, "").toLowerCase();
-    if (p === "radio/index") return "music";
+    if (p === "radio/index" || p === "radio/index/request") return "music";
     return views.indexOf(p) > -1 ? p : "home";
   }
   function pathOf(v) {

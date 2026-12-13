@@ -385,13 +385,13 @@
 .sub-intro { margin: 0 0 6px; text-align: center; color: var(--soft); line-height: 1.5; }
 .sub-l { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
 .sub-f { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: var(--ink); background: rgba(14, 10, 52, 0.7); border: 3px solid rgba(170, 215, 255, 0.55); border-radius: 0; padding: 10px 12px; transition: border-color 0.2s; }
-.sub-f::placeholder { color: var(--mute); }
+.sub-f::placeholder { color: var(--mute); opacity: 0.6; }
 .sub-f:hover { border-color: var(--lav); }
 .sub-f:focus { outline: none; border-color: var(--lav); }
 textarea.sub-f { resize: vertical; min-height: 64px; }
 .sub-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .sub-link { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.sub-lp { font-size: 13px; color: var(--mute); }
+.sub-lp { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: var(--soft); }
 .sub-msg { margin: 12px 0 0; }
 .sub-btns { margin-top: 16px; }
 @media (max-width: 560px) { .sub-links { grid-template-columns: 1fr; } .subpop .reqpop-card { padding: 26px 18px 20px; } }
@@ -490,12 +490,12 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 /* every platform link in the profile keeps its own brand color: frame always, and it stays that color on hover */
 .mx-prof-links.mx-menu a[data-p="Spotify"] { --frame: #1ed760; }
 .mx-prof-links.mx-menu a[data-p="Spotify"]:hover::after, .mx-prof-links.mx-menu a[data-p="Spotify"]:focus-visible::after { background: #1ed760; }
-.mx-prof-socials.mx-menu a { display: inline-flex; align-items: center; gap: 8px; }
-.mx-prof-socials.mx-menu a img { width: 18px; height: auto; flex: none; }
-.mx-prof-socials.mx-menu a[data-s="Bluesky"] { --frame: #1185fe; }
-.mx-prof-socials.mx-menu a[data-s="Bluesky"]:hover::after, .mx-prof-socials.mx-menu a[data-s="Bluesky"]:focus-visible::after { background: #1185fe; }
-.mx-prof-socials.mx-menu a[data-s="Twitter"] { --frame: #1d9bf0; }
-.mx-prof-socials.mx-menu a[data-s="Twitter"]:hover::after, .mx-prof-socials.mx-menu a[data-s="Twitter"]:focus-visible::after { background: #1d9bf0; }
+.mx-prof-links.mx-menu a[data-s] { display: inline-flex; align-items: center; gap: 8px; }
+.mx-prof-links.mx-menu a[data-s] img { width: 18px; height: auto; flex: none; }
+.mx-prof-links.mx-menu a[data-s][data-s="Bluesky"] { --frame: #1185fe; }
+.mx-prof-links.mx-menu a[data-s][data-s="Bluesky"]:hover::after, .mx-prof-links.mx-menu a[data-s][data-s="Bluesky"]:focus-visible::after { background: #1185fe; }
+.mx-prof-links.mx-menu a[data-s][data-s="Twitter"] { --frame: #1d9bf0; }
+.mx-prof-links.mx-menu a[data-s][data-s="Twitter"]:hover::after, .mx-prof-links.mx-menu a[data-s][data-s="Twitter"]:focus-visible::after { background: #1d9bf0; }
 .mx-prof-links.mx-menu a[data-p="YouTube"] { --frame: #ff3b3b; }
 .mx-prof-links.mx-menu a[data-p="YouTube"]:hover::after, .mx-prof-links.mx-menu a[data-p="YouTube"]:focus-visible::after { background: #ff3b3b; }
 .mx-prof-links.mx-menu a[data-p="Apple Music"] { --frame: #fa5c70; }
@@ -798,3 +798,49 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .sub-existing { margin: 14px 0 12px; padding: 10px 14px; border: 2px solid var(--cyan); background: var(--card); color: var(--ice); font-size: 14px; line-height: 1.5; text-align: left; }
 .sub-existing b { color: #fff; }
 .sub-link.has .sub-lp { color: var(--cyan); }
+
+/* ---- cleaner artist cards: no corner glow, calmer name/share/genre styling (the tilted frames stay) ---- */
+.mx-grid { gap: 14px; }
+.mx-card { gap: 10px; padding: 18px 20px; min-height: 104px; }
+.mx-card::after { display: none; }
+.mx-card h3 {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-size: 21px; line-height: 1.2; letter-spacing: 0.01em;
+}
+.mx-card h3 .mx-share { opacity: 0.4; transition: opacity 0.2s, color 0.2s, transform 0.2s; }
+.mx-card:hover h3 .mx-share, .mx-card h3 .mx-share:focus-visible { opacity: 1; }
+.mx-star { top: 12px; right: 12px; width: 26px; height: 26px; }
+.mx-hasstar h3 { padding-right: 32px; }
+.mx-genres { gap: 5px; margin-top: auto; }
+.mx-genres span {
+  padding: 2px 8px; font-size: 11px; letter-spacing: 0.06em; border-radius: 0; clip-path: polygon(0 0, 100% 8%, 99% 100%, 1% 92%);
+  color: var(--soft); background: rgba(79, 214, 236, 0.08); border: 1px solid rgba(79, 214, 236, 0.22);
+}
+.mx-more { padding: 2px 8px; }
+
+/* ---- cleaner artist profile pop-up: link buttons in a tidy grid (frames keep their tilt), no mid-word name breaks, calmer spacing ---- */
+.mx-prof { padding: 28px 28px 26px; }
+.mx-prof-links.mx-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding-top: 4px; }
+.mx-prof-links.mx-menu a { display: block; text-align: center; white-space: nowrap; padding: 8px 10px 4px; font-size: 15px; }
+.mx-prof-links.mx-menu a[data-s] { display: flex; justify-content: center; }
+.mx-prof h2 { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
+.mx-prof-namerow { gap: 4px; }
+.mx-prof > .mx-genres { margin-top: 18px; }
+.mx-prof-songs { margin-top: 20px; gap: 10px; }
+.mx-prof-songs h3 { margin-bottom: 2px; }
+@media (max-width: 640px) {
+  .mx-prof { padding: 22px 18px 20px; }
+  .mx-prof-pic { width: 92px; height: 92px; }
+  .mx-prof h2 { font-size: 24px; }
+  .mx-prof-links.mx-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mx-prof-links.mx-menu a { padding: 8px 6px 4px; font-size: 15px; }
+  .mx-prof-top { gap: 14px; padding-right: 44px; }
+  .mx-prof-namerow .mx-share { margin-left: 4px; }
+}
+
+/* Top songs: two buttons per row, half and half (phones keep one per row) */
+@media (min-width: 641px) {
+  .mx-prof-songs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mx-prof-songs h3 { grid-column: 1 / -1; }
+  .mx-prof-song { font-size: 21px; padding: 12px 14px 8px; gap: 10px; }
+}
