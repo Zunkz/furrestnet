@@ -303,7 +303,7 @@ export async function handleAdmin(request, env) {
     } catch (_) {
       return json({ error: "Bad request" }, 400);
     }
-    const r = await saveArtists(env, body, { from: whoFrom(request), note: cleanNote(body, "Saved changes to the artist list") });
+    const r = await saveArtists(env, body, { from: whoFrom(request), note: cleanNote(body, "Saved changes to the artist list") }, url);
     if (r.error) return json({ error: r.error }, r.status || 400);
     return json(await describeArtists(env, url));
   }

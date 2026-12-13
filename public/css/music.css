@@ -105,6 +105,12 @@
 .mx-star:hover, .mx-star:focus-visible { background: rgba(255, 212, 59, 0.26); border-color: #ffd43b; transform: scale(1.1); outline: none; }
 .mx-gp.radio span::before { content: "\2605  "; color: #ffd43b; }
 .mx-hasstar h3 { padding-right: 34px; }
+.mx-new {
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; margin-left: 8px; white-space: nowrap;
+  padding: 3px 8px 2px calc(8px + 0.08em); font-size: 12px; line-height: 1.2; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #0b0a22; background: var(--cyan, #2bc8d7); clip-path: polygon(0 0, 100% 8%, 98% 100%, 2% 92%); transform: rotate(-3deg) translateY(-2px);
+}
+.mx-gp.new span::before { content: "\2726  "; color: var(--cyan, #2bc8d7); }
 .mx-radpop { padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; color: #ffd43b; }
 .mx-genres { display: flex; flex-wrap: wrap; gap: 6px; position: relative; z-index: 1; }
 .mx-genres span {

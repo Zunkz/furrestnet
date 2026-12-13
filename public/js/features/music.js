@@ -43,7 +43,7 @@
   function init() {
   var $ = function (id) { return document.getElementById(id); };
   var q = $("mxQ"), count = $("mxCount"), grid = $("mxGrid"), barwrap = $("mxBar"), fbtn = $("mxFbtn"), fnum = $("mxFnum"),
-    panel = $("mxFilters"), gp = $("mxGenres"), pp = $("mxPlats") || document.createElement("div"), rp = $("mxRadio"), act = $("mxActive"), gs = $("mxGs"), none = $("mxNone"),
+    panel = $("mxFilters"), gp = $("mxGenres"), pp = $("mxPlats") || document.createElement("div"), rp = $("mxRadio"), np = $("mxNew") || document.createElement("div"), act = $("mxActive"), gs = $("mxGs"), none = $("mxNone"),
     done = $("mxDone");
   var PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"], MINGEN = 5;
   var FIND = [
@@ -56,6 +56,11 @@
     ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="],
   ];
   var ICON_LINK = '<svg class="i-link" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"/></svg><svg class="i-ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var NEW_DAYS = 14, tn = 0; // an artist counts as new for this many days after they were added
+  function isNew(name) {
+    var d = window.FM_NEW && window.FM_NEW[String(name).toLowerCase()], age = d ? (Date.now() - Date.parse(d + "T00:00:00Z")) / 864e5 : NaN;
+    return age >= -2 && age <= NEW_DAYS;
+  }
   var cards = [], tg = {}, tp = {}, tr = 0, allG = Object.create(null), frag = document.createDocumentFragment();
   function sortKey(n) { return String(n).replace(/^[^\p{L}\p{N}]+/u, "") || String(n); }
   var sorted = window.FM_ARTISTS.slice().sort(function (a, b) {
@@ -65,6 +70,12 @@
     var el = document.createElement("article"), h = document.createElement("h3"), gb = document.createElement("div");
     el.className = "mx-card"; gb.className = "mx-genres";
     h.textContent = r[0];
+    el._new = isNew(r[0]);
+    if (el._new) {
+      tn++;
+      var nb = document.createElement("span");
+      nb.className = "mx-new"; nb.textContent = "New"; nb.title = "Added recently"; h.appendChild(nb);
+    }
     var sh = document.createElement("button");
     sh.type = "button"; sh.className = "mx-share"; sh.title = "Copy link to this artist"; sh.setAttribute("aria-label", "Copy link to " + r[0]);
     sh.innerHTML = ICON_LINK; h.appendChild(sh);
@@ -321,6 +332,8 @@
   var ptally = {}; PLATS.forEach(function (p) { if (tp[p]) ptally[p] = tp[p]; });
   mk(pp, ptally, "plat"); mk(gp, tg, "gen");
   mk(rp, tr ? { "Furry Radio": tr } : {}, "radio");
+  mk(np, tn ? { "New": tn } : {}, "new");
+  if ($("mxSecN")) $("mxSecN").hidden = !tn;
   
   var SORTS = [["az", "Name A–Z"], ["za", "Name Z–A"], ["gen", "Most genres"], ["genl", "Fewest genres"], ["radio", "Furry Radio first"], ["plat", "Most platforms"]], sortBy = "az", sortBox = $("mxSort");
   function cmpName(a, b) { return sortKey(a._n).localeCompare(sortKey(b._n), undefined, { sensitivity: "base" }) || String(a._n).localeCompare(String(b._n)); }
@@ -351,16 +364,17 @@
     applySort();
     syncUrl();
   });
-  var selG = {}, selP = {}, selR = {}, mode = "any", t;
+  var selG = {}, selP = {}, selR = {}, selN = {}, mode = "any", t;
   function passes(c) {
     var g = Object.keys(selG), p = Object.keys(selP), fn = mode === "all" ? "every" : "some";
     if (Object.keys(selR).length && !c._r) return false;
+    if (Object.keys(selN).length && !c._new) return false;
     if (g.length && !g[fn](function (x) { return c._g.indexOf(x) > -1; })) return false;
     if (p.length && !p[fn](function (x) { return c._p.indexOf(x) > -1; })) return false;
     return true;
   }
   function run() {
-    var terms = q.value.toLowerCase().split(/\s+/).filter(Boolean), n = 0, na = Object.keys(selG).length + Object.keys(selP).length + Object.keys(selR).length;
+    var terms = q.value.toLowerCase().split(/\s+/).filter(Boolean), n = 0, na = Object.keys(selG).length + Object.keys(selP).length + Object.keys(selR).length + Object.keys(selN).length;
     cards.forEach(function (c) {
       var ok = terms.every(function (w) { return c._q.indexOf(w) > -1; }) && passes(c);
       c.hidden = !ok; if (ok) n++;
@@ -371,7 +385,7 @@
     fnum.textContent = na; fnum.hidden = !na;
     done.textContent = "Show " + n + " artist" + (n === 1 ? "" : "s");
     act.innerHTML = ""; act.hidden = !na;
-    [[selR, "radio"], [selG, "gen"], [selP, "plat"]].forEach(function (s) {
+    [[selN, "new"], [selR, "radio"], [selG, "gen"], [selP, "plat"]].forEach(function (s) {
       Object.keys(s[0]).forEach(function (name) {
         var b = document.createElement("button");
         b.type = "button"; b.className = "mx-ac"; b.dataset.n = name; b.dataset.k = s[1];
@@ -382,9 +396,9 @@
     window.dispatchEvent(new Event("resize"));
   }
   function toggle(name, kind, force) {
-    var s = kind === "plat" ? selP : kind === "radio" ? selR : selG, on = force === undefined ? !s[name] : force;
+    var s = kind === "plat" ? selP : kind === "radio" ? selR : kind === "new" ? selN : selG, on = force === undefined ? !s[name] : force;
     if (on) s[name] = 1; else delete s[name];
-    [].forEach.call((kind === "plat" ? pp : kind === "radio" ? rp : gp).children, function (b) { if (b.dataset.n === name) b.setAttribute("aria-pressed", !!on); });
+    [].forEach.call((kind === "plat" ? pp : kind === "radio" ? rp : kind === "new" ? np : gp).children, function (b) { if (b.dataset.n === name) b.setAttribute("aria-pressed", !!on); });
     run();
   }
   
@@ -420,11 +434,12 @@
   fbtn.addEventListener("click", function () { openPanel(panel.hidden); });
   done.addEventListener("click", function () { openPanel(false); scrollTo({ top: Math.max(0, grid.getBoundingClientRect().top + pageYOffset - 150) }); });
   function pick(e) { var b = e.target.closest("[data-n]"); if (b) toggle(b.dataset.n, b.dataset.k); }
-  gp.addEventListener("click", pick); pp.addEventListener("click", pick); rp.addEventListener("click", pick); act.addEventListener("click", pick);
+  gp.addEventListener("click", pick); pp.addEventListener("click", pick); rp.addEventListener("click", pick); np.addEventListener("click", pick); act.addEventListener("click", pick);
   $("mxClear").addEventListener("click", function () {
     Object.keys(selG).forEach(function (n) { toggle(n, "gen", false); });
     Object.keys(selP).forEach(function (n) { toggle(n, "plat", false); });
     Object.keys(selR).forEach(function (n) { toggle(n, "radio", false); });
+    Object.keys(selN).forEach(function (n) { toggle(n, "new", false); });
   });
   [].forEach.call(panel.querySelectorAll(".mx-sg"), function (b) {
     b.addEventListener("click", function () {
@@ -436,13 +451,13 @@
   gs.addEventListener("input", function () {
     var w = gs.value.toLowerCase().trim(), shown = 0;
     [].forEach.call(panel.querySelectorAll(".mx-gp:not(.srt)"), function (b) { var m = !w || b.dataset.n.toLowerCase().indexOf(w) > -1; b.hidden = !m; if (m) shown++; });
-    [$("mxSecR"), $("mxSecP"), $("mxSecG")].filter(Boolean).forEach(function (s) { s.hidden = !s.querySelector(".mx-gp:not([hidden])"); });
+    [$("mxSecN"), $("mxSecR"), $("mxSecP"), $("mxSecG")].filter(Boolean).forEach(function (s) { s.hidden = !s.querySelector(".mx-gp:not([hidden])"); });
     none.hidden = shown > 0;
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { openPanel(false); fbtn.focus(); } });
   document.addEventListener("click", function (e) { if (!panel.hidden && !e.target.closest("#mxBar")) openPanel(false); });
   
-  var PARAMS = ["q", "genre", "platform", "radio", "match", "sort", "artist"], booting = true, focusParam = "", toastEl, toastT;
+  var PARAMS = ["q", "genre", "platform", "radio", "new", "match", "sort", "artist"], booting = true, focusParam = "", toastEl, toastT;
   function enc(list) { return list.map(encodeURIComponent).join(","); }
   function stateQuery() {
     var parts = [], text = q.value.trim().replace(/\s+/g, " "), g = Object.keys(selG), p = Object.keys(selP);
@@ -451,6 +466,7 @@
     if (g.length) parts.push("genre=" + enc(g));
     if (p.length) parts.push("platform=" + enc(p));
     if (Object.keys(selR).length) parts.push("radio=1");
+    if (Object.keys(selN).length) parts.push("new=1");
     if (mode === "all" && (g.length > 1 || p.length > 1)) parts.push("match=all");
     if (sortBy !== "az") parts.push("sort=" + sortBy);
     return parts.join("&");
@@ -498,6 +514,7 @@
     list("genre").forEach(function (g) { var n = allG[g.toLowerCase()]; if (n) { selG[n] = 1; mark(gp, n); } });
     list("platform").forEach(function (p) { PLATS.forEach(function (x) { if (x.toLowerCase() === p.toLowerCase() && tp[x]) { selP[x] = 1; mark(pp, x); } }); });
     if (/^(1|true|yes)$/i.test(sp.get("radio") || "") && tr) { selR["Furry Radio"] = 1; mark(rp, "Furry Radio"); }
+    if (/^(1|true|yes)$/i.test(sp.get("new") || "") && tn) { selN["New"] = 1; mark(np, "New"); }
     var m = panel.querySelector('.mx-sg[data-m="' + (sp.get("match") === "all" ? "all" : "any") + '"]');
     if (sp.get("match") === "all" && m) m.click();
     var s = sp.get("sort");

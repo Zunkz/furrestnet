@@ -6,6 +6,7 @@
 import { track, cleanNote } from "./history.js";
 
 const KEY = "artists.json";
+const DATES_KEY = "artist-dates.json"; // { "lower-case name": "YYYY-MM-DD" }: the day each artist was added (drives the "New" tag on the Music Index)
 export const PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"];
 const ASSET_PATH = "/js/data/artists.js";
 const MAX_ADDED = 3000;
@@ -77,15 +78,53 @@ export function cleanRow(r) {
   return { row };
 }
 
+let dcache = { at: 0, map: {} };
+export async function loadDates(env, force) {
+  if (!env.ASSET_STORE) return {};
+  if (!force && Date.now() - dcache.at < 15000) return dcache.map;
+  let map = dcache.map;
+  try {
+    const obj = await env.ASSET_STORE.get(DATES_KEY);
+    map = {};
+    if (obj) {
+      const raw = JSON.parse(await obj.text());
+      for (const k of Object.keys(raw || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(String(raw[k]))) map[k] = raw[k];
+    }
+  } catch (_) {}
+  dcache = { at: Date.now(), map };
+  return map;
+}
+
+/* Gives today's date to every artist in `nextAdded` that is brand new: not in the shipped list and not in the previous saved edits.
+   (Editing a shipped artist moves it into "added" too, but its name is in the shipped list, so it doesn't count as new.) */
+async function stampNew(env, url, prevAdded, nextAdded) {
+  try {
+    const known = new Set((await baseList(env, url)).map((r) => lc(r[0])));
+    for (const r of prevAdded) known.add(lc(r[0]));
+    const dates = { ...(await loadDates(env, true)) };
+    const today = new Date().toISOString().slice(0, 10);
+    let changed = false;
+    for (const r of nextAdded) {
+      const k = lc(r[0]);
+      if (known.has(k) || dates[k]) continue;
+      dates[k] = today;
+      changed = true;
+    }
+    if (!changed) return;
+    await env.ASSET_STORE.put(DATES_KEY, JSON.stringify(dates), { httpMetadata: { contentType: "application/json" } });
+    dcache = { at: Date.now(), map: dates };
+  } catch (_) {}
+}
+
 /* Adds the edits to the static artists.js text. */
-function patched(base, ed) {
+function patched(base, ed, dates) {
   const rm = [...new Set(ed.removed.map(lc))];
   return (
     base +
     "\n;(function () {\n  var rm = " + JSON.stringify(rm) + ", add = " + JSON.stringify(ed.added) + ", gone = {};\n" +
     "  rm.forEach(function (n) { gone[n] = 1; });\n" +
     "  var list = (window.FM_ARTISTS || []).filter(function (r) { return !gone[String(r[0]).toLowerCase()]; });\n" +
-    "  window.FM_ARTISTS = list.concat(add);\n})();\n"
+    "  window.FM_ARTISTS = list.concat(add);\n  window.FM_NEW = " + JSON.stringify(dates || {}) + ";\n})();\n"
   );
 }
 
@@ -97,10 +136,11 @@ async function sha(s) {
 /* GET /js/data/artists.js */
 export async function serveArtists(request, env) {
   const ed = await loadArtists(env);
+  const dates = await loadDates(env);
   if (!ed.added.length && !ed.removed.length) return env.ASSETS.fetch(request); // untouched: the normal cached file
   const res = await env.ASSETS.fetch(new Request(new URL(ASSET_PATH, request.url), { method: "GET" }));
   if (!res.ok) return res;
-  const body = patched(await res.text(), ed);
+  const body = patched(await res.text(), ed, dates);
   const etag = '"' + (await sha(body)) + '"';
   const headers = { "content-type": "text/javascript; charset=utf-8", etag, "cache-control": "public, no-cache" };
   if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
@@ -179,6 +219,7 @@ export async function addArtist(env, url, row, ctx) {
   const next = { added: [...ed.added, c.row], removed: ed.removed };
   await env.ASSET_STORE.put(KEY, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), ed: next };
+  await stampNew(env, url, ed.added, next.added);
   await track(env, "artists", next, { summary: "Approved a submission: " + c.row[0], details: [] }, (ctx && ctx.from) || "", ed, "submission");
   return { ok: true };
 }
@@ -224,7 +265,7 @@ export async function describeArtists(env, url) {
   return { base: await baseList(env, url), added: ed.added, removed: ed.removed, platforms: PLATS };
 }
 
-export async function saveArtists(env, body, ctx) {
+export async function saveArtists(env, body, ctx, url) {
   if (!body || !Array.isArray(body.added) || !Array.isArray(body.removed)) return { error: "Nothing to save.", status: 400 };
   if (body.added.length > MAX_ADDED || body.removed.length > MAX_REMOVED) return { error: "That's too many changes at once.", status: 400 };
   const added = [], seen = new Set();
@@ -241,6 +282,7 @@ export async function saveArtists(env, body, ctx) {
   const prev = await loadArtists(env, true); // what was live until now (kept as the first version if there is no history yet)
   await env.ASSET_STORE.put(KEY, JSON.stringify(ed), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), ed };
+  if (url) await stampNew(env, url, prev.added, added);
   const note = (ctx && ctx.note) || cleanNote(body, "Saved changes to the artist list");
   const version = await track(env, "artists", ed, note, (ctx && ctx.from) || "", prev, (ctx && ctx.logKind) || "artists");
   return { ok: true, version };
@@ -248,5 +290,5 @@ export async function saveArtists(env, body, ctx) {
 
 /* Puts a kept version back (see history.js); goes through the same checks as a normal save. */
 export async function restoreArtists(env, data, ctx) {
-  return saveArtists(env, { added: (data && data.added) || [], removed: (data && data.removed) || [] }, ctx);
+  return saveArtists(env, { added: (data && data.added) || [], removed: (data && data.removed) || [] }, ctx, ctx && ctx.url);
 }
