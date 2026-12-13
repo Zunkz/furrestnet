@@ -40,6 +40,14 @@ export function cleanSocial(kind, raw) {
     /^(did:plc:[a-z0-9]{10,})$/.exec(v);
   return m ? "https://bsky.app/profile/" + m[1] : null;
 }
+/* The artist's own website (the globe next to their name). It sits in the "links" object as "Website"; it is not a music platform.
+   "name.com" gets https:// added. Returns "" (blank), the link, or null (not a web address). */
+export function cleanWebsite(raw) {
+  let v = String(raw ?? "").trim();
+  if (!v) return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v;
+  return v.length <= 400 && /^https?:\/\/[^\s\/?#@]+\.[^\s\/?#@]+(?:[\/?#]\S*)?$/i.test(v) ? v : null;
+}
 const ASSET_PATH = "/js/data/artists.js";
 const MAX_ADDED = 3000;
 const MAX_REMOVED = 6000;
@@ -100,6 +108,9 @@ export function cleanRow(r) {
       if (u === null) return { error: `${name}: the ${sc} box needs ${sc === "Twitter" ? "a Twitter handle (like @name) or a twitter.com / x.com link" : "a Bluesky handle (like name.bsky.social) or a bsky.app link"}.` };
       if (u) links[sc] = u;
     }
+    const web = cleanWebsite(rawLinks.Website);
+    if (web === null) return { error: `${name}: the website needs to be a web address, like https://example.com.` };
+    if (web) links.Website = web;
   }
   const hasLinks = Object.keys(links).length > 0;
   // platforms switched off for this artist (left out of their "Find on…" menu); everything else shows

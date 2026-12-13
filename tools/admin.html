@@ -404,6 +404,7 @@ header.top #viewSite { margin-left: 0; }
           <div><label class="l" for="aBluesky">Bluesky</label><input class="field" id="aBluesky" maxlength="300" placeholder="name.bsky.social or a bsky.app link" autocomplete="off" /></div>
           <div><label class="l" for="aTwitter">Twitter</label><input class="field" id="aTwitter" maxlength="300" placeholder="@name or a twitter.com / x.com link" autocomplete="off" /></div>
         </div>
+        <div><label class="l" for="aWebsite">Website</label><input class="field" id="aWebsite" maxlength="400" placeholder="https://example.com (adds a globe next to their name)" autocomplete="off" /></div>
         <div class="flook" id="aLook">
           <label class="l">Look up</label>
           <div class="lkbtns">
@@ -1261,6 +1262,7 @@ header.top #viewSite { margin-left: 0; }
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=url]"), function (u) { u.value = u.dataset.p === "Spotify" ? (r[4] ? "https://open.spotify.com/artist/" + r[4] : "") : (links[u.dataset.p] || ""); });
     $("#aRadio").checked = !!r[3];
     $("#aBluesky").value = links.Bluesky || ""; $("#aTwitter").value = links.Twitter || "";
+    $("#aWebsite").value = links.Website || "";
   }
   function resetForm() {
     lkReset();
@@ -1289,6 +1291,8 @@ header.top #viewSite { margin-left: 0; }
       if (u === null) { if (!err) err = socialErr(k); return; }
       if (u) { links[k] = u; nl++; }
     });
+    var web = cleanWebsite($("#aWebsite").value);
+    if (web === null) { if (!err) err = WEB_ERR; } else if (web) { links.Website = web; nl++; }
     if (err) return { error: err };
     var name = $("#aName").value.replace(/\s+/g, " ").trim();
     var g = $("#aGenres").value.split(",").map(function (x) { return x.replace(/\s+/g, " ").trim().toUpperCase(); }).filter(Boolean);
@@ -1503,6 +1507,7 @@ header.top #viewSite { margin-left: 0; }
       return '<a target="_blank" rel="noopener noreferrer" data-s="' + x[0] + '" href="' + pvEsc(L[x[0]]) + '"><img alt="" width="18" height="16" src="' + x[1] + '">' + x[0] + "</a>";
     }).join("");
     soc = soc ? '<div class="mx-menu mx-prof-links mx-prof-socials">' + soc + "</div>" : "";
+    var web = /^https?:\/\/\S+$/i.test(L.Website || "") ? '<a class="mx-web" target="_blank" rel="noopener noreferrer" title="Website" href="' + pvEsc(L.Website) + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.800-9S9.500 5.500 12 3z"/></svg></a>' : "";
     var pic = /^https:\/\/\S+$/i.test(prof.pic || "") ? '<img alt="" referrerpolicy="no-referrer" src="' + pvEsc(prof.pic) + '">' : PV_AVATAR;
     var songs = (prof.songs || []).filter(function (x) { return /^[A-Za-z0-9]{22}$/.test((x && x.id) || ""); }).slice(0, 5);
     var sh = "";
@@ -1514,7 +1519,7 @@ header.top #viewSite { margin-left: 0; }
     var head = css.map(function (h) { return '<link rel="stylesheet" href="' + pvEsc(h) + '">'; }).join("");
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + head +
       '<style>.mx-prof[open]{animation:none}</style></head><body><dialog class="mx-prof" open><button type="button" class="mx-prof-x" aria-label="Close">\u00d7</button>' +
-      '<div class="mx-prof-top"><div class="mx-prof-pic">' + pic + '</div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2>' + pvEsc(r[0]) + '</h2></div>' +
+      '<div class="mx-prof-top"><div class="mx-prof-pic">' + pic + '</div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2>' + pvEsc(r[0]) + '</h2>' + web + '</div>' +
       '<div class="mx-menu mx-prof-links"' + (H.length >= PV_FIND.length ? " hidden" : "") + ">" + links + "</div>" + soc + "</div></div>" +
       '<div class="mx-genres"' + (gen.length ? "" : " hidden") + ">" + gen.map(function (g) { return "<span>" + pvEsc(g) + "</span>"; }).join("") + '</div><div class="mx-prof-songs">' + sh + "</div></dialog></body></html>";
   }
@@ -1799,7 +1804,14 @@ header.top #viewSite { margin-left: 0; }
     return m ? "https://bsky.app/profile/" + m[1] : null;
   }
   function socialErr(k) { return "The " + k + " box needs " + (k === "Twitter" ? "a Twitter handle (like @name) or a twitter.com / x.com link." : "a Bluesky handle (like name.bsky.social) or a bsky.app link."); }
-  function hasPlatLinks(l) { return !!l && typeof l === "object" && Object.keys(l).some(function (k) { return SOCIALS.indexOf(k) < 0; }); }
+  var WEB_ERR = "The website needs to be a web address, like https://example.com.";
+  function cleanWebsite(raw) { // the same rules as the Worker: "name.com" gets https:// added; "" blank, null not a web address
+    var v = String(raw == null ? "" : raw).trim();
+    if (!v) return "";
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v;
+    return v.length <= 400 && /^https?:\/\/[^\s\/?#@]+\.[^\s\/?#@]+(?:[\/?#]\S*)?$/i.test(v) ? v : null;
+  }
+  function hasPlatLinks(l) { return !!l && typeof l === "object" && Object.keys(l).some(function (k) { return k !== "Website" && SOCIALS.indexOf(k) < 0; }); }
   /* --- row <-> plain object --- */
   function rowToObj(r) {
     return { name: r[0], genres: r[1] ? r[1].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [], platforms: r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [],
@@ -1827,6 +1839,9 @@ header.top #viewSite { margin-left: 0; }
       if (su === null) return { error: name + ": " + socialErr(SOCIALS[si]) };
       if (su) { links[SOCIALS[si]] = su; nl++; }
     }
+    var web = cleanWebsite(ln.Website);
+    if (web === null) return { error: name + ": " + WEB_ERR };
+    if (web) { links.Website = web; nl++; }
     var hl = Array.isArray(o.hidden) ? o.hidden : String(o.hidden == null ? "" : o.hidden).split(/[,;|]/);
     hl = hl.map(function (x) { return String(x).trim().toLowerCase(); });
     var plats = P.filter(function (p) { return pl.indexOf(p.toLowerCase()) >= 0 || links[p] || (p === "Spotify" && sp); });
@@ -1853,13 +1868,13 @@ header.top #viewSite { margin-left: 0; }
     if (kind === "json") {
       download("artists-" + todayStr() + ".json", JSON.stringify(rows.map(function (r) { var o = rowToObj(r); return { name: o.name, genres: o.genres, platforms: o.platforms, radio: o.radio, spotify: o.spotify, links: o.links, hidden: o.hidden }; }), null, 2), "application/json");
     } else {
-      var head = ["name", "genres", "platforms", "furry_radio", "spotify"].concat(P.filter(function (p) { return p !== "Spotify"; }).map(function (p) { return "link_" + p.toLowerCase().replace(/\s+/g, "_"); }), ["hidden_platforms"]);
+      var head = ["name", "genres", "platforms", "furry_radio", "spotify"].concat(P.filter(function (p) { return p !== "Spotify"; }).map(function (p) { return "link_" + p.toLowerCase().replace(/\s+/g, "_"); }), ["website", "hidden_platforms"]);
       var q = function (v) { v = String(v == null ? "" : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
       var out = [head.join(",")];
       rows.forEach(function (r) {
         var o = rowToObj(r), cells = [o.name, o.genres.join(", "), o.platforms.join(", "), o.radio ? "yes" : "no", o.spotify ? "https://open.spotify.com/artist/" + o.spotify : ""];
         P.forEach(function (p) { if (p !== "Spotify") cells.push(o.links[p] || ""); });
-        cells.push(o.hidden.join(", "));
+        cells.push(o.links.Website || "", o.hidden.join(", "));
         out.push(cells.map(q).join(","));
       });
       download("artists-" + todayStr() + ".csv", "﻿" + out.join("\r\n") + "\r\n", "text/csv");
@@ -1901,6 +1916,7 @@ header.top #viewSite { margin-left: 0; }
       for (var k = 1; k < t.length; k++) {
         var c = t[k], links = {};
         P.forEach(function (p) { var ci = ix("link_" + p.toLowerCase().replace(/\s+/g, "_")); if (ci >= 0 && c[ci]) links[p] = c[ci]; });
+        if (ix("website") >= 0 && c[ix("website")]) links.Website = c[ix("website")];
         items.push({ name: c[cn], genres: cg >= 0 ? c[cg] : "", platforms: cp >= 0 ? c[cp] : "", radio: cr >= 0 ? c[cr] : "", spotify: cs >= 0 ? c[cs] : "", links: links, hidden: ch >= 0 ? c[ch] : "" });
       }
     }
@@ -2928,7 +2944,7 @@ header.top #viewSite { margin-left: 0; }
     if (a.radio !== b.radio) { parts.push(b.radio ? "put on Furry Radio" : "taken off Furry Radio"); other = true; }
     if (a.spotify !== b.spotify) { parts.push(b.spotify ? (a.spotify ? "Spotify artist changed" : "Spotify artist added") : "Spotify artist removed"); other = true; }
     var lk = [];
-    APL().forEach(function (pl) { if ((a.links[pl] || "") !== (b.links[pl] || "")) lk.push(pl); });
+    APL().concat(SOCIALS, "Website").forEach(function (pl) { if ((a.links[pl] || "") !== (b.links[pl] || "")) lk.push(pl); });
     if (lk.length) { parts.push("links changed: " + lk.join(", ")); other = true; }
     var h = listDiff(a.hidden, b.hidden);
     if (h.add.length || h.rem.length) { parts.push("hidden in menu " + signed(h)); other = true; }
