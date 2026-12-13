@@ -8,7 +8,8 @@
 // different link for one it has: that goes in the queue as an "update" (links only), and approving it puts those links on the artist.
 // The queue is one small file in R2 (submissions.json). Writes are conditional on the file's etag, so two
 // submissions arriving at the same moment can't overwrite each other.
-import { cleanRow, PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, linkOf } from "./artists.js";
+import { cleanRow, PLATS, SOCIALS, cleanSocial, userLink, USERNAME_PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, linkOf } from "./artists.js";
+const OFFERABLE = [...PLATS, ...SOCIALS]; // links a visitor can send: music platforms, then Bluesky / Twitter
 
 // A submission only shows the platforms the artist gave a link for: the rest go in the row's "hidden" list
 // (the admin can tick them back on while reviewing). Older queue entries without that list get it worked out here.
@@ -132,18 +133,26 @@ export async function onSubmitPost({ request, env }) {
   const links = {};
   let spotify = "";
   for (const p of PLATS) {
-    const u = clean(given[p], 400);
+    const u = userLink(p, clean(given[p], 400));
     if (!u) continue;
     let parsed;
     try {
       parsed = new URL(u);
     } catch (_) {}
-    if (!parsed || parsed.protocol !== "https:" || /\s/.test(u)) return fail(`The ${p} link needs to be a full web address starting with https://`, 400);
+    if (!parsed || parsed.protocol !== "https:" || /\s/.test(u)) return fail(USERNAME_PLATS.includes(p) ? `The ${p} box needs a username or a full web address starting with https://` : `The ${p} link needs to be a full web address starting with https://`, 400);
     if (HOSTS[p] && !HOSTS[p].test(parsed.hostname.toLowerCase())) return fail(`That doesn't look like a ${p} link.`, 400);
     if (p === "Spotify") spotify = u;
     else links[p] = u;
   }
-  if (!spotify && !Object.keys(links).length) return fail("Please add at least one link to your music.", 400);
+  // Bluesky / Twitter: a handle or a link
+  for (const k of SOCIALS) {
+    const u = cleanSocial(k, clean(given[k], 300));
+    if (u === null) return fail(k === "Twitter" ? "The Twitter box needs a Twitter handle (like @name) or a twitter.com / x.com link." : "The Bluesky box needs a Bluesky handle (like name.bsky.social) or a bsky.app link.", 400);
+    if (u) links[k] = u;
+  }
+  const hasMusic = !!spotify || PLATS.some((p) => links[p]);
+  // a new artist needs a link to their music; for one that is already listed, a Bluesky or Twitter link on its own is fine
+  if (!hasMusic && !(existing && SOCIALS.some((k) => links[k]))) return fail("Please add at least one link to your music.", 400);
 
   // same checks the admin panel uses when it adds an artist; onRadio is never set from here
   const hidden = existing ? [] : PLATS.filter((p) => (p === "Spotify" ? !spotify : !links[p]));
@@ -152,7 +161,7 @@ export async function onSubmitPost({ request, env }) {
 
   if (existing) {
     const f = fullRow(c.row);
-    if (!PLATS.some((p) => linkOf(f, p) && linkOf(f, p) !== linkOf(existing, p))) return fail(`${existing[0]} already has ${PLATS.filter((p) => linkOf(f, p)).length > 1 ? "those links" : "that link"}.`, 409);
+    if (!OFFERABLE.some((p) => linkOf(f, p) && linkOf(f, p) !== linkOf(existing, p))) return fail(`${existing[0]} already has ${OFFERABLE.filter((p) => linkOf(f, p)).length > 1 ? "those links" : "that link"}.`, 409);
   }
   const entry = { id: crypto.randomUUID(), at: Date.now(), row: c.row, note };
   if (existing) entry.update = true;
@@ -161,7 +170,7 @@ export async function onSubmitPost({ request, env }) {
     r = await mutateQueue(env, (items) => {
       if (existing) {
         // the same links may already be waiting from someone else
-        const pairs = (row) => PLATS.filter((p) => linkOf(fullRow(row), p)).map((p) => p + "|" + linkOf(fullRow(row), p));
+        const pairs = (row) => OFFERABLE.filter((p) => linkOf(fullRow(row), p)).map((p) => p + "|" + linkOf(fullRow(row), p));
         const waiting = new Set(items.filter((s) => s.update && s.row && lc(s.row[0]) === lc(existing[0])).flatMap((s) => pairs(s.row)));
         if (pairs(c.row).every((x) => waiting.has(x))) return { error: `Those links for ${existing[0]} have already been sent and are waiting for review.`, status: 409 };
       } else if (items.some((s) => s.row && !s.update && lc(s.row[0]) === lc(name))) return { error: `${name} has already been submitted and is waiting for review.`, status: 409 };
@@ -210,7 +219,7 @@ export async function describeSubmissions(env, url) {
     const m = cur ? mergeOffered(cur, s.row) : { row: o, fresh: [] };
     const full = (r, p) => (p === "Spotify" ? "https://open.spotify.com/artist/" + r[4] : r[5][p]);
     // [platform, link, is it a change, the link it would replace ("" if none)]
-    const offered = PLATS.filter((p) => linkOf(o, p)).map((p) => [p, full(o, p), !!cur && !m.error && m.fresh.includes(p), cur && !m.error && (m.replaced || []).includes(p) ? full(cur, p) : ""]);
+    const offered = OFFERABLE.filter((p) => linkOf(o, p)).map((p) => [p, full(o, p), !!cur && !m.error && m.fresh.includes(p), cur && !m.error && (m.replaced || []).includes(p) ? full(cur, p) : ""]);
     return { id: s.id, at: s.at, update: true, gone: !cur, noop: !!cur && !m.error && !m.fresh.length, row: m.error || !cur ? o : m.row, offered, contact: s.contact || "", note: s.note || "", dup: false };
   });
   return { tracks, submissions, platforms: PLATS };

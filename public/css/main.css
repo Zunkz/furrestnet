@@ -1951,6 +1951,12 @@ html::-webkit-scrollbar {
   touch-action: none;
   -webkit-user-drag: none;
 }
+@media (pointer: coarse) {
+  .rule.thr-t {
+    cursor: auto;
+    touch-action: auto;
+  }
+}
 .thr-free {
   pointer-events: auto;
   will-change: transform;

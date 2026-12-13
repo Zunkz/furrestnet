@@ -6,13 +6,17 @@
   var btn = document.getElementById("mxSubmit");
   if (!btn) return;
   var PLATS = [
-      ["Bandcamp", "https://yourname.bandcamp.com"],
+      ["Bandcamp", "yourname or https://yourname.bandcamp.com", 1],
       ["Spotify", "https://open.spotify.com/artist/…"],
-      ["SoundCloud", "https://soundcloud.com/yourname"],
-      ["YouTube", "https://www.youtube.com/@yourname"],
+      ["SoundCloud", "yourname or https://soundcloud.com/yourname", 1],
+      ["YouTube", "@yourname or https://www.youtube.com/@yourname", 1],
       ["Apple Music", "https://music.apple.com/…/artist/…"],
       ["Tidal", "https://tidal.com/artist/…"],
-      ["Mixcloud", "https://www.mixcloud.com/yourname"]
+      ["Mixcloud", "yourname or https://www.mixcloud.com/yourname", 1]
+    ],
+    SOCS = [
+      ["Bluesky", "name.bsky.social or a bsky.app link"],
+      ["Twitter", "@name or a twitter.com / x.com link"]
     ],
     COOLDOWN = 30000,
     KEY = "furrest-sub-last",
@@ -165,8 +169,8 @@
     var grid = el("div", "sub-links");
     PLATS.forEach(function (p, n) {
       var w = el("div", "sub-link");
-      var i = input("url", 400, p[1]);
-      i.setAttribute("aria-label", p[0] + " link");
+      var i = input(p[2] ? "text" : "url", 400, p[1]); // a username is fine for the platforms marked 1
+      i.setAttribute("aria-label", p[0] + (p[2] ? " username or link" : " link"));
       i.id = "subLink" + n;
       w.appendChild(el("span", "sub-lp", p[0]));
       w.appendChild(i);
@@ -175,6 +179,21 @@
       wraps[p[0]] = w;
     });
     scroll.appendChild(grid);
+    var sl = el("label", "sub-l", "Social media (optional)");
+    scroll.appendChild(sl);
+    var sgrid = el("div", "sub-links");
+    SOCS.forEach(function (p, n) {
+      var w = el("div", "sub-link");
+      var i = input("text", 300, p[1]);
+      i.setAttribute("aria-label", p[0] + " handle or link");
+      i.id = "subSocial" + n;
+      w.appendChild(el("span", "sub-lp", p[0]));
+      w.appendChild(i);
+      sgrid.appendChild(w);
+      links[p[0]] = i;
+      wraps[p[0]] = w;
+    });
+    scroll.appendChild(sgrid);
     var note = field(scroll, "Anything else? (optional)", el("textarea", "sub-f"), "subNote");
     note.rows = 2;
     note.maxLength = 300;
@@ -204,7 +223,7 @@
       if (r === cur) return;
       cur = r;
       genres.hidden = gl.hidden = !!r;
-      PLATS.forEach(function (p) {
+      PLATS.concat(SOCS).forEach(function (p) {
         var i = links[p[0]],
           has = r ? linked(r, p[0]) : "";
         wraps[p[0]].classList.toggle("has", !!has);
@@ -248,13 +267,14 @@
         l = {},
         any = false,
         firstOpen = null;
-      PLATS.forEach(function (p) {
+      PLATS.concat(SOCS).forEach(function (p, n) {
         var i = links[p[0]],
           v = i.disabled ? "" : i.value.trim();
-        if (!i.disabled && !firstOpen) firstOpen = i;
+        if (!i.disabled && !firstOpen && n < PLATS.length) firstOpen = i;
         if (v) {
           l[p[0]] = v;
-          any = true;
+          // a new artist needs a link to their music; for an artist that is already listed, a Bluesky or Twitter link on its own is fine
+          if (n < PLATS.length || cur) any = true;
         }
       });
       if (!n) return say("Please add your artist name."), name.focus();

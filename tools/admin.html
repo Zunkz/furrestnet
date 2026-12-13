@@ -353,6 +353,10 @@ header.top #viewSite { margin-left: 0; }
         </div>
         <div><label class="l">Find them on</label><div class="acts" style="margin:0 0 8px"><button class="btn sm" id="aUncheckEmpty" type="button">Uncheck platforms with no link</button></div><div class="plist" id="aPlats"></div></div>
         <div><label class="l">Furry Radio</label><div class="checks"><label><input type="checkbox" id="aRadio" /> Plays on Furry Radio</label></div></div>
+        <div class="two">
+          <div><label class="l" for="aBluesky">Bluesky</label><input class="field" id="aBluesky" maxlength="300" placeholder="name.bsky.social or a bsky.app link" autocomplete="off" /></div>
+          <div><label class="l" for="aTwitter">Twitter</label><input class="field" id="aTwitter" maxlength="300" placeholder="@name or a twitter.com / x.com link" autocomplete="off" /></div>
+        </div>
         <div class="flook" id="aLook">
           <label class="l">Look up</label>
           <div class="lkbtns">
@@ -1028,6 +1032,7 @@ header.top #viewSite { margin-left: 0; }
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) { c.checked = (r[6] || []).indexOf(c.value) < 0; });
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=url]"), function (u) { u.value = u.dataset.p === "Spotify" ? (r[4] ? "https://open.spotify.com/artist/" + r[4] : "") : (links[u.dataset.p] || ""); });
     $("#aRadio").checked = !!r[3];
+    $("#aBluesky").value = links.Bluesky || ""; $("#aTwitter").value = links.Twitter || "";
   }
   function resetForm() {
     lkReset();
@@ -1050,6 +1055,11 @@ header.top #viewSite { margin-left: 0; }
       }
       if (!/^https?:\/\/\S+$/i.test(v)) err = "The " + pl + " link needs to be a full web address starting with https://";
       links[pl] = v; nl++; if (plats.indexOf(pl) < 0) plats.push(pl);
+    });
+    SOCIALS.forEach(function (k) {
+      var u = cleanSocial(k, $("#a" + k).value);
+      if (u === null) { if (!err) err = socialErr(k); return; }
+      if (u) { links[k] = u; nl++; }
     });
     if (err) return { error: err };
     var name = $("#aName").value.replace(/\s+/g, " ").trim();
@@ -1108,7 +1118,7 @@ header.top #viewSite { margin-left: 0; }
     var gn = Object.keys(gc).sort(function (a, b) { return a.localeCompare(b); }), dsig = gn.join("|"), dl = $("#bGenreList");
     if (dl._sig !== dsig) { dl._sig = dsig; dl.innerHTML = ""; gn.forEach(function (n) { var o = document.createElement("option"); o.value = n; dl.appendChild(o); }); }
   }
-  function hasLinks(r) { return !!(r[5] && typeof r[5] === "object" && Object.keys(r[5]).length); }
+  function hasLinks(r) { return hasPlatLinks(r[5]); }
   function allHidden(r) { return Array.isArray(r[6]) && APL().filter(function (p) { return r[6].indexOf(p) >= 0; }).length >= APL().length; }
   function cmpE(a, b) { return sortKey(a.row[0]).localeCompare(sortKey(b.row[0]), undefined, { sensitivity: "base" }) || String(a.row[0]).localeCompare(String(b.row[0])); }
   function platCount(r) { var n = platsOf(r).length; if (r[4] && platsOf(r).indexOf("Spotify") < 0) n++; return n; }
@@ -1261,6 +1271,10 @@ header.top #viewSite { margin-left: 0; }
       var u = p[0] === "Spotify" && sp ? "https://open.spotify.com/artist/" + sp : (typeof L[p[0]] === "string" && /^https?:\/\//i.test(L[p[0]]) ? L[p[0]] : "");
       return '<a target="_blank" rel="noopener noreferrer" data-p="' + pvEsc(p[0]) + '"' + (u ? ' class="mx-direct" href="' + pvEsc(u) + '"' : ' href="' + pvEsc(p[1] + encodeURIComponent(r[0])) + '"') + ">" + pvEsc(p[0]) + "</a>";
     }).join("");
+    var soc = [["Bluesky", "/assets/icons/social-bluesky.png"], ["Twitter", "/assets/icons/social-twitter.png"]].filter(function (x) { return typeof L[x[0]] === "string" && /^https:\/\//i.test(L[x[0]]); }).map(function (x) {
+      return '<a target="_blank" rel="noopener noreferrer" data-s="' + x[0] + '" href="' + pvEsc(L[x[0]]) + '"><img alt="" width="18" height="16" src="' + x[1] + '">' + x[0] + "</a>";
+    }).join("");
+    soc = soc ? '<div class="mx-menu mx-prof-links mx-prof-socials">' + soc + "</div>" : "";
     var pic = /^https:\/\/\S+$/i.test(prof.pic || "") ? '<img alt="" referrerpolicy="no-referrer" src="' + pvEsc(prof.pic) + '">' : PV_AVATAR;
     var songs = (prof.songs || []).filter(function (x) { return /^[A-Za-z0-9]{22}$/.test((x && x.id) || ""); }).slice(0, 5);
     var sh = "";
@@ -1273,7 +1287,7 @@ header.top #viewSite { margin-left: 0; }
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + head +
       '<style>.mx-prof[open]{animation:none}</style></head><body><dialog class="mx-prof" open><button type="button" class="mx-prof-x" aria-label="Close">\u00d7</button>' +
       '<div class="mx-prof-top"><div class="mx-prof-pic">' + pic + '</div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2>' + pvEsc(r[0]) + '</h2></div>' +
-      '<div class="mx-menu mx-prof-links"' + (H.length >= PV_FIND.length ? " hidden" : "") + ">" + links + "</div></div></div>" +
+      '<div class="mx-menu mx-prof-links"' + (H.length >= PV_FIND.length ? " hidden" : "") + ">" + links + "</div>" + soc + "</div></div>" +
       '<div class="mx-genres"' + (gen.length ? "" : " hidden") + ">" + gen.map(function (g) { return "<span>" + pvEsc(g) + "</span>"; }).join("") + '</div><div class="mx-prof-songs">' + sh + "</div></dialog></body></html>";
   }
   function openPreview(r, prof, note) {
@@ -1541,6 +1555,19 @@ header.top #viewSite { margin-left: 0; }
   function toolsOpen(title) { genOn = false; $("#aToolsTitle").textContent = title; $("#aTools").hidden = false; $("#aToolsBody").innerHTML = ""; return $("#aToolsBody"); }
   $("#aToolsClose").addEventListener("click", function () { $("#aTools").hidden = true; checkOn = false; genOn = false; $("#aToolsBody").innerHTML = ""; });
 
+  var SOCIALS = ["Bluesky", "Twitter"];
+  function cleanSocial(kind, raw) { // a handle or link in, a clean link out: "" (blank), the link, or null (not understood); the same rules as the Worker
+    var v = String(raw == null ? "" : raw).trim(), m;
+    if (!v) return "";
+    if (kind === "Twitter") {
+      m = /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/@?([A-Za-z0-9_]{1,15})(?:[\/?#].*)?$/i.exec(v) || /^@?([A-Za-z0-9_]{1,15})$/.exec(v);
+      return m ? "https://x.com/" + m[1] : null;
+    }
+    m = /^(?:https?:\/\/)?(?:www\.)?bsky\.app\/profile\/@?([A-Za-z0-9][A-Za-z0-9.:-]{0,250})(?:[\/?#].*)?$/i.exec(v) || /^@?((?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,})$/.exec(v) || /^(did:plc:[a-z0-9]{10,})$/.exec(v);
+    return m ? "https://bsky.app/profile/" + m[1] : null;
+  }
+  function socialErr(k) { return "The " + k + " box needs " + (k === "Twitter" ? "a Twitter handle (like @name) or a twitter.com / x.com link." : "a Bluesky handle (like name.bsky.social) or a bsky.app link."); }
+  function hasPlatLinks(l) { return !!l && typeof l === "object" && Object.keys(l).some(function (k) { return SOCIALS.indexOf(k) < 0; }); }
   /* --- row <-> plain object --- */
   function rowToObj(r) {
     return { name: r[0], genres: r[1] ? r[1].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [], platforms: r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [],
@@ -1562,6 +1589,11 @@ header.top #viewSite { margin-left: 0; }
       var u = String(ln[p] || "").trim(); if (!u) continue;
       if (u.length > 400 || !/^https?:\/\/[^\s]+$/i.test(u)) return { error: name + ": the " + p + " link must start with https://" };
       links[p] = u; nl++;
+    }
+    for (var si = 0; si < SOCIALS.length; si++) {
+      var su = cleanSocial(SOCIALS[si], ln[SOCIALS[si]]);
+      if (su === null) return { error: name + ": " + socialErr(SOCIALS[si]) };
+      if (su) { links[SOCIALS[si]] = su; nl++; }
     }
     var hl = Array.isArray(o.hidden) ? o.hidden : String(o.hidden == null ? "" : o.hidden).split(/[,;|]/);
     hl = hl.map(function (x) { return String(x).trim().toLowerCase(); });

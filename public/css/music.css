@@ -110,7 +110,6 @@
   padding: 3px 8px 2px calc(8px + 0.08em); font-size: 12px; line-height: 1.2; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase;
   color: #0b0a22; background: var(--cyan, #2bc8d7); clip-path: polygon(0 0, 100% 8%, 98% 100%, 2% 92%); transform: rotate(-3deg) translateY(-2px);
 }
-.mx-gp.new span::before { content: "\2726  "; color: var(--cyan, #2bc8d7); }
 .mx-radpop { padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; color: #ffd43b; }
 .mx-genres { display: flex; flex-wrap: wrap; gap: 6px; position: relative; z-index: 1; }
 .mx-genres span {
@@ -491,6 +490,12 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 /* every platform link in the profile keeps its own brand color: frame always, and it stays that color on hover */
 .mx-prof-links.mx-menu a[data-p="Spotify"] { --frame: #1ed760; }
 .mx-prof-links.mx-menu a[data-p="Spotify"]:hover::after, .mx-prof-links.mx-menu a[data-p="Spotify"]:focus-visible::after { background: #1ed760; }
+.mx-prof-socials.mx-menu a { display: inline-flex; align-items: center; gap: 8px; }
+.mx-prof-socials.mx-menu a img { width: 18px; height: auto; flex: none; }
+.mx-prof-socials.mx-menu a[data-s="Bluesky"] { --frame: #1185fe; }
+.mx-prof-socials.mx-menu a[data-s="Bluesky"]:hover::after, .mx-prof-socials.mx-menu a[data-s="Bluesky"]:focus-visible::after { background: #1185fe; }
+.mx-prof-socials.mx-menu a[data-s="Twitter"] { --frame: #1d9bf0; }
+.mx-prof-socials.mx-menu a[data-s="Twitter"]:hover::after, .mx-prof-socials.mx-menu a[data-s="Twitter"]:focus-visible::after { background: #1d9bf0; }
 .mx-prof-links.mx-menu a[data-p="YouTube"] { --frame: #ff3b3b; }
 .mx-prof-links.mx-menu a[data-p="YouTube"]:hover::after, .mx-prof-links.mx-menu a[data-p="YouTube"]:focus-visible::after { background: #ff3b3b; }
 .mx-prof-links.mx-menu a[data-p="Apple Music"] { --frame: #fa5c70; }

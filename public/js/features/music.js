@@ -43,7 +43,7 @@
   function init() {
   var $ = function (id) { return document.getElementById(id); };
   var q = $("mxQ"), count = $("mxCount"), grid = $("mxGrid"), barwrap = $("mxBar"), fbtn = $("mxFbtn"), fnum = $("mxFnum"),
-    panel = $("mxFilters"), gp = $("mxGenres"), pp = $("mxPlats") || document.createElement("div"), rp = $("mxRadio"), np = $("mxNew") || document.createElement("div"), act = $("mxActive"), gs = $("mxGs"), none = $("mxNone"),
+    panel = $("mxFilters"), gp = $("mxGenres"), pp = $("mxPlats") || document.createElement("div"), rp = $("mxRadio"), act = $("mxActive"), gs = $("mxGs"), none = $("mxNone"),
     done = $("mxDone");
   var PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"], MINGEN = 5;
   var FIND = [
@@ -56,7 +56,7 @@
     ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="],
   ];
   var ICON_LINK = '<svg class="i-link" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"/></svg><svg class="i-ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  var NEW_DAYS = 14, tn = 0; // an artist counts as new for this many days after they were added
+  var np = rp, NEW_DAYS = 14, tn = 0; // np: the New filter pill sits in the same group as Furry Radio. NEW_DAYS: an artist counts as new for this many days after they were added
   function isNew(name) {
     var d = window.FM_NEW && window.FM_NEW[String(name).toLowerCase()], age = d ? (Date.now() - Date.parse(d + "T00:00:00Z")) / 864e5 : NaN;
     return age >= -2 && age <= NEW_DAYS;
@@ -89,6 +89,11 @@
       var u = r[5][p];
       if (typeof u === "string" && /^https?:\/\//i.test(u)) { el._l[p] = u; if (el._p.indexOf(p) < 0) el._p.push(p); }
     });
+    el._s = {}; // social accounts, shown on the profile pop-up
+    if (r[5] && typeof r[5] === "object") {
+      if (typeof r[5].Bluesky === "string" && /^https:\/\/bsky\.app\/profile\/[^\s]+$/i.test(r[5].Bluesky)) el._s.Bluesky = r[5].Bluesky;
+      if (typeof r[5].Twitter === "string" && /^https:\/\/(x|twitter)\.com\/[A-Za-z0-9_]{1,15}$/i.test(r[5].Twitter)) el._s.Twitter = r[5].Twitter;
+    }
     el._q = (r[0] + " " + r[1]).toLowerCase();
     el._n = r[0]; el._gc = el._g.length; el._pc = el._p.length;
     el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; allG[g.toLowerCase()] = g; });
@@ -202,9 +207,9 @@
   var prof = document.createElement("dialog"), profCard = null, profSeq = 0, profCache = {}, profAt = {}; // profAt: when each cached profile was fetched
   var AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   prof.className = "mx-prof"; prof.setAttribute("aria-labelledby", "mxProfName");
-  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="Close">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="Copy link to this artist" aria-label="Copy link to this artist">' + ICON_LINK + '</button></div><div class="mx-menu mx-prof-links" role="group" aria-label="Find on"></div></div></div><div class="mx-genres"></div><div class="mx-prof-songs"></div>';
+  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="Close">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="Copy link to this artist" aria-label="Copy link to this artist">' + ICON_LINK + '</button></div><div class="mx-menu mx-prof-links" role="group" aria-label="Find on"></div><div class="mx-menu mx-prof-links mx-prof-socials" role="group" aria-label="Social media" hidden></div></div></div><div class="mx-genres"></div><div class="mx-prof-songs"></div>';
   document.body.appendChild(prof);
-  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links"), pShare = prof.querySelector(".mx-prof-share");
+  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links"), pSocials = prof.querySelector(".mx-prof-socials"), pShare = prof.querySelector(".mx-prof-share");
   function picBusy(on) { pPic.classList.toggle("mx-loading", !!on); pPic.setAttribute("aria-busy", on ? "true" : "false"); }
   function profPic(url) {
     var my = profSeq;
@@ -265,6 +270,16 @@
     pGen.hidden = !c._g.length;
     fillMenu(c, pLinks);
     pLinks.hidden = c._h.length >= PLATS.length;
+    pSocials.innerHTML = "";
+    [["Bluesky", "assets/icons/social-bluesky.png"], ["Twitter", "assets/icons/social-twitter.png"]].forEach(function (x) {
+      if (!c._s[x[0]]) return;
+      var a = document.createElement("a"), im = new Image();
+      a.href = c._s[x[0]]; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-s", x[0]);
+      a.setAttribute("aria-label", c._n + " on " + x[0]);
+      im.src = x[1]; im.alt = ""; im.width = 18; im.height = 16; im.draggable = false;
+      a.appendChild(im); a.appendChild(document.createTextNode(x[0])); pSocials.appendChild(a);
+    });
+    pSocials.hidden = !pSocials.children.length;
     pShare.setAttribute("aria-label", "Copy link to " + c._n);
     profPic(""); profSongs(null);
     picBusy(!!c._sp && location.protocol !== "file:" && !!window.fetch);
@@ -333,7 +348,7 @@
   mk(pp, ptally, "plat"); mk(gp, tg, "gen");
   mk(rp, tr ? { "Furry Radio": tr } : {}, "radio");
   mk(np, tn ? { "New": tn } : {}, "new");
-  if ($("mxSecN")) $("mxSecN").hidden = !tn;
+  if ($("mxSecR")) $("mxSecR").hidden = !(tr || tn);
   
   var SORTS = [["az", "Name A–Z"], ["za", "Name Z–A"], ["gen", "Most genres"], ["genl", "Fewest genres"], ["radio", "Furry Radio first"], ["plat", "Most platforms"]], sortBy = "az", sortBox = $("mxSort");
   function cmpName(a, b) { return sortKey(a._n).localeCompare(sortKey(b._n), undefined, { sensitivity: "base" }) || String(a._n).localeCompare(String(b._n)); }
@@ -434,7 +449,7 @@
   fbtn.addEventListener("click", function () { openPanel(panel.hidden); });
   done.addEventListener("click", function () { openPanel(false); scrollTo({ top: Math.max(0, grid.getBoundingClientRect().top + pageYOffset - 150) }); });
   function pick(e) { var b = e.target.closest("[data-n]"); if (b) toggle(b.dataset.n, b.dataset.k); }
-  gp.addEventListener("click", pick); pp.addEventListener("click", pick); rp.addEventListener("click", pick); np.addEventListener("click", pick); act.addEventListener("click", pick);
+  gp.addEventListener("click", pick); pp.addEventListener("click", pick); rp.addEventListener("click", pick); act.addEventListener("click", pick);
   $("mxClear").addEventListener("click", function () {
     Object.keys(selG).forEach(function (n) { toggle(n, "gen", false); });
     Object.keys(selP).forEach(function (n) { toggle(n, "plat", false); });
@@ -451,7 +466,7 @@
   gs.addEventListener("input", function () {
     var w = gs.value.toLowerCase().trim(), shown = 0;
     [].forEach.call(panel.querySelectorAll(".mx-gp:not(.srt)"), function (b) { var m = !w || b.dataset.n.toLowerCase().indexOf(w) > -1; b.hidden = !m; if (m) shown++; });
-    [$("mxSecN"), $("mxSecR"), $("mxSecP"), $("mxSecG")].filter(Boolean).forEach(function (s) { s.hidden = !s.querySelector(".mx-gp:not([hidden])"); });
+    [$("mxSecR"), $("mxSecP"), $("mxSecG")].filter(Boolean).forEach(function (s) { s.hidden = !s.querySelector(".mx-gp:not([hidden])"); });
     none.hidden = shown > 0;
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { openPanel(false); fbtn.focus(); } });

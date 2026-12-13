@@ -8,6 +8,38 @@ import { track, cleanNote } from "./history.js";
 const KEY = "artists.json";
 const DATES_KEY = "artist-dates.json"; // { "lower-case name": "YYYY-MM-DD" }: the day each artist was added (drives the "New" tag on the Music Index)
 export const PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"];
+// Social accounts shown on the artist's profile pop-up. They live in the same "links" object as the platform links ({ "Bluesky": "https://bsky.app/profile/...", "Twitter": "https://x.com/..." }).
+export const SOCIALS = ["Bluesky", "Twitter"];
+/* Bandcamp, SoundCloud, YouTube and Mixcloud links can be sent as just a username. Anything that isn't a plain username (a link, say) is returned as it came. */
+const USERNAMES = {
+  Bandcamp: [/^@?([A-Za-z0-9][A-Za-z0-9-]{0,62})$/, (u) => "https://" + u.toLowerCase() + ".bandcamp.com"],
+  SoundCloud: [/^@?([A-Za-z0-9_-]{2,40})$/, (u) => "https://soundcloud.com/" + u],
+  YouTube: [/^@?([A-Za-z0-9._-]{3,30})$/, (u) => "https://www.youtube.com/@" + u],
+  Mixcloud: [/^@?([A-Za-z0-9_-]{1,40})$/, (u) => "https://www.mixcloud.com/" + u],
+};
+export const USERNAME_PLATS = Object.keys(USERNAMES);
+export function userLink(plat, raw) {
+  const v = String(raw ?? "").trim();
+  const rule = USERNAMES[plat];
+  if (!rule || !v || /[\s/:]/.test(v)) return v;
+  if (v.includes(".") && !v.startsWith("@")) return v; // looks like a web address (name.com), not a username
+  const m = rule[0].exec(v);
+  return m ? rule[1](m[1]) : v;
+}
+/* A handle or link in, a clean link out. Returns "" (blank), the link, or null (not something we understand). */
+export function cleanSocial(kind, raw) {
+  const v = String(raw ?? "").trim();
+  if (!v) return "";
+  if (kind === "Twitter") {
+    const m = /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/@?([A-Za-z0-9_]{1,15})(?:[/?#].*)?$/i.exec(v) || /^@?([A-Za-z0-9_]{1,15})$/.exec(v);
+    return m ? "https://x.com/" + m[1] : null;
+  }
+  const m =
+    /^(?:https?:\/\/)?(?:www\.)?bsky\.app\/profile\/@?([A-Za-z0-9][A-Za-z0-9.:-]{0,250})(?:[/?#].*)?$/i.exec(v) ||
+    /^@?((?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,})$/.exec(v) ||
+    /^(did:plc:[a-z0-9]{10,})$/.exec(v);
+  return m ? "https://bsky.app/profile/" + m[1] : null;
+}
 const ASSET_PATH = "/js/data/artists.js";
 const MAX_ADDED = 3000;
 const MAX_REMOVED = 6000;
@@ -62,6 +94,11 @@ export function cleanRow(r) {
       if (pl === "Spotify") continue; // Spotify uses the artist link box above
       if (u.length > 400 || !/^https?:\/\/[^\s]+$/i.test(u)) return { error: `${name}: the ${pl} link needs to be a full web address starting with https://` };
       links[pl] = u;
+    }
+    for (const sc of SOCIALS) {
+      const u = cleanSocial(sc, rawLinks[sc]);
+      if (u === null) return { error: `${name}: the ${sc} box needs ${sc === "Twitter" ? "a Twitter handle (like @name) or a twitter.com / x.com link" : "a Bluesky handle (like name.bsky.social) or a bsky.app link"}.` };
+      if (u) links[sc] = u;
     }
   }
   const hasLinks = Object.keys(links).length > 0;
@@ -196,7 +233,7 @@ export function mergeOffered(cur, offered) {
   const links = { ...links0 };
   const fresh = [];
   const replaced = [];
-  for (const p of PLATS) {
+  for (const p of [...PLATS, ...SOCIALS]) {
     const nu = linkOf(o, p);
     if (!nu || nu === linkOf(cur, p)) continue;
     if (hasLink(cur, p)) replaced.push(p);
