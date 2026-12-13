@@ -1,76 +1,141 @@
-// Site themes. The theme chosen in the admin panel (Theme tab) is kept in R2 as one small JSON file, and the Worker applies it
-// to every page as it is served: <html data-theme="..."> (which switches the colour variables in css/themes.css and turns the
-// Snow animation on), the browser / link-preview accent colours, and the theme's own logo file.
-// Standard is the default, and a Standard page is served exactly as it is in the static files (nothing is rewritten).
+// Site themes. The admin panel (Theme tab) picks the live theme and can create, edit and delete themes. Both live in R2:
+// theme.json says which one is live, themes.json holds the custom themes and any colour edits to the built-in ones.
+// The Worker applies the live theme to every page as it is served: <html data-theme="..."> (the style the theme is built on),
+// the browser / link-preview accent colours, the logo file, and a <style> with the colours that differ from that style.
+// An unedited Standard page is served exactly as it is in the static files (nothing is rewritten).
 //
-// To add a theme: add its colours to css/themes.css, add an entry to THEMES below, then see docs/themes.md.
+// The colours of the two built-in themes are read from css/themes.css, so that file stays the one place they are written down.
 import { logChange } from "./history.js";
 
-const KEY = "theme.json"; // R2 object: { "theme": "snow", "at": "<ISO time>" }
+const KEY = "theme.json"; // R2 object: { "theme": "<id>", "at": "<ISO time>" }
+const STORE_KEY = "themes.json"; // R2 object: { "themes": { "<id>": { label, blurb, base, colors: { "<name>": "#rrggbb" } } } }
 export const DEFAULT_THEME = "standard";
+const MAX_CUSTOM = 30;
 
-export const THEMES = {
+// The built-in themes. A custom theme is built on one of them: that decides its snow, logo and first song.
+const BUILTIN = {
   standard: {
     label: "Standard",
     blurb: "The classic indigo and violet look.",
-    themeColor: "#140F43", // browser address bar tint (<meta name="theme-color">)
-    embedColor: "#7f1fea", // the stripe on link-preview cards (<meta name="embed-color">)
     logoScript: null, // null = the page's own js/data/logo.js
     embedLogo: "assets/icons/embed-logo.png", // logo drawn on artist link banners (swappable in Images & fonts)
-    banner: { bg: "#140f43", accent: "#7f1fea", cyan: "#2bc8d7", soft: "#c6ccf5" }, // colours the artist link banners are drawn with
-    swatch: ["#140f43", "#201b68", "#7f1fea", "#4f6bf0", "#2bc8d7"],
     extras: [],
   },
   snow: {
     label: "Snow",
     blurb: "Icy blue, with snow falling over every page.",
-    themeColor: "#0A1235",
-    embedColor: "#3f6cf2",
     logoScript: "logo-snow.js", // swapped in for js/data/logo.js
     embedLogo: "assets/icons/embed-logo-snow.png",
-    banner: { bg: "#0a1235", accent: "#3f6cf2", cyan: "#4fd6ec", soft: "#c6dcf5" },
-    swatch: ["#0a1235", "#13286a", "#3f6cf2", "#1f8fcf", "#4fd6ec"],
     extras: ["Falling snow", "Blue logo", "Different first song"],
   },
 };
 
-export const isTheme = (name) => typeof name === "string" && Object.prototype.hasOwnProperty.call(THEMES, name);
+const own = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
+const HEX = /^#[0-9a-f]{6}$/i;
+const hex = (r, g, b) => "#" + [r, g, b].map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(", ");
+const oneLine = (v, max) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max);
 
-let cache = { at: 0, name: DEFAULT_THEME };
+let palettes = null;
+
+/* { standard: { night: "#140f43", ... }, snow: { ... } } from css/themes.css */
+async function loadPalettes(env) {
+  if (palettes) return palettes;
+  const res = await env.ASSETS.fetch(new Request("https://assets.local/css/themes.css"));
+  if (!res.ok) throw new Error("css/themes.css could not be read");
+  const css = (await res.text()).replace(/\/\*[\s\S]*?\*\//g, "");
+  const read = (selector) => {
+    const at = css.indexOf(selector);
+    const out = {};
+    if (at < 0) return out;
+    const block = css.slice(at, css.indexOf("}", at));
+    for (const m of block.matchAll(/--tc-([a-z0-9-]+):\s*(\d+),\s*(\d+),\s*(\d+)/g)) out[m[1]] = hex(m[2], m[3], m[4]);
+    return out;
+  };
+  const standard = read(":root");
+  if (!standard.night) throw new Error("css/themes.css has no colours");
+  palettes = { standard, snow: { ...standard, ...read('html[data-theme="snow"]') } };
+  return palettes;
+}
+
+/* The saved custom themes and edits. Throws if R2 can't be read, so a save never overwrites what it couldn't see. */
+async function readStore(env) {
+  const obj = await env.ASSET_STORE.get(STORE_KEY);
+  if (!obj) return {};
+  const raw = JSON.parse(await obj.text());
+  return raw && raw.themes && typeof raw.themes === "object" ? raw.themes : {};
+}
+
+const writeStore = (env, themes) => env.ASSET_STORE.put(STORE_KEY, JSON.stringify({ themes }), { httpMetadata: { contentType: "application/json" } });
+
+async function readCurrent(env) {
+  const obj = await env.ASSET_STORE.get(KEY);
+  const raw = obj ? JSON.parse(await obj.text()) : null;
+  return raw && typeof raw.theme === "string" ? raw.theme : DEFAULT_THEME;
+}
+
+const exists = (themes, id) => own(BUILTIN, id) || (own(themes, id) && own(BUILTIN, themes[id].base));
+
+/* A theme with everything filled in: its style (base), name and the colours it changes. */
+function resolve(themes, id) {
+  if (!exists(themes, id)) id = DEFAULT_THEME;
+  const saved = own(themes, id) ? themes[id] : {};
+  const base = own(BUILTIN, id) ? id : saved.base;
+  const colors = {};
+  for (const [k, v] of Object.entries(saved.colors || {})) if (/^[a-z0-9-]+$/.test(k) && HEX.test(v)) colors[k] = v.toLowerCase();
+  return {
+    id,
+    base,
+    builtin: own(BUILTIN, id),
+    edited: own(BUILTIN, id) && own(themes, id),
+    label: saved.label || BUILTIN[base].label,
+    blurb: saved.blurb != null ? saved.blurb : BUILTIN[base].blurb,
+    colors,
+  };
+}
+
+let cache = { at: 0, theme: resolve({}, DEFAULT_THEME) };
 
 /* The theme in use. Cached for 15 seconds per Worker instance (a save updates the instance that handled it straight away). */
 export async function loadTheme(env, force) {
-  if (!env.ASSET_STORE) return DEFAULT_THEME;
-  if (!force && cache.at && Date.now() - cache.at < 15000) return cache.name;
-  let name = DEFAULT_THEME;
+  if (!env.ASSET_STORE) return resolve({}, DEFAULT_THEME);
+  if (!force && cache.at && Date.now() - cache.at < 15000) return cache.theme;
+  let theme = cache.theme; // R2 hiccup: keep what we had
   try {
-    const obj = await env.ASSET_STORE.get(KEY);
-    if (obj) {
-      const raw = JSON.parse(await obj.text());
-      if (raw && isTheme(raw.theme)) name = raw.theme;
-    }
-  } catch (_) {
-    name = cache.at ? cache.name : DEFAULT_THEME; // R2 hiccup: keep what we had
-  }
-  cache = { at: Date.now(), name };
-  return name;
+    theme = resolve(await readStore(env), await readCurrent(env));
+  } catch (_) {}
+  cache = { at: Date.now(), theme };
+  return theme;
 }
 
-/* Puts the theme on an HTML page (from the static files). Standard needs nothing, so it is returned untouched. */
-export function applyTheme(res, name) {
-  const t = THEMES[name];
-  if (!t || name === DEFAULT_THEME) return res;
-  const rw = new HTMLRewriter()
-    .on("html", { element(el) { el.setAttribute("data-theme", name); } })
-    .on('meta[name="theme-color"]', { element(el) { el.setAttribute("content", t.themeColor); } })
-    .on('meta[name="embed-color"]', { element(el) { el.setAttribute("content", t.embedColor); } })
-    .on("script[src]", {
+/* True when pages have to be changed for this theme (anything but an unedited Standard). */
+export const changesPages = (t) => t.base !== DEFAULT_THEME || Object.keys(t.colors).length > 0;
+
+/* Puts the theme on an HTML page (from the static files). */
+export function applyTheme(res, t) {
+  if (!changesPages(t)) return res;
+  const style = BUILTIN[t.base];
+  const { night, accent } = t.colors;
+  const set = (value) => ({ element(el) { el.setAttribute("content", value); } });
+  const rw = new HTMLRewriter();
+  if (t.base !== DEFAULT_THEME) rw.on("html", { element(el) { el.setAttribute("data-theme", t.base); } });
+  // the browser address bar tint and the stripe on link-preview cards
+  const themeColor = night || (palettes && palettes[t.base].night);
+  const embedColor = accent || (palettes && palettes[t.base].accent);
+  if (themeColor) rw.on('meta[name="theme-color"]', set(themeColor));
+  if (embedColor) rw.on('meta[name="embed-color"]', set(embedColor));
+  // appended last in <head>, so it wins over css/themes.css. Names and values are checked in resolve().
+  const vars = Object.entries(t.colors).map(([k, v]) => "--tc-" + k + ":" + rgb(v) + ";").join("");
+  if (vars) rw.on("head", { element(el) { el.append('<style id="custom-theme">html:root{' + vars + "}</style>", { html: true }); } });
+  if (style.logoScript) {
+    rw.on("script[src]", {
       element(el) {
-        // the page loads js/data/logo.js; a theme with its own logo loads that file instead (same ?v= stamp)
+        // the page loads js/data/logo.js; a style with its own logo loads that file instead (same ?v= stamp)
         const src = el.getAttribute("src") || "";
-        if (t.logoScript && /^js\/data\/logo\.js(\?|$)/.test(src)) el.setAttribute("src", src.replace("logo.js", t.logoScript));
+        if (/^js\/data\/logo\.js(\?|$)/.test(src)) el.setAttribute("src", src.replace("logo.js", style.logoScript));
       },
     });
+  }
   const out = rw.transform(res);
   const headers = new Headers(out.headers);
   headers.delete("etag"); // the static file's etag no longer describes this body
@@ -81,23 +146,86 @@ export function applyTheme(res, name) {
 /* ---------------- admin API helpers (called from admin.js once the request is authenticated) ---------------- */
 
 export async function describeTheme(env) {
-  const current = await loadTheme(env, true);
+  const bases = await loadPalettes(env);
+  const saved = await readStore(env);
+  const current = (await loadTheme(env, true)).id;
+  const ids = Object.keys(BUILTIN).concat(Object.keys(saved).filter((id) => !own(BUILTIN, id) && exists(saved, id)));
   return {
     current,
-    themes: Object.keys(THEMES).map((id) => {
-      const t = THEMES[id];
-      return { id, label: t.label, blurb: t.blurb, swatch: t.swatch, extras: t.extras, embedLogo: t.embedLogo, banner: t.banner };
+    bases,
+    themes: ids.map((id) => {
+      const t = resolve(saved, id);
+      const style = BUILTIN[t.base];
+      const c = { ...bases[t.base], ...t.colors };
+      return {
+        id, label: t.label, blurb: t.blurb, base: t.base, builtin: t.builtin, edited: t.edited, colors: c,
+        swatch: [c.night, c.surface, c.accent, c.accent2, c.cyan],
+        extras: style.extras,
+        embedLogo: style.embedLogo,
+        banner: { bg: c.night, accent: c.accent, cyan: c.cyan, soft: c.soft },
+      };
     }),
   };
 }
 
-/* body: { theme: "snow" }. ctx: { from } for the change log. */
+async function setLive(env, id) {
+  await env.ASSET_STORE.put(KEY, JSON.stringify({ theme: id, at: new Date().toISOString() }), { httpMetadata: { contentType: "application/json" } });
+}
+
+const log = (env, ctx, summary, details) => logChange(env, { kind: "theme", summary, details, from: (ctx && ctx.from) || "" });
+
+/* Make a theme live. body: { theme: "<id>" }. ctx: { from } for the change log. */
 export async function saveTheme(env, body, ctx) {
-  const name = body && body.theme;
-  if (!isTheme(name)) return { error: "Unknown theme.", status: 400 };
+  await loadPalettes(env);
+  const id = body && body.theme;
+  const saved = await readStore(env);
+  if (typeof id !== "string" || !exists(saved, id)) return { error: "Unknown theme.", status: 400 };
   const before = await loadTheme(env, true);
-  await env.ASSET_STORE.put(KEY, JSON.stringify({ theme: name, at: new Date().toISOString() }), { httpMetadata: { contentType: "application/json" } });
-  cache = { at: Date.now(), name };
-  if (before !== name) await logChange(env, { kind: "theme", summary: "Switched the site theme to " + THEMES[name].label, details: ["Was: " + THEMES[before].label], from: (ctx && ctx.from) || "" });
+  await setLive(env, id);
+  const after = await loadTheme(env, true);
+  if (before.id !== after.id) await log(env, ctx, "Switched the site theme to " + after.label, ["Was: " + before.label]);
   return { ok: true };
+}
+
+/* Create, edit, delete or reset a theme.
+   body: { action: "save", id? (none = new), label, blurb, base, colors: { name: "#rrggbb" } } or { action: "delete", id }.
+   Deleting a built-in theme's id only removes the edits made to it. */
+export async function editTheme(env, body, ctx) {
+  const bases = await loadPalettes(env);
+  const themes = await readStore(env);
+  const id = body && typeof body.id === "string" ? body.id : "";
+  if (id && !exists(themes, id)) return { error: "That theme no longer exists. Reload the Theme tab.", status: 404 };
+  const builtin = own(BUILTIN, id);
+
+  if (body && body.action === "delete") {
+    if (!id || !own(themes, id)) return { error: "Nothing to delete.", status: 400 };
+    const gone = resolve(themes, id);
+    // a live theme that is deleted falls back to the built-in style it was made from
+    if (!builtin && (await readCurrent(env)) === id) await setLive(env, gone.base);
+    delete themes[id];
+    await writeStore(env, themes);
+    await loadTheme(env, true);
+    await log(env, ctx, (builtin ? "Reset the theme " : "Deleted the theme ") + gone.label);
+    return { ok: true, id: builtin ? id : "" };
+  }
+
+  if (!body || body.action !== "save") return { error: "Bad request", status: 400 };
+  const base = builtin ? id : body.base;
+  if (!own(BUILTIN, base)) return { error: "Pick a style for the theme.", status: 400 };
+  const label = oneLine(body.label, 30);
+  if (!label) return { error: "Give the theme a name.", status: 400 };
+  const taken = Object.keys(BUILTIN).concat(Object.keys(themes)).some((k) => k !== id && exists(themes, k) && resolve(themes, k).label.toLowerCase() === label.toLowerCase());
+  if (taken) return { error: "Another theme already has that name.", status: 400 };
+  const colors = {};
+  for (const [k, v] of Object.entries(body.colors || {})) {
+    if (!own(bases[base], k) || typeof v !== "string" || !HEX.test(v)) return { error: "Unknown colour or bad value: " + oneLine(k, 30), status: 400 };
+    if (v.toLowerCase() !== bases[base][k]) colors[k] = v.toLowerCase(); // only what differs is kept
+  }
+  if (!id && Object.keys(themes).filter((k) => !own(BUILTIN, k)).length >= MAX_CUSTOM) return { error: "That's the limit of " + MAX_CUSTOM + " custom themes. Delete one first.", status: 400 };
+  const newId = id || "c-" + crypto.randomUUID().slice(0, 8);
+  themes[newId] = { label, blurb: oneLine(body.blurb, 120), base, colors };
+  await writeStore(env, themes);
+  await loadTheme(env, true);
+  await log(env, ctx, (id ? "Edited the theme " : "Created the theme ") + label);
+  return { ok: true, id: newId };
 }

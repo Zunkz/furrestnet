@@ -7,7 +7,7 @@
 // Needs: R2 bucket bound as ASSET_STORE, secret ADMIN_PASSWORD (optional ADMIN_SECRET). See docs/admin-setup.md.
 import PAGE from "./admin-page.js";
 import { describeText, saveText, restoreText } from "./text.js";
-import { loadTheme, describeTheme, saveTheme } from "./theme.js";
+import { loadTheme, describeTheme, saveTheme, editTheme } from "./theme.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
@@ -175,7 +175,7 @@ export async function handleAdmin(request, env) {
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
     const theme = await loadTheme(env); // the panel is dressed in the site's current theme
-    return new Response(request.method === "HEAD" ? null : PAGE.replace("__NONCE__", nonce).replace("__THEME__", theme), {
+    return new Response(request.method === "HEAD" ? null : PAGE.replace("__NONCE__", nonce).replace("__THEME__", theme.base), {
       headers: {
         "content-type": "text/html; charset=utf-8",
         "cache-control": "no-store",
@@ -355,16 +355,17 @@ export async function handleAdmin(request, env) {
 
   // Site theme (the "Theme" tab): which look the site has. Stored in R2, applied to every page by the Worker (see theme.js).
   if (route === "theme" && request.method === "GET") return json(await describeTheme(env));
-  if (route === "theme" && request.method === "PUT") {
+  if (route === "theme" && (request.method === "PUT" || request.method === "POST")) {
     let body;
     try {
       body = await request.json();
     } catch (_) {
       return json({ error: "Bad request" }, 400);
     }
-    const r = await saveTheme(env, body, { from: whoFrom(request) });
+    // PUT makes a theme live; POST creates, edits, deletes or resets one.
+    const r = await (request.method === "PUT" ? saveTheme : editTheme)(env, body, { from: whoFrom(request) });
     if (r.error) return json({ error: r.error }, r.status || 400);
-    return json(await describeTheme(env));
+    return json({ ...(await describeTheme(env)), saved: r.id });
   }
 
   // Save history: the kept versions of artists.json / text.json, and putting one back. Plus the change log.

@@ -3,6 +3,13 @@
 The site has two looks, **Standard** (indigo and violet) and **Snow** (icy blue, with falling snow). They are one codebase:
 the admin panel's **Theme** tab picks which one visitors get, and it is live straight away (no rebuild, no redeploy).
 
+## Making your own
+
+Theme tab > **New theme**, or **Copy** / **Edit** on a card. Changing one of the ten main colours moves its related shades with it;
+**All colours** sets each one by hand. A custom theme picks its extras (snow, logo, first song) from Standard or Snow.
+**Delete** removes a custom theme (if it was live, the site goes back to the style it was built on). The two built-in themes
+can be edited and **Reset**, but not deleted. Custom themes are kept in R2 as `themes.json`, so no redeploy is needed.
+
 ## What a theme changes
 
 | | Standard | Snow |
@@ -23,11 +30,3 @@ the admin panel's **Theme** tab picks which one visitors get, and it is live str
 
 Change a theme's colours by editing its numbers in `css/themes.css` (the hex value is in a comment next to each). Then run `python3 tools/build.py`.
 A few seconds after switching, other visitors may still get the old theme: the choice is cached for up to 15 seconds.
-
-## Adding a third theme
-
-1. `css/themes.css`: copy the `html[data-theme="snow"]` block, rename it and change the numbers.
-2. `src/theme.js`: add an entry to `THEMES` (label, swatch colours, `themeColor` / `embedColor`, `banner` colours (bg, accent, plus cyan and soft for the genre tags), optional `logoScript` and `embedLogo`).
-3. Optional extras (an animation like `snow.js`, a different logo file) check `document.documentElement.getAttribute("data-theme")`.
-4. `src/admin.js`: add a `CATALOG` entry if it has its own `embedLogo` file, so it can be swapped in the panel.
-5. `python3 tools/build.py`, then deploy. The new theme shows up in the Theme tab by itself.

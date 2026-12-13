@@ -1,7 +1,7 @@
 import { onRequestPost, onRequest } from "./request.js";
 import { handleAdmin, handleAsset } from "./admin.js";
 import { loadText, applyText } from "./text.js";
-import { loadTheme, applyTheme } from "./theme.js";
+import { loadTheme, applyTheme, changesPages } from "./theme.js";
 import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
 import { servePublicProfile } from "./profiles.js";
@@ -42,20 +42,21 @@ const handle = {
     let res = await env.ASSETS.fetch(embedRequest(request));
     if (request.method !== "GET") return res;
 
-    // Pages: put the theme chosen in the admin panel on them (Standard is served as it is; see theme.js).
-    if (env.ASSET_STORE && /text\/html/i.test(res.headers.get("content-type") || "")) res = applyTheme(res, await loadTheme(env));
-
-    // Pages: apply the text edits made in the admin panel (Text tab), if there are any.
+    // Pages: put the theme chosen in the admin panel on them (an unedited Standard is served as it is; see theme.js),
+    // then apply the text edits made in the admin panel (Text tab), if there are any.
+    const theme = await loadTheme(env);
     const edits = env.ASSET_STORE ? await loadText(env) : {};
-    if (Object.keys(edits).length) {
-      if (res.status === 304 && /text\/html/i.test(request.headers.get("accept") || "")) {
-        // The browser's cached copy may be from before an edit, so ask for the page again without the "unchanged?" headers.
-        const h = new Headers(request.headers);
-        h.delete("if-none-match");
-        h.delete("if-modified-since");
-        res = await env.ASSETS.fetch(new Request(request.url, { method: "GET", headers: h }));
-      }
-      if (/text\/html/i.test(res.headers.get("content-type") || "")) res = applyText(res, edits);
+    const hasText = Object.keys(edits).length > 0;
+    if (res.status === 304 && (hasText || changesPages(theme)) && /text\/html/i.test(request.headers.get("accept") || "")) {
+      // The browser's cached copy may be from before a theme or text change, so ask for the page again without the "unchanged?" headers.
+      const h = new Headers(request.headers);
+      h.delete("if-none-match");
+      h.delete("if-modified-since");
+      res = await env.ASSETS.fetch(new Request(request.url, { method: "GET", headers: h }));
+    }
+    if (/text\/html/i.test(res.headers.get("content-type") || "")) {
+      res = applyTheme(res, theme);
+      if (hasText) res = applyText(res, edits);
     }
     // Link previews (Discord, Bluesky, X, Telegram...): the shared artist's picture, name and genres, or the site's own image (see embed.js).
     if (res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) res = await addEmbed(res, request, env);
