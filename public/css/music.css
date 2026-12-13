@@ -845,10 +845,11 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   .mx-prof-song { font-size: 21px; padding: 12px 14px 8px; gap: 10px; }
 }
 
-/* profile pop-up (desktop): the name's capital letters line up with the top of the picture, and the platform links move up with it */
+/* profile pop-up (desktop): the name and links are centred vertically against the picture, however many rows of links there are */
 @media (min-width: 641px) {
+  .mx-prof-top { align-items: center; }
   .mx-prof h2 { padding-top: 0; }
-  .mx-prof-namerow { margin-top: -10px; }
+  .mx-prof-links.mx-menu { padding-top: 0; }
   .mx-prof-namerow .mx-share { margin-top: 6px; }
 }
 
