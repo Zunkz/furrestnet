@@ -14,6 +14,8 @@
       ["Tidal", "Artist link"],
       ["Mixcloud", "Username or link", 1]
     ],
+    // the artist's own website: sits after the music platforms (it isn't one, so it doesn't count as a link to their music)
+    WEB = [["Website", "yoursite.com"]],
     SOCS = [
       ["Bluesky", "name.bsky.social or link"],
       ["Twitter", "@handle or link"]
@@ -192,6 +194,17 @@
       links[p[0]] = i;
       wraps[p[0]] = w;
     });
+    WEB.forEach(function (p) {
+      var w = el("div", "sub-link");
+      var i = input("text", 400, p[1]);
+      i.setAttribute("aria-label", "Website address (optional)");
+      i.id = "subWebsite";
+      w.appendChild(el("span", "sub-lp", p[0]));
+      w.appendChild(i);
+      grid.appendChild(w);
+      links[p[0]] = i;
+      wraps[p[0]] = w;
+    });
     scroll.appendChild(grid);
     var sl = el("label", "sub-l", "Social media (optional)");
     scroll.appendChild(sl);
@@ -237,7 +250,7 @@
       if (r === cur) return;
       cur = r;
       genres.hidden = gl.hidden = !!r;
-      PLATS.concat(SOCS).forEach(function (p) {
+      PLATS.concat(WEB, SOCS).forEach(function (p) {
         var i = links[p[0]],
           has = r ? linked(r, p[0]) : "";
         wraps[p[0]].classList.toggle("has", !!has);
@@ -281,13 +294,13 @@
         l = {},
         any = false,
         firstOpen = null;
-      PLATS.concat(SOCS).forEach(function (p, n) {
+      PLATS.concat(WEB, SOCS).forEach(function (p, n) {
         var i = links[p[0]],
           v = i.disabled ? "" : i.value.trim();
         if (!i.disabled && !firstOpen && n < PLATS.length) firstOpen = i;
         if (v) {
           l[p[0]] = v;
-          // a new artist needs a link to their music; for an artist that is already listed, a Bluesky or Twitter link on its own is fine
+          // a new artist needs a link to their music; for an artist that is already listed, a website, Bluesky or Twitter link on its own is fine
           if (n < PLATS.length || cur) any = true;
         }
       });

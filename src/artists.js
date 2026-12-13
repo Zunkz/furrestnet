@@ -244,7 +244,7 @@ export function mergeOffered(cur, offered) {
   const links = { ...links0 };
   const fresh = [];
   const replaced = [];
-  for (const p of [...PLATS, ...SOCIALS]) {
+  for (const p of [...PLATS, "Website", ...SOCIALS]) {
     const nu = linkOf(o, p);
     if (!nu || nu === linkOf(cur, p)) continue;
     if (hasLink(cur, p)) replaced.push(p);
@@ -285,7 +285,7 @@ export async function updateArtist(env, url, offered, edited, ctx) {
     if (c.error) return { error: c.error, status: 400 };
     if (lc(c.row[0]) !== lc(cur[0])) return { error: "Keep the artist's name as it is when adding links to an artist that is already listed.", status: 400 };
     row = c.row;
-    fresh = PLATS.filter((p) => linkOf(fullRow(row), p) && linkOf(fullRow(row), p) !== linkOf(cur, p));
+    fresh = [...PLATS, "Website", ...SOCIALS].filter((p) => linkOf(fullRow(row), p) && linkOf(fullRow(row), p) !== linkOf(cur, p));
     replaced = fresh.filter((p) => hasLink(cur, p));
   } else {
     const m = mergeOffered(cur, offered);

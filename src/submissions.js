@@ -8,8 +8,8 @@
 // different link for one it has: that goes in the queue as an "update" (links only), and approving it puts those links on the artist.
 // The queue is one small file in R2 (submissions.json). Writes are conditional on the file's etag, so two
 // submissions arriving at the same moment can't overwrite each other.
-import { cleanRow, PLATS, SOCIALS, cleanSocial, userLink, USERNAME_PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, linkOf } from "./artists.js";
-const OFFERABLE = [...PLATS, ...SOCIALS]; // links a visitor can send: music platforms, then Bluesky / Twitter
+import { cleanRow, PLATS, SOCIALS, cleanSocial, cleanWebsite, userLink, USERNAME_PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, linkOf } from "./artists.js";
+const OFFERABLE = [...PLATS, "Website", ...SOCIALS]; // links a visitor can send: music platforms, their own website, then Bluesky / Twitter
 
 // A submission only shows the platforms the artist gave a link for: the rest go in the row's "hidden" list
 // (the admin can tick them back on while reviewing). Older queue entries without that list get it worked out here.
@@ -150,9 +150,13 @@ export async function onSubmitPost({ request, env }) {
     if (u === null) return fail(k === "Twitter" ? "The Twitter box needs a Twitter handle (like @name) or a twitter.com / x.com link." : "The Bluesky box needs a Bluesky handle (like name.bsky.social) or a bsky.app link.", 400);
     if (u) links[k] = u;
   }
+  // their own website: "name.com" is fine, but like the other links it has to be https
+  const web = cleanWebsite(clean(given.Website, 400));
+  if (web === null || (web && !/^https:/i.test(web))) return fail("The Website box needs a web address starting with https://", 400);
+  if (web) links.Website = web;
   const hasMusic = !!spotify || PLATS.some((p) => links[p]);
-  // a new artist needs a link to their music; for one that is already listed, a Bluesky or Twitter link on its own is fine
-  if (!hasMusic && !(existing && SOCIALS.some((k) => links[k]))) return fail("Please add at least one link to your music.", 400);
+  // a new artist needs a link to their music; for one that is already listed, a website, Bluesky or Twitter link on its own is fine
+  if (!hasMusic && !(existing && ["Website", ...SOCIALS].some((k) => links[k]))) return fail("Please add at least one link to your music.", 400);
 
   // same checks the admin panel uses when it adds an artist; onRadio is never set from here
   const hidden = existing ? [] : PLATS.filter((p) => (p === "Spotify" ? !spotify : !links[p]));
