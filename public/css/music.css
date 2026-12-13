@@ -411,6 +411,13 @@ html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll
 .mx-share:hover, .mx-share:focus-visible { color: var(--cyan); transform: translateY(-1px); }
 .mx-share:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .mx-share .i-ok { display: none; }
+/* the artist's own website: a globe after the copy-link icon on the profile pop-up */
+.mx-web { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 6px 0 0 2px; color: var(--mute); transition: color 0.2s, transform 0.2s; }
+.mx-web[hidden] { display: none; }
+.mx-web svg { width: 17px; height: 17px; }
+.mx-web:hover, .mx-web:focus-visible { color: var(--cyan); transform: translateY(-1px); }
+.mx-web:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+@media (max-width: 640px) { .mx-web { margin-top: 12px; } }
 .mx-copied { color: var(--cyan); }
 .mx-copied .i-link { display: none; }
 .mx-copied .i-ok { display: block; }
