@@ -1,0 +1,96 @@
+import { onRequestPost, onRequest } from "./request.js";
+import { handleAdmin, handleAsset } from "./admin.js";
+import { loadText, applyText } from "./text.js";
+import { loadTheme, applyTheme } from "./theme.js";
+import { serveArtists } from "./artists.js";
+import { onSubmitPost, onSubmitOther } from "./submissions.js";
+import { servePublicProfile } from "./profiles.js";
+import { embedRequest, addEmbed } from "./embed.js";
+import { serveBanner, BANNER_PATH } from "./banners.js";
+import { track, isPageView } from "./analytics.js";
+
+// Friendly names for the Radio page buttons (the page's data-l keys). Anything else shows as the site it links to.
+const RADIO_LINKS = {
+  "radio.btn.spotify.url": "Spotify playlist",
+  "radio.btn.ytm.url": "YouTube Music playlist",
+  "radio.btn.bsky.url": "Follow artists (Bluesky)",
+  "radio.spot.listen.url": "Spotlight: Listen",
+  "radio.spot.follow.url": "Spotlight: Follow",
+};
+
+const handle = {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    // The artist link-preview banner (see banners.js).
+    if (url.pathname === BANNER_PATH) return serveBanner(request, env);
+    if (url.pathname === "/api/request") {
+      return request.method === "POST" ? onRequestPost({ request, env }) : onRequest();
+    }
+    if (url.pathname === "/api/submit") {
+      return request.method === "POST" ? onSubmitPost({ request, env }) : onSubmitOther();
+    }
+    if (url.pathname === "/api/artist" && request.method === "GET" && env.ASSET_STORE) return servePublicProfile(request, env);
+    const admin = await handleAdmin(request, env);
+    if (admin) return admin;
+    // Swapped files (admin panel) are served from R2; everything else comes from the static files.
+    if (url.pathname.startsWith("/assets/")) return handleAsset(request, env);
+
+    // The artist list for the Music Index, with the admin panel's additions and removals applied.
+    if (url.pathname === "/js/data/artists.js" && request.method === "GET" && env.ASSET_STORE) return serveArtists(request, env);
+
+    // A shared artist link (?artist=Name) is always built fresh (never answered "unchanged"), so its link preview matches the artist's current picture.
+    let res = await env.ASSETS.fetch(embedRequest(request));
+    if (request.method !== "GET") return res;
+
+    // Pages: put the theme chosen in the admin panel on them (Standard is served as it is; see theme.js).
+    if (env.ASSET_STORE && /text\/html/i.test(res.headers.get("content-type") || "")) res = applyTheme(res, await loadTheme(env));
+
+    // Pages: apply the text edits made in the admin panel (Text tab), if there are any.
+    const edits = env.ASSET_STORE ? await loadText(env) : {};
+    if (Object.keys(edits).length) {
+      if (res.status === 304 && /text\/html/i.test(request.headers.get("accept") || "")) {
+        // The browser's cached copy may be from before an edit, so ask for the page again without the "unchanged?" headers.
+        const h = new Headers(request.headers);
+        h.delete("if-none-match");
+        h.delete("if-modified-since");
+        res = await env.ASSETS.fetch(new Request(request.url, { method: "GET", headers: h }));
+      }
+      if (/text\/html/i.test(res.headers.get("content-type") || "")) res = applyText(res, edits);
+    }
+    // Link previews (Discord, Bluesky, X, Telegram...): the shared artist's picture, name and genres, or the site's own image (see embed.js).
+    if (res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) res = await addEmbed(res, request, env);
+    return res;
+  },
+};
+
+// Wraps the handler above so every page view and form post is counted (see analytics.js) without slowing the response.
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    // The site switches pages without reloading, so the page reports those switches here (same-site only).
+    if (url.pathname === "/api/hit" && request.method === "POST") {
+      const VIEWS = { home: "/", radio: "/radio", rules: "/rules", music: "/radio/index" };
+      const q = url.searchParams, v = VIEWS[q.get("v")];
+      let same = false;
+      try { same = new URL(request.headers.get("origin") || request.headers.get("referer") || "").host === url.host; } catch (_) {}
+      if (same && v) ctx.waitUntil(track(request, env, "view", 200, v));
+      // Link clicks: out from an artist in the Music Index, or from a button on the Radio page.
+      else if (same && q.get("c") === "artist" && q.get("n")) ctx.waitUntil(track(request, env, "artistlink", 200, { name: q.get("n"), platform: q.get("p") || "?" }));
+      else if (same && q.get("c") === "radio") ctx.waitUntil(track(request, env, "radiolink", 200, RADIO_LINKS[q.get("l")] || q.get("h") || "other"));
+      return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+    }
+    const res = await handle.fetch(request, env);
+    try {
+      let kind = "";
+      if (request.method === "POST" && url.pathname === "/api/request") kind = "request";
+      else if (request.method === "POST" && url.pathname === "/api/submit") kind = "submit";
+      else if (isPageView(request, url, res)) kind = "view";
+      if (request.method === "GET" && url.pathname === "/api/artist" && res.status < 400) {
+        const n = (url.searchParams.get("name") || "").trim();
+        if (n) ctx.waitUntil(track(request, env, "artist", res.status, n));
+      }
+      if (kind) ctx.waitUntil(track(request, env, kind, res.status));
+    } catch (_) {}
+    return res;
+  },
+};
