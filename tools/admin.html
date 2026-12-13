@@ -255,6 +255,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .pl { max-height: 280px; overflow: auto; display: grid; gap: 4px; margin: 6px 0 10px; }
 .pl label { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; }
 .pl small { color: var(--mute); }
+.pl .btn { justify-self: start; } /* otherwise the grid stretches it full width, and its tilt then overlaps the list */
 .glist { display: grid; max-height: 460px; overflow: auto; }
 .grow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--line); }
 .grow .gn { flex: 1 1 200px; font-weight: 700; word-break: break-word; }
@@ -2154,7 +2155,7 @@ header.top #viewSite { margin-left: 0; }
           if (!b.cb.checked) return;
           var cur = liveEntries().filter(function (x) { return lc(x.row[0]) === lc(b.it.name); })[0]; if (!cur) return;
           var ob = rowToObj(cur.row); o.apply(ob, b.it.add);
-          var c = objToRow(ob); if (c.error || c.row.join("|") === cur.row.join("|")) return;
+          var c = objToRow(ob); if (c.error || JSON.stringify(c.row) === canon(cur.row)) return;
           plan.push({ e: cur, row: c.row }); if (cur.src === "base") need++;
         });
         if (!plan.length) { toast("Nothing is ticked.", true); return; }
@@ -2227,7 +2228,7 @@ header.top #viewSite { margin-left: 0; }
           if (!b.cb.checked) return;
           var cur = liveEntries().filter(function (x) { return lc(x.row[0]) === lc(b.it.name); })[0]; if (!cur || cur.row[4]) return;
           var ob = rowToObj(cur.row); ob.spotify = b.it.add.id;
-          var c = objToRow(ob); if (c.error || c.row.join("|") === cur.row.join("|")) return;
+          var c = objToRow(ob); if (c.error || JSON.stringify(c.row) === canon(cur.row)) return;
           plan.push({ e: cur, row: c.row }); if (cur.src === "base") need++;
         });
         if (!plan.length) { toast("Nothing is ticked.", true); return; }
@@ -2385,7 +2386,7 @@ header.top #viewSite { margin-left: 0; }
           ob.links = Object.assign({}, a.links, a.socials, ob.links || {});
           var on = [].concat(Object.keys(a.links), a.spotify ? ["Spotify"] : []);
           ob.hidden = (ob.hidden || []).filter(function (h) { return on.indexOf(h) < 0 && !on.some(function (p) { return lc(p) === lc(h); }); }); // MusicBrainz says they are on it, so show it again
-          var c = objToRow(ob); if (c.error || c.row.join("|") === cur.row.join("|")) return;
+          var c = objToRow(ob); if (c.error || JSON.stringify(c.row) === canon(cur.row)) return;
           plan.push({ e: cur, row: c.row }); if (cur.src === "base") need++;
         });
         if (!plan.length) { toast("Nothing is ticked.", true); return; }
