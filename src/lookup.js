@@ -1,6 +1,8 @@
 // Lookups for the admin panel: MusicBrainz (genres + links for one artist) and Spotify (artists in a playlist).
 // Only reachable through /api/admin/* after login.
 
+import { cleanSocial } from "./artists.js";
+
 const UA = "FurrestNet-admin/1.0 (https://furrest.net)";
 // very generic names that would match the wrong artist (same list as tools/fill-genres.py)
 const SKIP = new Set(["water", "musa", "maple", "kookie", "wisp", "delle", "fc5", "reivan", "biscuit", "chandler", "feather"]);
@@ -102,11 +104,37 @@ function classify(url, relType) {
   return null;
 }
 
+// Bluesky and Twitter / X accounts MusicBrainz lists for the artist -> ["Bluesky" | "Twitter", clean link], or null.
+// Paths that are pages of the site rather than accounts (x.com/intent/..., x.com/search...) are ignored.
+const TW_RESERVED = new Set(["intent", "share", "home", "i", "search", "hashtag", "explore", "login", "signup", "settings", "messages", "notifications", "compose", "tos", "privacy", "about", "download"]);
+function classifySocial(url) {
+  let u;
+  try { u = new URL(String(url || "").trim()); } catch (_) { return null; }
+  if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+  let host = u.hostname.toLowerCase();
+  if (host.startsWith("www.")) host = host.slice(4);
+  const parts = u.pathname.split("/").filter(Boolean);
+  if (host === "bsky.app") {
+    if (parts[0] !== "profile" || !parts[1]) return null;
+    const v = cleanSocial("Bluesky", "https://bsky.app/profile/" + parts[1]);
+    return v ? ["Bluesky", v] : null;
+  }
+  if (host === "twitter.com" || host === "x.com" || host === "mobile.twitter.com") {
+    if (!parts[0] || TW_RESERVED.has(parts[0].toLowerCase())) return null;
+    const v = cleanSocial("Twitter", "https://x.com/" + parts[0]);
+    return v ? ["Twitter", v] : null;
+  }
+  return null;
+}
+
 function collectLinks(relations) {
-  const out = { spotify: "", links: {} };
+  const out = { spotify: "", links: {}, socials: {} };
   for (const rel of relations || []) {
     if (rel.ended) continue;
-    const hit = classify((rel.url && rel.url.resource) || "", rel.type || "");
+    const res = (rel.url && rel.url.resource) || "";
+    const soc = classifySocial(res);
+    if (soc) { if (!out.socials[soc[0]]) out.socials[soc[0]] = soc[1]; continue; }
+    const hit = classify(res, rel.type || "");
     if (!hit) continue;
     if (hit[0] === "Spotify") { if (!out.spotify) out.spotify = hit[1]; }
     else if (!out.links[hit[0]] && hit[1].length <= 400) out.links[hit[0]] = hit[1];
@@ -123,11 +151,11 @@ async function detail(id) {
   return { genres: cleanTags(use), ...collectLinks(full.relations) };
 }
 
-// Genres, Spotify ID and artist-page links for one name. Exact name (or alias) matches only, so look-alikes aren't picked up.
+// Genres, Spotify ID, artist-page links and social accounts for one name. Exact name (or alias) matches only, so look-alikes aren't picked up.
 // If several MusicBrainz artists share the name, none is used ("ambiguous") unless one of them has the Spotify id the artist already has (hintSpotify).
-// Returns { genres, spotify, links, found, status: "found" | "empty" | "none" | "ambiguous" | "skipped", mbid }.
+// Returns { genres, spotify, links, socials (Bluesky / Twitter), found, status: "found" | "empty" | "none" | "ambiguous" | "skipped", mbid }.
 export async function suggestArtist(name, hintSpotify = "") {
-  const out = { genres: [], spotify: "", links: {}, found: false, status: "none", mbid: "" };
+  const out = { genres: [], spotify: "", links: {}, socials: {}, found: false, status: "none", mbid: "" };
   const want = norm(name);
   if (!want) return out;
   if (SKIP.has(name.toLowerCase())) return { ...out, skipped: true, status: "skipped" };
@@ -151,8 +179,8 @@ export async function suggestArtist(name, hintSpotify = "") {
     }
     if (!pick) return { ...out, status: "ambiguous" };
   }
-  const found = !!(pick.genres.length || pick.spotify || Object.keys(pick.links).length);
-  return { genres: pick.genres, spotify: pick.spotify, links: pick.links, found, status: found ? "found" : "empty", mbid: pick.a.id };
+  const found = !!(pick.genres.length || pick.spotify || Object.keys(pick.links).length || Object.keys(pick.socials).length);
+  return { genres: pick.genres, spotify: pick.spotify, links: pick.links, socials: pick.socials, found, status: found ? "found" : "empty", mbid: pick.a.id };
 }
 
 // First artist of every track in a public Spotify playlist: [{ name, id }]. Needs SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET.

@@ -1454,6 +1454,10 @@ header.top #viewSite { margin-left: 0; }
           var u = lkUrlBox(p);
           if (u && !u.value.trim() && lkSetUrl(p, s.links[p])) filled.push(p);
         });
+        [["Bluesky", "#aBluesky"], ["Twitter", "#aTwitter"]].forEach(function (x) {
+          var box = $(x[1]), v = (s.socials || {})[x[0]];
+          if (box && v && !box.value.trim()) { box.value = v; box.dispatchEvent(new Event("input")); filled.push(x[0]); }
+        });
         msg.textContent = filled.length ? "Filled in: " + filled.join(", ") + ". Only blanks are filled; check them, then press " + $("#aSubmit").textContent + "." : (s.found ? "Everything MusicBrainz knows is already filled in." : "MusicBrainz has nothing for this name.");
         if (s.mbid) { var a = el("a", null, "Open on MusicBrainz to double-check"); a.href = "https://musicbrainz.org/artist/" + s.mbid; a.target = "_blank"; a.rel = "noopener"; out.appendChild(a); }
       });
@@ -2276,7 +2280,7 @@ header.top #viewSite { margin-left: 0; }
   }
   $("#aBackfill").addEventListener("click", spotifyBackfill);
 
-  /* ---------- MusicBrainz backfill: fill blank genres and links (Spotify, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud) for every artist ---------- */
+  /* ---------- MusicBrainz backfill: fill blank genres, links (Spotify, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud) and social accounts (Bluesky, Twitter / X) for every artist ---------- */
   // Same job as tools/fill-genres.py. Answers are remembered in this browser for 60 days, so a stopped run carries on where it left off.
   var MB_KEY = "fm_mb_cache_v1", MB_DAYS = 60;
   var mbCache = (function () {
@@ -2285,22 +2289,24 @@ header.top #viewSite { margin-left: 0; }
     return m;
   })();
   function mbSave() { try { localStorage.setItem(MB_KEY, JSON.stringify(mbCache)); } catch (_) {} }
-  function mbMissing(row, wantG, wantL) {
-    if (wantG && !genresOf(row).length) return true;
-    if (!wantL) return false;
+  function mbMissing(row, wantG, wantL, wantS) {
     var lk = row[5] && typeof row[5] === "object" ? row[5] : {};
+    if (wantG && !genresOf(row).length) return true;
+    if (wantS && (!lk.Bluesky || !lk.Twitter)) return true;
+    if (!wantL) return false;
     return APL().some(function (p) { return p === "Spotify" ? !row[4] : !lk[p]; });
   }
   // what MusicBrainz's answer would add to this row (blanks only); null when it adds nothing
-  function mbAdd(row, s, wantG, wantL) {
+  function mbAdd(row, s, wantG, wantL, wantS) {
     if (!s || s.miss) return null;
-    var add = { genres: [], spotify: "", links: {}, mbid: s.mbid || "" }, lk = row[5] && typeof row[5] === "object" ? row[5] : {};
+    var add = { genres: [], spotify: "", links: {}, socials: {}, mbid: s.mbid || "" }, lk = row[5] && typeof row[5] === "object" ? row[5] : {};
     if (wantG && !genresOf(row).length && s.genres && s.genres.length) add.genres = s.genres;
     if (wantL) {
       if (!row[4] && s.spotify) add.spotify = s.spotify;
       Object.keys(s.links || {}).forEach(function (p) { if (!lk[p] && APL().indexOf(p) >= 0) add.links[p] = s.links[p]; });
     }
-    return add.genres.length || add.spotify || Object.keys(add.links).length ? add : null;
+    if (wantS) Object.keys(s.socials || {}).forEach(function (p) { if (!lk[p]) add.socials[p] = s.socials[p]; });
+    return add.genres.length || add.spotify || Object.keys(add.links).length || Object.keys(add.socials).length ? add : null;
   }
   // true when something already on the artist's line agrees with the match (same Spotify id, or the platform is already listed for them)
   function mbBacked(row, s) {
@@ -2308,16 +2314,17 @@ header.top #viewSite { margin-left: 0; }
     var listed = platsOf(row);
     return Object.keys(s.links || {}).some(function (p) { return listed.indexOf(p) >= 0; }) || (!!s.spotify && listed.indexOf("Spotify") >= 0);
   }
-  function mbNote(a) { var p = []; if (a.genres.length) p.push(a.genres.join(", ")); if (a.spotify) p.push("Spotify"); Object.keys(a.links).forEach(function (k) { p.push(k); }); return p.join(" · "); }
+  function mbNote(a) { var p = []; if (a.genres.length) p.push(a.genres.join(", ")); if (a.spotify) p.push("Spotify"); Object.keys(a.links).forEach(function (k) { p.push(k); }); Object.keys(a.socials).forEach(function (k) { p.push(k); }); return p.join(" · "); }
   function mbBackfill() {
     if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
     if (lookupBusy) { toast("A lookup is already running.", true); return; }
     var box = toolsOpen("MusicBrainz links & genres"), stop = false, failed = 0;
-    var opts = el("div", "acts"), cl = el("label"), cg = el("label"), ckL = document.createElement("input"), ckG = document.createElement("input");
-    ckL.type = "checkbox"; ckG.type = "checkbox"; ckL.checked = true; ckG.checked = true;
+    var opts = el("div", "acts"), cl = el("label"), cg = el("label"), cs = el("label"), ckL = document.createElement("input"), ckG = document.createElement("input"), ckS = document.createElement("input");
+    ckL.type = "checkbox"; ckG.type = "checkbox"; ckS.type = "checkbox"; ckL.checked = true; ckG.checked = true; ckS.checked = true;
     cl.appendChild(ckL); cl.appendChild(document.createTextNode(" Links (Spotify, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud)"));
+    cs.appendChild(ckS); cs.appendChild(document.createTextNode(" Social accounts (Bluesky, Twitter / X)"));
     cg.appendChild(ckG); cg.appendChild(document.createTextNode(" Genres"));
-    opts.style.display = "grid"; opts.appendChild(cl); opts.appendChild(cg); box.appendChild(opts);
+    opts.style.display = "grid"; opts.appendChild(cl); opts.appendChild(cs); opts.appendChild(cg); box.appendChild(opts);
     var info = el("div", "meta"), acts = el("div", "acts"), startB = el("button", "btn pri sm", "Start"), stopB = el("button", "btn sm", "Stop"), refB = el("button", "btn sm", "Ask MusicBrainz again for everything");
     startB.type = "button"; stopB.type = "button"; refB.type = "button"; stopB.hidden = true; refB.hidden = true;
     acts.appendChild(startB); acts.appendChild(stopB); acts.appendChild(refB); box.appendChild(info); box.appendChild(acts);
@@ -2325,8 +2332,11 @@ header.top #viewSite { margin-left: 0; }
     bar.hidden = true; bar.appendChild(fill); box.appendChild(bar); box.appendChild(status); box.appendChild(out);
     function wantG() { return ckG.checked; }
     function wantL() { return ckL.checked; }
-    function todoList() { return liveEntries().filter(function (e) { return mbMissing(e.row, wantG(), wantL()); }); }
-    function fresh(e) { return !!mbCache[lc(e.row[0])]; }
+    function wantS() { return ckS.checked; }
+    // an answer saved before social accounts were looked up has no "socials" in it: it counts as not looked up yet when socials are wanted
+    function have(s) { return !!s && (!wantS() || s.socials !== undefined); }
+    function todoList() { return liveEntries().filter(function (e) { return mbMissing(e.row, wantG(), wantL(), wantS()); }); }
+    function fresh(e) { return have(mbCache[lc(e.row[0])]); }
     function alive() { return $("#aToolsBody").contains(status); }
     function close() { $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; }
     function refresh() {
@@ -2338,15 +2348,16 @@ header.top #viewSite { margin-left: 0; }
     var running = false;
     ckL.addEventListener("change", function () { if (!running) { out.innerHTML = ""; refresh(); } });
     ckG.addEventListener("change", function () { if (!running) { out.innerHTML = ""; refresh(); } });
+    ckS.addEventListener("change", function () { if (!running) { out.innerHTML = ""; refresh(); } });
     function results(msg) {
       status.textContent = msg || ""; out.innerHTML = "";
       var todo = todoList(), sure = [], maybe = [], amb = [], none = [], waiting = 0;
       todo.forEach(function (e) {
-        var s = mbCache[lc(e.row[0])], n = e.row[0]; if (!s) { waiting++; return; }
+        var s = mbCache[lc(e.row[0])], n = e.row[0]; if (!have(s)) { waiting++; return; }
         if (s.status === "ambiguous") { amb.push(n); return; }
-        var a = mbAdd(e.row, s, wantG(), wantL()); if (!a) { none.push(n); return; }
+        var a = mbAdd(e.row, s, wantG(), wantL(), wantS()); if (!a) { none.push(n); return; }
         var it = { label: n, name: n, note: mbNote(a), href: a.mbid ? "https://musicbrainz.org/artist/" + a.mbid : "", add: a };
-        if (!a.spotify && !Object.keys(a.links).length) sure.push(it); // genres only: low risk
+        if (!a.spotify && !Object.keys(a.links).length && !Object.keys(a.socials).length) sure.push(it); // genres only: low risk
         else if (mbBacked(e.row, s)) sure.push(it); else maybe.push(it);
       });
       out.appendChild(el("div", "meta", sure.length + " backed up · " + maybe.length + " not backed up · " + amb.length + " ambiguous names · " + none.length + " nothing new" + (waiting ? " · " + waiting + " not looked up yet" : "") + (failed ? " · " + failed + " lookups failed (retried next time)" : "")));
@@ -2364,7 +2375,7 @@ header.top #viewSite { margin-left: 0; }
           var ob = rowToObj(cur.row), a = b.it.add;
           if (!ob.genres.length && a.genres.length) ob.genres = a.genres;
           if (!ob.spotify && a.spotify) ob.spotify = a.spotify;
-          ob.links = Object.assign({}, a.links, ob.links || {});
+          ob.links = Object.assign({}, a.links, a.socials, ob.links || {});
           var on = [].concat(Object.keys(a.links), a.spotify ? ["Spotify"] : []);
           ob.hidden = (ob.hidden || []).filter(function (h) { return on.indexOf(h) < 0 && !on.some(function (p) { return lc(p) === lc(h); }); }); // MusicBrainz says they are on it, so show it again
           var c = objToRow(ob); if (c.error || c.row.join("|") === cur.row.join("|")) return;
@@ -2381,16 +2392,16 @@ header.top #viewSite { margin-left: 0; }
     function run(again) {
       var todo = todoList();
       if (again) todo.forEach(function (e) { delete mbCache[lc(e.row[0])]; });
-      stop = false; failed = 0; lookupBusy = true; running = true; startB.hidden = true; stopB.hidden = false; refB.hidden = true; bar.hidden = false; out.innerHTML = ""; ckL.disabled = ckG.disabled = true;
+      stop = false; failed = 0; lookupBusy = true; running = true; startB.hidden = true; stopB.hidden = false; refB.hidden = true; bar.hidden = false; out.innerHTML = ""; ckL.disabled = ckG.disabled = ckS.disabled = true;
       var i = 0, bad = 0, waits = 0;
       function done(msg, resume) {
-        lookupBusy = false; running = false; stopB.hidden = true; bar.hidden = true; mbSave(); ckL.disabled = ckG.disabled = false;
+        lookupBusy = false; running = false; stopB.hidden = true; bar.hidden = true; mbSave(); ckL.disabled = ckG.disabled = ckS.disabled = false;
         refresh(); startB.hidden = false; if (resume) startB.textContent = "Continue";
         results(msg);
       }
       (function next() {
         if (!alive()) { lookupBusy = false; running = false; mbSave(); return; }
-        while (i < todo.length && mbCache[lc(todo[i].row[0])]) i++;
+        while (i < todo.length && have(mbCache[lc(todo[i].row[0])])) i++;
         fill.style.width = Math.round(i / todo.length * 100) + "%";
         if (stop) return done("Stopped at " + i + " of " + todo.length + ". Press Continue to carry on.", true);
         if (i >= todo.length) return done("");
@@ -2398,7 +2409,7 @@ header.top #viewSite { margin-left: 0; }
         status.textContent = (i + 1) + " / " + todo.length + " · " + nm;
         postJSON("/api/admin/suggest", { name: nm, spotify: row[4] || "" }).then(function (s) {
           bad = 0; waits = 0;
-          mbCache[lc(nm)] = { t: Date.now(), status: s.status || (s.found ? "found" : "none"), mbid: s.mbid || "", genres: s.genres || [], spotify: s.spotify || "", links: s.links || {} };
+          mbCache[lc(nm)] = { t: Date.now(), status: s.status || (s.found ? "found" : "none"), mbid: s.mbid || "", genres: s.genres || [], spotify: s.spotify || "", links: s.links || {}, socials: s.socials || {} };
           i++; if (i % 20 === 0) mbSave(); setTimeout(next, 1100);
         }, function (e) {
           if (e.status === 401 || e.status === 503) return done(e.message);

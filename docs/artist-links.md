@@ -1,6 +1,8 @@
 # Finding more artist links (MusicBrainz)
 
 The same lookup is also in the admin panel (Artists tab > **MusicBrainz links**), so this script is optional.
+The admin panel also fills the **Bluesky** and **Twitter / X** accounts MusicBrainz lists (on the add / edit form, and as a "Social accounts" tick box in the bulk run). The script does not do socials.
+A bulk run in a browser that already has saved answers from before socials existed asks MusicBrainz again for those artists, once, when "Social accounts" is ticked.
 
 `tools/fill-genres.py` fills blank genres and the direct links on each Music Index card from MusicBrainz
 (free, no key). Links it understands: Spotify, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud.
