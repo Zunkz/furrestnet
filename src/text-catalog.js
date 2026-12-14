@@ -142,17 +142,32 @@ export const TEXTS = [
     "hint": "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
   },
   {
+    "key": "radio.btn.tidal",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Tidal button: text",
+    "default": "Tidal"
+  },
+  {
+    "key": "radio.btn.tidal.url",
+    "kind": "link",
+    "group": "Radio page",
+    "label": "Tidal button: link",
+    "default": "https://tidal.com/",
+    "hint": "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
+  },
+  {
     "key": "radio.btn.bsky",
     "kind": "text",
     "group": "Radio page",
-    "label": "Follow artists button: text",
-    "default": "Follow artists"
+    "label": "Follow Artists On Bluesky button: text",
+    "default": "Follow Artists On Bluesky"
   },
   {
     "key": "radio.btn.bsky.url",
     "kind": "link",
     "group": "Radio page",
-    "label": "Follow artists button: link",
+    "label": "Follow Artists On Bluesky button: link",
     "default": "https://bsky.app/starter-pack/furrest.net/3lckbydkjhl2f"
   },
   {

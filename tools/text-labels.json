@@ -93,13 +93,22 @@
     "YouTube Music button: link",
     "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
   ],
+  "radio.btn.tidal": [
+    "Radio page",
+    "Tidal button: text"
+  ],
+  "radio.btn.tidal.url": [
+    "Radio page",
+    "Tidal button: link",
+    "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
+  ],
   "radio.btn.bsky": [
     "Radio page",
-    "Follow artists button: text"
+    "Follow Artists On Bluesky button: text"
   ],
   "radio.btn.bsky.url": [
     "Radio page",
-    "Follow artists button: link"
+    "Follow Artists On Bluesky button: link"
   ],
   "radio.btn.index": [
     "Radio page",

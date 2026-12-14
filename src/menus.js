@@ -1,5 +1,5 @@
-// Dropdown menus on the Radio page's Spotify and YouTube Music buttons, edited in the admin panel (Radio menus tab).
-// Saved in R2 as menus.json: { "spotify": [{ label, note, url }], "ytm": [...] }.
+// Dropdown menus on the Radio page's Spotify, YouTube Music and Tidal buttons, edited in the admin panel (Radio menus tab).
+// Saved in R2 as menus.json: { "spotify": [{ label, note, url }], "ytm": [...], "tidal": [...] }.
 //   no key for a button  -> the page shows one "Open playlist" item that uses the button's own link
 //   an empty list        -> no dropdown, the button is a plain link again
 import { cleanLink } from "./text.js";
@@ -9,6 +9,7 @@ const KEY = "menus.json";
 export const MENUS = [
   { id: "spotify", label: "Spotify" },
   { id: "ytm", label: "YouTube Music" },
+  { id: "tidal", label: "Tidal" },
 ];
 const MAX_ITEMS = 12;
 const MAX_LABEL = 60;
