@@ -5,8 +5,10 @@ the admin panel's **Theme** tab picks which one visitors get, and it is live str
 
 ## Making your own
 
-Theme tab > **New theme**, or **Copy** / **Edit** on a card. Changing one of the ten main colours moves its related shades with it;
-**All colours** sets each one by hand. A custom theme picks its extras (snow, logo, first song) from Standard or Snow.
+Theme tab > **New theme**, or **Copy** / **Edit** on a card. The editor shows a live mock of the Radio page next to the colour list:
+click any part of the mock to jump to its colour, type a hex value or use the swatch, and press the arrow beside a changed colour to put it back.
+The **Readability** box rates text against its background. Changing one of the ten main colours moves its related shades with it;
+**Fine tuning** sets each remaining shade by hand. A custom theme picks its extras (snow, logo, first song) from Standard or Snow.
 **Delete** removes a custom theme (if it was live, the site goes back to the style it was built on). The two built-in themes
 can be edited and **Reset**, but not deleted. Custom themes are kept in R2 as `themes.json`, so no redeploy is needed.
 
@@ -16,10 +18,16 @@ can be edited and **Reset**, but not deleted. Custom themes are kept in R2 as `t
 |---|---|---|
 | Colours | `css/themes.css` (default block) | `css/themes.css` (`html[data-theme="snow"]` block) |
 | Logo | `js/data/logo.js` | `js/data/logo-snow.js` (the Worker loads this one instead) |
+| Radio page title (Furry Music title) | `--tc-wm-top`, `--tc-wm-bottom`, `--tc-wm-fill` (FURRY), `--tc-wm-fill2` (MUSIC) in `css/themes.css` | Same variables, icy blue |
 | Falling snow | off | on (`js/features/snow.js`) |
 | First song | `RUDOLPH REINDEER BOY.mp3` | `the rack.mp3` (set in `js/features/sounds-and-music.js`) |
 | Artist link banner logo | `assets/icons/embed-logo.png` | `assets/icons/embed-logo-snow.png` |
 | Browser tint / link-preview stripe | see `src/theme.js` | see `src/theme.js` |
+
+The big **Furry Music** title on the Radio page is real text (an inline SVG in `index.html`, class `rlogo`), set in the site's Digitalt font:
+FURRY at 556px and MUSIC at 284.75px inside a 1424x588 box, white letters on a 48px rounded outline. The letters and the outline gradient take their colours
+from the theme, so in the theme editor they are the four **Radio page title** colour pickers (outline top, outline bottom, letters FURRY, letters MUSIC); the two outline colours also follow the Main / Second accent when those are changed.
+To change the wording or the position of the letters, edit the two `<text>` elements in the `#wmText` group (then run `python3 tools/build.py`).
 
 ## How it works
 

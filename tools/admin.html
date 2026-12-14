@@ -328,26 +328,126 @@ header.top #viewSite { margin-left: 0; }
 }
 
 /* theme picker */
-.tswatch { display: flex; height: 54px; overflow: hidden; clip-path: polygon(0 0, 100% 5%, 99% 100%, 1% 95%); }
+.tmini { display: grid; gap: 7px; align-content: start; height: 112px; padding: 10px 10px 8px; overflow: hidden; background: rgb(var(--tc-night)); clip-path: polygon(0 0, 100% 3%, 100% 100%, 0 100%); }
+.tmini .tm-nav { display: flex; align-items: center; gap: 6px; }
+.tmini .tm-nav i { display: block; width: 22px; height: 5px; border-radius: 3px; background: rgb(var(--tc-mute)); opacity: 0.8; }
+.tmini .tm-nav i:first-child { width: 38px; height: 7px; margin-right: auto; background: rgb(var(--tc-lav)); opacity: 1; }
+.tmini .tm-card { display: grid; gap: 5px; padding: 8px 9px; background: rgb(var(--tc-surface)); border: 2px solid rgba(var(--tc-edge), 0.6); }
+.tmini .tm-h { width: 44%; height: 7px; background: rgb(var(--tc-lav)); }
+.tmini .tm-l { width: 88%; height: 4px; background: rgb(var(--tc-soft)); opacity: 0.85; }
+.tmini .tm-l + .tm-l { width: 60%; background: rgb(var(--tc-mute)); }
+.tmini .tm-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.tmini .tm-pb { width: 46px; height: 14px; background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); border: 1px solid rgb(var(--tc-hi)); }
+.tmini .tm-tag { width: 30px; height: 12px; border: 1px solid rgb(var(--tc-cyan)); }
+.tswatch { display: flex; height: 8px; overflow: hidden; }
 .tswatch i { flex: 1; display: block; }
 .card.tcard.on { --frame: var(--cyan); }
 .tcard .tx { display: flex; flex-wrap: wrap; gap: 6px; min-height: 22px; }
 .tcard .bd { color: var(--soft); font-size: 15px; line-height: 1.5; }
 #themeMsg { margin-top: 16px; max-width: 80ch; }
 #themeTools { margin-bottom: 16px; }
-#themeEdit { margin-top: 22px; padding: 20px 22px 24px; display: grid; gap: 14px; }
+
+/* theme editor */
+#themePane.editing #themeGrid, #themePane.editing #themeTools, #themePane.editing #themeMsg, #themePane.editing .gd { display: none; }
+#themeEdit { margin-top: 6px; padding: 18px 20px 0; display: flex; flex-direction: column; gap: 20px; }
 #themeEdit[hidden] { display: none; }
-#themeEdit h3 { margin: 0; font-size: 24px; }
 #themeEdit .field { margin-bottom: 0; }
-.tcols { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-.tcols label { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.tcols input { width: 44px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; flex: none; }
-.tprev { background: rgb(var(--tc-night)); color: rgb(var(--tc-soft)); padding: 18px; display: grid; gap: 10px; }
-.tprev .pp { background: rgb(var(--tc-surface)); border: 2px solid rgba(var(--tc-edge), 0.6); padding: 14px; display: grid; gap: 8px; justify-items: start; }
-.tprev b { color: rgb(var(--tc-lav)); font: 22px "Digitalt", sans-serif; text-transform: uppercase; }
-.tprev small { color: rgb(var(--tc-mute)); }
-.tprev span.pb { background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); color: #fff; padding: 7px 16px; border: 2px solid rgb(var(--tc-hi)); }
-.tprev span.pt { border: 1px solid rgb(var(--tc-cyan)); color: rgb(var(--tc-cyan)); padding: 2px 8px; font-size: 12px; }
+.te-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.te-head h3 { margin: 0 auto 0 0; font-size: 28px; line-height: 1; padding-top: 3px; }
+.te-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 26px; align-items: start; }
+.te-main { display: grid; gap: 28px; min-width: 0; }
+.te-side { position: sticky; top: 14px; display: grid; gap: 18px; min-width: 0; }
+.te-sec { display: grid; gap: 12px; min-width: 0; }
+.te-sec > h4 { margin: 0; font-size: 22px; line-height: 1; padding-top: 2px; color: var(--lav); }
+.te-sec > .meta { margin: -4px 0 0; max-width: 64ch; }
+.te-sec label.l { display: block; margin: 0 0 6px; font-size: 13.5px; font-weight: 700; color: var(--soft); }
+.te-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.te-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.te-opt { --q: polygon(0 0, 100% 3%, 99.5% 100%, 0.5% 97%); --frame: var(--line); --fl: rgba(0, 0, 0, 0.24); position: relative; isolation: isolate; display: grid; gap: 4px; padding: 12px 14px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.te-opt::after, .te-opt::before { content: ""; position: absolute; clip-path: var(--q); transition: background 0.2s; }
+.te-opt::after { inset: 0; z-index: -2; background: var(--frame); }
+.te-opt::before { inset: 2px; z-index: -1; background: var(--fl); }
+.te-opt b { font: 19px/1.1 "Digitalt", "Figtree", sans-serif; letter-spacing: 0.04em; text-transform: uppercase; padding-top: 2px; }
+.te-opt span { color: var(--soft); font-size: 13.5px; line-height: 1.4; }
+.te-opt:hover { --frame: var(--hov); }
+.te-opt[aria-checked="true"] { --frame: var(--cyan); --fl: linear-gradient(rgba(var(--tc-cyan), 0.16), rgba(var(--tc-cyan), 0.16)), rgb(var(--tc-night)); }
+.te-opt:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.cgrp { display: grid; gap: 8px; }
+.cgrp h5 { margin: 0; padding-top: 2px; font-size: 17px; line-height: 1.1; color: var(--mute); }
+.cgrp > .meta { margin: -2px 0 2px; max-width: 64ch; }
+.clist { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px 12px; }
+.crow { --sw: #000; display: grid; grid-template-columns: 44px minmax(0, 1fr) 92px 24px; align-items: center; gap: 10px; padding: 6px 6px 6px 6px; background: rgba(0, 0, 0, 0.2); border: 2px solid transparent; }
+.crow:focus-within { border-color: var(--lav); }
+.crow.changed { border-color: rgba(var(--tc-cyan), 0.4); }
+.crow.flash { animation: crowFlash 1.3s ease-out; }
+@keyframes crowFlash { 0% { background: rgba(var(--tc-accent), 0.6); } 100% { background: rgba(0, 0, 0, 0.2); } }
+.csw { position: relative; display: block; width: 44px; height: 40px; cursor: pointer; }
+.csw::before, .csw::after { content: ""; position: absolute; clip-path: polygon(0 0, 100% 6%, 98% 100%, 2% 94%); }
+.csw::before { inset: 0; background: rgba(255, 255, 255, 0.5); }
+.csw::after { inset: 2px; background: var(--sw); }
+.csw input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.csw:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+.ctx { min-width: 0; }
+.ctx b { display: block; font-size: 14.5px; line-height: 1.25; }
+.ctx span { display: block; margin-top: 1px; color: var(--mute); font-size: 12.5px; line-height: 1.35; }
+.chex { width: 100%; padding: 6px 8px; font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); background: rgba(0, 0, 0, 0.3); border: 2px solid var(--line); border-radius: 0; text-transform: lowercase; }
+.chex:focus { outline: none; border-color: var(--lav); }
+.chex.bad { border-color: #ff9aa6; }
+.cundo { visibility: hidden; padding: 2px; border: 0; background: none; color: var(--soft); font-size: 19px; line-height: 1; cursor: pointer; }
+.crow.changed .cundo { visibility: visible; }
+.cundo:hover, .cundo:focus-visible { color: #fff; outline: none; }
+.crow.mini { grid-template-columns: 34px minmax(0, 1fr) 84px 22px; gap: 8px; padding: 4px; }
+.crow.mini .csw { width: 34px; height: 30px; }
+.crow.mini .ctx b { font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; overflow: hidden; text-overflow: ellipsis; }
+.te-more { padding: 2px 14px; background: rgba(0, 0, 0, 0.18); }
+.te-more summary { display: flex; align-items: center; gap: 10px; padding: 11px 0; font-weight: 700; color: var(--soft); cursor: pointer; }
+.te-more > .meta { margin: 0 0 4px; }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 10px; padding: 8px 0 14px; }
+.tprev { background: rgb(var(--tc-night)); color: rgb(var(--tc-soft)); border: 2px solid var(--line); clip-path: polygon(0 0, 100% 1.2%, 99.7% 100%, 0.3% 98.8%); font-family: "Figtree", system-ui, sans-serif; }
+.tprev [data-k] { cursor: pointer; }
+.pv-nav { display: flex; align-items: center; gap: 14px; padding: 10px 14px 9px; border-bottom: 1px solid rgba(var(--tc-edge), 0.35); font-size: 13px; }
+.pv-brand { margin-right: auto; padding-top: 3px; font: 19px/1 "Digitalt", sans-serif; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(var(--tc-lav)); }
+.pv-nav .lk { padding-bottom: 2px; color: rgb(var(--tc-soft)); border-bottom: 2px solid transparent; }
+.pv-nav .lk.on { color: rgb(var(--tc-lav)); border-bottom-color: rgb(var(--tc-accent)); }
+.pv-hero { display: grid; justify-items: center; gap: 14px; padding: 18px 14px 6px; }
+.pv-logo { position: relative; width: min(250px, 82%); aspect-ratio: 1424 / 588; }
+.pv-logo .wm { display: block; width: 100%; height: 100%; overflow: visible; }
+.pv-logo .wm-o, .pv-logo .wm-f1, .pv-logo .wm-f2 { font-family: "Digitalt", sans-serif; font-weight: 400; font-style: normal; font-kerning: normal; font-synthesis: none; text-rendering: geometricPrecision; }
+.pv-logo .wm-top { stop-color: rgb(var(--tc-wm-top)); }
+.pv-logo .wm-bot { stop-color: rgb(var(--tc-wm-bottom)); }
+.pv-logo .wm-f1 { fill: rgb(var(--tc-wm-fill)); stroke: none; }
+.pv-logo .wm-f2 { fill: rgb(var(--tc-wm-fill2, var(--tc-wm-fill))); stroke: none; }
+.pv-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.pv-b { padding: 9px 14px 6px; font: 15px/1 "Digitalt", sans-serif; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(var(--tc-soft)); background: rgb(var(--tc-surface)); border: 2px solid rgba(var(--tc-edge), 0.6); }
+.pv-b.pri { color: #fff; background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); border-color: rgb(var(--tc-hi)); }
+.pv-panel { display: grid; gap: 6px; margin: 12px 14px 14px; padding: 12px 13px; background: rgb(var(--tc-surface)); border: 2px solid rgba(var(--tc-edge), 0.6); }
+.pv-h { padding-top: 3px; font: 19px/1 "Digitalt", sans-serif; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(var(--tc-lav)); }
+.pv-p { font-size: 14px; line-height: 1.45; color: rgb(var(--tc-soft)); }
+.pv-s { font-size: 12.5px; color: rgb(var(--tc-mute)); }
+.pv-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pv-t { padding: 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: rgb(var(--tc-cyan)); border: 1px solid rgb(var(--tc-cyan)); }
+.pv-hov { margin-top: 4px; padding: 8px 10px; font-size: 13.5px; color: rgb(var(--tc-soft)); border: 2px solid rgb(var(--tc-hi)); box-shadow: 0 0 16px rgba(var(--tc-hi), 0.45); }
+.tchecks { display: grid; gap: 9px; }
+.tchecks h4 { margin: 0; padding-top: 2px; font-size: 20px; line-height: 1; color: var(--lav); }
+.chk { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13.5px; line-height: 1.3; }
+.chk .aa { display: grid; place-items: center; height: 28px; font: 700 15px "Figtree", system-ui, sans-serif; }
+.chk .r { margin-left: 6px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.chk .bg { padding: 2px 8px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.03em; white-space: nowrap; }
+.chk.ok .bg { color: #0b0a22; background: var(--cyan); }
+.chk.meh .bg { color: #3a2a00; background: #ffd28a; }
+.chk.bad .bg { color: #3a0010; background: #ff9aa6; }
+.te-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 0 -20px; padding: 12px 20px 14px; background: rgba(var(--tc-night), 0.95); border-top: 1px solid var(--line); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.te-msg { display: grid; gap: 2px; margin-right: auto; color: var(--soft); font-size: 14px; }
+.te-bar .acts { margin-top: 0; padding-top: 0; }
+@media (max-width: 900px) { .te-body { grid-template-columns: 1fr; } .te-side { position: static; order: -1; } }
+@media (max-width: 560px) {
+  #themeEdit { padding: 14px 14px 0; }
+  .te-two, .te-opts, .clist, .cgrid { grid-template-columns: 1fr; }
+  .te-bar { margin: 0 -14px; padding: 10px 14px 12px; }
+  .te-bar .acts { width: 100%; flex-wrap: nowrap; gap: 8px; }
+  .te-bar .acts .btn { flex: 1 1 auto; min-width: 0; padding-left: 8px; padding-right: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .crow.flash { animation: none; } }
 #menusPane .tgroup { margin-bottom: 26px; }
 #menusPane .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 #menusPane label.l { display: block; font-size: 13.5px; font-weight: 700; margin: 0 0 5px; }
@@ -1088,11 +1188,12 @@ header.top #viewSite { margin-left: 0; }
 
   /* ---------- theme ---------- */
   var themeData = null, themeReady = null, themeBusy = false;
+  var TITLE_VARS = ["wm-top", "wm-bottom", "wm-fill", "wm-fill2"];
   var PANEL_VARS = ["night", "edge", "soft", "mute", "accent", "accent2", "lav", "cyan", "panel", "hi"];
   function themeById(id) { return themeData.themes.filter(function (x) { return x.id === id; })[0]; }
   function triplet(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }).join(", "); }
   function paint(node, colors) { // set (or with null, clear) the colour variables on one element
-    PANEL_VARS.concat("surface").forEach(function (k) {
+    PANEL_VARS.concat("surface", TITLE_VARS).forEach(function (k) {
       if (colors && colors[k]) node.style.setProperty("--tc-" + k, triplet(colors[k])); else node.style.removeProperty("--tc-" + k);
     });
   }
@@ -1114,9 +1215,7 @@ header.top #viewSite { margin-left: 0; }
     themeData.themes.forEach(function (t) {
       var live = t.id === themeData.current;
       var c = el("article", "card fr tcard" + (live ? " on" : ""));
-      var sw = el("div", "tswatch"); sw.setAttribute("aria-hidden", "true");
-      t.swatch.forEach(function (col) { var i = el("i"); i.style.background = col; sw.appendChild(i); });
-      c.appendChild(sw);
+      c.appendChild(miniPreview(t));
       var head = el("div", "ch");
       head.appendChild(el("h3", "dig", t.label));
       if (live) head.appendChild(el("span", "chip on", "Live now"));
@@ -1155,15 +1254,26 @@ header.top #viewSite { margin-left: 0; }
       .catch(function (e) { themeBusy = false; renderTheme(); if (e.status === 401) show("login"); else toast(e.message, true); });
   }
   /* theme editor */
-  var MAIN_COLOURS = [["night", "Page background"], ["surface", "Panels and cards"], ["accent", "Main accent"], ["accent2", "Second accent"], ["cyan", "Highlights and tags"],
-    ["lav", "Headings"], ["soft", "Body text"], ["mute", "Faded text"], ["edge", "Borders"], ["hi", "Hover glow"]];
+  var COLOUR_GROUPS = [
+    { name: "Backgrounds", rows: [["night", "Page background", "Behind every page"], ["surface", "Panels and cards", "Cards, pop-ups and menus"]] },
+    { name: "Accents", rows: [["accent", "Main accent", "Buttons and links"], ["accent2", "Second accent", "Where button gradients end"], ["cyan", "Highlights and tags", "Genre tags and small details"]] },
+    { name: "Text", rows: [["lav", "Headings", "Titles and section names"], ["soft", "Body text", "Normal reading text"], ["mute", "Faded text", "Captions and hints"]] },
+    { name: "Lines and glow", rows: [["edge", "Borders", "Outlines on panels and buttons"], ["hi", "Hover glow", "Glow when you hover or press"]] }
+  ];
+  var MAIN_COLOURS = [];
+  COLOUR_GROUPS.forEach(function (g) { g.rows.forEach(function (r) { MAIN_COLOURS.push(r); }); });
+  // the Furry Music title on the Radio page
+  var TITLE_COLOURS = [["wm-top", "Title outline: top", "Top of the outline gradient"], ["wm-bottom", "Title outline: bottom", "Bottom of the outline gradient"], ["wm-fill", "Title letters: FURRY", "Fill inside FURRY"], ["wm-fill2", "Title letters: MUSIC", "Fill inside MUSIC"]];
   // the shades that follow each main colour when it is changed
   var SHADES = {
     night: "void c19 c22 c23 c25 c28",
     surface: "surface-alt surface-alt2 panel c01 c03 c04 c06 c07 c08 c10 c11 c12 c13 c14 c15 c16 c17 c18 c20 c21 c24",
-    accent: "accent-alt accent-dk c05 c26 grad-end", accent2: "accent2-alt c02 c09 c27 grad-mid",
+    accent: "accent-alt accent-dk c05 c26 grad-end wm-top", accent2: "accent2-alt c02 c09 c27 grad-mid wm-bottom",
     lav: "lav-alt", cyan: "ice", hi: "hi2 hi-alt c29"
   };
+  // pairs checked for readability: [what, text colour, background colour(s)]
+  var CHECKS = [["Body text on the page", "soft", "night"], ["Body text on panels", "soft", "surface"], ["Headings on the page", "lav", "night"],
+    ["Faded text on panels", "mute", "surface"], ["Tags on panels", "cyan", "surface"], ["Button text on the accents", "#ffffff", "accent accent2"]];
   var editDirty = false;
   function toHsl(h) {
     var r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255;
@@ -1188,58 +1298,173 @@ header.top #viewSite { margin-left: 0; }
     var s = toHsl(shade), a = toHsl(from), b = toHsl(to);
     return fromHsl(s[0] + b[0] - a[0], a[1] > 0.01 ? s[1] * (b[1] / a[1]) : b[1], s[2] + b[2] - a[2]);
   }
-  function closeEditor() { editDirty = false; $("#themeEdit").hidden = true; $("#themeEdit").innerHTML = ""; }
+  function parseHex(v) { // "#abc", "abc", "#aabbcc" -> "#aabbcc", or null
+    v = String(v).trim().replace(/^#/, "");
+    if (/^[0-9a-f]{3}$/i.test(v)) v = v.replace(/./g, "$&$&");
+    return /^[0-9a-f]{6}$/i.test(v) ? "#" + v.toLowerCase() : null;
+  }
+  function luminance(h) {
+    var c = [1, 3, 5].map(function (i) { var v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(a, b) { var x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function closeEditor() {
+    var box = $("#themeEdit"), was = !box.hidden;
+    editDirty = false; box.hidden = true; box.innerHTML = ""; $("#themePane").classList.remove("editing");
+    if (was) $("#themePane").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function miniPreview(t) { // the small picture on a theme card
+    var m = el("div", "tmini"); m.setAttribute("aria-hidden", "true"); paint(m, t.colors);
+    var nav = el("div", "tm-nav"); nav.appendChild(el("i")); nav.appendChild(el("i")); nav.appendChild(el("i")); m.appendChild(nav);
+    var card = el("div", "tm-card"); card.appendChild(el("div", "tm-h")); card.appendChild(el("div", "tm-l")); card.appendChild(el("div", "tm-l"));
+    var row = el("div", "tm-row"); row.appendChild(el("div", "tm-pb")); row.appendChild(el("div", "tm-tag")); card.appendChild(row); m.appendChild(card);
+    var wrap = el("div"), sw = el("div", "tswatch"); sw.setAttribute("aria-hidden", "true");
+    t.swatch.forEach(function (col) { var i = el("i"); i.style.background = col; sw.appendChild(i); });
+    wrap.appendChild(m); wrap.appendChild(sw); return wrap;
+  }
   function openEditor(t, copy) {
     if (editDirty && !confirm("Throw away the theme changes you haven't saved?")) return;
     var box = $("#themeEdit"), isNew = copy || !t, from = t || themeById("standard");
-    var builtin = !isNew && t.builtin, base = from.base;
-    var colors = Object.assign({}, from.colors), start = Object.assign({}, colors), byHand = {}, inputs = {};
-    closeEditor(); box.hidden = false;
-    box.appendChild(el("h3", "dig", isNew ? "New theme" : "Edit " + t.label));
-    function field(label, node) { var w = el("div"), l = el("label", "l", label); node.id = "th" + label.replace(/\W/g, ""); l.htmlFor = node.id; w.appendChild(l); w.appendChild(node); box.appendChild(w); return node; }
-    var name = field("Name", el("input", "field")); name.maxLength = 30; name.value = copy ? (from.label + " copy").slice(0, 30) : isNew ? "" : t.label;
-    var blurb = field("Description", el("input", "field")); blurb.maxLength = 120; blurb.value = isNew && !copy ? "" : from.blurb;
-    var style = null;
+    var builtin = !isNew && t.builtin, base = from.base, live = !isNew && t.id === themeData.current;
+    var colors = Object.assign({}, from.colors), start = Object.assign({}, colors), byHand = {}, rows = {}, styleBtns = {};
+    var orig = { colors: Object.assign({}, colors), base: base, name: copy ? (from.label + " copy").slice(0, 30) : isNew ? "" : t.label, blurb: isNew && !copy ? "" : from.blurb };
+    closeEditor(); box.hidden = false; $("#themePane").classList.add("editing");
+
+    /* header */
+    var head = el("div", "te-head"), back = el("button", "btn sm", "Back to themes"), state = el("span", "chip", "No changes");
+    back.type = "button"; head.appendChild(back); head.appendChild(el("h3", "dig", isNew ? "New theme" : "Edit " + t.label));
+    if (live) head.appendChild(el("span", "chip on", "Live now"));
+    head.appendChild(state); box.appendChild(head);
+    var body = el("div", "te-body"), main = el("div", "te-main"), side = el("aside", "te-side");
+    function sec(title, about) { var s = el("section", "te-sec"); s.appendChild(el("h4", "dig", title)); if (about) s.appendChild(el("p", "meta", about)); main.appendChild(s); return s; }
+
+    /* details */
+    var det = sec("Details"), two = el("div", "te-two"); det.appendChild(two);
+    function field(label, node) { var w = el("div"), l = el("label", "l", label); node.id = "th" + label.replace(/\W/g, ""); l.htmlFor = node.id; w.appendChild(l); w.appendChild(node); two.appendChild(w); return node; }
+    var name = field("Name", el("input", "field")); name.maxLength = 30; name.value = orig.name;
+    var blurb = field("Description", el("input", "field")); blurb.maxLength = 120; blurb.value = orig.blurb;
     if (!builtin) {
-      style = field("Extras", el("select", "field"));
-      [["standard", "Standard logo and first song, no snow"], ["snow", "Falling snow, blue logo, Snow's first song"]].forEach(function (o) { var x = el("option", null, o[1]); x.value = o[0]; style.appendChild(x); });
-      style.value = base;
-    }
-    var prev = el("div", "tprev"), panel = el("div", "pp");
-    panel.appendChild(el("b", null, "Furry Radio")); panel.appendChild(el("div", null, "This is how body text looks.")); panel.appendChild(el("small", null, "And the faded text."));
-    panel.appendChild(el("span", "pt", "DRUM AND BASS")); panel.appendChild(el("span", "pb", "Listen now")); prev.appendChild(panel); box.appendChild(prev);
-    function redraw() {
-      paint(prev, colors);
-      Object.keys(inputs).forEach(function (k) { inputs[k].forEach(function (i) { i.value = colors[k]; }); });
-    }
-    function picker(into, key, label, main) {
-      var l = el("label"), i = document.createElement("input"); i.type = "color";
-      i.addEventListener("input", function () {
-        colors[key] = i.value; editDirty = true;
-        if (!main) byHand[key] = 1;
-        else (SHADES[key] || "").split(" ").forEach(function (s) { if (s && colors[s] && !byHand[s]) colors[s] = follow(start[s], start[key], i.value); });
-        redraw();
+      var xs = sec("Extras", "Sets the logo, the first song and whether snow falls. Colours you haven't changed follow the extras you pick."), opts = el("div", "te-opts");
+      opts.setAttribute("role", "radiogroup"); opts.setAttribute("aria-label", "Extras");
+      [["standard", "Standard", "Standard logo and first song, no snow"], ["snow", "Snow", "Falling snow, blue logo, Snow's first song"]].forEach(function (o) {
+        var b = el("button", "te-opt"); b.type = "button"; b.setAttribute("role", "radio");
+        b.appendChild(el("b", null, o[1])); b.appendChild(el("span", null, o[2]));
+        b.addEventListener("click", function () { chooseStyle(o[0]); });
+        styleBtns[o[0]] = b; opts.appendChild(b);
       });
-      l.appendChild(i); l.appendChild(el("span", null, label)); into.appendChild(l);
-      (inputs[key] = inputs[key] || []).push(i);
+      xs.appendChild(opts);
     }
-    var mains = el("div", "tcols"); MAIN_COLOURS.forEach(function (c) { picker(mains, c[0], c[1], true); }); box.appendChild(mains);
-    var more = el("details"), all = el("div", "tcols"); more.appendChild(el("summary", null, "All " + Object.keys(colors).length + " colours (fine tuning)"));
-    var mainKeys = MAIN_COLOURS.map(function (c) { return c[0]; });
-    Object.keys(colors).forEach(function (k) { if (mainKeys.indexOf(k) < 0) picker(all, k, k, false); });
-    more.appendChild(all); box.appendChild(more);
-    if (style) style.addEventListener("change", function () {
-      editDirty = true;
-      // colours nobody has touched yet follow the chosen style
-      var old = themeData.bases[base], next = themeData.bases[style.value];
-      if (Object.keys(old).every(function (k) { return colors[k] === old[k]; })) { colors = Object.assign({}, next); start = Object.assign({}, next); redraw(); }
-      base = style.value;
+
+    /* colours */
+    var cs = sec("Colours", "Change a main colour and its related shades move with it. Click any part of the preview to jump to its colour.");
+    function row(into, key, label, hint, isMain, mini) {
+      var r = el("div", "crow" + (mini ? " mini" : "")), sw = el("label", "csw"), pick = document.createElement("input");
+      r.dataset.k = key;
+      pick.type = "color"; pick.setAttribute("aria-label", label + " colour"); sw.appendChild(pick);
+      var tx = el("div", "ctx"); tx.appendChild(el("b", null, label)); if (hint) tx.appendChild(el("span", null, hint));
+      var hex = el("input", "chex"); hex.type = "text"; hex.maxLength = 7; hex.spellcheck = false; hex.autocomplete = "off"; hex.setAttribute("aria-label", label + " hex value");
+      var undo = el("button", "cundo", "\u21BA"); undo.type = "button"; undo.title = "Put this colour back"; undo.setAttribute("aria-label", "Put " + label + " back");
+      r.appendChild(sw); r.appendChild(tx); r.appendChild(hex); r.appendChild(undo); into.appendChild(r);
+      rows[key] = { row: r, pick: pick, hex: hex, undo: undo };
+      pick.addEventListener("input", function () { setColour(key, pick.value, isMain); });
+      hex.addEventListener("input", function () { var v = parseHex(hex.value); hex.classList.toggle("bad", !v && hex.value !== ""); if (v) setColour(key, v, isMain); });
+      hex.addEventListener("blur", function () { hex.classList.remove("bad"); hex.value = colors[key]; });
+      undo.addEventListener("click", function () {
+        if (isMain) setColour(key, start[key], true);
+        else { delete byHand[key]; colors[key] = start[key]; refresh(); }
+      });
+    }
+    function setColour(key, val, isMain) {
+      colors[key] = val;
+      if (!isMain) byHand[key] = 1;
+      else (SHADES[key] || "").split(" ").forEach(function (s) { if (s && colors[s] && !byHand[s]) colors[s] = follow(start[s], start[key], val); });
+      refresh();
+    }
+    COLOUR_GROUPS.forEach(function (g) {
+      var gr = el("div", "cgrp"), list = el("div", "clist"); gr.appendChild(el("h5", "dig", g.name));
+      g.rows.forEach(function (r) { row(list, r[0], r[1], r[2], true, false); }); gr.appendChild(list); cs.appendChild(gr);
     });
-    [name, blurb].forEach(function (i) { i.addEventListener("input", function () { editDirty = true; }); });
-    var acts = el("div", "acts"), save = el("button", "btn sm pri", "Save theme"), cancel = el("button", "btn sm", "Cancel"); save.type = "button"; cancel.type = "button";
-    acts.appendChild(save); acts.appendChild(cancel); box.appendChild(acts);
-    if (!isNew && t.id === themeData.current) box.appendChild(el("div", "meta", "This theme is live: saving changes the site straight away."));
-    cancel.addEventListener("click", function () { if (!editDirty || confirm("Throw away the theme changes you haven't saved?")) closeEditor(); });
+    var tg = el("div", "cgrp"), tl = el("div", "clist"); tg.appendChild(el("h5", "dig", "Radio page title"));
+    tg.appendChild(el("p", "meta", "The big Furry Music heading. The outline colours follow the Main and Second accent unless you set them here."));
+    TITLE_COLOURS.forEach(function (c) { if (colors[c[0]]) row(tl, c[0], c[1], c[2], false, false); });
+    if (tl.children.length) { tg.appendChild(tl); cs.appendChild(tg); }
+    var mainKeys = MAIN_COLOURS.concat(TITLE_COLOURS).map(function (c) { return c[0]; });
+    var fine = Object.keys(colors).filter(function (k) { return mainKeys.indexOf(k) < 0; });
+    var more = el("details", "te-more"), sum = el("summary"), changed = el("span", "chip"), grid = el("div", "cgrid");
+    sum.appendChild(el("span", null, "Fine tuning: " + fine.length + " more shades")); changed.hidden = true; sum.appendChild(changed); more.appendChild(sum);
+    more.appendChild(el("p", "meta", "Most of these follow the main colours on their own. Set one here only to override it."));
+    fine.forEach(function (k) { row(grid, k, k, "", false, true); }); more.appendChild(grid); main.appendChild(more);
+
+    /* live preview of the Radio page, plus readability */
+    var prev = el("div", "tprev"), nav = el("div", "pv-nav");
+    function part(tag, cls, text, key) { var e = el(tag, cls, text); if (key) { e.dataset.k = key; e.title = "Click to change this colour"; } return e; }
+    nav.dataset.k = "edge"; nav.appendChild(part("span", "pv-brand", "Furrest", "lav"));
+    nav.appendChild(part("span", "lk on", "Radio", "accent")); nav.appendChild(part("span", "lk", "Music Index", "soft")); nav.appendChild(part("span", "lk", "Rules", "soft")); prev.appendChild(nav);
+    var site = part("div", "pv-site", null, "night"), hero = el("div", "pv-hero"), logo = part("div", "pv-logo", null, colors["wm-top"] ? "wm-top" : "lav");
+    logo.innerHTML = '<svg class="wm" viewBox="0 0 1424 588" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><linearGradient id="pvGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="588"><stop class="wm-top" offset="0"/><stop class="wm-bot" offset="1"/></linearGradient><g id="pvText" font-family="Digitalt, sans-serif" font-weight="400"><text id="pvFurry" x="-1.85" y="360.9" font-size="556">FURRY</text><text id="pvMusic" x="360.15" y="561.45" font-size="284.75">MUSIC</text></g></defs><use class="wm-o" href="#pvText" stroke="url(#pvGrad)" stroke-width="48" stroke-linejoin="round" stroke-linecap="round" fill="none"/><use class="wm-f1" href="#pvFurry"/><use class="wm-f2" href="#pvMusic"/></svg>'; hero.appendChild(logo);
+    var btns = el("div", "pv-btns"); btns.appendChild(part("span", "pv-b pri", "Listen now", "accent")); btns.appendChild(part("span", "pv-b", "Music Index", "edge")); hero.appendChild(btns); site.appendChild(hero);
+    var panel = part("div", "pv-panel", null, "surface"); panel.appendChild(part("div", "pv-h", "Now playing", "lav"));
+    panel.appendChild(part("div", "pv-p", "Late night drum and bass, all day.", "soft")); panel.appendChild(part("div", "pv-s", "Requested by a listener", "mute"));
+    var tags = el("div", "pv-tags"); ["Drum and bass", "Breakbeat"].forEach(function (x) { tags.appendChild(part("span", "pv-t", x, "cyan")); }); panel.appendChild(tags);
+    panel.appendChild(part("div", "pv-hov", "What hovering over this looks like", "hi")); site.appendChild(panel); prev.appendChild(site);
+    prev.addEventListener("click", function (e) { var n = e.target.closest("[data-k]"); if (n && rows[n.dataset.k]) jump(n.dataset.k); });
+    function jump(k) {
+      var r = rows[k]; r.row.scrollIntoView({ behavior: "smooth", block: "center" });
+      r.row.classList.remove("flash"); void r.row.offsetWidth; r.row.classList.add("flash"); r.hex.focus({ preventScroll: true });
+    }
+    side.appendChild(prev);
+    var chk = el("div", "tchecks"), checkRows = []; chk.appendChild(el("h4", "dig", "Readability"));
+    CHECKS.forEach(function (c) {
+      var r = el("div", "chk"), aa = el("div", "aa", "Aa"), lab = el("div"), val = el("span", "r"), bg = el("span", "bg");
+      lab.appendChild(el("span", null, c[0])); lab.appendChild(val); r.appendChild(aa); r.appendChild(lab); r.appendChild(bg); chk.appendChild(r); checkRows.push({ c: c, row: r, aa: aa, val: val, bg: bg });
+    });
+    side.appendChild(chk); body.appendChild(main); body.appendChild(side); box.appendChild(body);
+
+    /* save bar */
+    var bar = el("div", "te-bar"), msg = el("div", "te-msg"), note = el("span", null, ""), acts = el("div", "acts");
+    var undoAll = el("button", "btn sm", "Undo all changes"), cancel = el("button", "btn sm", "Cancel"), save = el("button", "btn sm pri", "Save theme");
+    [undoAll, cancel, save].forEach(function (b) { b.type = "button"; acts.appendChild(b); });
+    msg.appendChild(note); if (live) msg.appendChild(el("span", "meta", "This theme is live: saving changes the site straight away."));
+    bar.appendChild(msg); bar.appendChild(acts); box.appendChild(bar);
+
+    function isDirty() {
+      if (name.value !== orig.name || blurb.value !== orig.blurb || base !== orig.base) return true;
+      return Object.keys(colors).some(function (k) { return colors[k] !== orig.colors[k]; });
+    }
+    function refresh() {
+      paint(prev, colors);
+      var n = 0;
+      Object.keys(rows).forEach(function (k) {
+        var r = rows[k], v = colors[k]; if (!v) return;
+        r.pick.value = v; if (document.activeElement !== r.hex) r.hex.value = v;
+        r.row.style.setProperty("--sw", v);
+        var ch = v !== start[k]; r.row.classList.toggle("changed", ch);
+        if (ch && fine.indexOf(k) >= 0) n++;
+      });
+      changed.hidden = !n; changed.textContent = n + " changed";
+      Object.keys(styleBtns).forEach(function (k) { styleBtns[k].setAttribute("aria-checked", k === base ? "true" : "false"); });
+      checkRows.forEach(function (x) {
+        var fg = x.c[1].charAt(0) === "#" ? x.c[1] : colors[x.c[1]], worst = 99, bgc = colors[x.c[2].split(" ")[0]];
+        x.c[2].split(" ").forEach(function (k) { var r = contrast(fg, colors[k]); if (r < worst) { worst = r; bgc = colors[k]; } });
+        x.aa.style.color = fg; x.aa.style.background = bgc; x.val.textContent = worst.toFixed(1) + ":1";
+        var lvl = worst >= 4.5 ? "ok" : worst >= 3 ? "meh" : "bad";
+        x.row.className = "chk " + lvl; x.bg.textContent = lvl === "ok" ? "Easy to read" : lvl === "meh" ? "Large text only" : "Hard to read";
+      });
+      editDirty = isDirty();
+      state.textContent = editDirty ? "Unsaved changes" : "No changes"; state.className = "chip" + (editDirty ? " on" : "");
+      note.textContent = editDirty ? "You have unsaved changes." : "No changes yet."; undoAll.disabled = !editDirty;
+    }
+    function chooseStyle(v) {
+      if (v === base) return;
+      var old = themeData.bases[base], next = themeData.bases[v];
+      // colours nobody has touched yet follow the chosen style
+      if (Object.keys(old).every(function (k) { return colors[k] === old[k]; })) { colors = Object.assign({}, next); start = Object.assign({}, next); byHand = {}; }
+      base = v; refresh();
+    }
+    [name, blurb].forEach(function (i) { i.addEventListener("input", refresh); });
+    function leave() { if (!editDirty || confirm("Throw away the theme changes you haven't saved?")) closeEditor(); }
+    back.addEventListener("click", leave); cancel.addEventListener("click", leave);
+    undoAll.addEventListener("click", function () { if (confirm("Put everything back the way it was when you opened the editor?")) { editDirty = false; openEditor(t, copy); } });
     save.addEventListener("click", function () {
       if (!name.value.trim()) { toast("Give the theme a name.", true); name.focus(); return; }
       save.disabled = true;
@@ -1247,8 +1472,8 @@ header.top #viewSite { margin-left: 0; }
         .then(function () { closeEditor(); toast(isNew ? "Theme created. Press Use on its card to make it live." : "Theme saved"); })
         .catch(function (e) { save.disabled = false; failed(e); });
     });
-    redraw();
-    box.scrollIntoView({ behavior: "smooth", block: "start" });
+    refresh();
+    $("#themePane").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function failed(e) { if (e.status === 401) show("login"); else toast(e.message, true); }
   function sendTheme(body) {

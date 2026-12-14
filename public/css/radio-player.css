@@ -1870,22 +1870,31 @@ dialog.rpop::backdrop { background: transparent; }
   border: 0 !important;
 }
 
-/* Furry Radio logo above the links on the Radio page. The image is 512x512 (the artwork sits in the middle with transparent space above and below),
-   shown at up to 400px and shrunk on short screens so the links still fit under it. */
+/* Furry Radio title above the links on the Radio page. It is real text, not an image: an inline SVG (viewBox 1424x588) with FURRY and MUSIC set in the site's Digitalt font
+   (556px and 284.75px in that box), white letters on a 48px round-joined outline that fades from --tc-wm-top to --tc-wm-bottom. Every colour comes from the theme
+   (--tc-wm-top, --tc-wm-bottom, --tc-wm-fill for FURRY, --tc-wm-fill2 for MUSIC; set per theme in css/themes.css and editable in the admin panel's Theme tab).
+   Shown at up to 520px wide and shrunk on short screens so the links still fit under it. */
 #radio #listen .rlogo {
   display: block;
+  position: relative;
   align-self: center;
   width: min(520px, 100%);
   height: auto;
   max-height: 36dvh;
   aspect-ratio: 1424 / 588;
   max-width: 100%;
-  object-fit: contain;
   margin: 0;
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: none;
 }
+#radio #listen .rlogo .wm { display: block; width: 100%; height: 100%; overflow: visible; }
+/* the font is set on the two <use> layers (the letters are cloned from #wmText, and the clones inherit from the <use>, not from rules that name the <text>) */
+#radio #listen .rlogo .wm-o, #radio #listen .rlogo .wm-f1, #radio #listen .rlogo .wm-f2 { font-family: "Digitalt", sans-serif; font-weight: 400; font-style: normal; font-kerning: normal; font-synthesis: none; text-rendering: geometricPrecision; }
+#radio #listen .rlogo .wm-top { stop-color: rgb(var(--tc-wm-top)); }
+#radio #listen .rlogo .wm-bot { stop-color: rgb(var(--tc-wm-bottom)); }
+#radio #listen .rlogo .wm-f1 { fill: rgb(var(--tc-wm-fill)); stroke: none; }
+#radio #listen .rlogo .wm-f2 { fill: rgb(var(--tc-wm-fill2, var(--tc-wm-fill))); stroke: none; }
 
 /* Desktop: the logo is centred on the Spotlight / Request panel (just the panel, not the switch under it).
    #listen stops being a box of its own so the logo and the panel share one grid row, with the link buttons in the row below.

@@ -58,6 +58,11 @@
   --tc-hi-alt: 201, 182, 255;  /* #c9b6ff */
   --tc-c29: 230, 225, 255;  /* #e6e1ff */
   --tc-accent-alt: 127, 31, 234;  /* #7f1fea */
+  /* Furry Radio title on the Radio page: outline gradient (top to bottom) and the letter fill of FURRY (wm-fill) and MUSIC (wm-fill2) */
+  --tc-wm-top: 201, 147, 219;  /* #c993db */
+  --tc-wm-bottom: 111, 154, 245;  /* #6f9af5 */
+  --tc-wm-fill: 255, 255, 255;  /* #ffffff */
+  --tc-wm-fill2: 255, 255, 255;  /* #ffffff */
 }
 
 html[data-theme="snow"] {
@@ -114,6 +119,11 @@ html[data-theme="snow"] {
   --tc-hi-alt: 182, 204, 255;  /* #b6ccff */
   --tc-c29: 225, 234, 255;  /* #e1eaff */
   --tc-accent-alt: 31, 92, 234;  /* #1f5cea */
+  /* Furry Radio title on the Radio page: outline gradient (top to bottom) and the letter fill of FURRY (wm-fill) and MUSIC (wm-fill2) */
+  --tc-wm-top: 185, 214, 255;  /* #b9d6ff */
+  --tc-wm-bottom: 79, 140, 245;  /* #4f8cf5 */
+  --tc-wm-fill: 244, 251, 255;  /* #f4fbff */
+  --tc-wm-fill2: 244, 251, 255;  /* #f4fbff */
 }
 
 html[data-theme="wordmark"] {
@@ -170,4 +180,9 @@ html[data-theme="wordmark"] {
   --tc-hi-alt: 224, 195, 240;  /* #e0c3f0 */
   --tc-c29: 241, 232, 255;  /* #f1e8ff */
   --tc-accent-alt: 180, 111, 216;  /* #b46fd8 */
+  /* Furry Radio title on the Radio page: outline gradient (top to bottom) and the letter fill of FURRY (wm-fill) and MUSIC (wm-fill2) */
+  --tc-wm-top: 201, 147, 219;  /* #c993db */
+  --tc-wm-bottom: 111, 154, 245;  /* #6f9af5 */
+  --tc-wm-fill: 255, 255, 255;  /* #ffffff */
+  --tc-wm-fill2: 255, 255, 255;  /* #ffffff */
 }
