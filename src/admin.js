@@ -2,12 +2,14 @@
 //   /admin                  the panel (password protected)
 //   /api/admin/*            JSON API used by the panel
 //   /assets/*               served from R2 when an override exists, otherwise from the static files
+//   /api/admin/menus        dropdowns on the Radio page buttons (see menus.js)
 //   /api/admin/theme        which site theme is on (see theme.js)
 //   /api/admin/history      kept versions of artists.json / text.json (+ restore), and /api/admin/changelog
 // Needs: R2 bucket bound as ASSET_STORE, secret ADMIN_PASSWORD (optional ADMIN_SECRET). See docs/admin-setup.md.
 import PAGE from "./admin-page.js";
 import { describeText, saveText, restoreText } from "./text.js";
 import { loadTheme, describeTheme, saveTheme, editTheme } from "./theme.js";
+import { describeMenus, saveMenus } from "./menus.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
@@ -351,6 +353,21 @@ export async function handleAdmin(request, env) {
     const r = await saveText(env, body, { from: whoFrom(request), note: cleanNote(body, "Edited the page text") });
     if (r.error) return json({ error: r.error }, r.status || 400);
     return json(await describeText(env));
+  }
+
+  // Dropdowns on the Radio page's music buttons (the "Radio menus" tab), see menus.js.
+  if (route === "menus" && request.method === "GET") return json(await describeMenus(env));
+  if (route === "menus" && request.method === "PUT") {
+    if (Number(request.headers.get("content-length") || 0) > 64 * 1024) return json({ error: "That's too much at once." }, 413);
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return json({ error: "Bad request" }, 400);
+    }
+    const r = await saveMenus(env, body, { from: whoFrom(request) });
+    if (r.error) return json({ error: r.error }, r.status || 400);
+    return json(await describeMenus(env));
   }
 
   // Site theme (the "Theme" tab): which look the site has. Stored in R2, applied to every page by the Worker (see theme.js).

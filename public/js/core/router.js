@@ -93,10 +93,12 @@
       if (fileMode || !navigator.sendBeacon || (e.type === "auxclick" && e.button !== 1)) return;
       var a = e.target.closest && e.target.closest("a[href]");
       if (!a || !/^https?:/i.test(a.href) || a.hostname === location.hostname) return;
+      // a plain click on a button with a dropdown only opens the menu; the option picked there is what gets counted
+      if (a.hasAttribute("aria-haspopup") && e.type === "click" && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
       var artist = a.getAttribute("data-artist");
       if (artist) { navigator.sendBeacon("/api/hit?c=artist&n=" + encodeURIComponent(artist) + "&p=" + encodeURIComponent(a.getAttribute("data-p") || a.hostname)); return; }
       var main = a.closest("main.view");
-      if (main && main.id === "radio") navigator.sendBeacon("/api/hit?c=radio&l=" + encodeURIComponent(a.getAttribute("data-l") || "") + "&h=" + encodeURIComponent(a.hostname));
+      if ((main && main.id === "radio") || a.closest(".rmenu")) navigator.sendBeacon("/api/hit?c=radio&l=" + encodeURIComponent(a.getAttribute("data-l") || "") + "&h=" + encodeURIComponent(a.hostname));
     } catch (_) {}
   }
   document.addEventListener("click", linkHit, true);

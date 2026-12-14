@@ -1,6 +1,7 @@
 import { onRequestPost, onRequest } from "./request.js";
 import { handleAdmin, handleAsset } from "./admin.js";
 import { loadText, applyText } from "./text.js";
+import { loadMenus, applyMenus } from "./menus.js";
 import { loadTheme, applyTheme, changesPages } from "./theme.js";
 import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
@@ -17,6 +18,13 @@ const RADIO_LINKS = {
   "radio.spot.listen.url": "Spotlight: Listen",
   "radio.spot.follow.url": "Spotlight: Follow",
 };
+
+// Dropdown items report themselves as "menu:<button>:<option name>".
+function radioLinkName(key, host) {
+  const m = /^menu:(spotify|ytm):(.+)$/.exec(key || "");
+  if (m) return (m[1] === "spotify" ? "Spotify: " : "YouTube Music: ") + m[2].slice(0, 60);
+  return RADIO_LINKS[key] || host || "other";
+}
 
 const handle = {
   async fetch(request, env) {
@@ -47,8 +55,10 @@ const handle = {
     const theme = await loadTheme(env);
     const edits = env.ASSET_STORE ? await loadText(env) : {};
     const hasText = Object.keys(edits).length > 0;
-    if (res.status === 304 && (hasText || changesPages(theme)) && /text\/html/i.test(request.headers.get("accept") || "")) {
-      // The browser's cached copy may be from before a theme or text change, so ask for the page again without the "unchanged?" headers.
+    const menus = await loadMenus(env);
+    const hasMenus = Object.keys(menus).length > 0;
+    if (res.status === 304 && (hasText || hasMenus || changesPages(theme)) && /text\/html/i.test(request.headers.get("accept") || "")) {
+      // The browser's cached copy may be from before a theme, text or menu change, so ask for the page again without the "unchanged?" headers.
       const h = new Headers(request.headers);
       h.delete("if-none-match");
       h.delete("if-modified-since");
@@ -57,6 +67,7 @@ const handle = {
     if (/text\/html/i.test(res.headers.get("content-type") || "")) {
       res = applyTheme(res, theme);
       if (hasText) res = applyText(res, edits);
+      if (hasMenus) res = applyMenus(res, menus);
     }
     // Link previews (Discord, Bluesky, X, Telegram...): the shared artist's picture, name and genres, or the site's own image (see embed.js).
     if (res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) res = await addEmbed(res, request, env);
@@ -77,7 +88,7 @@ export default {
       if (same && v) ctx.waitUntil(track(request, env, "view", 200, v));
       // Link clicks: out from an artist in the Music Index, or from a button on the Radio page.
       else if (same && q.get("c") === "artist" && q.get("n")) ctx.waitUntil(track(request, env, "artistlink", 200, { name: q.get("n"), platform: q.get("p") || "?" }));
-      else if (same && q.get("c") === "radio") ctx.waitUntil(track(request, env, "radiolink", 200, RADIO_LINKS[q.get("l")] || q.get("h") || "other"));
+      else if (same && q.get("c") === "radio") ctx.waitUntil(track(request, env, "radiolink", 200, radioLinkName(q.get("l"), q.get("h"))));
       return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
     }
     const res = await handle.fetch(request, env);

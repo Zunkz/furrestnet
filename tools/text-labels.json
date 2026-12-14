@@ -81,7 +81,8 @@
   ],
   "radio.btn.spotify.url": [
     "Radio page",
-    "Spotify button: link"
+    "Spotify button: link",
+    "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
   ],
   "radio.btn.ytm": [
     "Radio page",
@@ -89,7 +90,8 @@
   ],
   "radio.btn.ytm.url": [
     "Radio page",
-    "YouTube Music button: link"
+    "YouTube Music button: link",
+    "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
   ],
   "radio.btn.bsky": [
     "Radio page",
@@ -326,7 +328,7 @@
   ],
   "music.fh.radio": [
     "Music Index page",
-    "Filter section: Furry Radio"
+    "Filter section: Extra"
   ],
   "music.fh.plat": [
     "Music Index page",

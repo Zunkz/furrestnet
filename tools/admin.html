@@ -348,6 +348,13 @@ header.top #viewSite { margin-left: 0; }
 .tprev small { color: rgb(var(--tc-mute)); }
 .tprev span.pb { background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); color: #fff; padding: 7px 16px; border: 2px solid rgb(var(--tc-hi)); }
 .tprev span.pt { border: 1px solid rgb(var(--tc-cyan)); color: rgb(var(--tc-cyan)); padding: 2px 8px; font-size: 12px; }
+#menusPane .tgroup { margin-bottom: 26px; }
+#menusPane .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#menusPane label.l { display: block; font-size: 13.5px; font-weight: 700; margin: 0 0 5px; }
+#menusPane .field { width: 100%; box-sizing: border-box; }
+@media (max-width: 560px) { #menusPane .two { grid-template-columns: 1fr; } }
+#menusPane .tlist { display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; }
+#menusPane .row { display: flex; flex-wrap: wrap; gap: 10px; }
 </style>
 </head>
 <body>
@@ -376,6 +383,7 @@ header.top #viewSite { margin-left: 0; }
       <button class="btn sm" id="tabArtists" type="button" role="tab" aria-selected="false">Artists</button>
       <button class="btn sm" id="tabSubmissions" type="button" role="tab" aria-selected="false">Submissions</button>
       <button class="btn sm" id="tabImages" type="button" role="tab" aria-selected="false">Images &amp; fonts</button>
+      <button class="btn sm" id="tabMenus" type="button" role="tab" aria-selected="false">Radio menus</button>
       <button class="btn sm" id="tabTheme" type="button" role="tab" aria-selected="false">Theme</button>
       <button class="btn sm" id="tabHistory" type="button" role="tab" aria-selected="false">History</button>
       <button class="btn sm" id="tabAnalytics" type="button" role="tab" aria-selected="false">Analytics</button>
@@ -388,6 +396,15 @@ header.top #viewSite { margin-left: 0; }
         <button class="btn sm" id="textReview" type="button">Review changes</button>
         <button class="btn sm" id="saveDiscard" type="button">Discard</button>
         <button class="btn pri" id="saveBtn" type="button">Save changes</button>
+      </div>
+    </section>
+    <section id="menusPane" hidden>
+      <p class="meta">Choose what appears when visitors click the Spotify and YouTube Music buttons on the Radio page.</p>
+      <div id="menuGroups"></div>
+      <div class="savebar fr" id="menuBar" hidden>
+        <span class="meta">Unsaved menu changes</span>
+        <button class="btn sm" id="menuDiscard" type="button">Discard</button>
+        <button class="btn pri" id="menuSave" type="button">Save changes</button>
       </div>
     </section>
     <section id="artistsPane" hidden>
@@ -636,10 +653,11 @@ header.top #viewSite { margin-left: 0; }
     if (!adata || !artDirty()) loadArtists();
     loadSubs();
     loadTheme();
+    if (!mdata || !menuDirtyIds().length) loadMenus();
     return api("/api/admin/assets").then(function (d) {
       show("main"); render(d.assets, d.groups);
       var h = location.hash.slice(1);
-      setTab(["images", "artists", "submissions", "theme", "history", "analytics"].indexOf(h) >= 0 ? h : "text");
+      setTab(["images", "artists", "submissions", "menus", "theme", "history", "analytics"].indexOf(h) >= 0 ? h : "text");
       if (h === "history") loadHistory();
       if (h === "analytics") loadAnalytics();
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
@@ -977,7 +995,7 @@ header.top #viewSite { margin-left: 0; }
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {};
   function setTab(which) {
-    ["text", "artists", "submissions", "images", "theme", "history", "analytics"].forEach(function (n) {
+    ["text", "artists", "submissions", "images", "menus", "theme", "history", "analytics"].forEach(function (n) {
       var on = n === which;
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
@@ -987,6 +1005,86 @@ header.top #viewSite { margin-left: 0; }
   }
   $("#tabText").addEventListener("click", function () { setTab("text"); });
   $("#tabImages").addEventListener("click", function () { setTab("images"); });
+
+  /* ---------- radio menus ---------- */
+  var mdata = null, mdraft = {};
+  // null = default (one item that follows the button's link); an array = a custom list
+  function menuState(m) { return m.saved ? m.items : null; }
+  function menuDirtyIds() {
+    if (!mdata) return [];
+    return mdata.menus.filter(function (m) { return JSON.stringify(mdraft[m.id]) !== JSON.stringify(menuState(m)); }).map(function (m) { return m.id; });
+  }
+  function useMenus(d) {
+    mdata = d; mdraft = {};
+    d.menus.forEach(function (m) { var s = menuState(m); mdraft[m.id] = s && s.map(function (i) { return { label: i.label, note: i.note, url: i.url }; }); });
+    renderMenus();
+  }
+  function loadMenus() {
+    return api("/api/admin/menus").then(useMenus).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
+  }
+  function menuBar() { $("#menuBar").hidden = !menuDirtyIds().length; }
+  function menuButton(text, cls, fn) { var b = el("button", "btn sm" + (cls ? " " + cls : ""), text); b.type = "button"; b.addEventListener("click", fn); return b; }
+  function menuField(item, key, label, id, max, placeholder) {
+    var wrap = el("div"), lab = el("label", "l", label), f = el("input", "field");
+    lab.setAttribute("for", id); f.id = id; f.maxLength = max; f.value = item[key] || ""; f.placeholder = placeholder;
+    if (key === "url") { f.type = "url"; f.autocapitalize = "off"; f.spellcheck = false; }
+    f.addEventListener("input", function () { item[key] = f.value; menuBar(); });
+    wrap.appendChild(lab); wrap.appendChild(f);
+    return wrap;
+  }
+  function renderMenus() {
+    var root = $("#menuGroups"); root.innerHTML = "";
+    mdata.menus.forEach(function (m) {
+      var list = mdraft[m.id];
+      var sec = el("section", "tgroup"); sec.appendChild(el("h2", "dig", m.label));
+      if (list === null) {
+        sec.appendChild(el("p", "meta", "Default: one option, \u201cOpen playlist\u201d, using the button\u2019s link from the Text tab."));
+      } else if (!list.length) {
+        sec.appendChild(el("p", "meta", "No options, so the button is a plain link with no dropdown."));
+      }
+      var box = el("div", "tlist");
+      (list || []).forEach(function (item, n) {
+        var card = el("div", "card fr"), two = el("div", "two"), base = "menu_" + m.id + "_" + n + "_";
+        two.appendChild(menuField(item, "label", "Name", base + "label", 60, "Furry Radio playlist"));
+        two.appendChild(menuField(item, "note", "Small text under the name (optional)", base + "note", 90, ""));
+        card.appendChild(two);
+        card.appendChild(menuField(item, "url", "Link", base + "url", 600, "https://"));
+        var acts = el("div", "row");
+        function move(by) { list.splice(n, 1); list.splice(n + by, 0, item); renderMenus(); }
+        var up = menuButton("Up", "", function () { move(-1); }), down = menuButton("Down", "", function () { move(1); });
+        up.disabled = !n; down.disabled = n === list.length - 1;
+        acts.appendChild(up); acts.appendChild(down);
+        acts.appendChild(menuButton("Remove", "danger", function () { list.splice(n, 1); renderMenus(); }));
+        card.appendChild(acts); box.appendChild(card);
+      });
+      sec.appendChild(box);
+      var foot = el("div", "row");
+      var add = menuButton("Add option", "", function () {
+        if (mdraft[m.id] === null) mdraft[m.id] = [];
+        mdraft[m.id].push({ label: "", note: "", url: "" });
+        renderMenus();
+        var f = document.getElementById("menu_" + m.id + "_" + (mdraft[m.id].length - 1) + "_label"); if (f) f.focus();
+      });
+      add.disabled = !!list && list.length >= mdata.max;
+      foot.appendChild(add);
+      if (list !== null) foot.appendChild(menuButton("Use default", "", function () { mdraft[m.id] = null; renderMenus(); }));
+      if (list === null || list.length) foot.appendChild(menuButton("Turn off dropdown", "danger", function () { mdraft[m.id] = []; renderMenus(); }));
+      sec.appendChild(foot); root.appendChild(sec);
+    });
+    menuBar();
+  }
+  $("#menuSave").addEventListener("click", function () {
+    var out = {}; menuDirtyIds().forEach(function (id) { out[id] = mdraft[id]; });
+    if (!Object.keys(out).length) return;
+    var b = $("#menuSave"); b.disabled = true;
+    api("/api/admin/menus", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ menus: out }) })
+      .then(function (d) { useMenus(d); toast("Saved! It's live."); })
+      .catch(function (e) { toast(e.message, true); })
+      .then(function () { b.disabled = false; });
+  });
+  $("#menuDiscard").addEventListener("click", function () { if (confirm("Throw away the changes you haven't saved?")) useMenus(mdata); });
+  // unsaved edits are kept when you switch tabs and come back
+  $("#tabMenus").addEventListener("click", function () { setTab("menus"); if (!mdata || !menuDirtyIds().length) loadMenus(); });
 
   /* ---------- theme ---------- */
   var themeData = null, themeReady = null, themeBusy = false;
@@ -1227,7 +1325,7 @@ header.top #viewSite { margin-left: 0; }
       .then(function () { b.disabled = false; });
   });
   $("#saveDiscard").addEventListener("click", function () { if (!dirtyCount() || confirm("Throw away the changes you haven't saved?")) { tdirty = {}; renderText(); } });
-  window.addEventListener("beforeunload", function (e) { if (dirtyCount() || artDirty()) { e.preventDefault(); e.returnValue = ""; } });
+  window.addEventListener("beforeunload", function (e) { if (dirtyCount() || artDirty() || menuDirtyIds().length) { e.preventDefault(); e.returnValue = ""; } });
 
   /* ---------- artists editor ---------- */
   var adata = null, aBase = [], aAdded = [], aRemoved = {}, aOrig = "", aEdit = null, aShown = 60, aSubEdit = null, aSubUpd = null; // aSubUpd: the merged row while reviewing a request to add links to an artist that is already listed
@@ -3198,7 +3296,7 @@ header.top #viewSite { margin-left: 0; }
     }).catch(function (e) { if (e.status === 401) show("login"); else { toast(e.message, true); if (e.status === 404) loadHistory(); } })
       .then(function () { btn.disabled = false; });
   }
-  var KIND_LABEL = { artists: "Artists", text: "Text", image: "Images", restore: "Restore", submission: "Submission", theme: "Theme" };
+  var KIND_LABEL = { artists: "Artists", text: "Text", image: "Images", restore: "Restore", submission: "Submission", theme: "Theme", menus: "Radio menus" };
   function renderLog(entries) {
     var list = $("#hList"); list.innerHTML = "";
     $("#hCount").textContent = entries.length ? entries.length + " changes" : "";

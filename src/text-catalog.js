@@ -123,7 +123,8 @@ export const TEXTS = [
     "kind": "link",
     "group": "Radio page",
     "label": "Spotify button: link",
-    "default": "https://open.spotify.com/playlist/3DkoXgQ0hZhKSNaeqCQZqZ"
+    "default": "https://open.spotify.com/playlist/3DkoXgQ0hZhKSNaeqCQZqZ",
+    "hint": "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
   },
   {
     "key": "radio.btn.ytm",
@@ -137,7 +138,8 @@ export const TEXTS = [
     "kind": "link",
     "group": "Radio page",
     "label": "YouTube Music button: link",
-    "default": "https://music.youtube.com/playlist?list=PLT98pCwKH6RU"
+    "default": "https://music.youtube.com/playlist?list=PLT98pCwKH6RU",
+    "hint": "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
   },
   {
     "key": "radio.btn.bsky",
@@ -557,8 +559,8 @@ export const TEXTS = [
     "key": "music.fh.radio",
     "kind": "text",
     "group": "Music Index page",
-    "label": "Filter section: Furry Radio",
-    "default": "Furry Radio"
+    "label": "Filter section: Extra",
+    "default": "Extra"
   },
   {
     "key": "music.fh.plat",
