@@ -1,6 +1,6 @@
 # Themes
 
-The site has two looks, **Standard** (indigo and violet) and **Snow** (icy blue, with falling snow). They are one codebase:
+The site has three looks, **Standard** (indigo and violet), **Wordmark** (deep violet with the logo's pink-lavender to periwinkle gradient) and **Snow** (icy blue, with falling snow). They are one codebase:
 the admin panel's **Theme** tab picks which one visitors get, and it is live straight away (no rebuild, no redeploy).
 
 ## Making your own

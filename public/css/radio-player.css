@@ -1856,56 +1856,18 @@ dialog.rpop::backdrop { background: transparent; }
   max-width: 100%;
 }
 
-/* The Radio page heading is live, editable text styled like the Furry Radio wordmark: white letters with a purple-to-blue gradient outline,
-   "Furry" big and "Radio" smaller, tucked up under it. The outline is the gradient background clipped to the (transparent-stroked) text;
-   the white fill paints over the middle. The logo image is not shown on the page; on mobile the heading is hidden from view but stays in the page for screen readers. */
-#radio #listen .rlogo { display: none !important; }
+/* The Radio page heading is the Furry Music wordmark image (.rlogo). The text <h1> stays in the page, hidden from view, so screen readers and search engines still get the page title. */
 #radio #listen h1 {
-  display: flex !important;
-  flex-direction: column;
-  align-items: center;
-  margin: 0 !important;
-  font-size: clamp(64px, min(9vw, 17dvh), 150px) !important;
-  font-weight: 800;
-  line-height: 0.9 !important;
-  letter-spacing: -0.03em !important;
-  text-align: center;
-  text-transform: uppercase;
-  color: #fff !important;
-  background: linear-gradient(180deg, #c993db 0%, #a897e6 50%, #6f9af5 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-stroke: 0.15em transparent;
-  stroke-linejoin: round;
-  paint-order: stroke fill;
-  filter: drop-shadow(0 8px 24px rgba(var(--tc-cyan), 0.28));
-  padding: 0.12em;
-}
-#radio #listen h1 .grad {
-  display: block;
-  font-size: 0.56em;
-  margin-top: -0.12em;
-  color: #fff !important;
-  background: linear-gradient(180deg, #a9a0e8 0%, #6f9af5 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-stroke: 0.15em transparent;
-  paint-order: stroke fill;
-}
-@media (max-width: 640px),
-  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  #radio #listen h1 {
-    position: absolute !important;
-    width: 1px !important;
-    height: 1px !important;
-    margin: -1px !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-    clip: rect(0 0 0 0) !important;
-    clip-path: inset(50%) !important;
-    white-space: nowrap !important;
-    border: 0 !important;
-  }
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 
 /* Furry Radio logo above the links on the Radio page. The image is 512x512 (the artwork sits in the middle with transparent space above and below),
@@ -1916,7 +1878,7 @@ dialog.rpop::backdrop { background: transparent; }
   width: min(520px, 100%);
   height: auto;
   max-height: 36dvh;
-  aspect-ratio: 1424 / 592;
+  aspect-ratio: 1424 / 588;
   max-width: 100%;
   object-fit: contain;
   margin: 0;
@@ -1940,7 +1902,7 @@ dialog.rpop::backdrop { background: transparent; }
     row-gap: 16px;
   }
   #radio #listen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; grid-column: 1; grid-row: 1; align-self: center; min-width: 0; }
-  #radio #listen .rlogo { width: min(400px, 100%); max-height: 28dvh; flex: 0 0 auto; }
+  #radio #listen .rlogo { width: min(390px, 100%); max-height: 28dvh; flex: 0 0 auto; }
   #radio #listen .rlinks { width: min(560px, 100%); flex: 0 0 auto; }
   #radio .hero > #rside { grid-column: 2; grid-row: 1; align-self: center; position: relative; display: block; width: 100%; }
   #radio .hero > #rside .seg { position: absolute; top: calc(100% + 16px); left: 0; right: 0; margin-inline: auto; width: fit-content; align-self: auto; }

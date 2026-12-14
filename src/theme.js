@@ -21,6 +21,13 @@ const BUILTIN = {
     embedLogo: "assets/icons/embed-logo.png", // logo drawn on artist link banners (swappable in Images & fonts)
     extras: [],
   },
+  wordmark: {
+    label: "Wordmark",
+    blurb: "Deep violet with the Furry Radio logo's pink-lavender to periwinkle gradient.",
+    logoScript: null,
+    embedLogo: "assets/icons/embed-logo.png",
+    extras: [],
+  },
   snow: {
     label: "Snow",
     blurb: "Icy blue, with snow falling over every page.",
@@ -54,7 +61,7 @@ async function loadPalettes(env) {
   };
   const standard = read(":root");
   if (!standard.night) throw new Error("css/themes.css has no colours");
-  palettes = { standard, snow: { ...standard, ...read('html[data-theme="snow"]') } };
+  palettes = { standard, snow: { ...standard, ...read('html[data-theme="snow"]') }, wordmark: { ...standard, ...read('html[data-theme="wordmark"]') } };
   return palettes;
 }
 
