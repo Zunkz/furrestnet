@@ -1870,18 +1870,41 @@ dialog.rpop::backdrop { background: transparent; }
   border: 0 !important;
 }
 
-/* Furry Radio logo above the links on the Radio page. It sits in the left column, which is vertically centred against the right-hand panel. */
+/* Furry Radio logo above the links on the Radio page. The image is 512x512 (the artwork sits in the middle with transparent space above and below),
+   shown at up to 512px and shrunk on short screens so the links still fit under it. */
 #radio #listen .rlogo {
   display: block;
   align-self: center;
   width: auto;
-  height: clamp(84px, 19dvh, 228px);
-  max-width: min(100%, 256px);
+  height: clamp(160px, 46dvh, 512px);
+  aspect-ratio: 1 / 1;
+  max-width: 100%;
   object-fit: contain;
   margin: 0;
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: none;
+}
+
+/* Desktop: the logo is centred on the Spotlight / Request panel (just the panel, not the switch under it).
+   #listen stops being a box of its own so the logo and the panel share one grid row, with the link buttons in the row below.
+   The switch hangs under the panel without taking up room in the row, so the panel stays exactly level with the logo. */
+@media (min-width: 861px) and (not ((pointer: coarse) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4))) {
+  html body #radio .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+    grid-template-rows: auto auto;
+    justify-content: center;
+    align-content: center;
+    align-items: center;
+    column-gap: clamp(28px, 5vw, 72px);
+    row-gap: 16px;
+  }
+  #radio #listen { display: contents; }
+  #radio #listen .rlogo { grid-column: 1; grid-row: 1; justify-self: center; align-self: center; }
+  #radio #listen .rlinks { grid-column: 1; grid-row: 2; width: min(560px, 100%); justify-self: center; align-self: start; }
+  #radio .hero > #rside { grid-column: 2; grid-row: 1; align-self: center; position: relative; display: block; width: 100%; }
+  #radio .hero > #rside .seg { position: absolute; top: calc(100% + 16px); left: 0; right: 0; margin-inline: auto; width: fit-content; align-self: auto; }
 }
 
 /* Mobile: the Furry Radio logo is not shown over the links. On the Radio page it takes the place of the Furrest logo, top left. */
@@ -1896,7 +1919,7 @@ dialog.rpop::backdrop { background: transparent; }
     position: absolute;
     left: 0;
     top: 50%;
-    height: 92px;
+    height: 103px;
     width: auto;
     transform: translateY(-50%);
     filter: drop-shadow(0 8px 24px rgba(var(--tc-cyan), 0.32));
