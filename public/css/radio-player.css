@@ -1869,3 +1869,39 @@ dialog.rpop::backdrop { background: transparent; }
   white-space: nowrap !important;
   border: 0 !important;
 }
+
+/* Furry Radio logo above the links on the Radio page. It sits in the left column, which is vertically centred against the right-hand panel. */
+#radio #listen .rlogo {
+  display: block;
+  align-self: center;
+  width: auto;
+  height: clamp(84px, 19dvh, 228px);
+  max-width: min(100%, 256px);
+  object-fit: contain;
+  margin: 0;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* Mobile: the Furry Radio logo is not shown over the links. On the Radio page it takes the place of the Furrest logo, top left. */
+#navLogo { position: relative; }
+#navLogo .rnl { display: none; }
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  #radio #listen .rlogo { display: none; }
+  body:has(#radio.on) #logo { display: none; }
+  body:has(#radio.on) #navLogo .rnl {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 50%;
+    height: 92px;
+    width: auto;
+    transform: translateY(-50%);
+    filter: drop-shadow(0 8px 24px rgba(var(--tc-cyan), 0.32));
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+}

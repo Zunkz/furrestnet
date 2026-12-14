@@ -38,6 +38,7 @@ export const CATALOG = [
   { path: "assets/icons/social-discord.svg", group: "Social logos", label: "Discord", where: "Home page social buttons.", kinds: IMG, max: 4 * MB },
   { path: "assets/icons/logo-spotify.png", group: "Radio page logos", label: "Spotify", where: "Radio page Spotify button.", kinds: IMG, max: 4 * MB },
   { path: "assets/icons/logo-ytmusic.png", group: "Radio page logos", label: "YouTube Music", where: "Radio page YouTube Music button.", kinds: IMG, max: 4 * MB },
+  { path: "assets/icons/logo-tidal.png", group: "Radio page logos", label: "Tidal", where: "Radio page Tidal button.", kinds: IMG, max: 4 * MB },
   { path: "assets/fonts/Digitalt.woff", group: "Fonts", label: "Digitalt", where: "Headings and buttons across the whole site. Must be a .woff file.", kinds: ["woff"], max: 2 * MB },
   { path: "assets/atlas/covers-1.webp", group: "Cover atlas", label: "Covers sheet 1", where: "Album cover mosaic. One sheet of tiles.", kinds: ["webp"], max: 12 * MB, exact: true },
   { path: "assets/atlas/covers-2.webp", group: "Cover atlas", label: "Covers sheet 2", where: "Album cover mosaic. One sheet of tiles.", kinds: ["webp"], max: 12 * MB, exact: true },
