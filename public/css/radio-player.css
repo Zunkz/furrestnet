@@ -1154,6 +1154,7 @@ html.lowfx #npBox.hist #npHistPanel {
 }
 #radio #listen .rbtn-spotify { --c: 30, 215, 96; }
 #radio #listen .rbtn-ytm { --c: 255, 72, 90; }
+#radio #listen .rbtn-tidal { --c: 0, 224, 255; }
 #radio #listen .rbtn-bsky { --c: 56, 150, 255; }
 
 #radio #listen .rico {
@@ -1344,6 +1345,7 @@ html.lowfx .seg {
 }
 #radio #listen .rbtn-spotify { --q: polygon(2% 0, 100% 6%, 98% 100%, 0 94%); --tilt: 0.8deg; }
 #radio #listen .rbtn-ytm { --q: polygon(0 5%, 100% 0, 99% 95%, 1% 100%); --tilt: -0.7deg; }
+#radio #listen .rbtn-tidal { --q: polygon(1% 0, 100% 5%, 99% 100%, 0 95%); --tilt: -0.5deg; }
 #radio #listen .rbtn-bsky { --q: polygon(0 0, 99% 4%, 100% 100%, 1% 96%); --tilt: 0.6deg; }
 #radio #listen .rbtn-index { --q: polygon(1% 4%, 100% 0, 98% 96%, 0 100%); --tilt: -0.6deg; --frame: rgb(var(--tc-hi2)); --fill: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); }
 #radio #listen .rbtn::before,
@@ -1680,6 +1682,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   animation: rmenu-in 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 .rmenu-ytm { --c: 255, 72, 90; }
+.rmenu-tidal { --c: 0, 224, 255; }
 .rmenu.up { transform-origin: bottom; }
 .rmenu::before,
 .rmenu::after { content: ""; position: absolute; clip-path: var(--card); pointer-events: none; }
@@ -1844,3 +1847,25 @@ dialog.rpop::backdrop { background: transparent; }
 }
 .rmenu-x::after { transform: rotate(-45deg); }
 .rmenu-x:focus-visible { background: rgb(var(--tc-accent)); outline: none; }
+
+/* Follow Artists On Bluesky sits on its own row under the other four buttons, only as wide as its text, centred under them */
+#radio #listen .rlinks .rbtn.rbtn-bsky {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: auto;
+  max-width: 100%;
+}
+
+/* The big "Furry Radio" heading on the Radio page is not shown. It stays in the page, hidden from view, so screen readers and search engines still get the page title. */
+#radio #listen h1 {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}

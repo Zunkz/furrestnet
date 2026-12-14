@@ -1,4 +1,4 @@
-// Dropdowns on the Radio page's Spotify and YouTube Music buttons.
+// Dropdowns on the Radio page's Spotify, YouTube Music and Tidal buttons.
 // The options come from the button's data-menu (put there by the Worker from the admin panel, see src/menus.js).
 // Without it there is one option that uses the button's own link; an empty list leaves the button as a plain link.
 (function () {

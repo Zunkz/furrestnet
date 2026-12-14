@@ -163,9 +163,6 @@
 @media (prefers-reduced-motion: reduce) {
   .mx-pop[open] { animation: none; }
 }
-@media (max-width: 640px) {
-  #radio .col .row .btn:nth-child(4) { grid-column: 1 / -1; }
-}
 
 .mx-fbtn, .mx-count, .mx-ac, .mx-gp, .mx-sg, .mx-donebtn {
   --q: polygon(0 0, 100% 4%, 99% 100%, 1% 96%);
