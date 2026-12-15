@@ -12,6 +12,25 @@ const STORE_KEY = "themes.json"; // R2 object: { "themes": { "<id>": { label, bl
 export const DEFAULT_THEME = "standard";
 const MAX_CUSTOM = 30;
 
+// Pictures a theme can replace. "path" is the file the pages use; the Furrest logo has none (it comes from js/data/logo.js).
+// A replacement is uploaded from the theme editor and kept in R2 at o/assets/theme/<name> (so /assets/theme/<name> serves it, see admin.js).
+export const SLOTS = [
+  { id: "logo", label: "Furrest logo", where: "Top left of every page and the title on the Home page. A wide picture, about 1400x613." },
+  { id: "fluxer", label: "Fluxer", where: "Home page social button.", path: "assets/icons/social-fluxer.png" },
+  { id: "bluesky", label: "Bluesky", where: "Home page social button and the Follow artists button.", path: "assets/icons/social-bluesky.png" },
+  { id: "vrchat", label: "VRChat", where: "Home page social button.", path: "assets/icons/social-vrchat.png" },
+  { id: "twitter", label: "Twitter / X", where: "Home page social button.", path: "assets/icons/social-twitter.png" },
+  { id: "discord", label: "Discord", where: "Home page social button.", path: "assets/icons/social-discord.svg" },
+  { id: "spotify", label: "Spotify", where: "Radio page Spotify button.", path: "assets/icons/logo-spotify.png" },
+  { id: "ytmusic", label: "YouTube Music", where: "Radio page YouTube Music button.", path: "assets/icons/logo-ytmusic.png" },
+  { id: "tidal", label: "Tidal", where: "Radio page Tidal button.", path: "assets/icons/logo-tidal.png" },
+];
+const SLOT_IDS = new Set(SLOTS.map((x) => x.id));
+export const IMAGE_KINDS = ["png", "jpg", "webp", "gif", "svg"];
+export const IMAGE_MAX = 4 * 1024 * 1024;
+const IMG_PATH = /^assets\/theme\/[a-z0-9-]+\.(png|jpg|webp|gif|svg)$/;
+const ASSET_PREFIX = "o/"; // same prefix admin.js uses for swapped files
+
 // The built-in themes. A custom theme is built on one of them: that decides its snow, logo and first song.
 const BUILTIN = {
   standard: {
@@ -90,9 +109,12 @@ function resolve(themes, id) {
   const base = own(BUILTIN, id) ? id : saved.base;
   const colors = {};
   for (const [k, v] of Object.entries(saved.colors || {})) if (/^[a-z0-9-]+$/.test(k) && HEX.test(v)) colors[k] = v.toLowerCase();
+  const images = {};
+  for (const [k, v] of Object.entries(saved.images || {})) if (SLOT_IDS.has(k) && typeof v === "string" && IMG_PATH.test(v)) images[k] = v;
   return {
     id,
     base,
+    images,
     builtin: own(BUILTIN, id),
     edited: own(BUILTIN, id) && own(themes, id),
     label: saved.label || BUILTIN[base].label,
@@ -116,7 +138,7 @@ export async function loadTheme(env, force) {
 }
 
 /* True when pages have to be changed for this theme (anything but an unedited Standard). */
-export const changesPages = (t) => t.base !== DEFAULT_THEME || Object.keys(t.colors).length > 0;
+export const changesPages = (t) => t.base !== DEFAULT_THEME || Object.keys(t.colors).length > 0 || Object.keys(t.images).length > 0;
 
 /* Puts the theme on an HTML page (from the static files). */
 export function applyTheme(res, t) {
@@ -143,6 +165,23 @@ export function applyTheme(res, t) {
       },
     });
   }
+  // pictures this theme replaces (names were checked in resolve())
+  const icons = {};
+  for (const slot of SLOTS) {
+    const file = t.images[slot.id];
+    if (!file || !slot.path) continue;
+    icons[slot.path] = "/" + file;
+    rw.on('img[src$="' + slot.path + '"]', { element(el) { el.setAttribute("src", "/" + file); } });
+  }
+  if (Object.keys(icons).length) rw.on("head", { element(el) { el.append("<script>window.FURREST_ICONS=" + JSON.stringify(icons) + "</script>", { html: true }); } }); // for icons that scripts draw
+  if (t.images.logo) {
+    rw.on("script[src]", {
+      element(el) {
+        // runs right after the logo script and replaces the picture it set
+        if (/^js\/data\/logo(-snow)?\.js(\?|$)/.test(el.getAttribute("src") || "")) el.after("<script>window.FURREST_LOGO=" + JSON.stringify("/" + t.images.logo) + "</script>", { html: true });
+      },
+    });
+  }
   const out = rw.transform(res);
   const headers = new Headers(out.headers);
   headers.delete("etag"); // the static file's etag no longer describes this body
@@ -160,12 +199,13 @@ export async function describeTheme(env) {
   return {
     current,
     bases,
+    slots: SLOTS.map(({ id, label, where, path }) => ({ id, label, where, path: path || "" })),
     themes: ids.map((id) => {
       const t = resolve(saved, id);
       const style = BUILTIN[t.base];
       const c = { ...bases[t.base], ...t.colors };
       return {
-        id, label: t.label, blurb: t.blurb, base: t.base, builtin: t.builtin, edited: t.edited, colors: c,
+        id, label: t.label, blurb: t.blurb, base: t.base, builtin: t.builtin, edited: t.edited, colors: c, images: t.images,
         swatch: [c.night, c.surface, c.accent, c.accent2, c.cyan],
         extras: style.extras,
         embedLogo: style.embedLogo,
@@ -194,8 +234,23 @@ export async function saveTheme(env, body, ctx) {
   return { ok: true };
 }
 
+/* Keeps an uploaded theme picture (already checked by admin.js) and returns its path, e.g. "assets/theme/fluxer-1a2b3c4d.png". */
+export async function putThemeImage(env, slot, buf, kind, mime, name) {
+  if (!SLOT_IDS.has(slot)) return { error: "Unknown picture.", status: 400 };
+  const path = "assets/theme/" + slot + "-" + crypto.randomUUID().slice(0, 8) + "." + kind;
+  await env.ASSET_STORE.put(ASSET_PREFIX + path, buf, { httpMetadata: { contentType: mime }, customMetadata: { type: mime, name: name || "" } });
+  return { path };
+}
+
+/* Deletes pictures that no theme uses any more (a copied theme shares its pictures with the original until one is changed). */
+async function dropUnused(env, themes, before) {
+  const used = new Set();
+  for (const id of Object.keys(themes)) for (const v of Object.values(resolve(themes, id).images)) used.add(v);
+  for (const v of before) if (!used.has(v)) await env.ASSET_STORE.delete(ASSET_PREFIX + v).catch(() => {});
+}
+
 /* Create, edit, delete or reset a theme.
-   body: { action: "save", id? (none = new), label, blurb, base, colors: { name: "#rrggbb" } } or { action: "delete", id }.
+   body: { action: "save", id? (none = new), label, blurb, base, colors: { name: "#rrggbb" }, images: { slot: "assets/theme/..." } } or { action: "delete", id }.
    Deleting a built-in theme's id only removes the edits made to it. */
 export async function editTheme(env, body, ctx) {
   const bases = await loadPalettes(env);
@@ -211,6 +266,7 @@ export async function editTheme(env, body, ctx) {
     if (!builtin && (await readCurrent(env)) === id) await setLive(env, gone.base);
     delete themes[id];
     await writeStore(env, themes);
+    await dropUnused(env, themes, Object.values(gone.images));
     await loadTheme(env, true);
     await log(env, ctx, (builtin ? "Reset the theme " : "Deleted the theme ") + gone.label);
     return { ok: true, id: builtin ? id : "" };
@@ -229,9 +285,18 @@ export async function editTheme(env, body, ctx) {
     if (v.toLowerCase() !== bases[base][k]) colors[k] = v.toLowerCase(); // only what differs is kept
   }
   if (!id && Object.keys(themes).filter((k) => !own(BUILTIN, k)).length >= MAX_CUSTOM) return { error: "That's the limit of " + MAX_CUSTOM + " custom themes. Delete one first.", status: 400 };
+  const images = {};
+  for (const [k, v] of Object.entries(body.images || {})) {
+    if (!SLOT_IDS.has(k) || typeof v !== "string" || !IMG_PATH.test(v)) return { error: "Bad picture: " + oneLine(k, 30), status: 400 };
+    if (!(await env.ASSET_STORE.head(ASSET_PREFIX + v))) return { error: "A picture you uploaded is no longer there. Upload it again.", status: 400 };
+    images[k] = v;
+  }
+  const oldImages = id ? Object.values(resolve(themes, id).images) : [];
   const newId = id || "c-" + crypto.randomUUID().slice(0, 8);
   themes[newId] = { label, blurb: oneLine(body.blurb, 120), base, colors };
+  if (Object.keys(images).length) themes[newId].images = images;
   await writeStore(env, themes);
+  await dropUnused(env, themes, oldImages);
   await loadTheme(env, true);
   await log(env, ctx, (id ? "Edited the theme " : "Created the theme ") + label);
   return { ok: true, id: newId };

@@ -426,11 +426,12 @@ header.top #viewSite { margin-left: 0; }
 .pv-card { display: grid; place-items: center; min-height: 74px; padding: 14px 8px; border: 1px solid rgba(var(--tc-edge), 0.5); border-radius: 16px; background: linear-gradient(160deg, rgba(var(--tc-surface), 0.7), rgba(var(--tc-surface), 0.95)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
 .pv-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .pv-card.hov { border-color: rgb(var(--tc-hi)); box-shadow: 0 0 16px rgba(var(--tc-hi), 0.45); }
-.pv-si { display: block; width: auto; max-width: 70%; height: 36px; object-fit: contain; pointer-events: none; }
+.pv-si { display: block; width: auto; max-width: 70%; height: 36px; object-fit: contain; }
 .pv-note { margin: 0; padding: 0 14px 12px; font-size: 12px; line-height: 1.4; color: rgb(var(--tc-mute)); }
 .pv-brand img { display: block; height: 24px; width: auto; }
 .pv-b { display: inline-flex; align-items: center; gap: 7px; }
-.pv-b img { display: block; width: 18px; height: 18px; object-fit: contain; pointer-events: none; }
+.pv-b img { display: block; width: 18px; height: 18px; object-fit: contain; }
+.tprev [data-i] { cursor: pointer; }
 .pv-tabs { display: flex; gap: 8px; }
 .pv-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .pv-b { padding: 9px 14px 6px; font: 15px/1 "Digitalt", sans-serif; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(var(--tc-soft)); background: rgb(var(--tc-surface)); border: 2px solid rgba(var(--tc-edge), 0.6); }
@@ -442,6 +443,17 @@ header.top #viewSite { margin-left: 0; }
 .pv-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .pv-t { padding: 2px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: rgb(var(--tc-cyan)); border: 1px solid rgb(var(--tc-cyan)); }
 .pv-hov { margin-top: 4px; padding: 8px 10px; font-size: 13.5px; color: rgb(var(--tc-soft)); border: 2px solid rgb(var(--tc-hi)); box-shadow: 0 0 16px rgba(var(--tc-hi), 0.45); }
+.ilist { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px 12px; }
+.irow { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px; background: rgba(0, 0, 0, 0.2); border: 2px solid transparent; }
+.irow.changed { border-color: rgba(var(--tc-cyan), 0.4); }
+.irow.flash { animation: crowFlash 1.3s ease-out; }
+.ith { display: grid; place-items: center; width: 56px; height: 56px; padding: 4px; background: repeating-conic-gradient(rgba(255, 255, 255, 0.1) 0% 25%, rgba(255, 255, 255, 0.03) 0% 50%) 50% / 14px 14px; }
+.ith img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.irow .ctx span.ist { color: var(--soft); }
+.irow [hidden] { display: none; }
+.irow .iact { display: grid; gap: 6px; justify-items: stretch; }
+.irow .iact .btn { white-space: nowrap; }
+@media (max-width: 560px) { .ilist { grid-template-columns: 1fr; } }
 .tchecks { display: grid; gap: 9px; }
 .tchecks h4 { margin: 0; padding-top: 2px; font-size: 20px; line-height: 1; color: var(--lav); }
 .chk { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13.5px; line-height: 1.3; }
@@ -462,7 +474,7 @@ header.top #viewSite { margin-left: 0; }
   .te-bar .acts { width: 100%; flex-wrap: nowrap; gap: 8px; }
   .te-bar .acts .btn { flex: 1 1 auto; min-width: 0; padding-left: 8px; padding-right: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .crow.flash { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .crow.flash, .irow.flash { animation: none; } }
 #menusPane .tgroup { margin-bottom: 26px; }
 #menusPane .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 #menusPane label.l { display: block; font-size: 13.5px; font-weight: 700; margin: 0 0 5px; }
@@ -1349,6 +1361,11 @@ header.top #viewSite { margin-left: 0; }
     var builtin = !isNew && t.builtin, base = from.base, live = !isNew && t.id === themeData.current;
     var colors = Object.assign({}, from.colors), start = Object.assign({}, colors), byHand = {}, rows = {}, styleBtns = {};
     var orig = { colors: Object.assign({}, colors), base: base, name: copy ? (from.label + " copy").slice(0, 30) : isNew ? "" : t.label, blurb: isNew && !copy ? "" : from.blurb };
+    var imgs = Object.assign({}, from.images || {}), pend = {}, irows = {}, slotInfo = {}, icons = [], logoDefault = "";
+    (themeData.slots || []).forEach(function (x) { slotInfo[x.id] = x; });
+    orig.images = JSON.stringify(imgs);
+    function customSrc(id) { return pend[id] ? pend[id].url : imgs[id] ? "/" + imgs[id] : ""; }
+    function defSrc(id) { return slotInfo[id] && slotInfo[id].path ? "/" + slotInfo[id].path : ""; }
     closeEditor(); box.hidden = false; $("#themePane").classList.add("editing");
 
     /* header */
@@ -1416,11 +1433,34 @@ header.top #viewSite { margin-left: 0; }
     more.appendChild(el("p", "meta", "Most of these follow the main colours on their own. Set one here only to override it."));
     fine.forEach(function (k) { row(grid, k, k, "", false, true); }); more.appendChild(grid); main.appendChild(more);
 
+    /* logos and icons */
+    var isec = sec("Logos and icons", "Replace a picture for this theme. Anything you leave alone stays as it is under Images & fonts. New pictures are uploaded when you save."), ilist = el("div", "ilist");
+    main.insertBefore(isec, more); isec.appendChild(ilist);
+    (themeData.slots || []).forEach(function (x) {
+      var r = el("div", "irow"), th = el("span", "ith"), im = el("img"), tx = el("div", "ctx"), st = el("span", "ist"), acts = el("div", "iact");
+      var file = document.createElement("input"), pick = el("button", "btn sm", "Replace"), back = el("button", "btn sm", "Use site picture");
+      im.alt = ""; im.draggable = false; th.appendChild(im);
+      tx.appendChild(el("b", null, x.label)); tx.appendChild(el("span", null, x.where)); tx.appendChild(st);
+      file.type = "file"; file.hidden = true; file.accept = "image/png,image/jpeg,image/webp,image/gif,image/svg+xml"; file.setAttribute("aria-label", "Replace " + x.label);
+      pick.type = "button"; back.type = "button"; acts.appendChild(pick); acts.appendChild(back);
+      r.appendChild(th); r.appendChild(tx); r.appendChild(acts); r.appendChild(file); ilist.appendChild(r);
+      irows[x.id] = { row: r, im: im, st: st, back: back };
+      pick.addEventListener("click", function () { file.click(); });
+      file.addEventListener("change", function () {
+        var f = file.files[0]; file.value = ""; if (!f) return;
+        if (!/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(f.type)) { toast("That isn't a PNG, JPG, WEBP, GIF or SVG picture.", true); return; }
+        if (f.size > 4 * 1024 * 1024) { toast("That picture is too big (limit 4 MB).", true); return; }
+        if (pend[x.id]) URL.revokeObjectURL(pend[x.id].url);
+        pend[x.id] = { file: f, url: URL.createObjectURL(f) }; refresh();
+      });
+      back.addEventListener("click", function () { if (pend[x.id]) { URL.revokeObjectURL(pend[x.id].url); delete pend[x.id]; } delete imgs[x.id]; refresh(); });
+    });
+
     /* live preview of the Home and Radio pages, plus readability */
     var prev = el("div", "tprev"), nav = el("div", "pv-nav");
     function part(tag, cls, text, key) { var e = el(tag, cls, text); if (key) { e.dataset.k = key; e.title = "Click to change this colour"; } return e; }
-    var logoImgs = [], logoBase = null;
-    function logoSpot(box, fallback) { var im = el("img"); im.alt = ""; im.draggable = false; im.hidden = true; box.appendChild(im); var fb = el("span", null, fallback); box.appendChild(fb); logoImgs.push({ img: im, fb: fb }); }
+    var logoImgs = [], logoKey = null;
+    function logoSpot(box, fallback) { var im = el("img"); im.alt = ""; im.draggable = false; im.hidden = true; im.dataset.i = "logo"; im.title = "Click to change this picture"; box.appendChild(im); var fb = el("span", null, fallback); box.appendChild(fb); logoImgs.push({ img: im, fb: fb }); }
     var brand = part("span", "pv-brand", null, "lav"); logoSpot(brand, "Furrest");
     nav.dataset.k = "edge"; nav.appendChild(brand);
     var lkHome = part("span", "lk", "Home", "soft"), lkRadio = part("span", "lk", "Radio", "soft");
@@ -1428,8 +1468,8 @@ header.top #viewSite { margin-left: 0; }
     var site = part("div", "pv-site", null, "night"), hero = el("div", "pv-hero"), logo = part("div", "pv-logo", null, colors["wm-top"] ? "wm-top" : "lav");
     logo.innerHTML = '<svg class="wm" viewBox="0 0 1424 588" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><linearGradient id="pvGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="588"><stop class="wm-top" offset="0"/><stop class="wm-bot" offset="1"/></linearGradient><g id="pvText" font-family="Digitalt, sans-serif" font-weight="400"><text id="pvFurry" x="-1.85" y="360.9" font-size="556">FURRY</text><text id="pvMusic" x="360.15" y="561.45" font-size="284.75">MUSIC</text></g></defs><use class="wm-o" href="#pvText" stroke="url(#pvGrad)" stroke-width="48" stroke-linejoin="round" stroke-linecap="round" fill="none"/><use class="wm-f1" href="#pvFurry"/><use class="wm-f2" href="#pvMusic"/></svg>'; hero.appendChild(logo);
     var btns = el("div", "pv-btns");
-    function pbtn(cls, label, icon, key) { var b = part("span", "pv-b" + cls, null, key); if (icon) { var im = el("img"); im.src = icon; im.alt = ""; im.draggable = false; b.appendChild(im); } b.appendChild(document.createTextNode(label)); btns.appendChild(b); }
-    pbtn("", "Spotify", "/assets/icons/logo-spotify.png", "edge"); pbtn("", "YT Music", "/assets/icons/logo-ytmusic.png", "edge"); pbtn("", "Tidal", "/assets/icons/logo-tidal.png", "edge");
+    function pbtn(cls, label, icon, key) { var b = part("span", "pv-b" + cls, null, key); if (icon) { var im = el("img"); im.dataset.i = icon; im.title = "Click to change this picture"; im.alt = ""; im.draggable = false; b.appendChild(im); icons.push(im); } b.appendChild(document.createTextNode(label)); btns.appendChild(b); }
+    pbtn("", "Spotify", "spotify", "edge"); pbtn("", "YT Music", "ytmusic", "edge"); pbtn("", "Tidal", "tidal", "edge");
     pbtn(" pri", "Music Index", null, "accent"); hero.appendChild(btns); site.appendChild(hero);
     var panel = part("div", "pv-panel", null, "surface"); panel.appendChild(part("div", "pv-h", "Now playing", "lav"));
     panel.appendChild(part("div", "pv-p", "Late night drum and bass, all day.", "soft")); panel.appendChild(part("div", "pv-s", "Requested by a listener", "mute"));
@@ -1437,8 +1477,8 @@ header.top #viewSite { margin-left: 0; }
     panel.appendChild(part("div", "pv-hov", "What hovering over this looks like", "hi")); site.appendChild(panel); prev.appendChild(site);
     var siteH = part("div", "pv-site", null, "night"), hh = el("div", "pv-hhero"), socs = el("div", "pv-socs"); siteH.hidden = true;
     var flogo = part("div", "pv-flogo", null, "lav"); logoSpot(flogo, "Furrest"); hh.appendChild(flogo); siteH.appendChild(hh);
-    ["social-fluxer.png", "social-bluesky.png", "social-vrchat.png", "social-twitter.png", "social-discord.svg"].forEach(function (f, i) {
-      var c = part("div", "pv-card" + (i === 3 ? " hov" : ""), null, i === 3 ? "hi" : "surface"), im = el("img", "pv-si"); im.src = "/assets/icons/" + f; im.alt = ""; im.draggable = false; c.appendChild(im); socs.appendChild(c);
+    ["fluxer", "bluesky", "vrchat", "twitter", "discord"].forEach(function (f, i) {
+      var c = part("div", "pv-card" + (i === 3 ? " hov" : ""), null, i === 3 ? "hi" : "surface"), im = el("img", "pv-si"); im.dataset.i = f; im.title = "Click to change this picture"; im.alt = ""; im.draggable = false; icons.push(im); c.appendChild(im); socs.appendChild(c);
     });
     siteH.appendChild(socs); siteH.appendChild(el("p", "pv-note", "The Furrest logo is a picture: it follows the Extras choice (Standard or Snow), not these colours.")); prev.appendChild(siteH);
     var tabs = el("div", "pv-tabs"), tabBtn = {};
@@ -1453,7 +1493,14 @@ header.top #viewSite { margin-left: 0; }
       b.addEventListener("click", function () { setView(x[0]); });
     });
     setView("home");
-    prev.addEventListener("click", function (e) { var n = e.target.closest("[data-k]"); if (n && rows[n.dataset.k]) jump(n.dataset.k); });
+    prev.addEventListener("click", function (e) {
+      var n = e.target.closest("[data-i],[data-k]"); if (!n) return;
+      if (n.dataset.i && irows[n.dataset.i]) jumpImg(n.dataset.i); else if (n.dataset.k && rows[n.dataset.k]) jump(n.dataset.k);
+    });
+    function jumpImg(id) {
+      var r = irows[id]; r.row.scrollIntoView({ behavior: "smooth", block: "center" });
+      r.row.classList.remove("flash"); void r.row.offsetWidth; r.row.classList.add("flash");
+    }
     function jump(k) {
       var r = rows[k]; r.row.scrollIntoView({ behavior: "smooth", block: "center" });
       r.row.classList.remove("flash"); void r.row.offsetWidth; r.row.classList.add("flash"); r.hex.focus({ preventScroll: true });
@@ -1475,11 +1522,28 @@ header.top #viewSite { margin-left: 0; }
 
     function isDirty() {
       if (name.value !== orig.name || blurb.value !== orig.blurb || base !== orig.base) return true;
+      if (JSON.stringify(imgs) !== orig.images || Object.keys(pend).length) return true;
       return Object.keys(colors).some(function (k) { return colors[k] !== orig.colors[k]; });
+    }
+    function setLogo(src) { logoImgs.forEach(function (x) { x.img.hidden = !src; x.fb.hidden = !!src; if (src) x.img.src = src; }); }
+    function syncImages() {
+      var c = customSrc("logo"), key = c ? "c:" + c : "b:" + base;
+      if (key !== logoKey) {
+        logoKey = key;
+        if (c) setLogo(c);
+        else logoFor(base).then(function (src) { if (logoKey !== key) return; logoDefault = src; setLogo(src); syncImages(); });
+      }
+      icons.forEach(function (im) { var id = im.dataset.i; im.src = customSrc(id) || defSrc(id); });
+      Object.keys(irows).forEach(function (id) {
+        var r = irows[id], c2 = customSrc(id), src = c2 || (id === "logo" ? logoDefault : defSrc(id));
+        if (src) { r.im.hidden = false; if (r.im.getAttribute("src") !== src) r.im.src = src; } else r.im.hidden = true;
+        r.st.textContent = pend[id] ? "New: " + pend[id].file.name + " (uploads when you save)" : c2 ? "Custom picture for this theme" : "Using the site's picture";
+        r.row.classList.toggle("changed", !!c2); r.back.hidden = !c2;
+      });
     }
     function refresh() {
       paint(prev, colors);
-      if (logoBase !== base) { var want = logoBase = base; logoFor(base).then(function (src) { if (!src || want !== logoBase) return; logoImgs.forEach(function (x) { x.img.src = src; x.img.hidden = false; x.fb.hidden = true; }); }); }
+      syncImages();
       var n = 0;
       Object.keys(rows).forEach(function (k) {
         var r = rows[k], v = colors[k]; if (!v) return;
@@ -1515,7 +1579,14 @@ header.top #viewSite { margin-left: 0; }
     save.addEventListener("click", function () {
       if (!name.value.trim()) { toast("Give the theme a name.", true); name.focus(); return; }
       save.disabled = true;
-      sendTheme({ action: "save", id: isNew ? "" : t.id, label: name.value, blurb: blurb.value, base: base, colors: colors })
+      Object.keys(pend).reduce(function (chain, id) {
+        return chain.then(function () {
+          var f = pend[id].file;
+          return api("/api/admin/theme/image?slot=" + encodeURIComponent(id), { method: "PUT", headers: { "Content-Type": f.type, "X-Filename": f.name }, body: f })
+            .then(function (r) { URL.revokeObjectURL(pend[id].url); delete pend[id]; imgs[id] = r.path; });
+        });
+      }, Promise.resolve())
+        .then(function () { return sendTheme({ action: "save", id: isNew ? "" : t.id, label: name.value, blurb: blurb.value, base: base, colors: colors, images: imgs }); })
         .then(function () { closeEditor(); toast(isNew ? "Theme created. Press Use on its card to make it live." : "Theme saved"); })
         .catch(function (e) { save.disabled = false; failed(e); });
     });

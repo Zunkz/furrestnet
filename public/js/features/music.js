@@ -1,6 +1,7 @@
 (function () {
   var root = document.getElementById("music");
   if (!root) return;
+  function themed(p) { return (window.FURREST_ICONS && window.FURREST_ICONS[p]) || p; } // a picture the live theme replaces
   var me = document.currentScript && document.currentScript.src,
     vq = me && me.indexOf("?") > -1 ? me.slice(me.indexOf("?")) : "",
     started = false;
@@ -245,7 +246,7 @@
       a.className = "mx-prof-song"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-p", "Spotify"); a.setAttribute("data-artist", focusParam || "");
       a.href = "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id;
       a.setAttribute("aria-label", "Open " + x.n + " on Spotify"); a.title = x.n;
-      t.className = "mx-song-t"; ti.textContent = x.n; t.appendChild(ti); var lg = new Image(); lg.src = "assets/icons/logo-spotify.png"; lg.alt = ""; lg.width = 24; lg.height = 24; lg.draggable = false; sp.appendChild(lg); a.appendChild(t); a.appendChild(sp); pSongs.appendChild(a);
+      t.className = "mx-song-t"; ti.textContent = x.n; t.appendChild(ti); var lg = new Image(); lg.src = themed("assets/icons/logo-spotify.png"); lg.alt = ""; lg.width = 24; lg.height = 24; lg.draggable = false; sp.appendChild(lg); a.appendChild(t); a.appendChild(sp); pSongs.appendChild(a);
     });
     measureSongs();
   }
@@ -272,7 +273,7 @@
     pGen.hidden = !c._g.length;
     fillMenu(c, pLinks);
         pSocials.innerHTML = "";
-    [["Bluesky", "assets/icons/social-bluesky.png"], ["Twitter", "assets/icons/social-twitter.png"]].forEach(function (x) {
+    [["Bluesky", themed("assets/icons/social-bluesky.png")], ["Twitter", themed("assets/icons/social-twitter.png")]].forEach(function (x) {
       if (!c._s[x[0]]) return;
       var a = document.createElement("a"), im = new Image();
       a.href = c._s[x[0]]; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-s", x[0]);

@@ -9,6 +9,10 @@ Theme tab > **New theme**, or **Copy** / **Edit** on a card. The editor shows a 
 click any part of the mock to jump to its colour, type a hex value or use the swatch, and press the arrow beside a changed colour to put it back.
 The **Readability** box rates text against its background. Changing one of the ten main colours moves its related shades with it;
 **Fine tuning** sets each remaining shade by hand. A custom theme picks its extras (snow, logo, first song) from Standard or Snow.
+**Logos and icons** lets a theme use its own pictures: the Furrest logo, the five social icons on the Home page and the Spotify / YouTube Music / Tidal logos
+(click a picture in the mock to jump to it, then **Replace**; **Use site picture** goes back). Pictures are uploaded when you press **Save theme**, kept in R2
+under `assets/theme/`, and the Worker swaps them in while that theme is live. Anything a theme doesn't replace still comes from **Images & fonts**.
+A copied theme shares its pictures until you change one; pictures no theme uses any more are deleted.
 **Delete** removes a custom theme (if it was live, the site goes back to the style it was built on). The two built-in themes
 can be edited and **Reset**, but not deleted. Custom themes are kept in R2 as `themes.json`, so no redeploy is needed.
 

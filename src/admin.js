@@ -8,7 +8,7 @@
 // Needs: R2 bucket bound as ASSET_STORE, secret ADMIN_PASSWORD (optional ADMIN_SECRET). See docs/admin-setup.md.
 import PAGE from "./admin-page.js";
 import { describeText, saveText, restoreText } from "./text.js";
-import { loadTheme, describeTheme, saveTheme, editTheme } from "./theme.js";
+import { loadTheme, describeTheme, saveTheme, editTheme, putThemeImage, IMAGE_KINDS, IMAGE_MAX } from "./theme.js";
 import { describeMenus, saveMenus } from "./menus.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
@@ -373,6 +373,22 @@ export async function handleAdmin(request, env) {
 
   // Site theme (the "Theme" tab): which look the site has. Stored in R2, applied to every page by the Worker (see theme.js).
   if (route === "theme" && request.method === "GET") return json(await describeTheme(env));
+  // a picture for a theme (sent by the theme editor when the theme is saved); the theme itself refers to it by the path returned here
+  if (route === "theme/image" && request.method === "PUT") {
+    if (Number(request.headers.get("content-length") || 0) > IMAGE_MAX) return json({ error: `File is too big (limit ${Math.round(IMAGE_MAX / MB)} MB).` }, 413);
+    const buf = await request.arrayBuffer();
+    if (!buf.byteLength) return json({ error: "Empty file." }, 400);
+    if (buf.byteLength > IMAGE_MAX) return json({ error: `File is too big (limit ${Math.round(IMAGE_MAX / MB)} MB).` }, 413);
+    const bytes = new Uint8Array(buf);
+    const kind = sniff(bytes);
+    if (!kind || !IMAGE_KINDS.includes(kind)) return json({ error: "That isn't a picture file (PNG, JPG, WEBP, GIF or SVG)." }, 415);
+    if (kind === "svg" && BAD_SVG.test(new TextDecoder().decode(bytes))) return json({ error: "That SVG contains scripts or embedded objects, which aren't allowed." }, 415);
+    const name = (request.headers.get("x-filename") || "").replace(/[^\w .()-]/g, "").slice(0, 80);
+    const r = await putThemeImage(env, url.searchParams.get("slot") || "", buf, kind, MIME[kind], name);
+    if (r.error) return json({ error: r.error }, r.status || 400);
+    await overrides(env, true);
+    return json({ ok: true, path: r.path });
+  }
   if (route === "theme" && (request.method === "PUT" || request.method === "POST")) {
     let body;
     try {
