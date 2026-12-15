@@ -417,6 +417,21 @@ header.top #viewSite { margin-left: 0; }
 .pv-logo .wm-bot { stop-color: rgb(var(--tc-wm-bottom)); }
 .pv-logo .wm-f1 { fill: rgb(var(--tc-wm-fill)); stroke: none; }
 .pv-logo .wm-f2 { fill: rgb(var(--tc-wm-fill2, var(--tc-wm-fill))); stroke: none; }
+.pv-site[hidden] { display: none; }
+.tprev [hidden] { display: none; }
+.pv-hhero { display: grid; justify-items: center; padding: 22px 14px 4px; }
+.pv-flogo { display: grid; justify-items: center; width: min(230px, 80%); padding-top: 4px; font: 48px/1 "Digitalt", sans-serif; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(var(--tc-lav)); }
+.pv-flogo img { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 24px rgba(var(--tc-accent), 0.45)); }
+.pv-socs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; }
+.pv-card { display: grid; place-items: center; min-height: 74px; padding: 14px 8px; border: 1px solid rgba(var(--tc-edge), 0.5); border-radius: 16px; background: linear-gradient(160deg, rgba(var(--tc-surface), 0.7), rgba(var(--tc-surface), 0.95)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.pv-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.pv-card.hov { border-color: rgb(var(--tc-hi)); box-shadow: 0 0 16px rgba(var(--tc-hi), 0.45); }
+.pv-si { display: block; width: auto; max-width: 70%; height: 36px; object-fit: contain; pointer-events: none; }
+.pv-note { margin: 0; padding: 0 14px 12px; font-size: 12px; line-height: 1.4; color: rgb(var(--tc-mute)); }
+.pv-brand img { display: block; height: 24px; width: auto; }
+.pv-b { display: inline-flex; align-items: center; gap: 7px; }
+.pv-b img { display: block; width: 18px; height: 18px; object-fit: contain; pointer-events: none; }
+.pv-tabs { display: flex; gap: 8px; }
 .pv-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .pv-b { padding: 9px 14px 6px; font: 15px/1 "Digitalt", sans-serif; letter-spacing: 0.04em; text-transform: uppercase; color: rgb(var(--tc-soft)); background: rgb(var(--tc-surface)); border: 2px solid rgba(var(--tc-edge), 0.6); }
 .pv-b.pri { color: #fff; background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); border-color: rgb(var(--tc-hi)); }
@@ -1313,6 +1328,12 @@ header.top #viewSite { margin-left: 0; }
     editDirty = false; box.hidden = true; box.innerHTML = ""; $("#themePane").classList.remove("editing");
     if (was) $("#themePane").scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  var LOGOS = {};
+  function logoFor(base) { // the Furrest logo picture (a data: address inside the site's logo script) for a style
+    var f = base === "snow" ? "/js/data/logo-snow.js" : "/js/data/logo.js";
+    if (!LOGOS[f]) LOGOS[f] = fetch(f).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { var m = /"(data:image\/[^"]+)"/.exec(t); return m ? m[1] : ""; }).catch(function () { return ""; });
+    return LOGOS[f];
+  }
   function miniPreview(t) { // the small picture on a theme card
     var m = el("div", "tmini"); m.setAttribute("aria-hidden", "true"); paint(m, t.colors);
     var nav = el("div", "tm-nav"); nav.appendChild(el("i")); nav.appendChild(el("i")); nav.appendChild(el("i")); m.appendChild(nav);
@@ -1395,24 +1416,49 @@ header.top #viewSite { margin-left: 0; }
     more.appendChild(el("p", "meta", "Most of these follow the main colours on their own. Set one here only to override it."));
     fine.forEach(function (k) { row(grid, k, k, "", false, true); }); more.appendChild(grid); main.appendChild(more);
 
-    /* live preview of the Radio page, plus readability */
+    /* live preview of the Home and Radio pages, plus readability */
     var prev = el("div", "tprev"), nav = el("div", "pv-nav");
     function part(tag, cls, text, key) { var e = el(tag, cls, text); if (key) { e.dataset.k = key; e.title = "Click to change this colour"; } return e; }
-    nav.dataset.k = "edge"; nav.appendChild(part("span", "pv-brand", "Furrest", "lav"));
-    nav.appendChild(part("span", "lk on", "Radio", "accent")); nav.appendChild(part("span", "lk", "Music Index", "soft")); nav.appendChild(part("span", "lk", "Rules", "soft")); prev.appendChild(nav);
+    var logoImgs = [], logoBase = null;
+    function logoSpot(box, fallback) { var im = el("img"); im.alt = ""; im.draggable = false; im.hidden = true; box.appendChild(im); var fb = el("span", null, fallback); box.appendChild(fb); logoImgs.push({ img: im, fb: fb }); }
+    var brand = part("span", "pv-brand", null, "lav"); logoSpot(brand, "Furrest");
+    nav.dataset.k = "edge"; nav.appendChild(brand);
+    var lkHome = part("span", "lk", "Home", "soft"), lkRadio = part("span", "lk", "Radio", "soft");
+    nav.appendChild(lkHome); nav.appendChild(lkRadio); nav.appendChild(part("span", "lk", "Rules", "soft")); prev.appendChild(nav);
     var site = part("div", "pv-site", null, "night"), hero = el("div", "pv-hero"), logo = part("div", "pv-logo", null, colors["wm-top"] ? "wm-top" : "lav");
     logo.innerHTML = '<svg class="wm" viewBox="0 0 1424 588" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><linearGradient id="pvGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="588"><stop class="wm-top" offset="0"/><stop class="wm-bot" offset="1"/></linearGradient><g id="pvText" font-family="Digitalt, sans-serif" font-weight="400"><text id="pvFurry" x="-1.85" y="360.9" font-size="556">FURRY</text><text id="pvMusic" x="360.15" y="561.45" font-size="284.75">MUSIC</text></g></defs><use class="wm-o" href="#pvText" stroke="url(#pvGrad)" stroke-width="48" stroke-linejoin="round" stroke-linecap="round" fill="none"/><use class="wm-f1" href="#pvFurry"/><use class="wm-f2" href="#pvMusic"/></svg>'; hero.appendChild(logo);
-    var btns = el("div", "pv-btns"); btns.appendChild(part("span", "pv-b pri", "Listen now", "accent")); btns.appendChild(part("span", "pv-b", "Music Index", "edge")); hero.appendChild(btns); site.appendChild(hero);
+    var btns = el("div", "pv-btns");
+    function pbtn(cls, label, icon, key) { var b = part("span", "pv-b" + cls, null, key); if (icon) { var im = el("img"); im.src = icon; im.alt = ""; im.draggable = false; b.appendChild(im); } b.appendChild(document.createTextNode(label)); btns.appendChild(b); }
+    pbtn("", "Spotify", "/assets/icons/logo-spotify.png", "edge"); pbtn("", "YT Music", "/assets/icons/logo-ytmusic.png", "edge"); pbtn("", "Tidal", "/assets/icons/logo-tidal.png", "edge");
+    pbtn(" pri", "Music Index", null, "accent"); hero.appendChild(btns); site.appendChild(hero);
     var panel = part("div", "pv-panel", null, "surface"); panel.appendChild(part("div", "pv-h", "Now playing", "lav"));
     panel.appendChild(part("div", "pv-p", "Late night drum and bass, all day.", "soft")); panel.appendChild(part("div", "pv-s", "Requested by a listener", "mute"));
     var tags = el("div", "pv-tags"); ["Drum and bass", "Breakbeat"].forEach(function (x) { tags.appendChild(part("span", "pv-t", x, "cyan")); }); panel.appendChild(tags);
     panel.appendChild(part("div", "pv-hov", "What hovering over this looks like", "hi")); site.appendChild(panel); prev.appendChild(site);
+    var siteH = part("div", "pv-site", null, "night"), hh = el("div", "pv-hhero"), socs = el("div", "pv-socs"); siteH.hidden = true;
+    var flogo = part("div", "pv-flogo", null, "lav"); logoSpot(flogo, "Furrest"); hh.appendChild(flogo); siteH.appendChild(hh);
+    ["social-fluxer.png", "social-bluesky.png", "social-vrchat.png", "social-twitter.png", "social-discord.svg"].forEach(function (f, i) {
+      var c = part("div", "pv-card" + (i === 3 ? " hov" : ""), null, i === 3 ? "hi" : "surface"), im = el("img", "pv-si"); im.src = "/assets/icons/" + f; im.alt = ""; im.draggable = false; c.appendChild(im); socs.appendChild(c);
+    });
+    siteH.appendChild(socs); siteH.appendChild(el("p", "pv-note", "The Furrest logo is a picture: it follows the Extras choice (Standard or Snow), not these colours.")); prev.appendChild(siteH);
+    var tabs = el("div", "pv-tabs"), tabBtn = {};
+    tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Preview page");
+    function setView(v) {
+      site.hidden = v !== "radio"; siteH.hidden = v !== "home";
+      lkRadio.classList.toggle("on", v === "radio"); lkHome.classList.toggle("on", v === "home");
+      Object.keys(tabBtn).forEach(function (k) { tabBtn[k].setAttribute("aria-pressed", k === v ? "true" : "false"); tabBtn[k].classList.toggle("pri", k === v); });
+    }
+    [["home", "Home page"], ["radio", "Radio page"]].forEach(function (x) {
+      var b = el("button", "btn sm", x[1]); b.type = "button"; tabBtn[x[0]] = b; tabs.appendChild(b);
+      b.addEventListener("click", function () { setView(x[0]); });
+    });
+    setView("home");
     prev.addEventListener("click", function (e) { var n = e.target.closest("[data-k]"); if (n && rows[n.dataset.k]) jump(n.dataset.k); });
     function jump(k) {
       var r = rows[k]; r.row.scrollIntoView({ behavior: "smooth", block: "center" });
       r.row.classList.remove("flash"); void r.row.offsetWidth; r.row.classList.add("flash"); r.hex.focus({ preventScroll: true });
     }
-    side.appendChild(prev);
+    side.appendChild(tabs); side.appendChild(prev);
     var chk = el("div", "tchecks"), checkRows = []; chk.appendChild(el("h4", "dig", "Readability"));
     CHECKS.forEach(function (c) {
       var r = el("div", "chk"), aa = el("div", "aa", "Aa"), lab = el("div"), val = el("span", "r"), bg = el("span", "bg");
@@ -1433,6 +1479,7 @@ header.top #viewSite { margin-left: 0; }
     }
     function refresh() {
       paint(prev, colors);
+      if (logoBase !== base) { var want = logoBase = base; logoFor(base).then(function (src) { if (!src || want !== logoBase) return; logoImgs.forEach(function (x) { x.img.src = src; x.img.hidden = false; x.fb.hidden = true; }); }); }
       var n = 0;
       Object.keys(rows).forEach(function (k) {
         var r = rows[k], v = colors[k]; if (!v) return;

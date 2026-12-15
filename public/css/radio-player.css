@@ -1717,7 +1717,6 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   text-decoration: none;
   overflow-wrap: anywhere;
   transform: rotate(var(--tilt));
-  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 .rmenu-item:nth-child(even) { --q: polygon(1% 5%, 100% 0, 98% 95%, 0 100%); --tilt: -0.6deg; }
 .rmenu-item::before,
@@ -1726,6 +1725,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   position: absolute;
   clip-path: var(--q);
   transform: rotate(calc(var(--tilt) * -1));
+  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 .rmenu-item::after { inset: 0; z-index: -2; background: var(--frame); }
 .rmenu-item::before { inset: 3px; z-index: -1; background: var(--fill); }
@@ -1770,16 +1770,20 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   --fill: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
   color: #fff;
   outline: none;
-  transform: translateY(-2px) rotate(calc(var(--tilt) - 0.6deg));
 }
+/* the lift is on the frame and fill only: the text and the hit area stay put, so the label doesn't wobble and the hover can't flicker at the edge */
+.rmenu-item:hover::before,
+.rmenu-item:hover::after,
+.rmenu-item:focus-visible::before,
+.rmenu-item:focus-visible::after { transform: translateY(-2px) rotate(calc(var(--tilt) * -1 - 0.6deg)); }
 .rmenu-item:focus-visible { --frame: #fff; }
 .rmenu-item:hover .rmenu-note,
 .rmenu-item:focus-visible .rmenu-note { color: #fff; }
 .rmenu-item:hover .rmenu-arrow,
 .rmenu-item:focus-visible .rmenu-arrow { opacity: 1; }
-.rmenu-item:active { transform: rotate(var(--tilt)) scale(0.98); }
+.rmenu-item:active::before, .rmenu-item:active::after { transform: rotate(calc(var(--tilt) * -1)) scale(0.98); }
 @keyframes rmenu-in { from { opacity: 0; transform: scale(0.94, 0.86); } }
-@media (prefers-reduced-motion: reduce) { .rmenu { animation: none; } .rmenu-item { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rmenu { animation: none; } .rmenu-item::before, .rmenu-item::after { transition: none; } }
 html.lowfx .rmenu { animation: none; filter: none; }
 
 /* Phones: the same card as a popup window over a dimmed page (see PHONE in radio-menus.js). */
@@ -1917,24 +1921,8 @@ dialog.rpop::backdrop { background: transparent; }
   #radio .hero > #rside .seg { position: absolute; top: calc(100% + 16px); left: 0; right: 0; margin-inline: auto; width: fit-content; align-self: auto; }
 }
 
-/* Mobile: the Furry Radio logo is not shown over the links. On the Radio page it takes the place of the Furrest logo, top left. */
-#navLogo { position: relative; }
-#navLogo .rnl { display: none; }
+/* Mobile: the Furry Music title is not shown over the links, and the Furrest logo stays top left on the Radio page like on every other page. */
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #radio #listen .rlogo { display: none; }
-  body:has(#radio.on) #logo { display: none; }
-  body:has(#radio.on) #navLogo .rnl {
-    display: block;
-    position: absolute;
-    left: 0;
-    top: 50%;
-    height: 103px;
-    width: auto;
-    transform: translateY(-50%);
-    filter: drop-shadow(0 8px 24px rgba(var(--tc-cyan), 0.32));
-    pointer-events: none;
-    user-select: none;
-    -webkit-user-drag: none;
-  }
 }

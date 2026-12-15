@@ -5,7 +5,7 @@ the admin panel's **Theme** tab picks which one visitors get, and it is live str
 
 ## Making your own
 
-Theme tab > **New theme**, or **Copy** / **Edit** on a card. The editor shows a live mock of the Radio page next to the colour list:
+Theme tab > **New theme**, or **Copy** / **Edit** on a card. The editor shows a live mock of the Home and Radio pages (switch with the two buttons above it) next to the colour list:
 click any part of the mock to jump to its colour, type a hex value or use the swatch, and press the arrow beside a changed colour to put it back.
 The **Readability** box rates text against its background. Changing one of the ten main colours moves its related shades with it;
 **Fine tuning** sets each remaining shade by hand. A custom theme picks its extras (snow, logo, first song) from Standard or Snow.
