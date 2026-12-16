@@ -32,8 +32,22 @@
       u.searchParams.set("name", v);
       fetch(u.href, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
         if (n !== seq) return;
-        note.textContent = d && d.blocked ? "Artist Blacklisted" + (d.reason ? " - Reason: " + d.reason : "") : "";
+        note.textContent = "";
         note.hidden = !(d && d.blocked);
+        if (!(d && d.blocked)) return;
+        note.appendChild(document.createTextNode("Artist Blacklisted" + (d.reason ? " - Reason: " : "")));
+        // links in the reason are clickable (http(s) and www. only)
+        String(d.reason || "").split(/((?:https?:\/\/|www\.)[^\s<>"']+)/gi).forEach(function (part, k) {
+          if (k % 2 === 0) { if (part) note.appendChild(document.createTextNode(part)); return; }
+          var tail = (/[.,;:!?)\]}]+$/.exec(part) || [""])[0], url = part.slice(0, part.length - tail.length);
+          var a = document.createElement("a");
+          a.href = /^www\./i.test(url) ? "https://" + url : url;
+          a.textContent = url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          note.appendChild(a);
+          if (tail) note.appendChild(document.createTextNode(tail));
+        });
       }).catch(function () {});
     }
     input.addEventListener("input", function () { clearTimeout(t); t = setTimeout(check, 350); });

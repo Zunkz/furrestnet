@@ -865,3 +865,8 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   .mx-prof-song:nth-of-type(odd):hover,
   .mx-prof-song:nth-of-type(odd):focus-visible { background: linear-gradient(225deg, var(--coral), var(--coral2)); background-clip: padding-box; }
 }
+
+/* messages in the request pop-up: same sharp, slanted boxes as the fields and buttons */
+.subpop .reqnote.reqmsg { border-radius: 0; border-width: 3px; padding: 11px 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); }
+.subpop .reqnote.reqmsg.err { border-color: rgba(255, 120, 120, 0.6); }
+.subpop .reqnote.reqmsg.ok { border-color: rgba(90, 220, 140, 0.65); }

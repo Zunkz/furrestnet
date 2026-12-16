@@ -2992,7 +2992,16 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         blEdited = true; blRender();
       });
       [nm, rs].forEach(function (f) { f.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); blRows.splice(i + 1, 0, { name: "", reason: "" }); blEdited = true; blRender(); var q = $("#blList").querySelectorAll(".arow")[i + 1]; if (q) q.querySelector("input").focus(); } }); });
-      ai.appendChild(nm); ai.appendChild(rs); ab.appendChild(rm); row.appendChild(ai); row.appendChild(ab); list.appendChild(row);
+      var lk = el("div", "al"); lk.style.marginTop = "6px";
+      function lks() { // links in the reason, clickable
+        lk.innerHTML = "";
+        (r.reason.match(/(?:https?:\/\/|www\.)[^\s<>"']+/gi) || []).forEach(function (u) {
+          u = u.replace(/[.,;:!?)\]}]+$/, "");
+          var an = el("a", null, u); an.href = /^www\./i.test(u) ? "https://" + u : u; an.target = "_blank"; an.rel = "noopener noreferrer"; lk.appendChild(an); lk.appendChild(document.createTextNode(" "));
+        });
+      }
+      rs.addEventListener("input", lks); lks();
+      ai.appendChild(nm); ai.appendChild(rs); ai.appendChild(lk); ab.appendChild(rm); row.appendChild(ai); row.appendChild(ab); list.appendChild(row);
     });
     blState(); blHits();
   }
