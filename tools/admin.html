@@ -9,29 +9,9 @@
 <style>
 @font-face { font-family: "Digitalt"; src: url(/assets/fonts/Digitalt.woff) format("woff"); font-weight: 400; font-display: swap; }
 :root {
-  --tc-night: 20, 15, 67;  /* #140f43 */
-  --tc-edge: 150, 160, 255;  /* #96a0ff */
-  --tc-soft: 198, 204, 245;  /* #c6ccf5 */
-  --tc-mute: 158, 165, 220;  /* #9ea5dc */
-  --tc-accent: 127, 31, 234;  /* #7f1fea */
-  --tc-accent2: 79, 107, 240;  /* #4f6bf0 */
-  --tc-lav: 191, 192, 248;  /* #bfc0f8 */
-  --tc-cyan: 43, 200, 215;  /* #2bc8d7 */
-  --tc-panel: 26, 20, 92;  /* #1a145c */
-  --tc-hi: 201, 182, 255;  /* #c9b6ff */
-}
+  --tc-night: 20, 15, 67;  --tc-edge: 150, 160, 255;  --tc-soft: 198, 204, 245;  --tc-mute: 158, 165, 220;  --tc-accent: 127, 31, 234;  --tc-accent2: 79, 107, 240;  --tc-lav: 191, 192, 248;  --tc-cyan: 43, 200, 215;  --tc-panel: 26, 20, 92;  --tc-hi: 201, 182, 255;}
 html[data-theme="snow"] {
-  --tc-night: 10, 18, 53;  /* #0a1235 */
-  --tc-edge: 170, 215, 255;  /* #aad7ff */
-  --tc-soft: 198, 220, 245;  /* #c6dcf5 */
-  --tc-mute: 158, 192, 220;  /* #9ec0dc */
-  --tc-accent: 63, 108, 242;  /* #3f6cf2 */
-  --tc-accent2: 31, 143, 207;  /* #1f8fcf */
-  --tc-lav: 185, 214, 255;  /* #b9d6ff */
-  --tc-cyan: 79, 214, 236;  /* #4fd6ec */
-  --tc-panel: 14, 34, 96;  /* #0e2260 */
-  --tc-hi: 185, 214, 255;  /* #b9d6ff */
-}
+  --tc-night: 10, 18, 53;  --tc-edge: 170, 215, 255;  --tc-soft: 198, 220, 245;  --tc-mute: 158, 192, 220;  --tc-accent: 63, 108, 242;  --tc-accent2: 31, 143, 207;  --tc-lav: 185, 214, 255;  --tc-cyan: 79, 214, 236;  --tc-panel: 14, 34, 96;  --tc-hi: 185, 214, 255;}
 :root {
   --bg: rgb(var(--tc-night)); --line: rgba(var(--tc-edge), 0.2); --ink: #f4f7ff; --soft: rgb(var(--tc-soft)); --mute: rgb(var(--tc-mute));
   --coral: rgb(var(--tc-accent)); --coral2: rgb(var(--tc-accent2)); --lav: rgb(var(--tc-lav)); --cyan: rgb(var(--tc-cyan));
@@ -53,7 +33,6 @@ body {
 .dig { font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; }
 .wrap { width: min(1120px, 100% - 32px); margin: 0 auto; padding: 28px 0 80px; }
 
-/* framed, tilted shapes (same trick the site uses) */
 .fr { --q: polygon(0 0, 100% 1.2%, 99.6% 100%, 0.4% 98.8%); --frame: var(--frameC); --fl: var(--fill); position: relative; isolation: isolate; }
 .fr::after, .fr::before { content: ""; position: absolute; clip-path: var(--q); transition: background 0.2s; pointer-events: none; }
 .fr::after { inset: 0; z-index: -2; background: var(--frame); }
@@ -82,7 +61,6 @@ header.top #viewSite { margin-left: auto; }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn.sm { font-size: 15px; min-height: 34px; padding: 8px 14px 5px; }
 
-/* login */
 .login { max-width: 420px; margin: 12vh auto 0; padding: 28px 26px 26px; }
 .login h2 { margin: 0 0 6px; font-size: 30px; }
 .login p { margin: 0 0 18px; color: var(--soft); font-size: 15px; line-height: 1.5; }
@@ -95,7 +73,6 @@ header.top #viewSite { margin-left: auto; }
 .note { padding: 14px 18px; margin-bottom: 22px; color: var(--soft); font-size: 15px; line-height: 1.55; }
 .note code, .setup code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: rgba(0, 0, 0, 0.35); padding: 1px 6px; }
 
-/* groups + cards */
 .group { margin: 0 0 38px; }
 .group h2 { margin: 0 0 4px; font-size: 28px; color: var(--lav); }
 .group .gd { margin: 0 0 16px; color: var(--mute); font-size: 14.5px; line-height: 1.5; max-width: 70ch; }
@@ -136,7 +113,6 @@ header.top #viewSite { margin-left: auto; }
 .toast.show { opacity: 1; transform: translateX(-50%); }
 .toast.bad { --frame: #ff7a8a; }
 .setup ol { margin: 8px 0 0 20px; padding: 0; line-height: 1.8; }
-/* tabs + text editor */
 .tabs { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 24px; }
 .tabs .btn[aria-selected="true"] { --fl: linear-gradient(135deg, var(--coral), var(--coral2)); --frame: var(--hov); }
 .tgroup { margin: 0 0 34px; }
@@ -159,7 +135,6 @@ header.top #viewSite { margin-left: auto; }
 body:has(.savebar:not([hidden])) .wrap { padding-bottom: 150px; }
 body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .savebar .meta { flex: 1 1 200px; color: var(--soft); font-size: 14px; }
-/* artists editor */
 .aform { padding: 18px 18px 14px; margin-bottom: 22px; display: grid; gap: 12px; }
 .aform h3 { margin: 0; font-size: 22px; }
 .aform .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -175,7 +150,6 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .flook .lkprev { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .flook .lkprev img { width: 96px; height: 96px; object-fit: cover; border: 3px solid var(--frameC, #fff); }
 .flook .lkprev ul { margin: 0; padding-left: 18px; font-size: 14px; }
-/* songs on the profile pop-up (artist form) */
 .fsongs { display: grid; gap: 8px; }
 .fsongs .shead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .fsongs .shead label.l { margin: 0; }
@@ -188,6 +162,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .pvnote { font-size: 13px; color: var(--mute); line-height: 1.45; }
 .fpic { margin-bottom: 16px; }
 .fpic .hint { color: var(--mute); font-size: 13px; line-height: 1.45; max-width: 72ch; margin-top: 4px; }
+.pvnote:empty { display: none; }
 .fpic .lkbtns { margin-top: 8px; }
 .pfgrid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 .pfcard { display: grid; justify-items: center; gap: 6px; width: 112px; }
@@ -237,7 +212,6 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .arow .al { margin-top: 5px; display: flex; gap: 4px 14px; flex-wrap: wrap; font-size: 13px; }
 .arow .al a { color: var(--lav); word-break: break-all; }
 .arow .aw { margin-top: 5px; color: var(--soft); font-size: 13px; line-height: 1.45; word-break: break-word; }
-/* bulk edit, genre manager */
 .selrow { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 14px; color: var(--soft); }
 .selrow label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
 .selrow input, .arow .pick { width: 20px; height: 20px; accent-color: var(--coral2); cursor: pointer; flex: none; margin: 0; }
@@ -260,13 +234,11 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .pl { max-height: 280px; overflow: auto; display: grid; gap: 4px; margin: 6px 0 10px; }
 .pl label { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; }
 .pl small { color: var(--mute); }
-.pl .btn { justify-self: start; } /* otherwise the grid stretches it full width, and its tilt then overlaps the list */
-.glist { display: grid; max-height: 460px; overflow: auto; }
+.pl .btn { justify-self: start; }.glist { display: grid; max-height: 460px; overflow: auto; }
 .grow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--line); }
 .grow .gn { flex: 1 1 200px; font-weight: 700; word-break: break-word; }
 .grow .gc { color: var(--mute); font-size: 13px; min-width: 84px; }
 .grow .field { margin: 0; flex: 1 1 200px; padding: 7px 10px; font-size: 14px; }
-/* unsaved-changes review, history, change log */
 .savebar .meta b { color: var(--ink); }
 .dpanel { padding: 14px 16px 12px; margin: 0 0 12px; display: grid; gap: 8px; --frame: var(--cyan); }
 .dpanel h3 { margin: 0; font-size: 19px; }
@@ -299,7 +271,6 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 @media (max-width: 560px) { .tlist { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } .cmp.two { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .btn, .toast { transition: none; } }
 
-/* ---- cleanup: tidier header, tabs, toolbar and menus ---- */
 .tabs .btn, .abar .btn, .atools .btn, .acts .btn, .brow .btn, .lkbtns .btn { --tilt: 0deg; }
 .tabs .btn[aria-selected="true"] { transform: none; }
 .tabs { gap: 10px; margin-bottom: 22px; }
@@ -332,7 +303,6 @@ header.top #viewSite { margin-left: 0; }
   .atools select.field { font-size: 14px; }
 }
 
-/* theme picker */
 .tmini { display: grid; gap: 7px; align-content: start; height: 112px; padding: 10px 10px 8px; overflow: hidden; background: rgb(var(--tc-night)); clip-path: polygon(0 0, 100% 3%, 100% 100%, 0 100%); }
 .tmini .tm-nav { display: flex; align-items: center; gap: 6px; }
 .tmini .tm-nav i { display: block; width: 22px; height: 5px; border-radius: 3px; background: rgb(var(--tc-mute)); opacity: 0.8; }
@@ -352,7 +322,6 @@ header.top #viewSite { margin-left: 0; }
 #themeMsg { margin-top: 16px; max-width: 80ch; }
 #themeTools { margin-bottom: 16px; }
 
-/* theme editor */
 #themePane.editing #themeGrid, #themePane.editing #themeTools, #themePane.editing #themeMsg, #themePane.editing .gd { display: none; }
 #themeEdit { margin-top: 6px; padding: 18px 20px 0; display: flex; flex-direction: column; gap: 20px; }
 #themeEdit[hidden] { display: none; }
@@ -487,6 +456,84 @@ header.top #viewSite { margin-left: 0; }
 @media (max-width: 560px) { #menusPane .two { grid-template-columns: 1fr; } }
 #menusPane .tlist { display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; }
 #menusPane .row { display: flex; flex-wrap: wrap; gap: 10px; }
+.aform { gap: 14px; }
+.aform h3 { padding-bottom: 2px; }
+.fsec { display: grid; gap: 12px; align-content: start; min-width: 0; margin: 0; padding: 14px; background: rgba(0, 0, 0, 0.18); border: 1px solid var(--line); }
+.fsec h4 { margin: 0; font-size: 17px; color: var(--lav); }
+.fsec .acts { margin: 0; }
+.fsec .lkbtns { margin: 0; }
+.fsec .meta:empty, .fsec #aLkOut:empty, .fsec #aPicPrev:empty, .fsec .pfgrid:empty { display: none; }
+.fhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.plist { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+.aform .ffoot { position: sticky; bottom: 0; z-index: 5; margin: 0 -8px; padding: 10px 8px; background: rgb(var(--tc-panel)); border-top: 1px solid var(--line); }
+body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
+.atools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.needs .btn { font-size: 13px; min-height: 30px; padding: 6px 12px 3px; }
+#aList { gap: 6px; }
+#aList .arow { flex-wrap: nowrap; padding: 9px 12px; }
+#aList .arow.added { --frame: var(--cyan); }
+#aList .arow.picked { --frame: var(--hov); }
+#aList .arow .ai { flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; align-items: center; }
+#aList .arow .an, #aList .arow .ag { grid-column: 1; }
+#aList .arow .ap { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+#aList .arow .ab { flex: none; }
+@media (max-width: 700px) {
+  .atools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #aList .arow { flex-wrap: wrap; }
+  #aList .arow .ai { grid-template-columns: minmax(0, 1fr); }
+  #aList .arow .ap { grid-column: 1; grid-row: auto; margin-top: 4px; }
+  #aList .arow .ab { flex-basis: 100%; justify-content: flex-end; }
+  .fsec { padding: 12px 10px; }
+  .plist .pi label { flex-basis: 108px; }
+}
+
+.arow.upd .ai { flex-basis: 100%; }
+.arow.upd .ab { margin-left: auto; }
+.chg { display: grid; gap: 6px; margin: 10px 0 6px; }
+.cl { display: grid; grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; font-size: 13.5px; }
+.cf { font-weight: 700; padding-top: 6px; }
+.ct { display: block; width: max-content; margin-top: 3px; padding: 1px 6px; font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #0b0a22; background: var(--cyan); }
+.cl.rep .ct { background: var(--lav); }
+.cv { min-width: 0; padding: 6px 9px; background: rgba(var(--tc-night), 0.6); border-left: 3px solid var(--line); word-break: break-all; }
+.cv small { display: block; margin-bottom: 2px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+.cv a { color: var(--ink); }
+.cv.now { background: rgba(var(--tc-cyan), 0.14); border-left-color: var(--cyan); }
+.cl.rep .cv.was { background: rgba(var(--tc-accent), 0.16); border-left-color: var(--coral); }
+.nil { color: var(--mute); font-style: italic; }
+.gl { display: flex; flex-wrap: wrap; gap: 5px; word-break: normal; }
+.gt { padding: 1px 7px; background: rgba(255, 255, 255, 0.08); }
+.gt.in { color: #0b0a22; background: var(--cyan); font-weight: 700; }
+.gt.in::before { content: "+ "; }
+.gt.out { color: var(--mute); text-decoration: line-through; }
+.cs { color: var(--mute); font-size: 12.5px; }
+.cs a { color: var(--soft); }
+@media (max-width: 700px) { .cl { grid-template-columns: minmax(0, 1fr); gap: 3px; margin-bottom: 6px; } .cf { display: flex; gap: 8px; align-items: center; } .ct { margin: 0; } }
+
+.tabrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.tabrow .tabs { margin: 0; }
+.jump { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.jump .btn { font-size: 13px; min-height: 30px; padding: 6px 12px 3px; }
+#textPane .tgroup, #menusPane .tgroup, #groups > .group, #themePane .group {
+  margin: 0 0 16px; padding: 16px; background: rgba(0, 0, 0, 0.18); border: 1px solid var(--line); scroll-margin-top: 10px; }
+#textPane .tgroup h2, #menusPane .tgroup h2, #groups .group h2, #themePane h2 { font-size: 21px; margin: 0 0 4px; }
+#textPane .tgroup h2 { justify-content: space-between; }
+.tlist { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; }
+.trow { justify-content: space-between; }
+.trow .ra .btn { font-size: 12px; min-height: 28px; padding: 5px 10px 2px; }
+#groups .pv { height: 160px; min-height: 0; }
+#groups .pv img { max-height: 140px; }
+#bnPanel { margin-bottom: 16px; }
+#themeTools { margin: 0 0 12px; }
+#hList > .meta, #sList > .meta { padding: 24px; text-align: center; border: 1px dashed var(--line); }
+
+.fsec, #textPane .tgroup, #menusPane .tgroup, #groups > .group, #themePane .group {
+  position: relative; isolation: isolate; background: none; border: 0; }
+.fsec::after, .fsec::before, #textPane .tgroup::after, #textPane .tgroup::before, #menusPane .tgroup::after, #menusPane .tgroup::before,
+#groups > .group::after, #groups > .group::before, #themePane .group::after, #themePane .group::before {
+  content: ""; position: absolute; pointer-events: none; clip-path: polygon(0 0, 100% 6px, calc(100% - 4px) 100%, 4px calc(100% - 5px)); }
+.fsec::after, #textPane .tgroup::after, #menusPane .tgroup::after, #groups > .group::after, #themePane .group::after { inset: 0; z-index: -2; background: var(--line); }
+.fsec::before, #textPane .tgroup::before, #menusPane .tgroup::before, #groups > .group::before, #themePane .group::before { inset: 2px; z-index: -1; background: rgba(var(--tc-night), 0.72); }
 </style>
 </head>
 <body>
@@ -531,7 +578,6 @@ header.top #viewSite { margin-left: 0; }
       </div>
     </section>
     <section id="menusPane" hidden>
-      <p class="meta">Choose what appears when visitors click the Spotify, YouTube Music and Tidal buttons on the Radio page.</p>
       <div id="menuGroups"></div>
       <div class="savebar fr" id="menuBar" hidden>
         <span class="meta">Unsaved menu changes</span>
@@ -543,20 +589,29 @@ header.top #viewSite { margin-left: 0; }
       <div id="aFormHome">
       <form class="aform fr" id="aForm" autocomplete="off" hidden>
         <h3 class="dig" id="aFormTitle">Add artist</h3>
-        <div class="two">
+        <div class="fsec">
+          <h4 class="dig">Basics</h4>
+          <div class="two">
           <div><label class="l" for="aName">Name</label><input class="field" id="aName" maxlength="120" required /></div>
           <div><label class="l" for="aGenres">Genres</label><input class="field" id="aGenres" placeholder="ELECTRONIC, AMBIENT" /></div>
         </div>
-        <div><label class="l">Find them on</label><div class="acts" style="margin:0 0 8px"><button class="btn sm" id="aUncheckEmpty" type="button">Uncheck platforms with no link</button></div><div class="plist" id="aPlats"></div></div>
-        <div><label class="l">Furry Radio</label><div class="checks"><label><input type="checkbox" id="aRadio" /> Plays on Furry Radio</label></div></div>
-        <div class="two">
+          <div class="checks"><label><input type="checkbox" id="aRadio" /> Plays on Furry Radio</label></div>
+        </div>
+        <div class="fsec">
+          <div class="fhead"><h4 class="dig">Music platforms</h4><button class="btn sm" id="aUncheckEmpty" type="button">Uncheck platforms with no link</button></div>
+          <div class="plist" id="aPlats"></div>
+        </div>
+        <div class="fsec">
+          <h4 class="dig">Socials &amp; website</h4>
+          <div class="two">
           <div><label class="l" for="aBluesky">Bluesky</label><input class="field" id="aBluesky" maxlength="300" placeholder="name.bsky.social or a bsky.app link" autocomplete="off" /></div>
           <div><label class="l" for="aTwitter">Twitter</label><input class="field" id="aTwitter" maxlength="300" placeholder="@name or a twitter.com / x.com link" autocomplete="off" /></div>
           <div><label class="l" for="aInstagram">Instagram</label><input class="field" id="aInstagram" maxlength="300" placeholder="@name or an instagram.com link" autocomplete="off" /></div>
+          <div><label class="l" for="aWebsite">Website</label><input class="field" id="aWebsite" maxlength="400" placeholder="https://example.com" autocomplete="off" /></div>
+          </div>
         </div>
-        <div><label class="l" for="aWebsite">Website</label><input class="field" id="aWebsite" maxlength="400" placeholder="https://example.com (adds a globe next to their name)" autocomplete="off" /></div>
-        <div class="flook" id="aLook">
-          <label class="l">Look up</label>
+        <div class="fsec flook" id="aLook">
+          <h4 class="dig">Auto look up</h4>
           <div class="lkbtns">
             <button class="btn sm" id="aLkSpot" type="button">Find on Spotify</button>
             <button class="btn sm" id="aLkMb" type="button">Search genres &amp; links</button>
@@ -565,18 +620,17 @@ header.top #viewSite { margin-left: 0; }
           <div class="meta" id="aLkMsg" aria-live="polite"></div>
           <div id="aLkOut"></div>
         </div>
-        <div class="fpic" id="aPicBox">
-          <label class="l" for="aPic">Custom profile picture link</label>
+        <div class="fsec fpic" id="aPicBox">
+          <h4 class="dig">Profile picture</h4>
+          <label class="l" for="aPic">Custom picture link</label>
           <input class="field" id="aPic" type="url" maxlength="500" placeholder="https://... (optional)" />
-          <div class="hint">Replaces the Spotify picture on their profile pop-up. Paste a direct link to an image (https only). Leave it empty to use the Spotify one, or press the button to look for their picture on the other sites they are on (Bluesky, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud, their website). Like the songs, it goes live when you press the button below; the artist list itself still needs Save changes.</div>
           <div id="aPicPrev" aria-live="polite"></div>
           <div class="lkbtns"><button class="btn sm" id="aPicFind" type="button">Find on their other sites</button></div>
           <div class="meta" id="aPicMsg" aria-live="polite"></div>
           <div class="pfgrid" id="aPicOut"></div>
         </div>
-        <div class="fsongs" id="aSongsBox">
-          <div class="shead"><label class="l">Songs on their profile pop-up</label><span class="meta" id="aSongsCount"></span></div>
-          <div class="hint">Listed under Top Songs when someone opens the artist (up to 5). Paste a Spotify song link and the title fills itself in. Songs go live when you press the button below; the artist list itself still needs Save changes.</div>
+        <div class="fsec fsongs" id="aSongsBox">
+          <div class="shead"><h4 class="dig">Pop-up songs</h4><span class="meta" id="aSongsCount"></span></div>
           <div class="slist" id="aSongs"></div>
           <div class="meta" id="aSongsEmpty">No songs yet.</div>
           <div class="acts">
@@ -586,14 +640,13 @@ header.top #viewSite { margin-left: 0; }
           </div>
           <div class="meta" id="aSongsMsg" aria-live="polite"></div>
         </div>
-        <div class="acts">
+        <div class="acts ffoot">
           <button class="btn pri sm" id="aSubmit" type="submit">Add artist</button>
           <button class="btn sm" id="aPreview" type="button">Preview pop-up</button>
           <button class="btn sm" id="aCancel" type="button" hidden>Cancel</button>
         </div>
       </form>
       </div>
-      <div class="needs" id="aNeeds"></div>
       <div class="abar">
         <button class="btn pri sm" id="aAddBtn" type="button">Add artist</button>
         <button class="btn sm" id="aPaste" type="button">Paste names</button>
@@ -628,6 +681,7 @@ header.top #viewSite { margin-left: 0; }
         <button class="btn sm" id="aClearF" type="button" hidden>Clear filters</button>
         <div class="meta" id="aCount"></div>
       </div>
+      <div class="needs" id="aNeeds"></div>
       <div class="selrow" id="aSelRow" hidden><label><input type="checkbox" id="aSelAll" /> <span id="aSelAllTxt"></span></label></div>
       <div class="bulk fr" id="aBulk" hidden>
         <div class="brow bhead"><b id="bCount"></b><button class="btn sm" id="bClear" type="button">Clear selection</button></div>
@@ -667,7 +721,6 @@ header.top #viewSite { margin-left: 0; }
     <section id="themePane" hidden>
       <div class="group">
         <h2 class="dig">Site theme</h2>
-        <p class="gd">Pick the look of the whole site: colours, logo and extras. It goes live straight away for every visitor, with no rebuild or redeploy, and you can switch back any time. This panel changes colour with it. You can also make your own themes, or change the colours of the built-in ones.</p>
         <div class="acts" id="themeTools"><button class="btn sm pri" id="themeNew" type="button">New theme</button></div>
         <div class="grid" id="themeGrid"></div>
         <div class="meta" id="themeMsg" aria-live="polite"></div>
@@ -677,7 +730,6 @@ header.top #viewSite { margin-left: 0; }
     <section id="imagesPane" hidden>
     <div class="dpanel fr" id="bnPanel">
       <h3 class="dig">Artist link banners</h3>
-      <div class="meta">The picture shown when someone shares an artist's link (Discord, Bluesky, X...). It's drawn here, in your browser, from each artist's picture and genres, then saved to the site. Draw again after you add artists or change their picture or genres.</div>
       <div class="meta" id="bnInfo">Checking...</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn pri sm" id="bnGo" type="button" disabled>Draw banners</button>
@@ -690,14 +742,16 @@ header.top #viewSite { margin-left: 0; }
     <div id="groups"></div>
     </section>
     <section id="analyticsPane" hidden>
-      <div class="tabs" role="tablist" aria-label="Analytics section" style="margin-bottom:10px">
+      <div class="tabrow">
+      <div class="tabs" role="tablist" aria-label="Analytics section">
         <button class="btn sm" id="aViewOverview" type="button" role="tab" aria-selected="true">Overview</button>
         <button class="btn sm" id="aViewArtists" type="button" role="tab" aria-selected="false">Artists</button>
       </div>
-      <div class="tabs" role="tablist" aria-label="Time range" style="margin-bottom:14px">
+      <div class="tabs" role="tablist" aria-label="Time range">
         <button class="btn sm" id="aRange7" type="button" role="tab" aria-selected="false">7 days</button>
         <button class="btn sm" id="aRange30" type="button" role="tab" aria-selected="true">30 days</button>
         <button class="btn sm" id="aRange90" type="button" role="tab" aria-selected="false">90 days</button>
+      </div>
       </div>
       <div class="meta" id="aNote"></div>
       <div id="aBody"></div>
@@ -755,7 +809,6 @@ header.top #viewSite { margin-left: 0; }
     $("#logout").hidden = which !== "main";
   }
 
-  /* ---------- session ---------- */
   function boot() {
     api("/api/admin/session").then(function (s) {
       if (!s.configured) {
@@ -783,7 +836,6 @@ header.top #viewSite { margin-left: 0; }
   });
   $("#logout").addEventListener("click", function () { api("/api/admin/logout", { method: "POST" }).finally(function () { show("login"); }); });
 
-  /* ---------- listing ---------- */
   function load() {
     if (!tdata || !dirtyCount()) loadText();
     if (!adata || !artDirty()) loadArtists();
@@ -809,6 +861,7 @@ header.top #viewSite { margin-left: 0; }
       by[g].forEach(function (a) { grid.appendChild(card(a)); });
       sec.appendChild(grid); root.appendChild(sec);
     });
+    jumpNav(root);
   }
 
   function preview(a, src, label) {
@@ -880,7 +933,6 @@ header.top #viewSite { margin-left: 0; }
     }
     c.appendChild(acts);
 
-    /* drag & drop onto the card */
     ["dragenter", "dragover"].forEach(function (n) { c.addEventListener(n, function (e) { e.preventDefault(); c.classList.add("drop"); }); });
     ["dragleave", "drop"].forEach(function (n) { c.addEventListener(n, function (e) { e.preventDefault(); c.classList.remove("drop"); }); });
     c.addEventListener("drop", function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) stage(a, f); });
@@ -888,7 +940,6 @@ header.top #viewSite { margin-left: 0; }
     return c;
   }
 
-  /* ---------- staging ---------- */
   function stage(a, file) {
     var kind = kindOf(a, file);
     if (!kind) { toast("Use a " + a.kinds.map(function (k) { return "." + EXT[k][0]; }).join(" / ") + " file for this one", true); return; }
@@ -939,11 +990,9 @@ header.top #viewSite { margin-left: 0; }
       .catch(function (e) { c.classList.remove("busy"); toast(e.message, true); });
   }
 
-  var BANNER_THEME = { bg: "#140f43", accent: "#7f1fea", cyan: "#2bc8d7", soft: "#c6ccf5" }, BN_LOGO = "/assets/icons/embed-logo.png"; // replaced by the active theme (see the Theme tab code)
-  /* ---------- artist link banners (the picture shown when an artist link is shared) ---------- */
-  /* BANNER-DRAW-START */
+  var BANNER_THEME = { bg: "#140f43", accent: "#7f1fea", cyan: "#2bc8d7", soft: "#c6ccf5" }, BN_LOGO = "/assets/icons/embed-logo.png";
   var BN = { W: 1200, H: 630, VER: 3, FONT: "FurrestBanner", TAGFONT: "FurrestBannerTag" };
-  function bnFit(ctx, text, maxW) { // cut the text (adding "..") until it fits
+  function bnFit(ctx, text, maxW) {
     if (ctx.measureText(text).width <= maxW) return text;
     while (text.length > 1 && ctx.measureText(text + "..").width > maxW) text = text.slice(0, -1);
     return text.replace(/\s+$/, "") + "..";
@@ -959,7 +1008,6 @@ header.top #viewSite { margin-left: 0; }
   }
   function bnAlpha(h, a) { var v = [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); return "rgba(" + v.join(",") + "," + a + ")"; }
   function bnSpacing(ctx, px) { try { ctx.letterSpacing = px + "px"; } catch (_) {} }
-  /* d = { name, genres[] (already cleaned) }; o = { pic (image or null), logo (image or null), bg, accent } */
   function drawBanner(ctx, d, o) {
     var W = BN.W, H = BN.H, F = BN.FONT + ", sans-serif", i;
     var g = ctx.createLinearGradient(600 - 0.342 * 501, 315 - 0.94 * 501, 600 + 0.342 * 501, 315 + 0.94 * 501);
@@ -977,7 +1025,6 @@ header.top #viewSite { margin-left: 0; }
     });
     ctx.strokeStyle = "rgba(190,205,255,0.6)"; ctx.lineWidth = 2; ctx.strokeRect(19, 19, W - 38, H - 38);
 
-    // cover art, tilted
     ctx.save(); ctx.translate(291, 321); ctx.rotate(-5 * Math.PI / 180);
     ctx.shadowColor = "rgba(130,170,255,0.55)"; ctx.shadowBlur = 46; ctx.fillStyle = "#e6edff"; bnRound(ctx, -199, -199, 398, 398, 6); ctx.fill();
     ctx.shadowColor = "rgba(0,0,20,0.55)"; ctx.shadowBlur = 36; ctx.shadowOffsetY = 20; ctx.fill();
@@ -994,14 +1041,13 @@ header.top #viewSite { margin-left: 0; }
     }
     ctx.restore();
 
-    // text column
     var X = 560, CW = 590;
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
     var name = d.name.toUpperCase(), size = 128, lines;
     ctx.font = size + "px " + F; bnSpacing(ctx, 1);
     while (size > 60 && ctx.measureText(name).width > CW) { size -= 2; ctx.font = size + "px " + F; }
     if (ctx.measureText(name).width <= CW) lines = [name];
-    else { // too long for one line: wrap onto two (cutting the end off as a last resort)
+    else {
       size = 68; ctx.font = size + "px " + F;
       var words = name.split(" "), l1 = "", rest = words.slice();
       while (rest.length) { var t = l1 ? l1 + " " + rest[0] : rest[0]; if (ctx.measureText(t).width > CW && l1) break; l1 = t; rest.shift(); }
@@ -1009,7 +1055,7 @@ header.top #viewSite { margin-left: 0; }
       if (rest.length) lines.push(bnFit(ctx, rest.join(" "), CW));
     }
     var chips = d.genres.map(function (t) { return t.toUpperCase(); }), chipW = [], used = 0, shown = [];
-    var TF = "600 22px " + BN.TAGFONT + ", " + F; // the genre tags on the site: Figtree 600, 11px, drawn here at twice the size
+    var TF = "600 22px " + BN.TAGFONT + ", " + F;
     ctx.font = TF; bnSpacing(ctx, 1.32);
     for (i = 0; i < chips.length && shown.length < 3; i++) {
       var cw = Math.ceil(ctx.measureText(chips[i]).width) + 32 + 4;
@@ -1034,7 +1080,7 @@ header.top #viewSite { margin-left: 0; }
     if (shown.length) {
       var cx = X, cyan = o.cyan || "#2bc8d7", soft = o.soft || "#c6ccf5", ch = 46;
       ctx.font = TF; bnSpacing(ctx, 1.32);
-      shown.forEach(function (t, j) { // same tag as the site: slightly tilted box, soft tint of the theme's cyan, thin cyan edge
+      shown.forEach(function (t, j) {
         var w = chipW[j];
         ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + w, y + ch * 0.08); ctx.lineTo(cx + w * 0.99, y + ch); ctx.lineTo(cx + w * 0.01, y + ch * 0.92); ctx.closePath();
         ctx.fillStyle = bnAlpha(cyan, 0.08); ctx.fill();
@@ -1044,9 +1090,8 @@ header.top #viewSite { margin-left: 0; }
       y += ch + 14;
     }
     bnSpacing(ctx, 0);
-    if (o.logo) ctx.drawImage(o.logo, W - 46 - 262, H - 46 - 115, 262, 115); // 46 from the right and the bottom edge: the same gap to the frame on both sides
+    if (o.logo) ctx.drawImage(o.logo, W - 46 - 262, H - 46 - 115, 262, 115);
   }
-  /* what goes on the banner for one artist: the genres, tidied (the admin panel and a hash of this decide when a banner is out of date) */
   function bnClean(a) {
     var t = function (s) { return String(s || "").replace(/[\u2018\u2019\u201a\u2032]/g, "'").replace(/[\u201c\u201d\u201e\u2033]/g, '"').replace(/[\u00a0\u2009\u202f]/g, " ").replace(/\s+/g, " ").trim(); };
     var clip = function (s, n) { return s.length > n ? s.slice(0, n - 2).trimEnd() + ".." : s; };
@@ -1056,10 +1101,9 @@ header.top #viewSite { margin-left: 0; }
       songs: (a.songs || []).map(function (s) { return clip(t(s), 26); }).filter(Boolean)
     };
   }
-  /* BANNER-DRAW-END */
   var bnHave = {}, bnList = [], bnBusy = false, bnStopNow = false;
   function bnHex(buf) { return Array.prototype.slice.call(new Uint8Array(buf), 0, 8).map(function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
-  function bnSrc(a) { // fingerprint of everything drawn on this artist's banner
+  function bnSrc(a) {
     var d = bnClean(a);
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([BN.VER, d.name, d.genres, a.pics, BANNER_THEME.bg, BANNER_THEME.accent, BANNER_THEME.cyan, BANNER_THEME.soft]))).then(bnHex);
   }
@@ -1128,7 +1172,6 @@ header.top #viewSite { margin-left: 0; }
   $("#bnAllBtn").addEventListener("click", function () { if (confirm("Redraw every artist's banner?")) bnRun(bnList.slice()); });
   $("#bnStop").addEventListener("click", function () { bnStopNow = true; });
 
-  /* ---------- text editor ---------- */
   var tdata = null, tdirty = {};
   function setTab(which) {
     ["text", "artists", "submissions", "images", "menus", "theme", "history", "analytics"].forEach(function (n) {
@@ -1136,15 +1179,13 @@ header.top #viewSite { margin-left: 0; }
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
     });
-    if (which === "images") (themeReady || Promise.resolve()).then(bnRefresh); // banners are drawn in the active theme's colours
+    if (which === "images") (themeReady || Promise.resolve()).then(bnRefresh);
     try { if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which); } catch (_) {}
   }
   $("#tabText").addEventListener("click", function () { setTab("text"); });
   $("#tabImages").addEventListener("click", function () { setTab("images"); });
 
-  /* ---------- radio menus ---------- */
   var mdata = null, mdraft = {};
-  // null = default (one item that follows the button's link); an array = a custom list
   function menuState(m) { return m.saved ? m.items : null; }
   function menuDirtyIds() {
     if (!mdata) return [];
@@ -1173,11 +1214,6 @@ header.top #viewSite { margin-left: 0; }
     mdata.menus.forEach(function (m) {
       var list = mdraft[m.id];
       var sec = el("section", "tgroup"); sec.appendChild(el("h2", "dig", m.label));
-      if (list === null) {
-        sec.appendChild(el("p", "meta", "Default: one option, \u201cOpen playlist\u201d, using the button\u2019s link from the Text tab."));
-      } else if (!list.length) {
-        sec.appendChild(el("p", "meta", "No options, so the button is a plain link with no dropdown."));
-      }
       var box = el("div", "tlist");
       (list || []).forEach(function (item, n) {
         var card = el("div", "card fr"), two = el("div", "two"), base = "menu_" + m.id + "_" + n + "_";
@@ -1219,21 +1255,19 @@ header.top #viewSite { margin-left: 0; }
       .then(function () { b.disabled = false; });
   });
   $("#menuDiscard").addEventListener("click", function () { if (confirm("Throw away the changes you haven't saved?")) useMenus(mdata); });
-  // unsaved edits are kept when you switch tabs and come back
   $("#tabMenus").addEventListener("click", function () { setTab("menus"); if (!mdata || !menuDirtyIds().length) loadMenus(); });
 
-  /* ---------- theme ---------- */
   var themeData = null, themeReady = null, themeBusy = false;
   var TITLE_VARS = ["wm-top", "wm-bottom", "wm-fill", "wm-fill2"];
   var PANEL_VARS = ["night", "edge", "soft", "mute", "accent", "accent2", "lav", "cyan", "panel", "hi"];
   function themeById(id) { return themeData.themes.filter(function (x) { return x.id === id; })[0]; }
   function triplet(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }).join(", "); }
-  function paint(node, colors) { // set (or with null, clear) the colour variables on one element
+  function paint(node, colors) {
     PANEL_VARS.concat("surface", TITLE_VARS).forEach(function (k) {
       if (colors && colors[k]) node.style.setProperty("--tc-" + k, triplet(colors[k])); else node.style.removeProperty("--tc-" + k);
     });
   }
-  function useTheme(d) { // dress the panel and the banner drawing in the site's current theme
+  function useTheme(d) {
     themeData = d;
     var t = themeById(d.current);
     document.documentElement.setAttribute("data-theme", t ? t.base : "standard");
@@ -1289,7 +1323,6 @@ header.top #viewSite { margin-left: 0; }
       })
       .catch(function (e) { themeBusy = false; renderTheme(); if (e.status === 401) show("login"); else toast(e.message, true); });
   }
-  /* theme editor */
   var COLOUR_GROUPS = [
     { name: "Backgrounds", rows: [["night", "Page background", "Behind every page"], ["surface", "Panels and cards", "Cards, pop-ups and menus"]] },
     { name: "Accents", rows: [["accent", "Main accent", "Buttons and links"], ["accent2", "Second accent", "Where button gradients end"], ["cyan", "Highlights and tags", "Genre tags and small details"]] },
@@ -1298,16 +1331,13 @@ header.top #viewSite { margin-left: 0; }
   ];
   var MAIN_COLOURS = [];
   COLOUR_GROUPS.forEach(function (g) { g.rows.forEach(function (r) { MAIN_COLOURS.push(r); }); });
-  // the Furry Music title on the Radio page
   var TITLE_COLOURS = [["wm-top", "Title outline: top", "Top of the outline gradient"], ["wm-bottom", "Title outline: bottom", "Bottom of the outline gradient"], ["wm-fill", "Title letters: FURRY", "Fill inside FURRY"], ["wm-fill2", "Title letters: MUSIC", "Fill inside MUSIC"]];
-  // the shades that follow each main colour when it is changed
   var SHADES = {
     night: "void c19 c22 c23 c25 c28",
     surface: "surface-alt surface-alt2 panel c01 c03 c04 c06 c07 c08 c10 c11 c12 c13 c14 c15 c16 c17 c18 c20 c21 c24",
     accent: "accent-alt accent-dk c05 c26 grad-end wm-top", accent2: "accent2-alt c02 c09 c27 grad-mid wm-bottom",
     lav: "lav-alt", cyan: "ice", hi: "hi2 hi-alt c29"
   };
-  // pairs checked for readability: [what, text colour, background colour(s)]
   var CHECKS = [["Body text on the page", "soft", "night"], ["Body text on panels", "soft", "surface"], ["Headings on the page", "lav", "night"],
     ["Faded text on panels", "mute", "surface"], ["Tags on panels", "cyan", "surface"], ["Button text on the accents", "#ffffff", "accent accent2"]];
   var editDirty = false;
@@ -1328,13 +1358,12 @@ header.top #viewSite { margin-left: 0; }
       return ("0" + Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16)).slice(-2);
     }).join("");
   }
-  // move a shade by the same amount its main colour moved (from -> to)
   function follow(shade, from, to) {
     if (from === to) return shade;
     var s = toHsl(shade), a = toHsl(from), b = toHsl(to);
     return fromHsl(s[0] + b[0] - a[0], a[1] > 0.01 ? s[1] * (b[1] / a[1]) : b[1], s[2] + b[2] - a[2]);
   }
-  function parseHex(v) { // "#abc", "abc", "#aabbcc" -> "#aabbcc", or null
+  function parseHex(v) {
     v = String(v).trim().replace(/^#/, "");
     if (/^[0-9a-f]{3}$/i.test(v)) v = v.replace(/./g, "$&$&");
     return /^[0-9a-f]{6}$/i.test(v) ? "#" + v.toLowerCase() : null;
@@ -1350,12 +1379,12 @@ header.top #viewSite { margin-left: 0; }
     if (was) $("#themePane").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   var LOGOS = {};
-  function logoFor(base) { // the Furrest logo picture (a data: address inside the site's logo script) for a style
+  function logoFor(base) {
     var f = base === "snow" ? "/js/data/logo-snow.js" : "/js/data/logo.js";
     if (!LOGOS[f]) LOGOS[f] = fetch(f).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { var m = /"(data:image\/[^"]+)"/.exec(t); return m ? m[1] : ""; }).catch(function () { return ""; });
     return LOGOS[f];
   }
-  function miniPreview(t) { // the small picture on a theme card
+  function miniPreview(t) {
     var m = el("div", "tmini"); m.setAttribute("aria-hidden", "true"); paint(m, t.colors);
     var nav = el("div", "tm-nav"); nav.appendChild(el("i")); nav.appendChild(el("i")); nav.appendChild(el("i")); m.appendChild(nav);
     var card = el("div", "tm-card"); card.appendChild(el("div", "tm-h")); card.appendChild(el("div", "tm-l")); card.appendChild(el("div", "tm-l"));
@@ -1377,40 +1406,37 @@ header.top #viewSite { margin-left: 0; }
     function defSrc(id) { return slotInfo[id] && slotInfo[id].path ? "/" + slotInfo[id].path : ""; }
     closeEditor(); box.hidden = false; $("#themePane").classList.add("editing");
 
-    /* header */
     var head = el("div", "te-head"), back = el("button", "btn sm", "Back to themes"), state = el("span", "chip", "No changes");
     back.type = "button"; head.appendChild(back); head.appendChild(el("h3", "dig", isNew ? "New theme" : "Edit " + t.label));
     if (live) head.appendChild(el("span", "chip on", "Live now"));
     head.appendChild(state); box.appendChild(head);
     var body = el("div", "te-body"), main = el("div", "te-main"), side = el("aside", "te-side");
-    function sec(title, about) { var s = el("section", "te-sec"); s.appendChild(el("h4", "dig", title)); if (about) s.appendChild(el("p", "meta", about)); main.appendChild(s); return s; }
+    function sec(title) { var s = el("section", "te-sec"); s.appendChild(el("h4", "dig", title)); main.appendChild(s); return s; }
 
-    /* details */
     var det = sec("Details"), two = el("div", "te-two"); det.appendChild(two);
     function field(label, node) { var w = el("div"), l = el("label", "l", label); node.id = "th" + label.replace(/\W/g, ""); l.htmlFor = node.id; w.appendChild(l); w.appendChild(node); two.appendChild(w); return node; }
     var name = field("Name", el("input", "field")); name.maxLength = 30; name.value = orig.name;
     var blurb = field("Description", el("input", "field")); blurb.maxLength = 120; blurb.value = orig.blurb;
     if (!builtin) {
-      var xs = sec("Extras", "Sets the logo, the first song and whether snow falls. Colours you haven't changed follow the extras you pick."), opts = el("div", "te-opts");
+      var xs = sec("Extras"), opts = el("div", "te-opts");
       opts.setAttribute("role", "radiogroup"); opts.setAttribute("aria-label", "Extras");
       [["standard", "Standard", "Standard logo and first song, no snow"], ["snow", "Snow", "Falling snow, blue logo, Snow's first song"]].forEach(function (o) {
         var b = el("button", "te-opt"); b.type = "button"; b.setAttribute("role", "radio");
-        b.appendChild(el("b", null, o[1])); b.appendChild(el("span", null, o[2]));
+        b.appendChild(el("b", null, o[1]));
         b.addEventListener("click", function () { chooseStyle(o[0]); });
         styleBtns[o[0]] = b; opts.appendChild(b);
       });
       xs.appendChild(opts);
     }
 
-    /* colours */
-    var cs = sec("Colours", "Change a main colour and its related shades move with it. Click any part of the preview to jump to its colour.");
+    var cs = sec("Colours");
     function row(into, key, label, hint, isMain, mini) {
       var r = el("div", "crow" + (mini ? " mini" : "")), sw = el("label", "csw"), pick = document.createElement("input");
       r.dataset.k = key;
       pick.type = "color"; pick.setAttribute("aria-label", label + " colour"); sw.appendChild(pick);
-      var tx = el("div", "ctx"); tx.appendChild(el("b", null, label)); if (hint) tx.appendChild(el("span", null, hint));
+      var tx = el("div", "ctx"); tx.appendChild(el("b", null, label)); 
       var hex = el("input", "chex"); hex.type = "text"; hex.maxLength = 7; hex.spellcheck = false; hex.autocomplete = "off"; hex.setAttribute("aria-label", label + " hex value");
-      var undo = el("button", "cundo", "\u21BA"); undo.type = "button"; undo.title = "Put this colour back"; undo.setAttribute("aria-label", "Put " + label + " back");
+      var undo = el("button", "cundo", "\u21BA"); undo.type = "button"; undo.setAttribute("aria-label", "Put " + label + " back");
       r.appendChild(sw); r.appendChild(tx); r.appendChild(hex); r.appendChild(undo); into.appendChild(r);
       rows[key] = { row: r, pick: pick, hex: hex, undo: undo };
       pick.addEventListener("input", function () { setColour(key, pick.value, isMain); });
@@ -1432,24 +1458,21 @@ header.top #viewSite { margin-left: 0; }
       g.rows.forEach(function (r) { row(list, r[0], r[1], r[2], true, false); }); gr.appendChild(list); cs.appendChild(gr);
     });
     var tg = el("div", "cgrp"), tl = el("div", "clist"); tg.appendChild(el("h5", "dig", "Radio page title"));
-    tg.appendChild(el("p", "meta", "The big Furry Music heading. The outline colours follow the Main and Second accent unless you set them here."));
     TITLE_COLOURS.forEach(function (c) { if (colors[c[0]]) row(tl, c[0], c[1], c[2], false, false); });
     if (tl.children.length) { tg.appendChild(tl); cs.appendChild(tg); }
     var mainKeys = MAIN_COLOURS.concat(TITLE_COLOURS).map(function (c) { return c[0]; });
     var fine = Object.keys(colors).filter(function (k) { return mainKeys.indexOf(k) < 0; });
     var more = el("details", "te-more"), sum = el("summary"), changed = el("span", "chip"), grid = el("div", "cgrid");
     sum.appendChild(el("span", null, "Fine tuning: " + fine.length + " more shades")); changed.hidden = true; sum.appendChild(changed); more.appendChild(sum);
-    more.appendChild(el("p", "meta", "Most of these follow the main colours on their own. Set one here only to override it."));
     fine.forEach(function (k) { row(grid, k, k, "", false, true); }); more.appendChild(grid); main.appendChild(more);
 
-    /* logos and icons */
-    var isec = sec("Logos and icons", "Replace a picture for this theme. Anything you leave alone stays as it is under Images & fonts. New pictures are uploaded when you save."), ilist = el("div", "ilist");
+    var isec = sec("Logos and icons"), ilist = el("div", "ilist");
     main.insertBefore(isec, more); isec.appendChild(ilist);
     (themeData.slots || []).forEach(function (x) {
       var r = el("div", "irow"), th = el("span", "ith"), im = el("img"), tx = el("div", "ctx"), st = el("span", "ist"), acts = el("div", "iact");
       var file = document.createElement("input"), pick = el("button", "btn sm", "Replace"), back = el("button", "btn sm", "Use site picture");
       im.alt = ""; im.draggable = false; th.appendChild(im);
-      tx.appendChild(el("b", null, x.label)); tx.appendChild(el("span", null, x.where)); tx.appendChild(st);
+      tx.appendChild(el("b", null, x.label)); tx.appendChild(st);
       file.type = "file"; file.hidden = true; file.accept = "image/png,image/jpeg,image/webp,image/gif,image/svg+xml"; file.setAttribute("aria-label", "Replace " + x.label);
       pick.type = "button"; back.type = "button"; acts.appendChild(pick); acts.appendChild(back);
       r.appendChild(th); r.appendChild(tx); r.appendChild(acts); r.appendChild(file); ilist.appendChild(r);
@@ -1465,11 +1488,10 @@ header.top #viewSite { margin-left: 0; }
       back.addEventListener("click", function () { if (pend[x.id]) { URL.revokeObjectURL(pend[x.id].url); delete pend[x.id]; } delete imgs[x.id]; refresh(); });
     });
 
-    /* live preview of the Home and Radio pages, plus readability */
     var prev = el("div", "tprev"), nav = el("div", "pv-nav");
-    function part(tag, cls, text, key) { var e = el(tag, cls, text); if (key) { e.dataset.k = key; e.title = "Click to change this colour"; } return e; }
+    function part(tag, cls, text, key) { var e = el(tag, cls, text); if (key) { e.dataset.k = key; } return e; }
     var logoImgs = [], logoKey = null;
-    function logoSpot(box, fallback) { var im = el("img"); im.alt = ""; im.draggable = false; im.hidden = true; im.dataset.i = "logo"; im.title = "Click to change this picture"; box.appendChild(im); var fb = el("span", null, fallback); box.appendChild(fb); logoImgs.push({ img: im, fb: fb }); }
+    function logoSpot(box, fallback) { var im = el("img"); im.alt = ""; im.draggable = false; im.hidden = true; im.dataset.i = "logo"; box.appendChild(im); var fb = el("span", null, fallback); box.appendChild(fb); logoImgs.push({ img: im, fb: fb }); }
     var brand = part("span", "pv-brand", null, "lav"); logoSpot(brand, "Furrest");
     nav.dataset.k = "edge"; nav.appendChild(brand);
     var lkHome = part("span", "lk", "Home", "soft"), lkRadio = part("span", "lk", "Radio", "soft");
@@ -1477,7 +1499,7 @@ header.top #viewSite { margin-left: 0; }
     var site = part("div", "pv-site", null, "night"), hero = el("div", "pv-hero"), logo = part("div", "pv-logo", null, colors["wm-top"] ? "wm-top" : "lav");
     logo.innerHTML = '<svg class="wm" viewBox="0 0 1424 588" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><linearGradient id="pvGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="588"><stop class="wm-top" offset="0"/><stop class="wm-bot" offset="1"/></linearGradient><g id="pvText" font-family="Digitalt, sans-serif" font-weight="400"><text id="pvFurry" x="-1.85" y="360.9" font-size="556">FURRY</text><text id="pvMusic" x="360.15" y="561.45" font-size="284.75">MUSIC</text></g></defs><use class="wm-o" href="#pvText" stroke="url(#pvGrad)" stroke-width="48" stroke-linejoin="round" stroke-linecap="round" fill="none"/><use class="wm-f1" href="#pvFurry"/><use class="wm-f2" href="#pvMusic"/></svg>'; hero.appendChild(logo);
     var btns = el("div", "pv-btns");
-    function pbtn(cls, label, icon, key) { var b = part("span", "pv-b" + cls, null, key); if (icon) { var im = el("img"); im.dataset.i = icon; im.title = "Click to change this picture"; im.alt = ""; im.draggable = false; b.appendChild(im); icons.push(im); } b.appendChild(document.createTextNode(label)); btns.appendChild(b); }
+    function pbtn(cls, label, icon, key) { var b = part("span", "pv-b" + cls, null, key); if (icon) { var im = el("img"); im.dataset.i = icon; im.alt = ""; im.draggable = false; b.appendChild(im); icons.push(im); } b.appendChild(document.createTextNode(label)); btns.appendChild(b); }
     pbtn("", "Spotify", "spotify", "edge"); pbtn("", "YT Music", "ytmusic", "edge"); pbtn("", "Tidal", "tidal", "edge");
     pbtn(" pri", "Music Index", null, "accent"); hero.appendChild(btns); site.appendChild(hero);
     var panel = part("div", "pv-panel", null, "surface"); panel.appendChild(part("div", "pv-h", "Now playing", "lav"));
@@ -1487,7 +1509,7 @@ header.top #viewSite { margin-left: 0; }
     var siteH = part("div", "pv-site", null, "night"), hh = el("div", "pv-hhero"), socs = el("div", "pv-socs"); siteH.hidden = true;
     var flogo = part("div", "pv-flogo", null, "lav"); logoSpot(flogo, "Furrest"); hh.appendChild(flogo); siteH.appendChild(hh);
     ["fluxer", "bluesky", "vrchat", "twitter", "discord"].forEach(function (f, i) {
-      var c = part("div", "pv-card" + (i === 3 ? " hov" : ""), null, i === 3 ? "hi" : "surface"), im = el("img", "pv-si"); im.dataset.i = f; im.title = "Click to change this picture"; im.alt = ""; im.draggable = false; icons.push(im); c.appendChild(im); socs.appendChild(c);
+      var c = part("div", "pv-card" + (i === 3 ? " hov" : ""), null, i === 3 ? "hi" : "surface"), im = el("img", "pv-si"); im.dataset.i = f; im.alt = ""; im.draggable = false; icons.push(im); c.appendChild(im); socs.appendChild(c);
     });
     siteH.appendChild(socs); siteH.appendChild(el("p", "pv-note", "The Furrest logo is a picture: it follows the Extras choice (Standard or Snow), not these colours.")); prev.appendChild(siteH);
     var tabs = el("div", "pv-tabs"), tabBtn = {};
@@ -1522,11 +1544,10 @@ header.top #viewSite { margin-left: 0; }
     });
     side.appendChild(chk); body.appendChild(main); body.appendChild(side); box.appendChild(body);
 
-    /* save bar */
     var bar = el("div", "te-bar"), msg = el("div", "te-msg"), note = el("span", null, ""), acts = el("div", "acts");
     var undoAll = el("button", "btn sm", "Undo all changes"), cancel = el("button", "btn sm", "Cancel"), save = el("button", "btn sm pri", "Save theme");
     [undoAll, cancel, save].forEach(function (b) { b.type = "button"; acts.appendChild(b); });
-    msg.appendChild(note); if (live) msg.appendChild(el("span", "meta", "This theme is live: saving changes the site straight away."));
+    msg.appendChild(note);
     bar.appendChild(msg); bar.appendChild(acts); box.appendChild(bar);
 
     function isDirty() {
@@ -1546,7 +1567,7 @@ header.top #viewSite { margin-left: 0; }
       Object.keys(irows).forEach(function (id) {
         var r = irows[id], c2 = customSrc(id), src = c2 || (id === "logo" ? logoDefault : defSrc(id));
         if (src) { r.im.hidden = false; if (r.im.getAttribute("src") !== src) r.im.src = src; } else r.im.hidden = true;
-        r.st.textContent = pend[id] ? "New: " + pend[id].file.name + " (uploads when you save)" : c2 ? "Custom picture for this theme" : "Using the site's picture";
+        r.st.textContent = pend[id] ? "New: " + pend[id].file.name : c2 ? "Custom picture for this theme" : "Using the site's picture";
         r.row.classList.toggle("changed", !!c2); r.back.hidden = !c2;
       });
     }
@@ -1577,7 +1598,6 @@ header.top #viewSite { margin-left: 0; }
     function chooseStyle(v) {
       if (v === base) return;
       var old = themeData.bases[base], next = themeData.bases[v];
-      // colours nobody has touched yet follow the chosen style
       if (Object.keys(old).every(function (k) { return colors[k] === old[k]; })) { colors = Object.assign({}, next); start = Object.assign({}, next); byHand = {}; }
       base = v; refresh();
     }
@@ -1623,6 +1643,16 @@ header.top #viewSite { margin-left: 0; }
     $("#saveBar").hidden = !n;
     paintTextBar();
   }
+  function jumpNav(root) {
+    var nav = el("nav", "jump"); nav.setAttribute("aria-label", "Jump to section");
+    [].forEach.call(root.querySelectorAll(":scope > section, :scope > div.group"), function (sec) {
+      var h = sec.querySelector("h2"); if (!h) return;
+      var b = el("button", "btn sm", h.firstChild.textContent); b.type = "button";
+      b.addEventListener("click", function () { sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
+      nav.appendChild(b);
+    });
+    if (nav.children.length > 1) root.insertBefore(nav, root.firstChild);
+  }
   function renderText() {
     var root = $("#textGroups"); root.innerHTML = "";
     tdata.groups.forEach(function (g) {
@@ -1637,6 +1667,7 @@ header.top #viewSite { margin-left: 0; }
       sec.appendChild(list); root.appendChild(sec);
     });
     refreshBar();
+    jumpNav(root);
   }
   function textRow(i) {
     var id = "t_" + i.key.replace(/[^\w]/g, "_");
@@ -1679,8 +1710,7 @@ header.top #viewSite { margin-left: 0; }
   $("#saveDiscard").addEventListener("click", function () { if (!dirtyCount() || confirm("Throw away the changes you haven't saved?")) { tdirty = {}; renderText(); } });
   window.addEventListener("beforeunload", function (e) { if (dirtyCount() || artDirty() || menuDirtyIds().length) { e.preventDefault(); e.returnValue = ""; } });
 
-  /* ---------- artists editor ---------- */
-  var adata = null, aBase = [], aAdded = [], aRemoved = {}, aOrig = "", aEdit = null, aShown = 60, aSubEdit = null, aSubUpd = null; // aSubUpd: the merged row while reviewing a request to add links to an artist that is already listed
+  var adata = null, aBase = [], aAdded = [], aRemoved = {}, aOrig = "", aEdit = null, aShown = 60, aSubEdit = null, aSubUpd = null;
   var aSel = {}, aVisible = [], genOn = false, genUI = null;
   var lc = function (s) { return String(s).toLowerCase(); };
   function aSnap() { return JSON.stringify([aAdded, Object.keys(aRemoved).sort()]); }
@@ -1721,9 +1751,7 @@ header.top #viewSite { margin-left: 0; }
   function formRow() {
     var ticked = {}, hidden = [];
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) { if (c.checked) ticked[c.value] = 1; else hidden.push(c.value); });
-    // platforms the artist is known to be on: what the row already had, plus any with a link
     var plats = aEdit ? (aEdit.row[2] || "").split(",").filter(Boolean) : aSubUpd ? (aSubUpd[2] || "").split(",").filter(Boolean) : [];
-    // a link only counts while its platform is ticked; unticking a platform hides it (and drops its link) for this artist
     var links = {}, nl = 0, sp = "";
     var err = "";
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=url]"), function (u) {
@@ -1754,7 +1782,6 @@ header.top #viewSite { margin-left: 0; }
     if (hidden.length) r.push(hidden);
     return { row: r };
   }
-  // everything currently shown on the site, plus removed ones, as { row, src, idx, state }
   function entries() {
     var out = [], addedKeys = {};
     aAdded.forEach(function (r, i) { addedKeys[lc(r[0])] = 1; out.push({ row: r, src: "added", idx: i, state: aRemoved[lc(r[0])] ? "edited" : "added" }); });
@@ -1773,7 +1800,6 @@ header.top #viewSite { margin-left: 0; }
   function sortKey(n) { return String(n).replace(/^[^\p{L}\p{N}]+/u, "") || String(n); }
   function genresOf(r) { return r[1] ? r[1].split(",").map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean) : []; }
   function platsOf(r) { return r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : []; }
-  // genre / platform drop-downs: options come from the list itself (with counts) and keep the current choice
   function fillFilters(all) {
     var live = all.filter(function (e) { return e.state !== "removed"; }), gc = {}, pc = {}, ng = 0, np = 0;
     live.forEach(function (e) {
@@ -1804,7 +1830,6 @@ header.top #viewSite { margin-left: 0; }
   function allHidden(r) { return Array.isArray(r[6]) && APL().filter(function (p) { return r[6].indexOf(p) >= 0; }).length >= APL().length; }
   function cmpE(a, b) { return sortKey(a.row[0]).localeCompare(sortKey(b.row[0]), undefined, { sensitivity: "base" }) || String(a.row[0]).localeCompare(String(b.row[0])); }
   function platCount(r) { var n = platsOf(r).length; if (r[4] && platsOf(r).indexOf("Spotify") < 0) n++; return n; }
-  // same sorts as the Music Index page, plus "added / edited by you first"
   var CMPS = {
     az: cmpE,
     za: function (a, b) { return cmpE(b, a); },
@@ -1818,7 +1843,6 @@ header.top #viewSite { margin-left: 0; }
     var all = entries(), q = lc($("#aSearch").value.trim()), f = $("#aFilter").value;
     fillFilters(all);
     renderNeeds(all);
-    // drop selections for artists that are no longer on the site (removed, renamed away, reloaded)
     var liveK = {}; all.forEach(function (e) { if (e.state !== "removed") liveK[lc(e.row[0])] = 1; });
     Object.keys(aSel).forEach(function (k) { if (!liveK[k]) delete aSel[k]; });
     var fg = $("#fGenre").value, fp = $("#fPlat").value, fr = $("#fRadio").value, fm = $("#fMissing").value;
@@ -1897,7 +1921,6 @@ header.top #viewSite { margin-left: 0; }
     var ps = pfCollect(); if (ps.error) { toast(ps.error, true); ps.field.focus(); return; }
     var snap = pfSnapshot(ps.songs, aEdit ? aEdit.row[0] : "", ps.pic);
     if (aSubEdit) {
-      // reviewing a submission: add it to the Music Index with the edits and take it off the queue
       if (artDirty()) { toast("Save or discard your unsaved artist changes first.", true); return; }
       var sid = aSubEdit, sb = $("#aSubmit"); sb.disabled = true;
       api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sid, row: r }) })
@@ -1931,8 +1954,6 @@ header.top #viewSite { margin-left: 0; }
       .catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
   });
   $("#artDiscard").addEventListener("click", function () { if (confirm("Throw away the artist changes you haven't saved?")) loadArtists(); });
-  /* ---------- preview: the artist's profile pop-up as the Music Index would show it ---------- */
-  // Drawn in a sandboxed frame that loads the site's own stylesheets (the same ones the Music Index page links), with the same markup music.js builds.
   var PV_FIND = [["Spotify", "https://open.spotify.com/search/"], ["YouTube", "https://www.youtube.com/results?search_query="], ["Apple Music", "https://music.apple.com/us/search?term="], ["Tidal", "https://tidal.com/search?q="], ["SoundCloud", "https://soundcloud.com/search?q="], ["Bandcamp", "https://bandcamp.com/search?q="], ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="]];
   var PV_AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   var pvCss = null;
@@ -1944,7 +1965,6 @@ header.top #viewSite { margin-left: 0; }
     return pvCss;
   }
   function pvEsc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  // row = an artists.js row; prof = { pic, songs } (optional)
   function pvHtml(r, prof, css) {
     prof = prof || {};
     var sp = /^[A-Za-z0-9]{22}$/.test(r[4] || "") ? r[4] : "", L = r[5] && typeof r[5] === "object" ? r[5] : {}, H = Array.isArray(r[6]) ? r[6] : [];
@@ -1987,22 +2007,20 @@ header.top #viewSite { margin-left: 0; }
       bc.addEventListener("click", close); mask.addEventListener("click", function (e) { if (e.target === mask) close(); });
       document.addEventListener("keydown", key, true);
       [bd, bp, bc].forEach(function (b) { bar.appendChild(b); });
-      frame.className = "pvframe"; frame.title = "Pop-up preview"; frame.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox"); // no allow-scripts: nothing can run in it; same-origin only lets the site fonts load
+      frame.className = "pvframe"; frame.title = "Pop-up preview"; frame.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox");
       frame.srcdoc = pvHtml(r, prof, css);
       box.appendChild(bar); box.appendChild(frame); box.appendChild(el("div", "pvnote", note || ""));
       mask.appendChild(box); document.body.appendChild(mask); bc.focus();
     });
   }
-  // the preview button on the artist form: what is typed in the form right now, including the custom picture and songs
   $("#aPreview").addEventListener("click", function () {
     var fr = formRow(); if (fr.error) { toast(fr.error, true); return; }
     if (!fr.row[0]) { toast("Add a name first.", true); $("#aName").focus(); return; }
     var ps = pfCollect(), pic = $("#aPic").value.trim();
     var prof = { pic: /^https:\/\/\S+$/i.test(pic) ? pic : "", songs: ps.songs || pf.songs };
-    openPreview(fr.row, prof, "This is the form as it is now, not saved yet." + (pic ? "" : " The picture is the Spotify one once it has been fetched; none is shown here."));
+    openPreview(fr.row, prof, "");
   });
 
-  /* ---------- look-ups on the add / edit form: Spotify match, MusicBrainz genres & links, profile picture & songs ---------- */
   var lkSeq = 0;
   function lkReset() { lkSeq++; pfReset(); $("#aLkMsg").textContent = ""; $("#aLkOut").innerHTML = ""; ["#aLkSpot", "#aLkMb", "#aLkProf"].forEach(function (id) { $(id).disabled = false; }); }
   function lkUrlBox(p) { return $("#aPlats").querySelector('input[type=url][data-p="' + p + '"]'); }
@@ -2055,7 +2073,7 @@ header.top #viewSite { margin-left: 0; }
           var box = $(x[1]), v = (s.socials || {})[x[0]];
           if (box && v && !box.value.trim()) { box.value = v; box.dispatchEvent(new Event("input")); filled.push(x[0]); }
         });
-        msg.textContent = filled.length ? "Filled in: " + filled.join(", ") + ". Only blanks are filled; check them, then press " + $("#aSubmit").textContent + "." : (s.found ? "Everything MusicBrainz knows is already filled in." : "MusicBrainz has nothing for this name.");
+        msg.textContent = filled.length ? "Filled in: " + filled.join(", ") + "." : (s.found ? "Everything MusicBrainz knows is already filled in." : "MusicBrainz has nothing for this name.");
         if (s.mbid) { var a = el("a", null, "Open on MusicBrainz to double-check"); a.href = "https://musicbrainz.org/artist/" + s.mbid; a.target = "_blank"; a.rel = "noopener"; out.appendChild(a); }
       });
     });
@@ -2069,19 +2087,15 @@ header.top #viewSite { margin-left: 0; }
         if (seq !== lkSeq) return;
         if (!p || !p.img) { msg.textContent = "Spotify has no picture for this artist."; return; }
         pf.img = p.img; pf.sp = id;
-        msg.textContent = "Fetched. It goes live when you press " + $("#aSubmit").textContent + " (the artist list itself still needs Save changes).";
+        msg.textContent = "Fetched.";
         var box = el("div", "lkprev"), im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = p.img; box.appendChild(im); out.appendChild(box);
       });
     });
   });
 
-  /* ---------- songs on the artist's profile pop-up: edit, add, remove, reorder, find ---------- */
-  // pf = the saved profile as the form opened: { sp, img, songs, key, ready }. The rows in the Songs box are the working copy.
-  // Like the profile picture, song edits are saved when the form is submitted; the artist list itself still needs Save changes.
   var SONG_MAX = 5, pf = { sp: "", img: "", pic: "", songs: [], key: "", ready: true, seq: 0, sgSeq: 0 };
   function pfKey(img, songs, pic) { return JSON.stringify([img || "", pic || "", songs.map(function (s) { return [s.n, s.t, s.id]; })]); }
   function songUrl(s) { return s && s.id ? "https://open.spotify.com/" + (s.t === "album" ? "album" : "track") + "/" + s.id : ""; }
-  // a pasted Spotify song or album link (or spotify:track:ID, or just the 22-character ID) -> { t, id }, or null
   function parseSong(v) {
     v = String(v || "").trim();
     var m = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album)\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/i.exec(v) || /^spotify:(track|album):([A-Za-z0-9]{22})$/i.exec(v);
@@ -2114,7 +2128,6 @@ header.top #viewSite { margin-left: 0; }
     u.addEventListener("paste", function () { setTimeout(function () { songTitle(row); }, 0); });
     return row;
   }
-  // a link was pasted into a row with no title: ask Spotify for the song's name
   function songTitle(row) {
     var it = parseSong(row._u.value);
     if (!it || row._n.value.trim() || row._got === it.id) return;
@@ -2127,7 +2140,6 @@ header.top #viewSite { margin-left: 0; }
     }, function (e) { if (row.isConnected) songMsg("Couldn't get the title (" + e.message + "). Type it in yourself.", true); });
   }
   function fillSongs(list) { var box = $("#aSongs"); box.innerHTML = ""; list.slice(0, SONG_MAX).forEach(function (s) { box.appendChild(songRow(s)); }); songsUI(); }
-  // small preview under the custom picture box, so a bad or broken link is obvious before saving
   function picPrev() {
     var box = $("#aPicPrev"), v = $("#aPic").value.trim(); box.innerHTML = "";
     if (!v) return;
@@ -2137,7 +2149,6 @@ header.top #viewSite { margin-left: 0; }
     im.src = v; box.appendChild(im);
   }
   $("#aPic").addEventListener("input", picPrev);
-  // look for the artist's picture on the sites whose links are typed in the form (the server reads them, see src/picfind.js)
   var picSeq = 0;
   function picFindReset() { picSeq++; $("#aPicMsg").textContent = ""; $("#aPicOut").innerHTML = ""; $("#aPicFind").disabled = false; }
   $("#aPicFind").addEventListener("click", function () {
@@ -2151,12 +2162,12 @@ header.top #viewSite { margin-left: 0; }
     postJSON("/api/admin/picfind", { links: links }).then(function (r) {
       if (seq !== picSeq) return;
       var pics = r.pictures || [], notes = r.notes || [];
-      msg.textContent = (pics.length ? "Found " + pics.length + (pics.length === 1 ? " picture" : " pictures") + ". Press Use on the one you want, then " + $("#aSubmit").textContent + " (the artist list itself still needs Save changes)." : "No picture found.") + (notes.length ? " " + notes.join(". ") + "." : "");
+      msg.textContent = (pics.length ? "Found " + pics.length + (pics.length === 1 ? " picture." : " pictures.") : "No picture found.") + (notes.length ? " " + notes.join(". ") + "." : "");
       pics.forEach(function (p) {
         var card = el("div", "pfcard"), im = new Image(), use = el("button", "btn sm", "Use");
         im.alt = ""; im.referrerPolicy = "no-referrer"; im.onerror = function () { card.remove(); };
         im.src = p.url; use.type = "button";
-        use.addEventListener("click", function () { $("#aPic").value = p.url; picPrev(); msg.textContent = "Picture link filled in from " + p.source + ". It goes live when you press " + $("#aSubmit").textContent + "."; });
+        use.addEventListener("click", function () { $("#aPic").value = p.url; picPrev(); msg.textContent = "Picture link filled in from " + p.source + "."; });
         card.appendChild(im); card.appendChild(el("span", "src", p.source)); card.appendChild(use); out.appendChild(card);
       });
     }).then(null, function (e) { if (seq === picSeq) msg.textContent = e.message || "Lookup failed"; })
@@ -2167,7 +2178,6 @@ header.top #viewSite { margin-left: 0; }
     $("#aPic").value = ""; picPrev(); picFindReset();
     $("#aSongsBox").classList.remove("busy"); $("#aSongFind").disabled = false; fillSongs([]); songMsg("");
   }
-  // editing an existing artist: fetch what is saved for them
   function pfLoad(name) {
     var seq = ++pf.seq; pf.ready = false; $("#aSongsBox").classList.add("busy"); songMsg("Loading songs\u2026");
     api("/api/admin/profile?name=" + encodeURIComponent(name)).then(function (p) {
@@ -2182,7 +2192,6 @@ header.top #viewSite { margin-left: 0; }
       songMsg("Couldn't load this artist's songs (" + e.message + "). Close and reopen the form to try again. Their songs won't be changed.", true);
     });
   }
-  // the rows as clean songs, or { error, field } for the first row that isn't right
   function pfCollect() {
     var out = [], seen = {}, rows = songRows(), pic = $("#aPic").value.trim();
     if (pic && (!/^https:\/\/\S+$/i.test(pic) || pic.length > 500)) return { error: "The custom picture needs to be a link starting with https://", field: $("#aPic") };
@@ -2198,11 +2207,10 @@ header.top #viewSite { margin-left: 0; }
     return { songs: out, pic: pic };
   }
   function pfSnapshot(songs, oldName, pic) { return { songs: songs, old: oldName || "", sp: pf.sp, img: pf.img, pic: pic || "", key: pf.key, ready: pf.ready }; }
-  // called when the artist form is submitted: saves the songs (and picture) under the artist's final name
   function pfSave(snap, name, sp) {
-    if (!snap.ready) return Promise.resolve(); // the saved songs never loaded, so don't touch them
+    if (!snap.ready) return Promise.resolve();
     var renamed = !!snap.old && lc(snap.old) !== lc(name), img = snap.img;
-    if (img && snap.sp !== sp) img = ""; // the picture belongs to one Spotify artist; the form's Spotify link is a different one now
+    if (img && snap.sp !== sp) img = "";
     var changed = pfKey(img, snap.songs, snap.pic) !== snap.key;
     if (!changed && !renamed) return Promise.resolve();
     var empty = !img && !snap.pic && !snap.songs.length, items = {}, remove = [];
@@ -2220,13 +2228,11 @@ header.top #viewSite { margin-left: 0; }
   });
   $("#aSongReset").addEventListener("click", function () { fillSongs(pf.songs); songMsg("Back to the saved songs."); });
   $("#aSongs").addEventListener("input", songsUI);
-  // Enter in a song box fills in the title instead of submitting the whole artist form
   $("#aSongs").addEventListener("keydown", function (ev) {
     if (ev.key !== "Enter") return;
     ev.preventDefault();
     var row = ev.target.closest && ev.target.closest(".srow"); if (row) songTitle(row);
   });
-  // "Find songs": look up this one artist on Spotify and put their top songs in the list (uses the Spotify link in the form, or finds it by name)
   $("#aSongFind").addEventListener("click", function () {
     if (!pf.ready) { toast("Still loading this artist's songs. Try again in a moment.", true); return; }
     if (lookupBusy) { toast("A lookup is already running.", true); return; }
@@ -2256,7 +2262,6 @@ header.top #viewSite { margin-left: 0; }
       if (live()) songMsg(e.soft ? e.message : e.status === 429 ? "Spotify is rate-limiting. Try again in a minute." : (e.message || "Lookup failed"), true);
     }).then(function () { if (live()) btn.disabled = false; });
   });
-  /* ---------- list tools: duplicate / typo finder, export, import ---------- */
   var APL = function () { return (adata && adata.platforms) || ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"]; };
   var checkOn = false, checkT = 0, ignored = {};
   function liveEntries() { return entries().filter(function (e) { return e.state !== "removed"; }); }
@@ -2268,7 +2273,7 @@ header.top #viewSite { margin-left: 0; }
   $("#aToolsClose").addEventListener("click", function () { $("#aTools").hidden = true; checkOn = false; genOn = false; $("#aToolsBody").innerHTML = ""; });
 
   var SOCIALS = ["Bluesky", "Twitter", "Instagram"];
-  function cleanSocial(kind, raw) { // a handle or link in, a clean link out: "" (blank), the link, or null (not understood); the same rules as the Worker
+  function cleanSocial(kind, raw) {
     var v = String(raw == null ? "" : raw).trim(), m;
     if (!v) return "";
     if (kind === "Instagram") {
@@ -2284,14 +2289,13 @@ header.top #viewSite { margin-left: 0; }
   }
   function socialErr(k) { return "The " + k + " box needs " + (k === "Instagram" ? "an Instagram handle (like @name) or an instagram.com link." : k === "Twitter" ? "a Twitter handle (like @name) or a twitter.com / x.com link." : "a Bluesky handle (like name.bsky.social) or a bsky.app link."); }
   var WEB_ERR = "The website needs to be a web address, like https://example.com.";
-  function cleanWebsite(raw) { // the same rules as the Worker: "name.com" gets https:// added; "" blank, null not a web address
+  function cleanWebsite(raw) {
     var v = String(raw == null ? "" : raw).trim();
     if (!v) return "";
     if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v;
     return v.length <= 400 && /^https?:\/\/[^\s\/?#@]+\.[^\s\/?#@]+(?:[\/?#]\S*)?$/i.test(v) ? v : null;
   }
   function hasPlatLinks(l) { return !!l && typeof l === "object" && Object.keys(l).some(function (k) { return k !== "Website" && SOCIALS.indexOf(k) < 0; }); }
-  /* --- row <-> plain object --- */
   function rowToObj(r) {
     return { name: r[0], genres: r[1] ? r[1].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [], platforms: r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [],
       radio: !!r[3], spotify: r[4] || "", links: r[5] || {}, hidden: r[6] || [] };
@@ -2335,7 +2339,6 @@ header.top #viewSite { margin-left: 0; }
   }
   function canon(r) { var c = objToRow(rowToObj(r)); return c.row ? JSON.stringify(c.row) : JSON.stringify(r); }
 
-  /* --- export --- */
   function download(name, text, type) {
     var a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], { type: type }));
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
@@ -2363,7 +2366,6 @@ header.top #viewSite { margin-left: 0; }
   $("#aExportCsv").addEventListener("click", function () { exportList("csv"); });
   $("#aExportJson").addEventListener("click", function () { exportList("json"); });
 
-  /* --- import --- */
   function parseCsv(text) {
     var rows = [], row = [], f = "", inq = false, i = 0, c;
     text = text.replace(/^﻿/, "");
@@ -2460,7 +2462,6 @@ header.top #viewSite { margin-left: 0; }
     rd.readAsText(f);
   });
 
-  /* --- duplicate / typo finder --- */
   function normName(n) {
     var s = String(n).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
     return s || lc(n);
@@ -2473,7 +2474,6 @@ header.top #viewSite { margin-left: 0; }
     if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
     return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
   }
-  // pairs of distinct strings (length >= minLen) that are one edit apart; uses a delete-one-character index so it stays fast
   function nearPairs(keys, minLen) {
     var idx = {}, out = [], seen = {};
     keys.forEach(function (s, n) {
@@ -2495,7 +2495,6 @@ header.top #viewSite { margin-left: 0; }
     live.forEach(function (e) { var k = normName(e.row[0]); (byNorm[k] = byNorm[k] || []).push(e); });
     var keys = Object.keys(byNorm);
     keys.forEach(function (k) { if (byNorm[k].length > 1) groups.push({ kind: "same", key: "n:" + k, items: byNorm[k] }); });
-    // similar names: union the one-edit-apart pairs into groups
     var parent = keys.map(function (_, i) { return i; });
     function find(x) { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
     nearPairs(keys, 5).forEach(function (p) { parent[find(p[0])] = find(p[1]); });
@@ -2506,13 +2505,12 @@ header.top #viewSite { margin-left: 0; }
       var its = []; gm[r].forEach(function (k) { its = its.concat(byNorm[k]); });
       groups.push({ kind: "similar", key: "s:" + gm[r].slice().sort().join("|"), items: its });
     });
-    // genre spellings
     var gc = {}, gdisp = {};
     live.forEach(function (e) { genresOf(e.row).forEach(function (g) { gc[g] = (gc[g] || 0) + 1; }); });
     var names = Object.keys(gc), gk = names.map(function (g) { return g.replace(/[^A-Z0-9À-￿]+/g, ""); }), sug = {};
     function consider(a, b, same) {
       var x = names[a], y = names[b];
-      if (!same && gc[x] > 25 && gc[y] > 25) return; // two well-used genres are almost certainly both real
+      if (!same && gc[x] > 25 && gc[y] > 25) return;
       var from = x, to = y; if (gc[x] > gc[y] || (gc[x] === gc[y] && x < y)) { from = y; to = x; }
       var key = from + ">" + to; sug[key] = { key: "g:" + key, from: from, to: to, nf: gc[from], nt: gc[to], same: same };
     }
@@ -2541,7 +2539,7 @@ header.top #viewSite { margin-left: 0; }
     checkOn = true;
     var box = toolsOpen("Duplicates & typos"), res = findIssues();
     var nG = res.groups.length, nT = res.genres.length;
-    box.appendChild(el("div", "meta", nG || nT ? nG + " artist group" + (nG === 1 ? "" : "s") + " to look at · " + nT + " genre spelling" + (nT === 1 ? "" : "s") + " to review. Nothing changes until you press Save changes." : "No duplicates or typos found."));
+    box.appendChild(el("div", "meta", nG || nT ? nG + " artist group" + (nG === 1 ? "" : "s") + " to look at · " + nT + " genre spelling" + (nT === 1 ? "" : "s") + " to review." : "No duplicates or typos found."));
     if (nG) {
       box.appendChild(el("div", "tsec", "Artists"));
       res.groups.slice(0, 50).forEach(function (g) {
@@ -2572,12 +2570,9 @@ header.top #viewSite { margin-left: 0; }
   }
   function scheduleCheck() { clearTimeout(checkT); checkT = setTimeout(function () { if (checkOn) runCheck(); }, 400); }
   $("#aCheck").addEventListener("click", function () { if (!adata) { toast("The artist list hasn't loaded yet.", true); return; } runCheck(true); });
-  /* ---------- bulk edit + genre manager ---------- */
   function gNorm(s) { return String(s).replace(/\s+/g, " ").trim().toUpperCase(); }
   function gParse(s) { var out = []; String(s).split(",").forEach(function (x) { x = gNorm(x); if (x && out.indexOf(x) < 0) out.push(x); }); return out; }
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
-  // Runs tf(obj) on each entry (tf edits o.genres / o.radio) and saves only the rows that really changed, as edits.
-  // Returns { changed, skipped } or { error }. Nothing is touched if the edits wouldn't fit.
   function applyToEntries(list, tf) {
     var plan = [], skipped = 0, need = 0;
     list.forEach(function (e) {
@@ -2614,7 +2609,6 @@ header.top #viewSite { margin-left: 0; }
   $("#bClear").addEventListener("click", function () { aSel = {}; renderArtists(); });
 
   var aEditKey = "";
-  // while editing an existing artist the form sits where its row was; otherwise it lives in its home spot above the list
   function placeForm() {
     var f = $("#aForm"), home = $("#aFormHome"), list = $("#aList"), tgt = null;
     [].forEach.call(list.children, function (c) { if (c.dataset && c.dataset.k) { c.style.display = ""; if (aEdit && aEditKey && !f.hidden && c.dataset.k === aEditKey) tgt = c; } });
@@ -2628,7 +2622,6 @@ header.top #viewSite { margin-left: 0; }
   $("#aForm").addEventListener("keydown", function (ev) { if (ev.key === "Escape") $("#aCancel").click(); });
   $("#aMoreMenu .menu").addEventListener("click", function (ev) { if (ev.target.closest("button")) $("#aMoreMenu").open = false; });
 
-  /* ---------- needs-info dashboard ---------- */
   function renderNeeds(all) {
     var box = $("#aNeeds"), live = all.filter(function (e) { return e.state !== "removed"; });
     var c = { gen: 0, plat: 0, spot: 0, links: 0, full: 0 };
@@ -2656,14 +2649,13 @@ header.top #viewSite { margin-left: 0; }
     $("#aList").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
-  /* ---------- paste a list of names (or a Spotify playlist) ---------- */
   var MULTI = /,\s| & | feat\.? | ft\.? | × /i;
   function postJSON(path, data) { return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); }
   function checkList(box, title, items, checked, open) {
     var d = el("details"), s = el("summary", null, title + " (" + items.length + ")"), list = el("div", "pl"), boxes = [];
     if (open) d.open = true;
     d.appendChild(s); d.appendChild(list);
-    if (items.length > 1) { // one click to tick (or untick) everything in this group
+    if (items.length > 1) {
       var all = el("button", "btn sm", "Tick all"); all.type = "button";
       all.addEventListener("click", function () { var on = all.textContent === "Tick all"; boxes.forEach(function (b) { b.cb.checked = on; }); all.textContent = on ? "Untick all" : "Tick all"; });
       list.appendChild(all);
@@ -2735,7 +2727,6 @@ header.top #viewSite { margin-left: 0; }
     $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
 
-  /* ---------- lookups on the selected artists (MusicBrainz suggestions, Spotify IDs) ---------- */
   var lookupBusy = false;
   function kfmt(n) { return n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(n); }
   function sugFor(row, s) {
@@ -2803,7 +2794,7 @@ header.top #viewSite { margin-left: 0; }
       acts.appendChild(go); acts.appendChild(no); out.appendChild(acts);
     }
     (function next(i) {
-      if (!$("#aToolsBody").contains(status)) { lookupBusy = false; return; } // panel was closed
+      if (!$("#aToolsBody").contains(status)) { lookupBusy = false; return; }
       if (stop) return finish("Stopped at " + i + " of " + list.length + ".");
       if (i >= list.length) return finish("");
       status.textContent = (i + 1) + " / " + list.length + (todo.length > list.length ? " (of " + todo.length + ")" : "") + " · " + list[i].row[0];
@@ -2820,8 +2811,7 @@ header.top #viewSite { margin-left: 0; }
   $("#bSuggest").addEventListener("click", function () { lookupTool(LOOKUPS.suggest); });
   $("#bSpotify").addEventListener("click", function () { lookupTool(LOOKUPS.spotify); });
 
-  /* ---------- Spotify backfill: look up every artist that has no Spotify ID ---------- */
-  var bfCache = {}; // lowercase name -> match or { miss: 1 }. Kept until the page reloads, so a stopped run carries on where it left off.
+  var bfCache = {};
   function spotifyBackfill() {
     if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
     if (lookupBusy) { toast("A lookup is already running.", true); return; }
@@ -2829,7 +2819,7 @@ header.top #viewSite { margin-left: 0; }
     if (!todo.length) { toast("Every artist already has a Spotify ID.", true); return; }
     var box = toolsOpen("Spotify backfill"), stop = false, failed = 0;
     var cached = todo.filter(function (e) { return bfCache[lc(e.row[0])]; }).length, left = todo.length - cached;
-    box.appendChild(el("div", "meta", plural(todo.length, "artist") + " without a Spotify ID" + (cached ? " (" + cached + " already looked up since you opened this page)" : "") + ". Only exact name matches are used. Nothing changes until you tick results, press Stage ticked and then Save changes."));
+    box.appendChild(el("div", "meta", plural(todo.length, "artist") + " without a Spotify ID" + (cached ? " (" + cached + " already looked up since you opened this page)" : "") + "."));
     var acts = el("div", "acts"), startB = el("button", "btn pri sm", left ? "Start (about " + Math.max(1, Math.round(left * 0.6 / 60)) + " min)" : "Show results"), stopB = el("button", "btn sm", "Stop");
     startB.type = "button"; stopB.type = "button"; stopB.hidden = true; acts.appendChild(startB); acts.appendChild(stopB); box.appendChild(acts);
     var bar = el("div", "bfbar"), fill = el("div"), status = el("div", "meta"), out = el("div");
@@ -2922,8 +2912,6 @@ header.top #viewSite { margin-left: 0; }
   }
   $("#aBackfill").addEventListener("click", spotifyBackfill);
 
-  /* ---------- MusicBrainz backfill: fill blank genres, links (Spotify, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud) and social accounts (Bluesky, Twitter / X) for every artist ---------- */
-  // Same job as tools/fill-genres.py. Answers are remembered in this browser for 60 days, so a stopped run carries on where it left off.
   var MB_KEY = "fm_mb_cache_v1", MB_DAYS = 60;
   var mbCache = (function () {
     var m = {};
@@ -2938,7 +2926,6 @@ header.top #viewSite { margin-left: 0; }
     if (!wantL) return false;
     return APL().some(function (p) { return p === "Spotify" ? !row[4] : !lk[p]; });
   }
-  // what MusicBrainz's answer would add to this row (blanks only); null when it adds nothing
   function mbAdd(row, s, wantG, wantL, wantS) {
     if (!s || s.miss) return null;
     var add = { genres: [], spotify: "", links: {}, socials: {}, mbid: s.mbid || "" }, lk = row[5] && typeof row[5] === "object" ? row[5] : {};
@@ -2950,11 +2937,10 @@ header.top #viewSite { margin-left: 0; }
     if (wantS) Object.keys(s.socials || {}).forEach(function (p) { if (!lk[p]) add.socials[p] = s.socials[p]; });
     return add.genres.length || add.spotify || Object.keys(add.links).length || Object.keys(add.socials).length ? add : null;
   }
-  // true when something already on the artist's line agrees with the match (same Spotify id, or the platform is already listed for them)
   function mbBacked(row, s) {
     if (row[4] && s.spotify && s.spotify === row[4]) return true;
     var lk = row[5] && typeof row[5] === "object" ? row[5] : {}, same = function (a, b) { return String(a).toLowerCase().replace(/\/+$/, "") === String(b).toLowerCase().replace(/\/+$/, ""); };
-    if (Object.keys(s.links || {}).some(function (p) { return lk[p] && same(lk[p], s.links[p]); })) return true; // one of their saved links is exactly the one MusicBrainz lists
+    if (Object.keys(s.links || {}).some(function (p) { return lk[p] && same(lk[p], s.links[p]); })) return true;
     var listed = platsOf(row);
     return Object.keys(s.links || {}).some(function (p) { return listed.indexOf(p) >= 0; }) || (!!s.spotify && listed.indexOf("Spotify") >= 0);
   }
@@ -2977,7 +2963,6 @@ header.top #viewSite { margin-left: 0; }
     function wantG() { return ckG.checked; }
     function wantL() { return ckL.checked; }
     function wantS() { return ckS.checked; }
-    // an answer saved before social accounts were looked up has no "socials" in it: it counts as not looked up yet when socials are wanted
     function have(s) { return !!s && (!wantS() || s.socials !== undefined); }
     function todoList() { return liveEntries().filter(function (e) { return mbMissing(e.row, wantG(), wantL(), wantS()); }); }
     function fresh(e) { return have(mbCache[lc(e.row[0])]); }
@@ -2985,7 +2970,7 @@ header.top #viewSite { margin-left: 0; }
     function close() { $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; }
     function refresh() {
       var todo = todoList(), left = todo.filter(function (e) { return !fresh(e); }).length;
-      info.textContent = todo.length ? plural(todo.length, "artist") + " with something blank" + (todo.length - left ? " (" + (todo.length - left) + " already looked up in this browser)" : "") + ". Only blanks are filled; nothing existing is replaced. About 2 seconds per artist, so keep this tab open. Nothing changes until you tick results, press Stage ticked and then Save changes." : "Nothing is blank for the things ticked above.";
+      info.textContent = todo.length ? plural(todo.length, "artist") + " with something blank" + (todo.length - left ? " (" + (todo.length - left) + " already looked up in this browser)" : "") + "." : "Nothing is blank for the things ticked above.";
       startB.disabled = !todo.length; startB.textContent = left ? "Start (about " + Math.max(1, Math.round(left * 2.2 / 60)) + " min)" : "Show results";
       refB.hidden = !todo.length || left === todo.length || running;
     }
@@ -3001,7 +2986,7 @@ header.top #viewSite { margin-left: 0; }
         if (s.status === "ambiguous") { amb.push(n); return; }
         var a = mbAdd(e.row, s, wantG(), wantL(), wantS()); if (!a) { none.push(n); return; }
         var it = { label: n, name: n, note: mbNote(a), href: a.mbid ? "https://musicbrainz.org/artist/" + a.mbid : "", add: a };
-        if (!a.spotify && !Object.keys(a.links).length && !Object.keys(a.socials).length) sure.push(it); // genres only: low risk
+        if (!a.spotify && !Object.keys(a.links).length && !Object.keys(a.socials).length) sure.push(it);
         else if (mbBacked(e.row, s)) sure.push(it); else maybe.push(it);
       });
       out.appendChild(el("div", "meta", sure.length + " backed up · " + maybe.length + " not backed up · " + amb.length + " ambiguous names · " + none.length + " nothing new" + (waiting ? " · " + waiting + " not looked up yet" : "") + (failed ? " · " + failed + " lookups failed (retried next time)" : "")));
@@ -3021,7 +3006,7 @@ header.top #viewSite { margin-left: 0; }
           if (!ob.spotify && a.spotify) ob.spotify = a.spotify;
           ob.links = Object.assign({}, a.links, a.socials, ob.links || {});
           var on = [].concat(Object.keys(a.links), a.spotify ? ["Spotify"] : []);
-          ob.hidden = (ob.hidden || []).filter(function (h) { return on.indexOf(h) < 0 && !on.some(function (p) { return lc(p) === lc(h); }); }); // MusicBrainz says they are on it, so show it again
+          ob.hidden = (ob.hidden || []).filter(function (h) { return on.indexOf(h) < 0 && !on.some(function (p) { return lc(p) === lc(h); }); });
           var c = objToRow(ob); if (c.error || JSON.stringify(c.row) === canon(cur.row)) return;
           plan.push({ e: cur, row: c.row }); if (cur.src === "base") need++;
         });
@@ -3072,8 +3057,6 @@ header.top #viewSite { margin-left: 0; }
   }
   $("#aMbFill").addEventListener("click", mbBackfill);
 
-  /* ---------- Profile pictures & songs: for artists with a Spotify ID, fetch the picture and two songs shown on their profile pop-up ---------- */
-  // These are saved straight away (not staged): they are looked up from the Spotify ID, and they live apart from the artist list.
   function profFill() {
     if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
     if (lookupBusy) { toast("A lookup is already running.", true); return; }
@@ -3168,7 +3151,6 @@ header.top #viewSite { margin-left: 0; }
   }
   $("#bRadioOn").addEventListener("click", function () { bulkRadio(true); });
   $("#bRadioOff").addEventListener("click", function () { bulkRadio(false); });
-  // hide (untick) every platform an artist has no link for; platforms with a link stay shown
   function noLinkHidden(o) { return APL().filter(function (p) { return !(p === "Spotify" ? o.spotify : (o.links && o.links[p])); }); }
   $("#bHideNoLink").addEventListener("click", function () {
     var sel = selEntries(); if (!sel.length) return;
@@ -3177,7 +3159,6 @@ header.top #viewSite { margin-left: 0; }
     if (!r.changed) { toast((r.skipped ? "Nothing changed" + skipNote(r.skipped) : "They already hide every platform without a link") + ".", !!r.skipped); return; }
     bulkDone("Hid platforms with no link on " + plural(r.changed, "artist") + skipNote(r.skipped) + ".");
   });
-  // in the add / edit form: untick every platform whose link box is empty
   $("#aUncheckEmpty").addEventListener("click", function () {
     var n = 0;
     Array.prototype.forEach.call($("#aPlats").querySelectorAll(".pi"), function (w) {
@@ -3196,7 +3177,6 @@ header.top #viewSite { margin-left: 0; }
     bulkDone(plural(sel.length, "artist") + " removed.");
   });
 
-  /* genre manager: every genre with its count; rename (= merge into a new name), delete from everyone */
   function genreTally() { var t = {}; liveEntries().forEach(function (e) { genresOf(e.row).forEach(function (g) { t[g] = (t[g] || 0) + 1; }); }); return t; }
   function renderGenres() {
     if (!genOn || !genUI) return;
@@ -3268,7 +3248,6 @@ header.top #viewSite { margin-left: 0; }
   });
   $("#tabArtists").addEventListener("click", function () { setTab("artists"); });
 
-  /* ---------- artist submissions ---------- */
   var sdata = null, sKind = "artists";
   function loadSubs() {
     return api("/api/admin/submissions").then(function (d) { sdata = d; renderSubs(); })
@@ -3329,38 +3308,71 @@ header.top #viewSite { margin-left: 0; }
   }
   $("#sKindArtists").addEventListener("click", function () { sKind = "artists"; if (sdata) renderSubs(); });
   $("#sKindMusic").addEventListener("click", function () { sKind = "music"; if (sdata) renderSubs(); });
+  function subChanges(s) {
+    var box = el("div", "chg"), offered = s.offered || [], same = [];
+    function line(field, kind, label, was, now) {
+      var row = el("div", "cl " + kind), f = el("div", "cf", field);
+      f.appendChild(el("span", "ct", label)); row.appendChild(f);
+      var a = el("div", "cv was"); a.appendChild(el("small", null, "Now")); a.appendChild(was); row.appendChild(a);
+      var b = el("div", "cv now"); b.appendChild(el("small", null, "After approving")); b.appendChild(now); row.appendChild(b);
+      box.appendChild(row);
+    }
+    function url(u) {
+      var t = String(u).replace(/^https:\/\//i, "").replace(/^www\./i, "");
+      if (!/^https:\/\//i.test(u)) return el("span", null, t);
+      var a = el("a", null, t); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; return a;
+    }
+    function none() { return el("span", "nil", "Nothing"); }
+    if (s.genresNew) {
+      var split = function (v) { return String(v || "").split(",").map(function (g) { return g.trim(); }).filter(Boolean); };
+      var old = split(s.oldGenres), nw = split(s.row[1]);
+      var tags = function (list, other, mark) {
+        var w = el("div", "gl");
+        list.forEach(function (g) { w.appendChild(el("span", other.indexOf(g) < 0 ? "gt " + mark : "gt", g)); });
+        return list.length ? w : none();
+      };
+      line("Genres", "rep", "Changed", tags(old, nw, "out"), tags(nw, old, "in"));
+    }
+    offered.forEach(function (o) {
+      if (o[2]) line(o[0], o[3] ? "rep" : "add", o[3] ? "Replaced" : "New", o[3] ? url(o[3]) : none(), url(o[1]));
+      else same.push(o);
+    });
+    if (same.length) {
+      var d = el("div", "cs", s.gone || (!s.noop && !box.children.length) ? "Sent with the request: " : "Also sent, but not changing anything: ");
+      same.forEach(function (o, i) { if (i) d.appendChild(document.createTextNode(", ")); var u = url(o[1]); u.textContent = o[0]; d.appendChild(u); });
+      box.appendChild(d);
+    }
+    return box;
+  }
   function subRow(s) {
     var r = s.row, row = el("div", "arow fr added");
     var ai = el("div", "ai"); ai.appendChild(el("div", "an", r[0]));
-    ai.appendChild(el("div", "ag", s.genresNew ? "Genres: " + (s.oldGenres || "none") + " \u2192 " + r[1] : r[1] || "No genres"));
+    if (!s.update) ai.appendChild(el("div", "ag", s.genresNew ? "Genres: " + (s.oldGenres || "none") + " \u2192 " + r[1] : r[1] || "No genres"));
     var al = el("div", "al");
-    // a request for an artist that is already listed: show only the links it would add (the row itself is the artist as it would be after approving)
-    (s.update ? (s.offered || []).filter(function (o) { return o[2]; }).map(function (o) { return [o[0], o[1], o[3]]; }) : subLinks(r)).forEach(function (l) {
+    (s.update ? [] : subLinks(r)).forEach(function (l) {
       if (!/^https:\/\//i.test(l[1])) return;
       var host = l[1].replace(/^https:\/\//i, "").replace(/^www\./i, "").split("/")[0];
-      var full = l[1].replace(/^https:\/\//i, "").replace(/^www\./i, ""), a = el("a", null, l[0] + ": " + (l[2] ? (full.length > 48 ? full.slice(0, 47) + "\u2026" : full) : host)); a.href = l[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; al.appendChild(a);
-      if (l[2]) { // it would replace a link the artist already has: show the old one so both can be compared
-        var oh = l[2].replace(/^https:\/\//i, "").replace(/^www\./i, ""), ol = el("a", null, "replaces " + (oh.length > 48 ? oh.slice(0, 47) + "\u2026" : oh)); ol.href = l[2]; ol.target = "_blank"; ol.rel = "noopener noreferrer"; ol.style.opacity = "0.7"; al.appendChild(ol);
-      }
+      var a = el("a", null, l[0] + ": " + host); a.href = l[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; al.appendChild(a);
     });
     ai.appendChild(al);
+    if (s.update) ai.appendChild(subChanges(s));
     ai.appendChild(el("div", "aw", "Submitted " + new Date(s.at).toLocaleString()));
     if (s.note) ai.appendChild(el("div", "aw", "Note: " + s.note));
     if (s.dup) { var ap = el("div", "ap"); ap.appendChild(el("span", "chip", "Already in the index")); ai.appendChild(ap); }
     if (s.update) {
       var au = el("div", "ap");
-      au.appendChild(el("span", s.gone || s.noop ? "chip" : "chip on", s.gone ? "No longer in the index" : s.noop ? "Changes already in the index" : s.genresNew && !(s.offered || []).some(function (o) { return o[2]; }) ? "Changes genres of an artist already listed" : s.genresNew ? "Adds links and changes genres of an artist already listed" : (s.offered || []).some(function (o) { return o[3]; }) ? "Adds or replaces links on an artist already listed" : "Adds links to an artist already listed"));
-      ai.appendChild(au);
+      au.appendChild(el("span", s.gone || s.noop ? "chip" : "chip on", s.gone ? "No longer in the index" : s.noop ? "Changes already in the index" : "Update to a listed artist"));
+      ai.insertBefore(au, ai.children[1]);
+      row.classList.add("upd");
     }
     row.appendChild(ai);
     var ab = el("div", "ab");
-    var stuck = !!(s.dup || s.gone || s.noop); // nothing to approve
+    var stuck = !!(s.dup || s.gone || s.noop);
     var yes = el("button", "btn sm pri", "Approve"); yes.type = "button"; yes.disabled = stuck;
     var ed = el("button", "btn sm", "Edit"); ed.type = "button";
     var no = el("button", "btn sm danger", "Reject"); no.type = "button";
     function lock(on) { yes.disabled = on || stuck; ed.disabled = on || !!s.gone; no.disabled = on; pv.disabled = on; }
     ed.disabled = !!s.gone;
-    // open the submission in the artist editor to fix names, genres, links or platforms before it goes in the index
     ed.addEventListener("click", function () {
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
       resetForm(); rowToForm(r); aSubEdit = s.id;
@@ -3385,20 +3397,18 @@ header.top #viewSite { margin-left: 0; }
     });
     var pv = el("button", "btn sm", "Preview"); pv.type = "button";
     pv.addEventListener("click", function () {
-      if (!s.update) { openPreview(r, null, "Exactly as it would appear after Approve. A request has no picture or songs; you can add them from the Artists tab afterwards."); return; }
+      if (!s.update) { openPreview(r, null, ""); return; }
       pv.disabled = true;
       api("/api/admin/profile?name=" + encodeURIComponent(r[0])).then(function (p) { return p || {}; }, function () { return {}; }).then(function (p) {
         pv.disabled = false;
-        // a Spotify picture belongs to one Spotify artist: it is not shown if the request changes the Spotify link
         var img = p.pic || (p.img && (!p.sp || p.sp === r[4]) ? p.img : "");
-        openPreview(r, { pic: img, songs: p.songs || [] }, "As it would appear after Approve: the links are merged into the artist's current profile." + (p.img && !p.pic && !img ? " Their Spotify picture is dropped because this request changes the Spotify link." : ""));
+        openPreview(r, { pic: img, songs: p.songs || [] }, "");
       });
     });
     ab.appendChild(pv); ab.appendChild(yes); ab.appendChild(ed); ab.appendChild(no); row.appendChild(ab); return row;
   }
   $("#tabSubmissions").addEventListener("click", function () { setTab("submissions"); loadSubs(); });
 
-  /* ---------- review changes: summary + diff (unsaved changes, and "what would restoring do") ---------- */
   var MAXROWS = 150, MAXLINES = 25;
   function eff(state, base) {
     var gone = {}, out = {}, order = [];
@@ -3414,7 +3424,6 @@ header.top #viewSite { margin-left: 0; }
   }
   function listDiff(a, b) { return { add: b.filter(function (x) { return a.indexOf(x) < 0; }), rem: a.filter(function (x) { return b.indexOf(x) < 0; }) }; }
   function signed(d) { return d.add.map(function (x) { return "+" + x; }).concat(d.rem.map(function (x) { return "−" + x; })).join(", "); }
-  // what changed on one artist, as { parts: [text], genreOnly: bool, g: {add, rem} }
   function artistChange(a, b) {
     var parts = [], other = false, g = listDiff(a.genres, b.genres);
     if (g.add.length || g.rem.length) parts.push("genres " + signed(g));
@@ -3439,7 +3448,6 @@ header.top #viewSite { margin-left: 0; }
       var a = norm(A.map[k]), b = norm(B.map[k]), c = artistChange(a, b);
       if (c.parts.length) common.push({ row: B.map[k], name: b.name, c: c });
     });
-    // genres that no longer exist anywhere: where did their artists go?
     var cnt0 = {}, cnt1 = {};
     A.order.forEach(function (k) { genresOf(A.map[k]).forEach(function (g) { cnt0[g] = 1 + (cnt0[g] || 0); }); });
     B.order.forEach(function (k) { genresOf(B.map[k]).forEach(function (g) { cnt1[g] = 1 + (cnt1[g] || 0); }); });
@@ -3447,7 +3455,7 @@ header.top #viewSite { margin-left: 0; }
     Object.keys(cnt0).sort().forEach(function (g) {
       if (cnt1[g]) return;
       var users = common.filter(function (x) { return x.c.g.rem.indexOf(g) >= 0; });
-      if (!users.length) return; // every artist that had it was removed: nothing to explain
+      if (!users.length) return;
       var tally = {}; users.forEach(function (x) { x.c.g.add.forEach(function (h) { tally[h] = 1 + (tally[h] || 0); }); });
       var best = null; Object.keys(tally).forEach(function (h) { if (!best || tally[h] > tally[best]) best = h; });
       var op = { from: g, n: users.length };
@@ -3484,7 +3492,6 @@ header.top #viewSite { margin-left: 0; }
     return adCache.d;
   }
 
-  // small DOM helpers for the diff panel
   function dsec(box, t) { box.appendChild(el("div", "dsec", t)); }
   function drow(box, cls, tag, name, detail) {
     var r = el("div", "drow"), n = el("div", "dn");
@@ -3521,7 +3528,6 @@ header.top #viewSite { margin-left: 0; }
     if (btn) btn.textContent = box.hidden ? "Review changes" : "Hide changes";
   }
 
-  // artists: bar summary + review panel
   var artReviewOpen = false;
   function paintArtistBar() {
     var dirty = artDirty();
@@ -3545,7 +3551,6 @@ header.top #viewSite { margin-left: 0; }
     if (artReviewOpen) paintArtistDiff(); else { $("#artDiff").hidden = true; $("#artReview").textContent = "Review changes"; }
   });
 
-  // text: what changed, as rows of { item, from, to }
   function textRows(items, valueOf) {
     var rows = [];
     items.forEach(function (i) { var to = valueOf(i); if (to != null && to !== i.value) rows.push({ item: i, from: i.value, to: to }); });
@@ -3596,7 +3601,6 @@ header.top #viewSite { margin-left: 0; }
     if (textReviewOpen) paintTextDiff(); else { $("#textDiff").hidden = true; $("#textReview").textContent = "Review changes"; }
   });
 
-  /* ---------- History tab: kept versions + change log ---------- */
   var hKind = "artists";
   function ago(iso) {
     var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -3700,7 +3704,6 @@ header.top #viewSite { margin-left: 0; }
   $("#hKindLog").addEventListener("click", function () { hKind = "log"; loadHistory(); });
   $("#tabHistory").addEventListener("click", function () { setTab("history"); loadHistory(); });
 
-  /* ---------- analytics ---------- */
   var aDays = 30;
   function aCard(label, value) {
     var c = el("div", "fr"); c.style.cssText = "padding:14px 18px;min-width:130px;flex:1";
@@ -3755,10 +3758,9 @@ header.top #viewSite { margin-left: 0; }
       aData = d; renderAnalytics(d);
     }).catch(function (e) { if (e.status === 401) show("login"); else { $("#aNote").textContent = ""; toast(e.message, true); } });
   }
-  /* Artists section: every artist with activity, most clicked first, and which links were opened on each artist's page. */
   function renderArtistsView(d, body) {
     var rows = d.artistTable || [];
-    $("#aNote").textContent = "Last " + d.days + " days, bots skipped. Press Links on an artist to see which links were opened on their page.";
+    $("#aNote").textContent = "Last " + d.days + " days.";
     function row() { var r = el("div"); r.style.cssText = "display:flex;flex-wrap:wrap;gap:12px"; return r; }
     var cards = row();
     cards.appendChild(aCard("Artists with activity", rows.length));
@@ -3821,7 +3823,7 @@ header.top #viewSite { margin-left: 0; }
     {
       body.innerHTML = "";
       if (aView === "artists") { renderArtistsView(d, body); return; }
-      $("#aNote").textContent = "Counts page views, Music Index artist opens, link clicks, requests and submissions (bots skipped). No cookies, IP addresses or visitor IDs are stored, so there are no unique-visitor numbers.";
+      $("#aNote").textContent = "";
       function row() { var r = el("div"); r.style.cssText = "display:flex;flex-wrap:wrap;gap:12px"; return r; }
       function head(t) { var h = el("h3", null, t); h.style.cssText = "margin:26px 0 12px"; return h; }
       var cards = row();
