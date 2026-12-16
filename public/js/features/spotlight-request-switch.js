@@ -1,16 +1,33 @@
-(function() {
-  var seg = document.getElementById("seg"), bub = document.getElementById("segBubble"), sp = document.getElementById("spot"), rq = document.getElementById("request");
+(function () {
+  var seg = document.getElementById("seg"),
+    bub = document.getElementById("segBubble"),
+    sp = document.getElementById("spot"),
+    rq = document.getElementById("request");
   if (!seg || !bub || !sp || !rq) return;
-  var btns = Array.prototype.slice.call(seg.querySelectorAll(".segbtn")), panels = {
-    spot: sp,
-    request: rq
-  }, order = [ "spot", "request" ], cur = "spot", down = false, drag = false, suppress = false, sx = 0, bw = 0, pid = null, tok = 0, reduceMq = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches, lite = function() {
-    return true;
-  }, mq = window.matchMedia ? matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)") : {
-    matches: false
-  };
+  var btns = Array.prototype.slice.call(seg.querySelectorAll(".segbtn")),
+    panels = { spot: sp, request: rq },
+    order = ["spot", "request"],
+    cur = "spot",
+    down = false,
+    drag = false,
+    suppress = false,
+    sx = 0,
+    bw = 0,
+    pid = null,
+    tok = 0,
+    reduceMq =
+      window.matchMedia &&
+      matchMedia("(prefers-reduced-motion:reduce)").matches,
+
+    lite = function () {
+      return true;
+    },
+    mq = window.matchMedia
+      ? matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)")
+      : { matches: false };
+
   function V() {
-    return false;
+    return false; // the switch is horizontal on every screen size
   }
   function pk() {
     return V() ? "top" : "left";
@@ -32,32 +49,50 @@
   }
   function ORG(o) {
     var v = V();
-    return o === "start" ? v ? "50% 0%" : "0% 50%" : o === "end" ? v ? "50% 100%" : "100% 50%" : "50% 50%";
+    return o === "start"
+      ? v
+        ? "50% 0%"
+        : "0% 50%"
+      : o === "end"
+        ? v
+          ? "50% 100%"
+          : "100% 50%"
+        : "50% 50%";
   }
   function btnOf(v) {
-    return btns.filter(function(b) {
+    return btns.filter(function (b) {
       return b.getAttribute("data-p") === v;
     })[0];
   }
   function paint(v) {
-    btns.forEach(function(b) {
+    btns.forEach(function (b) {
       var on = b.getAttribute("data-p") === v;
       b.classList.toggle("act", on);
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
-  var lastSwap = 0, stage = seg.parentNode.querySelector(".stage"), sW = 1, GAP = 28, pend = null, lastQ = 0;
+  var lastSwap = 0,
+    stage = seg.parentNode.querySelector(".stage"),
+    sW = 1,
+    GAP = 28,
+    pend = null,
+    lastQ = 0;
+
   function rub(px) {
-    return px * .5 / (1 + px / 220);
+    return (px * 0.5) / (1 + px / 220);
   }
   function settle(nv, ms, curve) {
-    var step = sW + GAP, my = ++tok, ni = order.indexOf(nv), ease = "transform " + ms + "ms " + curve + ",opacity " + ms + "ms " + curve;
+    var step = sW + GAP,
+      my = ++tok,
+      ni = order.indexOf(nv),
+      ease =
+        "transform " + ms + "ms " + curve + ",opacity " + ms + "ms " + curve;
     lastSwap = performance.now();
     function done() {
       if (my !== tok) return;
       if (pend === done) pend = null;
       stage.classList.remove("clip");
-      order.forEach(function(k) {
+      order.forEach(function (k) {
         var el = panels[k];
         el.style.cssText = "";
         if (k !== nv) el.classList.add("off");
@@ -65,7 +100,7 @@
     }
     pend = done;
     cur = nv;
-    order.forEach(function(k, i) {
+    order.forEach(function (k, i) {
       var el = panels[k];
       if (i !== ni && el.classList.contains("off")) return;
       if (el.classList.contains("off")) {
@@ -92,7 +127,7 @@
     from.style.transition = "opacity .2s ease,transform .2s ease";
     from.style.opacity = "0";
     from.style.transform = tr(-dir * 36);
-    setTimeout(function() {
+    setTimeout(function () {
       if (my !== tok) return;
       from.classList.add("off");
       from.style.cssText = "";
@@ -104,7 +139,7 @@
       to.style.transition = "opacity .2s ease,transform .2s ease";
       to.style.opacity = "";
       to.style.transform = "";
-      setTimeout(function() {
+      setTimeout(function () {
         if (my === tok) to.style.cssText = "";
       }, 240);
     }, 200);
@@ -112,18 +147,22 @@
   function setPanel(v) {
     if (v === cur) return;
     if (lite() || !stage) {
-      var dir = order.indexOf(v) > order.indexOf(cur) ? 1 : -1, from = panels[cur];
+      var dir = order.indexOf(v) > order.indexOf(cur) ? 1 : -1,
+        from = panels[cur];
       cur = v;
       swap(from, panels[v], dir);
       return;
     }
     if (pend) pend();
-    var i0 = order.indexOf(cur), step, from = panels[cur], to = panels[v];
+    var i0 = order.indexOf(cur),
+      step,
+      from = panels[cur],
+      to = panels[v];
     sW = oS(from) || 1;
     step = sW + GAP;
     lastQ = i0;
     stage.classList.add("clip");
-    order.forEach(function(k, i) {
+    order.forEach(function (k, i) {
       var el = panels[k];
       if (k !== cur && k !== v) return;
       el.style.transition = "none";
@@ -156,22 +195,29 @@
     void bub.offsetWidth;
     bub.classList.remove("nt0");
   }
-  btns.forEach(function(b) {
-    b.addEventListener("click", function() {
+  btns.forEach(function (b) {
+    b.addEventListener("click", function () {
       go(b.getAttribute("data-p"));
     });
   });
-  seg.addEventListener("keydown", function(e) {
+  seg.addEventListener("keydown", function (e) {
     var k = e.key;
-    if (k === "ArrowRight" || k === "ArrowLeft" || k === "ArrowDown" || k === "ArrowUp") {
+    if (
+      k === "ArrowRight" ||
+      k === "ArrowLeft" ||
+      k === "ArrowDown" ||
+      k === "ArrowUp"
+    ) {
       e.preventDefault();
       go(cur === "spot" ? "request" : "spot");
       btnOf(cur).focus();
     }
   });
   function nearest() {
-    var c = parseFloat(bub.style[pk()] || 0) + bw / 2, best = null, d = 1e9;
-    btns.forEach(function(l) {
+    var c = parseFloat(bub.style[pk()] || 0) + bw / 2,
+      best = null,
+      d = 1e9;
+    btns.forEach(function (l) {
       var k = Math.abs(oP(l) + oS(l) / 2 - c);
       if (k < d) {
         d = k;
@@ -180,10 +226,10 @@
     });
     return best;
   }
-  seg.addEventListener("dragstart", function(e) {
+  seg.addEventListener("dragstart", function (e) {
     e.preventDefault();
   });
-  seg.addEventListener("pointerdown", function(e) {
+  seg.addEventListener("pointerdown", function (e) {
     if (true) return;
     if (e.button > 0 || window.__lowfx()) return;
     down = true;
@@ -192,7 +238,7 @@
     pid = e.pointerId;
     bw = oS(bub);
   });
-  seg.addEventListener("pointermove", function(e) {
+  seg.addEventListener("pointermove", function (e) {
     if (!down) return;
     if (!drag) {
       if (Math.abs(cl(e) - sx) < 5) return;
@@ -203,8 +249,19 @@
         seg.setPointerCapture(pid);
       } catch (_) {}
     }
-    var r = seg.getBoundingClientRect(), vt = V(), L = vt ? r.top : r.left, Z = vt ? r.height : r.width, lo = 6, hi = Z - bw - 6, want = cl(e) - L - bw / 2, over = want < lo ? lo - want : want > hi ? want - hi : 0, s = Math.min(over / (bw * 1.1), .42);
-    bub.style[pk()] = Math.max(lo, Math.min(hi, want)) + (want < lo ? -Math.min(over, lo) : want > hi ? Math.min(over, 6) : 0) + "px";
+    var r = seg.getBoundingClientRect(),
+      vt = V(),
+      L = vt ? r.top : r.left,
+      Z = vt ? r.height : r.width,
+      lo = 6,
+      hi = Z - bw - 6,
+      want = cl(e) - L - bw / 2,
+      over = want < lo ? lo - want : want > hi ? want - hi : 0,
+      s = Math.min(over / (bw * 1.1), 0.42);
+    bub.style[pk()] =
+      Math.max(lo, Math.min(hi, want)) +
+      (want < lo ? -Math.min(over, lo) : want > hi ? Math.min(over, 6) : 0) +
+      "px";
     bub.style.transition = "box-shadow .25s ease";
     if (over) {
       bTarget = s;
@@ -227,13 +284,14 @@
     drag = false;
     seg.classList.remove("drag");
     suppress = true;
-    setTimeout(function() {
+    setTimeout(function () {
       suppress = false;
     }, 60);
-    var t = nearest(), cv = "cubic-bezier(.3,.9,.25,1)";
+    var t = nearest(),
+      cv = "cubic-bezier(.3,.9,.25,1)";
     bTarget = 0;
     bub.style.transition = pk() + " .26s " + cv + "," + sk() + " .26s " + cv;
-    setTimeout(function() {
+    setTimeout(function () {
       bub.style.transition = "";
     }, 300);
     kick();
@@ -243,13 +301,28 @@
   }
   seg.addEventListener("pointerup", end);
   seg.addEventListener("pointercancel", end);
-  seg.addEventListener("click", function(e) {
-    if (suppress) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  }, true);
-  var bV = 0, bR = 0, bX = null, bT = 0, bRaf = 0, bBase = 1, bSo = 0, bSv = 0, bTarget = 0, bOrg = "mid";
+  seg.addEventListener(
+    "click",
+    function (e) {
+      if (suppress) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true,
+  );
+
+  var bV = 0,
+    bR = 0,
+    bX = null,
+    bT = 0,
+    bRaf = 0,
+    bBase = 1,
+    bSo = 0,
+    bSv = 0,
+    bTarget = 0,
+    bOrg = "mid";
+
   function calm() {
     if (bRaf) cancelAnimationFrame(bRaf);
     bRaf = 0;
@@ -273,11 +346,18 @@
       calm();
       return;
     }
-    var dt = Math.min((t - bT) / 1e3, .05) || .016;
+    var dt = Math.min((t - bT) / 1000, 0.05) || 0.016;
     bT = t;
-    var vt = V(), dragging = seg.classList.contains("drag"), cs = getComputedStyle(bub), x = parseFloat(cs[vt ? "top" : "left"]) || 0, xr = x + (parseFloat(cs[vt ? "height" : "width"]) || 0);
-    if (bX === null || !dragging && bub.classList.contains("nt0")) bV = 0; else {
-      var vl = (x - bX) / dt, vr = (xr - bR) / dt, vv = Math.abs(vl) > Math.abs(vr) ? vl : vr;
+    var vt = V(),
+      dragging = seg.classList.contains("drag"),
+      cs = getComputedStyle(bub),
+      x = parseFloat(cs[vt ? "top" : "left"]) || 0,
+      xr = x + (parseFloat(cs[vt ? "height" : "width"]) || 0);
+    if (bX === null || (!dragging && bub.classList.contains("nt0"))) bV = 0;
+    else {
+      var vl = (x - bX) / dt,
+        vr = (xr - bR) / dt,
+        vv = Math.abs(vl) > Math.abs(vr) ? vl : vr;
       bV += (vv - bV) * Math.min(1, dt * 11);
     }
     bX = x;
@@ -285,13 +365,40 @@
     bBase += ((dragging ? 1.08 : 1) - bBase) * Math.min(1, dt * 26);
     bSv += (-900 * (bSo - bTarget) - 32 * bSv) * dt;
     bSo += bSv * dt;
-    var av = Math.max(0, Math.abs(bV) - 140), spd = Math.min(av / 900, .6) * Math.min(1, av / 220), sa = 1 + spd * .9, sc = 1 - spd * .45, s = Math.max(-.2, Math.min(.45, bSo));
-    var W = (vt ? bub.offsetHeight : bub.offsetWidth) || 1, Hh = (vt ? bub.offsetWidth : bub.offsetHeight) || 1, pw = vt ? seg.clientHeight : seg.clientWidth, ph = vt ? seg.clientWidth : seg.clientHeight, L0 = x, cc = L0 + W / 2, ax = bBase * sa * (1 - s), ay = bBase * sc * (1 + s * .55);
-    if (bOrg === "mid") ax = Math.min(ax, Math.max(1, (2 * Math.min(cc, pw - cc) - 2) / W)); else ax = Math.min(ax, bOrg === "start" ? Math.max(1, (pw - L0 - 1) / W) : Math.max(1, (L0 + W - 1) / W));
+    var av = Math.max(0, Math.abs(bV) - 140),
+      spd = Math.min(av / 900, 0.6) * Math.min(1, av / 220),
+      sa = 1 + spd * 0.9,
+      sc = 1 - spd * 0.45,
+      s = Math.max(-0.2, Math.min(0.45, bSo));
+    var W = (vt ? bub.offsetHeight : bub.offsetWidth) || 1,
+      Hh = (vt ? bub.offsetWidth : bub.offsetHeight) || 1,
+      pw = vt ? seg.clientHeight : seg.clientWidth,
+      ph = vt ? seg.clientWidth : seg.clientHeight,
+      L0 = x,
+      cc = L0 + W / 2,
+      ax = bBase * sa * (1 - s),
+      ay = bBase * sc * (1 + s * 0.55);
+    if (bOrg === "mid")
+      ax = Math.min(ax, Math.max(1, (2 * Math.min(cc, pw - cc) - 2) / W));
+    else
+      ax = Math.min(
+        ax,
+        bOrg === "start"
+          ? Math.max(1, (pw - L0 - 1) / W)
+          : Math.max(1, (L0 + W - 1) / W),
+      );
     ay = Math.min(ay, Math.max(1, (ph - 2) / Hh));
     bub.style.transformOrigin = ORG(bOrg);
-    bub.style.transform = vt ? "scale(" + ay.toFixed(3) + "," + ax.toFixed(3) + ")" : "scale(" + ax.toFixed(3) + "," + ay.toFixed(3) + ")";
-    if (!dragging && Math.abs(bV) < 4 && Math.abs(bSo) < .003 && Math.abs(bSv) < .02 && Math.abs(bBase - 1) < .002) {
+    bub.style.transform = vt
+      ? "scale(" + ay.toFixed(3) + "," + ax.toFixed(3) + ")"
+      : "scale(" + ax.toFixed(3) + "," + ay.toFixed(3) + ")";
+    if (
+      !dragging &&
+      Math.abs(bV) < 4 &&
+      Math.abs(bSo) < 0.003 &&
+      Math.abs(bSv) < 0.02 &&
+      Math.abs(bBase - 1) < 0.002
+    ) {
       bub.style.transform = "";
       bub.style.transformOrigin = "";
       bOrg = "mid";
@@ -304,39 +411,57 @@
   var sr = 0;
   function again() {
     if (sr) return;
-    sr = requestAnimationFrame(function() {
+    sr = requestAnimationFrame(function () {
       sr = 0;
       snap();
     });
   }
+
   function relayout() {
     ++tok;
     pend = null;
     if (stage) stage.classList.remove("clip", "swiping");
-    order.forEach(function(k) {
+    order.forEach(function (k) {
       var el = panels[k];
       el.style.cssText = "";
-      if (k !== cur) el.classList.add("off"); else el.classList.remove("off");
+      if (k !== cur) el.classList.add("off");
+      else el.classList.remove("off");
     });
     bub.style.cssText = "";
     again();
   }
-  if (mq.addEventListener) mq.addEventListener("change", relayout); else if (mq.addListener) mq.addListener(relayout);
+  if (mq.addEventListener) mq.addEventListener("change", relayout);
+  else if (mq.addListener) mq.addListener(relayout);
   addEventListener("resize", again);
-  addEventListener("hashchange", function() {
+  addEventListener("hashchange", function () {
     setTimeout(again, 60);
     setTimeout(again, 400);
   });
   if (window.ResizeObserver) new ResizeObserver(again).observe(seg);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+
   if (stage) {
-    var sd = false, sdrag = false, sx0 = 0, sy0 = 0, sdx = 0, spid = null, sT0 = 0, sclick = false, i0 = 0;
-    stage.addEventListener("dragstart", function(e) {
+    var sd = false,
+      sdrag = false,
+      sx0 = 0,
+      sy0 = 0,
+      sdx = 0,
+      spid = null,
+      sT0 = 0,
+      sclick = false,
+      i0 = 0;
+    stage.addEventListener("dragstart", function (e) {
       e.preventDefault();
     });
-    stage.addEventListener("pointerdown", function(e) {
+    stage.addEventListener("pointerdown", function (e) {
       if (true) return;
-      if (e.button > 0 || window.__lowfx() || e.target.closest("input,textarea,select") || performance.now() - lastSwap < 460) return;
+      if (
+        e.button > 0 ||
+        window.__lowfx() ||
+        e.target.closest("input,textarea,select") ||
+        performance.now() - lastSwap < 460
+      )
+        return;
       sd = true;
       sdrag = false;
       sx0 = e.clientX;
@@ -345,9 +470,11 @@
       spid = e.pointerId;
       sT0 = performance.now();
     });
-    stage.addEventListener("pointermove", function(e) {
+    stage.addEventListener("pointermove", function (e) {
       if (!sd) return;
-      var vt = V(), dx = vt ? e.clientY - sy0 : e.clientX - sx0, dy = vt ? e.clientX - sx0 : e.clientY - sy0;
+      var vt = V(),
+        dx = vt ? e.clientY - sy0 : e.clientX - sx0,
+        dy = vt ? e.clientX - sx0 : e.clientY - sy0;
       if (!sdrag) {
         if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.2) {
           if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) sd = false;
@@ -368,7 +495,12 @@
         bub.classList.add("nt0");
         bub.style.transition = "box-shadow .25s ease";
       }
-      var n = order.length, hi = n - 1, step = sW + GAP, q, qe, ex = 0;
+      var n = order.length,
+        hi = n - 1,
+        step = sW + GAP,
+        q,
+        qe,
+        ex = 0;
       sdx = dx;
       q = i0 - dx / step;
       if (q < 0) {
@@ -379,8 +511,10 @@
         qe = hi + rub(ex * step) / step;
       } else qe = q;
       lastQ = qe;
-      order.forEach(function(k, i) {
-        var el = panels[k], d = i - qe, ad = Math.abs(d);
+      order.forEach(function (k, i) {
+        var el = panels[k],
+          d = i - qe,
+          ad = Math.abs(d);
         if (ad >= 1) {
           if (!el.classList.contains("off")) {
             el.classList.add("off");
@@ -391,13 +525,21 @@
         el.classList.remove("off");
         el.style.transition = "none";
         el.style.transform = tr((d * step).toFixed(1));
-        el.style.opacity = String(Math.pow(1 - ad, .8));
+        el.style.opacity = String(Math.pow(1 - ad, 0.8));
       });
-      var qc = Math.max(0, Math.min(hi, qe)), lo = Math.floor(qc), up = Math.min(hi, lo + 1), t = qc - lo, A = btnOf(order[lo]), B = btnOf(order[up]), l = oP(A) + (oP(B) - oP(A)) * t, w = oS(A) + (oS(B) - oS(A)) * t;
+      var qc = Math.max(0, Math.min(hi, qe)),
+        lo = Math.floor(qc),
+        up = Math.min(hi, lo + 1),
+        t = qc - lo,
+        A = btnOf(order[lo]),
+        B = btnOf(order[up]),
+        l = oP(A) + (oP(B) - oP(A)) * t,
+        w = oS(A) + (oS(B) - oS(A)) * t;
       bub.style[pk()] = l + "px";
       bub.style[sk()] = w + "px";
-      bTarget = ex ? .42 * (ex * step) / (ex * step + 220) : 0;
-      bOrg = ex ? q < 0 ? "start" : "end" : "mid";
+      bTarget = ex ? (0.42 * (ex * step)) / (ex * step + 220) : 0;
+       bOrg =
+        ex ? (q < 0 ? "start" : "end") : "mid";
       paint(order[Math.round(qc)]);
       kick();
     });
@@ -407,16 +549,33 @@
       if (!sdrag) return;
       sdrag = false;
       sclick = true;
-      setTimeout(function() {
+      setTimeout(function () {
         sclick = false;
       }, 60);
-      var n = order.length, step = sW + GAP, dt = Math.max(1, performance.now() - sT0), fast = Math.abs(sdx) / dt > .5 && Math.abs(sdx) > 30, cv = "cubic-bezier(.3,.9,.25,1)", commit = Math.abs(sdx) > 70 || fast, tgt = commit ? Math.max(0, Math.min(n - 1, i0 + (sdx < 0 ? 1 : -1) * Math.max(1, Math.round(Math.abs(sdx) / step)))) : i0, nv = order[tgt];
+      var n = order.length,
+        step = sW + GAP,
+        dt = Math.max(1, performance.now() - sT0),
+        fast = Math.abs(sdx) / dt > 0.5 && Math.abs(sdx) > 30,
+        cv = "cubic-bezier(.3,.9,.25,1)",
+        commit = Math.abs(sdx) > 70 || fast,
+        tgt = commit
+          ? Math.max(
+              0,
+              Math.min(
+                n - 1,
+                i0 +
+                  (sdx < 0 ? 1 : -1) *
+                    Math.max(1, Math.round(Math.abs(sdx) / step)),
+              ),
+            )
+          : i0,
+        nv = order[tgt];
       lastSwap = performance.now();
       stage.classList.remove("swiping");
       seg.classList.remove("drag");
       bTarget = 0;
       bub.style.transition = pk() + " .26s " + cv + "," + sk() + " .26s " + cv;
-      setTimeout(function() {
+      setTimeout(function () {
         bub.style.transition = "";
       }, 300);
       bub.classList.remove("nt0");
@@ -424,10 +583,11 @@
       if (lite()) {
         ++tok;
         cur = nv;
-        order.forEach(function(k) {
+        order.forEach(function (k) {
           var el = panels[k];
           el.style.cssText = "";
-          if (k !== nv) el.classList.add("off"); else el.classList.remove("off");
+          if (k !== nv) el.classList.add("off");
+          else el.classList.remove("off");
         });
         stage.classList.remove("clip");
         place(nv);
@@ -438,12 +598,16 @@
     }
     stage.addEventListener("pointerup", sEnd);
     stage.addEventListener("pointercancel", sEnd);
-    stage.addEventListener("click", function(e) {
-      if (sclick) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }, true);
+    stage.addEventListener(
+      "click",
+      function (e) {
+        if (sclick) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true,
+    );
   }
   addEventListener("load", again);
   setTimeout(again, 200);
