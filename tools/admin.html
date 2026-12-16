@@ -579,6 +579,23 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
 .fsec::after, #textPane .tgroup::after, #menusPane .tgroup::after, #groups > .group::after, #themePane .group::after { inset: 0; z-index: -2; background: var(--line); }
 .fsec::before, #textPane .tgroup::before, #menusPane .tgroup::before, #groups > .group::before, #themePane .group::before { inset: 2px; z-index: -1; background: rgba(var(--tc-night), 0.72); }
 .chg[hidden] { display: none; }
+
+/* ---- song requests (Submissions > Music) ---- */
+.arow.treq { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; }
+.treq .th { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.treq .tw { min-width: 0; overflow-wrap: anywhere; }
+.treq .an { font-size: 19px; }
+.treq .ts { display: flex; flex-wrap: wrap; gap: 6px; }
+.treq .ts .chip { text-transform: none; letter-spacing: 0; font-size: 12.5px; text-decoration: none; overflow-wrap: anywhere; }
+.treq .ai { display: grid; gap: 6px; }
+.tsong { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(var(--tc-night), 0.6); border-left: 3px solid var(--cyan); }
+.tp { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--lav); }
+.tt { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.tsong .btn { text-decoration: none; }
+.tn { padding: 8px 10px; border-left: 3px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tn small { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+.treq .ab { justify-content: flex-end; }
+@media (max-width: 700px) { .tsong { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; } .tsong .tp { grid-column: 1; } .tsong .tt { grid-column: 1; grid-row: 2; } .tsong .btn { grid-column: 2; grid-row: 1 / span 2; } }
 </style>
 </head>
 <body>
@@ -3600,27 +3617,33 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (!n) list.appendChild(el("div", "meta", "Nothing waiting."));
     subs.slice().reverse().forEach(function (s) { list.appendChild(subRow(s)); });
   }
+  // one song request card: who asked, then each song on its own line, then their message
   function trackRow(t) {
-    var row = el("div", "arow fr added");
-    var ai = el("div", "ai"); ai.appendChild(el("div", "an", t.name || "(no name)"));
+    var row = el("div", "arow fr added treq");
+    function link(cls, text, url) {
+      if (!/^https?:\/\//i.test(url || "")) return el("span", cls, text);
+      var a = el("a", cls, text); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; return a;
+    }
+    var head = el("div", "th"), who = el("div", "tw");
+    who.appendChild(el("div", "an", t.name || "(no name)"));
+    who.appendChild(el("div", "aw", "Requested " + new Date(t.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })));
+    head.appendChild(who);
+    var soc = el("div", "ts");
     [["Bluesky", t.bluesky], ["Twitter", t.twitter]].forEach(function (x) {
-      if (!x[1]) return;
-      var d = el("div", "al");
-      if (/^https:\/\//i.test(x[1].url || "")) { var a = el("a", null, x[0] + ": " + x[1].text); a.href = x[1].url; a.target = "_blank"; a.rel = "noopener noreferrer"; d.appendChild(a); }
-      else d.appendChild(el("span", null, x[0] + ": " + x[1].text));
-      ai.appendChild(d);
+      if (x[1]) soc.appendChild(link("chip", x[0] + ": " + x[1].text, x[1].url));
     });
-    if (t.note) ai.appendChild(el("div", "aw", t.note));
-    var al = el("div", "al");
+    head.appendChild(soc);
+    var ai = el("div", "ai");
     (t.links || []).forEach(function (l) {
-      var txt = l.label + ": " + l.title;
-      if (/^https?:\/\//i.test(l.url)) { var a = el("a", null, txt); a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer"; al.appendChild(a); }
-      else al.appendChild(el("span", null, txt));
+      var song = el("div", "tsong"), web = /^https?:\/\//i.test(l.url || "");
+      song.appendChild(el("span", "tp", l.label));
+      song.appendChild(el("span", "tt", l.title));
+      if (web) { var o = link("btn sm", "Open", l.url); o.setAttribute("aria-label", "Open " + l.title + " on " + l.label); song.appendChild(o); }
+      ai.appendChild(song);
     });
-    ai.appendChild(al);
     if (t.more) ai.appendChild(el("div", "aw", "+" + t.more + " more link(s) not shown"));
-    ai.appendChild(el("div", "aw", "Requested " + new Date(t.at).toLocaleString()));
-    row.appendChild(ai);
+    if (t.note) { var n = el("div", "tn"); n.appendChild(el("small", null, "Message")); n.appendChild(el("div", null, t.note)); ai.appendChild(n); }
+    row.appendChild(head); row.appendChild(ai);
     var ab = el("div", "ab"), done = el("button", "btn sm pri", "Done"); done.type = "button";
     done.addEventListener("click", function () {
       done.disabled = true;
