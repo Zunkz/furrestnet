@@ -29,3 +29,9 @@ next run carries on where it stopped.
 - Try it small first: `python3 tools/fill-genres.py --limit 20`.
 - Other options: `--links-only`, `--genres-only`, `--starred-only`, `--refresh` (ignore saved answers).
 - Edits made in the admin panel still apply on top of `artists.js`, as before.
+
+## Artist pictures from other sites
+On the artist form, **Find on their other sites** (under the custom profile picture link) looks for the artist's picture using the links typed in the form right now:
+Bluesky (through Bluesky's public API) and Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud and their website (the picture each page offers for link previews).
+Press **Use** on one and the picture link box is filled in; it is saved with the profile like any custom picture. The picture stays hosted by the other site, so if they change it there, the old link can stop working.
+Twitter / X and Instagram can't be read without logging in, so they are not offered. The code is in `src/picfind.js`.

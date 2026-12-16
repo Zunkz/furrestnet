@@ -17,6 +17,7 @@ import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile, spotify
 import { describeAnalytics } from "./analytics.js";
 import { describeProfiles, getProfile, saveProfiles } from "./profiles.js";
 import { describeBanners, bannerData, putBanner, proxyPic } from "./banners.js";
+import { findPictures } from "./picfind.js";
 
 const COOKIE = "furrest_admin";
 const SESSION_SECONDS = 12 * 3600;
@@ -294,6 +295,14 @@ export async function handleAdmin(request, env) {
   if (route === "banner-data" && request.method === "GET") return json(await bannerData(env, request.url));
   if (route === "banner" && request.method === "PUT") return putBanner(request, env);
   if (route === "pic" && request.method === "GET") return proxyPic(request);
+  // the artist form's "Find on their other sites": picture candidates from the links typed in the form (see picfind.js)
+  if (route === "picfind" && request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    return json(await findPictures(body.links));
+  }
 
   if (route === "assets" && request.method === "GET") {
     const ov = await overrides(env, true);

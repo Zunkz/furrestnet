@@ -188,6 +188,11 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .pvnote { font-size: 13px; color: var(--mute); line-height: 1.45; }
 .fpic { margin-bottom: 16px; }
 .fpic .hint { color: var(--mute); font-size: 13px; line-height: 1.45; max-width: 72ch; margin-top: 4px; }
+.fpic .lkbtns { margin-top: 8px; }
+.pfgrid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.pfcard { display: grid; justify-items: center; gap: 6px; width: 112px; }
+.pfcard img { display: block; width: 96px; height: 96px; object-fit: cover; border: 3px solid var(--frameC, #fff); margin: 0; }
+.pfcard .src { font-size: 13px; font-weight: 700; color: var(--soft); }
 .fpic img { display: block; width: 96px; height: 96px; object-fit: cover; margin-top: 8px; border: 3px solid var(--frameC, #fff); }
 .fsongs .hint { color: var(--mute); font-size: 13px; line-height: 1.45; max-width: 72ch; }
 .fsongs .acts { margin: 0; }
@@ -563,8 +568,11 @@ header.top #viewSite { margin-left: 0; }
         <div class="fpic" id="aPicBox">
           <label class="l" for="aPic">Custom profile picture link</label>
           <input class="field" id="aPic" type="url" maxlength="500" placeholder="https://... (optional)" />
-          <div class="hint">Replaces the Spotify picture on their profile pop-up. Paste a direct link to an image (https only). Leave it empty to use the Spotify one. Like the songs, it goes live when you press the button below; the artist list itself still needs Save changes.</div>
+          <div class="hint">Replaces the Spotify picture on their profile pop-up. Paste a direct link to an image (https only). Leave it empty to use the Spotify one, or press the button to look for their picture on the other sites they are on (Bluesky, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud, their website). Like the songs, it goes live when you press the button below; the artist list itself still needs Save changes.</div>
           <div id="aPicPrev" aria-live="polite"></div>
+          <div class="lkbtns"><button class="btn sm" id="aPicFind" type="button">Find on their other sites</button></div>
+          <div class="meta" id="aPicMsg" aria-live="polite"></div>
+          <div class="pfgrid" id="aPicOut"></div>
         </div>
         <div class="fsongs" id="aSongsBox">
           <div class="shead"><label class="l">Songs on their profile pop-up</label><span class="meta" id="aSongsCount"></span></div>
@@ -2129,9 +2137,34 @@ header.top #viewSite { margin-left: 0; }
     im.src = v; box.appendChild(im);
   }
   $("#aPic").addEventListener("input", picPrev);
+  // look for the artist's picture on the sites whose links are typed in the form (the server reads them, see src/picfind.js)
+  var picSeq = 0;
+  function picFindReset() { picSeq++; $("#aPicMsg").textContent = ""; $("#aPicOut").innerHTML = ""; $("#aPicFind").disabled = false; }
+  $("#aPicFind").addEventListener("click", function () {
+    var btn = this, msg = $("#aPicMsg"), out = $("#aPicOut"), links = {}, seq = ++picSeq;
+    $("#aPlats").querySelectorAll("input[type=url][data-p]").forEach(function (u) { if (u.value.trim()) links[u.getAttribute("data-p")] = u.value.trim(); });
+    if ($("#aBluesky").value.trim()) links.Bluesky = $("#aBluesky").value.trim();
+    if ($("#aWebsite").value.trim()) links.Website = $("#aWebsite").value.trim();
+    out.innerHTML = "";
+    if (!Object.keys(links).some(function (k) { return k !== "Spotify"; })) { msg.textContent = "Fill in at least one of their links first: Bluesky, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud or a website."; return; }
+    msg.textContent = "Looking (can take a few seconds)..."; btn.disabled = true;
+    postJSON("/api/admin/picfind", { links: links }).then(function (r) {
+      if (seq !== picSeq) return;
+      var pics = r.pictures || [], notes = r.notes || [];
+      msg.textContent = (pics.length ? "Found " + pics.length + (pics.length === 1 ? " picture" : " pictures") + ". Press Use on the one you want, then " + $("#aSubmit").textContent + " (the artist list itself still needs Save changes)." : "No picture found.") + (notes.length ? " " + notes.join(". ") + "." : "");
+      pics.forEach(function (p) {
+        var card = el("div", "pfcard"), im = new Image(), use = el("button", "btn sm", "Use");
+        im.alt = ""; im.referrerPolicy = "no-referrer"; im.onerror = function () { card.remove(); };
+        im.src = p.url; use.type = "button";
+        use.addEventListener("click", function () { $("#aPic").value = p.url; picPrev(); msg.textContent = "Picture link filled in from " + p.source + ". It goes live when you press " + $("#aSubmit").textContent + "."; });
+        card.appendChild(im); card.appendChild(el("span", "src", p.source)); card.appendChild(use); out.appendChild(card);
+      });
+    }).then(null, function (e) { if (seq === picSeq) msg.textContent = e.message || "Lookup failed"; })
+      .then(function () { if (seq === picSeq) btn.disabled = false; });
+  });
   function pfReset() {
     pf.seq++; pf.sgSeq++; pf.sp = ""; pf.img = ""; pf.pic = ""; pf.songs = []; pf.key = pfKey("", [], ""); pf.ready = true;
-    $("#aPic").value = ""; picPrev();
+    $("#aPic").value = ""; picPrev(); picFindReset();
     $("#aSongsBox").classList.remove("busy"); $("#aSongFind").disabled = false; fillSongs([]); songMsg("");
   }
   // editing an existing artist: fetch what is saved for them

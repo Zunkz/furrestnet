@@ -17,9 +17,15 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").repl
 const unesc = (s) => String(s).replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const squash = (s) => String(s || "").replace(/\s+/g, " ").trim();
 
+/* The ?artist= value; the word "artist" can be in any capitals (?Artist=Name works too). */
+const artistParam = (u) => {
+  for (const [k, v] of u.searchParams) if (k.toLowerCase() === "artist" && v) return v;
+  return "";
+};
+
 export const isArtistLink = (request) => {
   const u = new URL(request.url);
-  return request.method === "GET" && MUSIC.test(u.pathname) && !!u.searchParams.get("artist");
+  return request.method === "GET" && MUSIC.test(u.pathname) && !!artistParam(u);
 };
 
 /* A shared artist link is always built fresh: never answered "304 unchanged", so the preview matches the artist's current picture. */
@@ -61,7 +67,7 @@ export async function addEmbed(res, request, env) {
 
     if (isArtistLink(request)) {
       try {
-        const q = squash(url.searchParams.get("artist")).slice(0, 120);
+        const q = squash(artistParam(url)).slice(0, 120);
         const row = (await liveRows(env, request.url)).get(q.toLowerCase());
         if (row) {
           const name = row[0];

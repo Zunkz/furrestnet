@@ -29,6 +29,11 @@ function radioLinkName(key, host) {
 const handle = {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Capitals in a page address don't matter: /Radio/Index and /RULES go to /radio/index and /rules (the files are all lower case). The ?query stays as it is.
+    if ((request.method === "GET" || request.method === "HEAD") && /^\/(radio|rules|home|admin|index\.html)(\/|$)/i.test(url.pathname) && /[A-Z]/.test(url.pathname)) {
+      url.pathname = url.pathname.toLowerCase();
+      return Response.redirect(url.toString(), 301);
+    }
     // The artist link-preview banner (see banners.js).
     if (url.pathname === BANNER_PATH) return serveBanner(request, env);
     if (url.pathname === "/api/request") {

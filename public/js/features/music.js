@@ -497,7 +497,7 @@
   function pageUrl(qs) { return new URL("radio/index/", document.baseURI).href.split(/[?#]/)[0] + (qs ? "?" + qs : ""); }
   function otherParams() {
     var sp = new URLSearchParams(location.search);
-    PARAMS.forEach(function (k) { sp.delete(k); });
+    Array.from(sp.keys()).forEach(function (k) { if (PARAMS.indexOf(k.toLowerCase()) > -1) sp.delete(k); });
     return sp.toString();
   }
   function writeUrl(qs) {
@@ -531,16 +531,17 @@
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(ok, fallback); else fallback();
   }
   function readParams() {
-    var sp = new URLSearchParams(location.search), focus = "";
+    var sp = new URLSearchParams(), focus = ""; // names don't care about capitals (?Artist= works like ?artist=)
+    new URLSearchParams(location.search).forEach(function (v, k) { sp.append(k.toLowerCase(), v); });
     function list(k) { return (sp.get(k) || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean); }
     function mark(box, name) { [].forEach.call(box.children, function (b) { if (b.dataset.n === name) b.setAttribute("aria-pressed", "true"); }); }
     list("genre").forEach(function (g) { var n = allG[g.toLowerCase()]; if (n) { selG[n] = 1; mark(gp, n); } });
     list("platform").forEach(function (p) { PLATS.forEach(function (x) { if (x.toLowerCase() === p.toLowerCase() && tp[x]) { selP[x] = 1; mark(pp, x); } }); });
     if (/^(1|true|yes)$/i.test(sp.get("radio") || "") && tr) { selR["Furry Radio"] = 1; mark(rp, "Furry Radio"); }
     if (/^(1|true|yes)$/i.test(sp.get("new") || "") && tn) { selN["New"] = 1; mark(np, "New"); }
-    var m = panel.querySelector('.mx-sg[data-m="' + (sp.get("match") === "all" ? "all" : "any") + '"]');
-    if (sp.get("match") === "all" && m) m.click();
-    var s = sp.get("sort");
+    var all = (sp.get("match") || "").trim().toLowerCase() === "all", m = panel.querySelector('.mx-sg[data-m="' + (all ? "all" : "any") + '"]');
+    if (all && m) m.click();
+    var s = (sp.get("sort") || "").trim().toLowerCase();
     if (s && s !== "az" && Object.prototype.hasOwnProperty.call(CMP, s)) { var sb = sortBox.querySelector('[data-s="' + s + '"]'); if (sb) sb.click(); }
     var a = (sp.get("artist") || "").trim().slice(0, 200), t = (sp.get("q") || "").trim().slice(0, 200);
     if (t) q.value = t;

@@ -1,5 +1,5 @@
 (function () {
-  var SHOW_DEBUG_BUTTON = true;
+  var SHOW_DEBUG_BUTTON = false;
   if (!SHOW_DEBUG_BUTTON || !window.PerformanceObserver) return;
 
   try {
