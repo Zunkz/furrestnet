@@ -581,6 +581,14 @@
   addEventListener("hashchange", function () { if (onMusic()) syncUrl(); else if (otherParamsChanged()) writeUrl(""); });
   function otherParamsChanged() { var sp = new URLSearchParams(location.search); return PARAMS.some(function (k) { return sp.has(k); }); }
   function stuck() { if (!root.classList.contains("on")) return barwrap.classList.remove("sc"); barwrap.classList.toggle("sc", barwrap.getBoundingClientRect().top <= parseFloat(getComputedStyle(barwrap).top) + 2); }
+  var topBtn = document.getElementById("mxTop");
+  function topVis() {
+    if (!topBtn) return;
+    var show = root.classList.contains("on") && pageYOffset > 600 && !document.querySelector(".mx-prof[open]");
+    topBtn.hidden = false; topBtn.classList.toggle("show", show); topBtn.tabIndex = show ? 0 : -1;
+  }
+  if (topBtn) topBtn.addEventListener("click", function () { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); });
+  addEventListener("scroll", topVis, { passive: true }); addEventListener("hashchange", topVis); topVis();
   addEventListener("scroll", stuck, { passive: true }); stuck();
   var focusName = readParams();
   run();
