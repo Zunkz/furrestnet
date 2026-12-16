@@ -4,6 +4,7 @@
 // and the Worker appends a few lines to artists.js as it serves it, so the page sees the edited list straight away.
 
 import { track, cleanNote } from "./history.js";
+import { blockChecker, withReason } from "./blocklist.js";
 
 const KEY = "artists.json";
 const UPDATED_KEY = "artist-updated.json"; // { "lower-case name": "YYYY-MM-DD" }: the day each artist's entry was last added or changed (drives "Recently updated" sorting)
@@ -311,6 +312,8 @@ export async function addArtist(env, url, row, ctx) {
   const c = cleanRow(row);
   if (c.error) return { error: c.error, status: 400 };
   const ed = await loadArtists(env, true);
+  const hit = (await blockChecker(env, true))(c.row[0]);
+  if (hit) return { error: `${c.row[0]} is on the blacklist${withReason(hit)}. Remove it from the blacklist (Artists > Blacklist) first if you want to add it.`, status: 403 };
   if ((await liveNames(env, url)).has(lc(c.row[0]))) return { error: `${c.row[0]} is already in the Music Index.`, status: 409 };
   if (ed.added.length >= MAX_ADDED) return { error: "The list of added artists is full.", status: 400 };
   const next = { added: [...ed.added, c.row], removed: ed.removed };
@@ -381,6 +384,14 @@ export async function saveArtists(env, body, ctx, url) {
   const removed = [...new Set(body.removed.filter((n) => typeof n === "string" && n.length <= 120).map((n) => n.trim()).filter(Boolean))];
   const ed = { added, removed };
   const prev = await loadArtists(env, true); // what was live until now (kept as the first version if there is no history yet)
+  // Blacklisted names can't be newly added. Artists that were already in the list (shipped or saved) are left alone, so a later save never gets stuck on them.
+  if (url && !(ctx && ctx.logKind === "restore")) {
+    const isBlocked = await blockChecker(env, true);
+    const known = new Set(prev.added.map((r) => lc(r[0])));
+    for (const r of await baseList(env, url)) known.add(lc(r[0]));
+    const bad = added.filter((r) => !known.has(lc(r[0])) && isBlocked(r[0])).map((r) => r[0] + withReason(isBlocked(r[0])));
+    if (bad.length) return { error: `Blacklisted, so not saved: ${bad.slice(0, 5).join(", ")}${bad.length > 5 ? " and " + (bad.length - 5) + " more" : ""}. Remove them from the list (or from the blacklist) and save again.`, status: 403 };
+  }
   await env.ASSET_STORE.put(KEY, JSON.stringify(ed), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), ed };
   if (url) await stampNew(env, url, prev.added, added);

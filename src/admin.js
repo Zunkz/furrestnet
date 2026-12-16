@@ -10,6 +10,7 @@ import PAGE from "./admin-page.js";
 import { describeText, saveText, restoreText } from "./text.js";
 import { loadTheme, describeTheme, saveTheme, editTheme, putThemeImage, IMAGE_KINDS, IMAGE_MAX } from "./theme.js";
 import { describeMenus, saveMenus } from "./menus.js";
+import { describeBlacklist, saveBlacklist } from "./blocklist.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
@@ -322,6 +323,21 @@ export async function handleAdmin(request, env) {
     const r = await saveArtists(env, body, { from: whoFrom(request), note: cleanNote(body, "Saved changes to the artist list") }, url);
     if (r.error) return json({ error: r.error }, r.status || 400);
     return json(await describeArtists(env, url));
+  }
+
+  // Artist name blacklist (Artists > Blacklist), see blocklist.js.
+  if (route === "blacklist" && request.method === "GET") return json(await describeBlacklist(env));
+  if (route === "blacklist" && request.method === "PUT") {
+    if (Number(request.headers.get("content-length") || 0) > 256 * 1024) return json({ error: "That's too much at once." }, 413);
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return json({ error: "Bad request" }, 400);
+    }
+    const r = await saveBlacklist(env, body, { from: whoFrom(request) });
+    if (r.error) return json({ error: r.error }, r.status || 400);
+    return json(await describeBlacklist(env));
   }
 
   // Artist submissions (the "Submissions" tab): the queue, and one-click approve / reject (see submissions.js).

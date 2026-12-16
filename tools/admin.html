@@ -9,9 +9,29 @@
 <style>
 @font-face { font-family: "Digitalt"; src: url(/assets/fonts/Digitalt.woff) format("woff"); font-weight: 400; font-display: swap; }
 :root {
-  --tc-night: 20, 15, 67;  --tc-edge: 150, 160, 255;  --tc-soft: 198, 204, 245;  --tc-mute: 158, 165, 220;  --tc-accent: 127, 31, 234;  --tc-accent2: 79, 107, 240;  --tc-lav: 191, 192, 248;  --tc-cyan: 43, 200, 215;  --tc-panel: 26, 20, 92;  --tc-hi: 201, 182, 255;}
+  --tc-night: 20, 15, 67;  /* #140f43 */
+  --tc-edge: 150, 160, 255;  /* #96a0ff */
+  --tc-soft: 198, 204, 245;  /* #c6ccf5 */
+  --tc-mute: 158, 165, 220;  /* #9ea5dc */
+  --tc-accent: 127, 31, 234;  /* #7f1fea */
+  --tc-accent2: 79, 107, 240;  /* #4f6bf0 */
+  --tc-lav: 191, 192, 248;  /* #bfc0f8 */
+  --tc-cyan: 43, 200, 215;  /* #2bc8d7 */
+  --tc-panel: 26, 20, 92;  /* #1a145c */
+  --tc-hi: 201, 182, 255;  /* #c9b6ff */
+}
 html[data-theme="snow"] {
-  --tc-night: 10, 18, 53;  --tc-edge: 170, 215, 255;  --tc-soft: 198, 220, 245;  --tc-mute: 158, 192, 220;  --tc-accent: 63, 108, 242;  --tc-accent2: 31, 143, 207;  --tc-lav: 185, 214, 255;  --tc-cyan: 79, 214, 236;  --tc-panel: 14, 34, 96;  --tc-hi: 185, 214, 255;}
+  --tc-night: 10, 18, 53;  /* #0a1235 */
+  --tc-edge: 170, 215, 255;  /* #aad7ff */
+  --tc-soft: 198, 220, 245;  /* #c6dcf5 */
+  --tc-mute: 158, 192, 220;  /* #9ec0dc */
+  --tc-accent: 63, 108, 242;  /* #3f6cf2 */
+  --tc-accent2: 31, 143, 207;  /* #1f8fcf */
+  --tc-lav: 185, 214, 255;  /* #b9d6ff */
+  --tc-cyan: 79, 214, 236;  /* #4fd6ec */
+  --tc-panel: 14, 34, 96;  /* #0e2260 */
+  --tc-hi: 185, 214, 255;  /* #b9d6ff */
+}
 :root {
   --bg: rgb(var(--tc-night)); --line: rgba(var(--tc-edge), 0.2); --ink: #f4f7ff; --soft: rgb(var(--tc-soft)); --mute: rgb(var(--tc-mute));
   --coral: rgb(var(--tc-accent)); --coral2: rgb(var(--tc-accent2)); --lav: rgb(var(--tc-lav)); --cyan: rgb(var(--tc-cyan));
@@ -33,6 +53,7 @@ body {
 .dig { font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.04em; }
 .wrap { width: min(1120px, 100% - 32px); margin: 0 auto; padding: 28px 0 80px; }
 
+/* framed, tilted shapes (same trick the site uses) */
 .fr { --q: polygon(0 0, 100% 1.2%, 99.6% 100%, 0.4% 98.8%); --frame: var(--frameC); --fl: var(--fill); position: relative; isolation: isolate; }
 .fr::after, .fr::before { content: ""; position: absolute; clip-path: var(--q); transition: background 0.2s; pointer-events: none; }
 .fr::after { inset: 0; z-index: -2; background: var(--frame); }
@@ -61,6 +82,7 @@ header.top #viewSite { margin-left: auto; }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn.sm { font-size: 15px; min-height: 34px; padding: 8px 14px 5px; }
 
+/* login */
 .login { max-width: 420px; margin: 12vh auto 0; padding: 28px 26px 26px; }
 .login h2 { margin: 0 0 6px; font-size: 30px; }
 .login p { margin: 0 0 18px; color: var(--soft); font-size: 15px; line-height: 1.5; }
@@ -73,6 +95,7 @@ header.top #viewSite { margin-left: auto; }
 .note { padding: 14px 18px; margin-bottom: 22px; color: var(--soft); font-size: 15px; line-height: 1.55; }
 .note code, .setup code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; background: rgba(0, 0, 0, 0.35); padding: 1px 6px; }
 
+/* groups + cards */
 .group { margin: 0 0 38px; }
 .group h2 { margin: 0 0 4px; font-size: 28px; color: var(--lav); }
 .group .gd { margin: 0 0 16px; color: var(--mute); font-size: 14.5px; line-height: 1.5; max-width: 70ch; }
@@ -113,6 +136,7 @@ header.top #viewSite { margin-left: auto; }
 .toast.show { opacity: 1; transform: translateX(-50%); }
 .toast.bad { --frame: #ff7a8a; }
 .setup ol { margin: 8px 0 0 20px; padding: 0; line-height: 1.8; }
+/* tabs + text editor */
 .tabs { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 24px; }
 .tabs .btn[aria-selected="true"] { --fl: linear-gradient(135deg, var(--coral), var(--coral2)); --frame: var(--hov); }
 .tgroup { margin: 0 0 34px; }
@@ -135,6 +159,7 @@ header.top #viewSite { margin-left: auto; }
 body:has(.savebar:not([hidden])) .wrap { padding-bottom: 150px; }
 body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .savebar .meta { flex: 1 1 200px; color: var(--soft); font-size: 14px; }
+/* artists editor */
 .aform { padding: 18px 18px 14px; margin-bottom: 22px; display: grid; gap: 12px; }
 .aform h3 { margin: 0; font-size: 22px; }
 .aform .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -150,6 +175,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .flook .lkprev { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
 .flook .lkprev img { width: 96px; height: 96px; object-fit: cover; border: 3px solid var(--frameC, #fff); }
 .flook .lkprev ul { margin: 0; padding-left: 18px; font-size: 14px; }
+/* songs on the profile pop-up (artist form) */
 .fsongs { display: grid; gap: 8px; }
 .fsongs .shead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .fsongs .shead label.l { margin: 0; }
@@ -212,6 +238,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .arow .al { margin-top: 5px; display: flex; gap: 4px 14px; flex-wrap: wrap; font-size: 13px; }
 .arow .al a { color: var(--lav); word-break: break-all; }
 .arow .aw { margin-top: 5px; color: var(--soft); font-size: 13px; line-height: 1.45; word-break: break-word; }
+/* bulk edit, genre manager */
 .selrow { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 14px; color: var(--soft); }
 .selrow label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
 .selrow input, .arow .pick { width: 20px; height: 20px; accent-color: var(--coral2); cursor: pointer; flex: none; margin: 0; }
@@ -234,11 +261,13 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .pl { max-height: 280px; overflow: auto; display: grid; gap: 4px; margin: 6px 0 10px; }
 .pl label { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; }
 .pl small { color: var(--mute); }
-.pl .btn { justify-self: start; }.glist { display: grid; max-height: 460px; overflow: auto; }
+.pl .btn { justify-self: start; } /* otherwise the grid stretches it full width, and its tilt then overlaps the list */
+.glist { display: grid; max-height: 460px; overflow: auto; }
 .grow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 7px 0; border-top: 1px solid var(--line); }
 .grow .gn { flex: 1 1 200px; font-weight: 700; word-break: break-word; }
 .grow .gc { color: var(--mute); font-size: 13px; min-width: 84px; }
 .grow .field { margin: 0; flex: 1 1 200px; padding: 7px 10px; font-size: 14px; }
+/* unsaved-changes review, history, change log */
 .savebar .meta b { color: var(--ink); }
 .dpanel { padding: 14px 16px 12px; margin: 0 0 12px; display: grid; gap: 8px; --frame: var(--cyan); }
 .dpanel h3 { margin: 0; font-size: 19px; }
@@ -271,6 +300,7 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 @media (max-width: 560px) { .tlist { grid-template-columns: 1fr; } .grid { grid-template-columns: 1fr; } .cmp.two { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .btn, .toast { transition: none; } }
 
+/* ---- cleanup: tidier header, tabs, toolbar and menus ---- */
 .tabs .btn, .abar .btn, .atools .btn, .acts .btn, .brow .btn, .lkbtns .btn { --tilt: 0deg; }
 .tabs .btn[aria-selected="true"] { transform: none; }
 .tabs { gap: 10px; margin-bottom: 22px; }
@@ -303,6 +333,7 @@ header.top #viewSite { margin-left: 0; }
   .atools select.field { font-size: 14px; }
 }
 
+/* theme picker */
 .tmini { display: grid; gap: 7px; align-content: start; height: 112px; padding: 10px 10px 8px; overflow: hidden; background: rgb(var(--tc-night)); clip-path: polygon(0 0, 100% 3%, 100% 100%, 0 100%); }
 .tmini .tm-nav { display: flex; align-items: center; gap: 6px; }
 .tmini .tm-nav i { display: block; width: 22px; height: 5px; border-radius: 3px; background: rgb(var(--tc-mute)); opacity: 0.8; }
@@ -322,6 +353,7 @@ header.top #viewSite { margin-left: 0; }
 #themeMsg { margin-top: 16px; max-width: 80ch; }
 #themeTools { margin-bottom: 16px; }
 
+/* theme editor */
 #themePane.editing #themeGrid, #themePane.editing #themeTools, #themePane.editing #themeMsg, #themePane.editing .gd { display: none; }
 #themeEdit { margin-top: 6px; padding: 18px 20px 0; display: flex; flex-direction: column; gap: 20px; }
 #themeEdit[hidden] { display: none; }
@@ -456,6 +488,8 @@ header.top #viewSite { margin-left: 0; }
 @media (max-width: 560px) { #menusPane .two { grid-template-columns: 1fr; } }
 #menusPane .tlist { display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; }
 #menusPane .row { display: flex; flex-wrap: wrap; gap: 10px; }
+/* ---- artists page layout ---- */
+/* form: one boxed section per topic */
 .aform { gap: 14px; }
 .aform h3 { padding-bottom: 2px; }
 .fsec { display: grid; gap: 12px; align-content: start; min-width: 0; margin: 0; padding: 14px; background: rgba(0, 0, 0, 0.18); border: 1px solid var(--line); }
@@ -464,11 +498,15 @@ header.top #viewSite { margin-left: 0; }
 .fsec .lkbtns { margin: 0; }
 .fsec .meta:empty, .fsec #aLkOut:empty, .fsec #aPicPrev:empty, .fsec .pfgrid:empty { display: none; }
 .fhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* platform links: aligned label + input, two per line */
 .plist { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
+/* action buttons stay in reach while scrolling a long form */
 .aform .ffoot { position: sticky; bottom: 0; z-index: 5; margin: 0 -8px; padding: 10px 8px; background: rgb(var(--tc-panel)); border-top: 1px solid var(--line); }
 body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
+/* filters: three even columns so the option text isn't cut off */
 .atools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .needs .btn { font-size: 13px; min-height: 30px; padding: 6px 12px 3px; }
+/* list: compact rows with tags in their own column */
 #aList { gap: 6px; }
 #aList .arow { flex-wrap: nowrap; padding: 9px 12px; }
 #aList .arow.added { --frame: var(--cyan); }
@@ -487,6 +525,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   .plist .pi label { flex-basis: 108px; }
 }
 
+/* ---- update requests: before / after ---- */
 .arow.upd .ai { flex-basis: 100%; }
 .arow.upd .ab { margin-left: auto; }
 .chg { display: grid; gap: 6px; margin: 10px 0 6px; }
@@ -509,10 +548,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
 .cs a { color: var(--soft); }
 @media (max-width: 700px) { .cl { grid-template-columns: minmax(0, 1fr); gap: 3px; margin-bottom: 6px; } .cf { display: flex; gap: 8px; align-items: center; } .ct { margin: 0; } }
 
+/* ---- the same layout on every tab ---- */
 .tabrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
 .tabrow .tabs { margin: 0; }
 .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .jump .btn { font-size: 13px; min-height: 30px; padding: 6px 12px 3px; }
+/* each section in its own box */
 #textPane .tgroup, #menusPane .tgroup, #groups > .group, #themePane .group {
   margin: 0 0 16px; padding: 16px; background: rgba(0, 0, 0, 0.18); border: 1px solid var(--line); scroll-margin-top: 10px; }
 #textPane .tgroup h2, #menusPane .tgroup h2, #groups .group h2, #themePane h2 { font-size: 21px; margin: 0 0 4px; }
@@ -521,12 +562,15 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
 .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; }
 .trow { justify-content: space-between; }
 .trow .ra .btn { font-size: 12px; min-height: 28px; padding: 5px 10px 2px; }
+/* image cards: equal preview boxes, buttons lined up along the bottom */
 #groups .pv { height: 160px; min-height: 0; }
 #groups .pv img { max-height: 140px; }
 #bnPanel { margin-bottom: 16px; }
+/* theme, history, analytics */
 #themeTools { margin: 0 0 12px; }
 #hList > .meta, #sList > .meta { padding: 24px; text-align: center; border: 1px dashed var(--line); }
 
+/* section boxes use the same tilted frame as the rest of the site */
 .fsec, #textPane .tgroup, #menusPane .tgroup, #groups > .group, #themePane .group {
   position: relative; isolation: isolate; background: none; border: 0; }
 .fsec::after, .fsec::before, #textPane .tgroup::after, #textPane .tgroup::before, #menusPane .tgroup::after, #menusPane .tgroup::before,
@@ -534,6 +578,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   content: ""; position: absolute; pointer-events: none; clip-path: polygon(0 0, 100% 6px, calc(100% - 4px) 100%, 4px calc(100% - 5px)); }
 .fsec::after, #textPane .tgroup::after, #menusPane .tgroup::after, #groups > .group::after, #themePane .group::after { inset: 0; z-index: -2; background: var(--line); }
 .fsec::before, #textPane .tgroup::before, #menusPane .tgroup::before, #groups > .group::before, #themePane .group::before { inset: 2px; z-index: -1; background: rgba(var(--tc-night), 0.72); }
+.chg[hidden] { display: none; }
 </style>
 </head>
 <body>
@@ -586,6 +631,20 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       </div>
     </section>
     <section id="artistsPane" hidden>
+      <div class="tabs" role="tablist" aria-label="Artists section" style="margin-bottom:14px">
+        <button class="btn sm" id="aViewIndex" type="button" role="tab" aria-selected="true">Index</button>
+        <button class="btn sm" id="aViewBlacklist" type="button" role="tab" aria-selected="false">Blacklist</button>
+      </div>
+      <div id="aBlacklistView" hidden>
+        <div class="alist" id="blList"></div>
+        <div class="acts" style="margin-top:14px">
+          <button class="btn sm" id="blAdd" type="button">Add name</button>
+          <button class="btn pri sm" id="blSave" type="button">Save blacklist</button>
+          <button class="btn sm" id="blDiscard" type="button">Discard</button>
+        </div>
+        <div id="blHits"></div>
+      </div>
+      <div id="aIndexView">
       <div id="aFormHome">
       <form class="aform fr" id="aForm" autocomplete="off" hidden>
         <h3 class="dig" id="aFormTitle">Add artist</h3>
@@ -640,6 +699,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           </div>
           <div class="meta" id="aSongsMsg" aria-live="polite"></div>
         </div>
+        <div class="chg" id="aDup" hidden aria-live="polite"></div>
         <div class="acts ffoot">
           <button class="btn pri sm" id="aSubmit" type="submit">Add artist</button>
           <button class="btn sm" id="aPreview" type="button">Preview pop-up</button>
@@ -708,6 +768,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         <button class="btn sm" id="artReview" type="button">Review changes</button>
         <button class="btn sm" id="artDiscard" type="button">Discard</button>
         <button class="btn pri" id="artSave" type="button">Save changes</button>
+      </div>
       </div>
     </section>
     <section id="submissionsPane" hidden>
@@ -809,6 +870,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     $("#logout").hidden = which !== "main";
   }
 
+  /* ---------- session ---------- */
   function boot() {
     api("/api/admin/session").then(function (s) {
       if (!s.configured) {
@@ -836,6 +898,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   });
   $("#logout").addEventListener("click", function () { api("/api/admin/logout", { method: "POST" }).finally(function () { show("login"); }); });
 
+  /* ---------- listing ---------- */
   function load() {
     if (!tdata || !dirtyCount()) loadText();
     if (!adata || !artDirty()) loadArtists();
@@ -933,6 +996,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     }
     c.appendChild(acts);
 
+    /* drag & drop onto the card */
     ["dragenter", "dragover"].forEach(function (n) { c.addEventListener(n, function (e) { e.preventDefault(); c.classList.add("drop"); }); });
     ["dragleave", "drop"].forEach(function (n) { c.addEventListener(n, function (e) { e.preventDefault(); c.classList.remove("drop"); }); });
     c.addEventListener("drop", function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) stage(a, f); });
@@ -940,6 +1004,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return c;
   }
 
+  /* ---------- staging ---------- */
   function stage(a, file) {
     var kind = kindOf(a, file);
     if (!kind) { toast("Use a " + a.kinds.map(function (k) { return "." + EXT[k][0]; }).join(" / ") + " file for this one", true); return; }
@@ -990,9 +1055,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       .catch(function (e) { c.classList.remove("busy"); toast(e.message, true); });
   }
 
-  var BANNER_THEME = { bg: "#140f43", accent: "#7f1fea", cyan: "#2bc8d7", soft: "#c6ccf5" }, BN_LOGO = "/assets/icons/embed-logo.png";
+  var BANNER_THEME = { bg: "#140f43", accent: "#7f1fea", cyan: "#2bc8d7", soft: "#c6ccf5" }, BN_LOGO = "/assets/icons/embed-logo.png"; // replaced by the active theme (see the Theme tab code)
+  /* ---------- artist link banners (the picture shown when an artist link is shared) ---------- */
+  /* BANNER-DRAW-START */
   var BN = { W: 1200, H: 630, VER: 3, FONT: "FurrestBanner", TAGFONT: "FurrestBannerTag" };
-  function bnFit(ctx, text, maxW) {
+  function bnFit(ctx, text, maxW) { // cut the text (adding "..") until it fits
     if (ctx.measureText(text).width <= maxW) return text;
     while (text.length > 1 && ctx.measureText(text + "..").width > maxW) text = text.slice(0, -1);
     return text.replace(/\s+$/, "") + "..";
@@ -1008,6 +1075,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   function bnAlpha(h, a) { var v = [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); return "rgba(" + v.join(",") + "," + a + ")"; }
   function bnSpacing(ctx, px) { try { ctx.letterSpacing = px + "px"; } catch (_) {} }
+  /* d = { name, genres[] (already cleaned) }; o = { pic (image or null), logo (image or null), bg, accent } */
   function drawBanner(ctx, d, o) {
     var W = BN.W, H = BN.H, F = BN.FONT + ", sans-serif", i;
     var g = ctx.createLinearGradient(600 - 0.342 * 501, 315 - 0.94 * 501, 600 + 0.342 * 501, 315 + 0.94 * 501);
@@ -1025,6 +1093,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     });
     ctx.strokeStyle = "rgba(190,205,255,0.6)"; ctx.lineWidth = 2; ctx.strokeRect(19, 19, W - 38, H - 38);
 
+    // cover art, tilted
     ctx.save(); ctx.translate(291, 321); ctx.rotate(-5 * Math.PI / 180);
     ctx.shadowColor = "rgba(130,170,255,0.55)"; ctx.shadowBlur = 46; ctx.fillStyle = "#e6edff"; bnRound(ctx, -199, -199, 398, 398, 6); ctx.fill();
     ctx.shadowColor = "rgba(0,0,20,0.55)"; ctx.shadowBlur = 36; ctx.shadowOffsetY = 20; ctx.fill();
@@ -1041,13 +1110,14 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     }
     ctx.restore();
 
+    // text column
     var X = 560, CW = 590;
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
     var name = d.name.toUpperCase(), size = 128, lines;
     ctx.font = size + "px " + F; bnSpacing(ctx, 1);
     while (size > 60 && ctx.measureText(name).width > CW) { size -= 2; ctx.font = size + "px " + F; }
     if (ctx.measureText(name).width <= CW) lines = [name];
-    else {
+    else { // too long for one line: wrap onto two (cutting the end off as a last resort)
       size = 68; ctx.font = size + "px " + F;
       var words = name.split(" "), l1 = "", rest = words.slice();
       while (rest.length) { var t = l1 ? l1 + " " + rest[0] : rest[0]; if (ctx.measureText(t).width > CW && l1) break; l1 = t; rest.shift(); }
@@ -1055,7 +1125,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       if (rest.length) lines.push(bnFit(ctx, rest.join(" "), CW));
     }
     var chips = d.genres.map(function (t) { return t.toUpperCase(); }), chipW = [], used = 0, shown = [];
-    var TF = "600 22px " + BN.TAGFONT + ", " + F;
+    var TF = "600 22px " + BN.TAGFONT + ", " + F; // the genre tags on the site: Figtree 600, 11px, drawn here at twice the size
     ctx.font = TF; bnSpacing(ctx, 1.32);
     for (i = 0; i < chips.length && shown.length < 3; i++) {
       var cw = Math.ceil(ctx.measureText(chips[i]).width) + 32 + 4;
@@ -1080,7 +1150,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (shown.length) {
       var cx = X, cyan = o.cyan || "#2bc8d7", soft = o.soft || "#c6ccf5", ch = 46;
       ctx.font = TF; bnSpacing(ctx, 1.32);
-      shown.forEach(function (t, j) {
+      shown.forEach(function (t, j) { // same tag as the site: slightly tilted box, soft tint of the theme's cyan, thin cyan edge
         var w = chipW[j];
         ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + w, y + ch * 0.08); ctx.lineTo(cx + w * 0.99, y + ch); ctx.lineTo(cx + w * 0.01, y + ch * 0.92); ctx.closePath();
         ctx.fillStyle = bnAlpha(cyan, 0.08); ctx.fill();
@@ -1090,8 +1160,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       y += ch + 14;
     }
     bnSpacing(ctx, 0);
-    if (o.logo) ctx.drawImage(o.logo, W - 46 - 262, H - 46 - 115, 262, 115);
+    if (o.logo) ctx.drawImage(o.logo, W - 46 - 262, H - 46 - 115, 262, 115); // 46 from the right and the bottom edge: the same gap to the frame on both sides
   }
+  /* what goes on the banner for one artist: the genres, tidied (the admin panel and a hash of this decide when a banner is out of date) */
   function bnClean(a) {
     var t = function (s) { return String(s || "").replace(/[\u2018\u2019\u201a\u2032]/g, "'").replace(/[\u201c\u201d\u201e\u2033]/g, '"').replace(/[\u00a0\u2009\u202f]/g, " ").replace(/\s+/g, " ").trim(); };
     var clip = function (s, n) { return s.length > n ? s.slice(0, n - 2).trimEnd() + ".." : s; };
@@ -1101,9 +1172,10 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       songs: (a.songs || []).map(function (s) { return clip(t(s), 26); }).filter(Boolean)
     };
   }
+  /* BANNER-DRAW-END */
   var bnHave = {}, bnList = [], bnBusy = false, bnStopNow = false;
   function bnHex(buf) { return Array.prototype.slice.call(new Uint8Array(buf), 0, 8).map(function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
-  function bnSrc(a) {
+  function bnSrc(a) { // fingerprint of everything drawn on this artist's banner
     var d = bnClean(a);
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([BN.VER, d.name, d.genres, a.pics, BANNER_THEME.bg, BANNER_THEME.accent, BANNER_THEME.cyan, BANNER_THEME.soft]))).then(bnHex);
   }
@@ -1172,6 +1244,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#bnAllBtn").addEventListener("click", function () { if (confirm("Redraw every artist's banner?")) bnRun(bnList.slice()); });
   $("#bnStop").addEventListener("click", function () { bnStopNow = true; });
 
+  /* ---------- text editor ---------- */
   var tdata = null, tdirty = {};
   function setTab(which) {
     ["text", "artists", "submissions", "images", "menus", "theme", "history", "analytics"].forEach(function (n) {
@@ -1179,13 +1252,15 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
     });
-    if (which === "images") (themeReady || Promise.resolve()).then(bnRefresh);
+    if (which === "images") (themeReady || Promise.resolve()).then(bnRefresh); // banners are drawn in the active theme's colours
     try { if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which); } catch (_) {}
   }
   $("#tabText").addEventListener("click", function () { setTab("text"); });
   $("#tabImages").addEventListener("click", function () { setTab("images"); });
 
+  /* ---------- radio menus ---------- */
   var mdata = null, mdraft = {};
+  // null = default (one item that follows the button's link); an array = a custom list
   function menuState(m) { return m.saved ? m.items : null; }
   function menuDirtyIds() {
     if (!mdata) return [];
@@ -1255,19 +1330,21 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       .then(function () { b.disabled = false; });
   });
   $("#menuDiscard").addEventListener("click", function () { if (confirm("Throw away the changes you haven't saved?")) useMenus(mdata); });
+  // unsaved edits are kept when you switch tabs and come back
   $("#tabMenus").addEventListener("click", function () { setTab("menus"); if (!mdata || !menuDirtyIds().length) loadMenus(); });
 
+  /* ---------- theme ---------- */
   var themeData = null, themeReady = null, themeBusy = false;
   var TITLE_VARS = ["wm-top", "wm-bottom", "wm-fill", "wm-fill2"];
   var PANEL_VARS = ["night", "edge", "soft", "mute", "accent", "accent2", "lav", "cyan", "panel", "hi"];
   function themeById(id) { return themeData.themes.filter(function (x) { return x.id === id; })[0]; }
   function triplet(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }).join(", "); }
-  function paint(node, colors) {
+  function paint(node, colors) { // set (or with null, clear) the colour variables on one element
     PANEL_VARS.concat("surface", TITLE_VARS).forEach(function (k) {
       if (colors && colors[k]) node.style.setProperty("--tc-" + k, triplet(colors[k])); else node.style.removeProperty("--tc-" + k);
     });
   }
-  function useTheme(d) {
+  function useTheme(d) { // dress the panel and the banner drawing in the site's current theme
     themeData = d;
     var t = themeById(d.current);
     document.documentElement.setAttribute("data-theme", t ? t.base : "standard");
@@ -1323,6 +1400,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       })
       .catch(function (e) { themeBusy = false; renderTheme(); if (e.status === 401) show("login"); else toast(e.message, true); });
   }
+  /* theme editor */
   var COLOUR_GROUPS = [
     { name: "Backgrounds", rows: [["night", "Page background", "Behind every page"], ["surface", "Panels and cards", "Cards, pop-ups and menus"]] },
     { name: "Accents", rows: [["accent", "Main accent", "Buttons and links"], ["accent2", "Second accent", "Where button gradients end"], ["cyan", "Highlights and tags", "Genre tags and small details"]] },
@@ -1331,13 +1409,16 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   ];
   var MAIN_COLOURS = [];
   COLOUR_GROUPS.forEach(function (g) { g.rows.forEach(function (r) { MAIN_COLOURS.push(r); }); });
+  // the Furry Music title on the Radio page
   var TITLE_COLOURS = [["wm-top", "Title outline: top", "Top of the outline gradient"], ["wm-bottom", "Title outline: bottom", "Bottom of the outline gradient"], ["wm-fill", "Title letters: FURRY", "Fill inside FURRY"], ["wm-fill2", "Title letters: MUSIC", "Fill inside MUSIC"]];
+  // the shades that follow each main colour when it is changed
   var SHADES = {
     night: "void c19 c22 c23 c25 c28",
     surface: "surface-alt surface-alt2 panel c01 c03 c04 c06 c07 c08 c10 c11 c12 c13 c14 c15 c16 c17 c18 c20 c21 c24",
     accent: "accent-alt accent-dk c05 c26 grad-end wm-top", accent2: "accent2-alt c02 c09 c27 grad-mid wm-bottom",
     lav: "lav-alt", cyan: "ice", hi: "hi2 hi-alt c29"
   };
+  // pairs checked for readability: [what, text colour, background colour(s)]
   var CHECKS = [["Body text on the page", "soft", "night"], ["Body text on panels", "soft", "surface"], ["Headings on the page", "lav", "night"],
     ["Faded text on panels", "mute", "surface"], ["Tags on panels", "cyan", "surface"], ["Button text on the accents", "#ffffff", "accent accent2"]];
   var editDirty = false;
@@ -1358,12 +1439,13 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       return ("0" + Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16)).slice(-2);
     }).join("");
   }
+  // move a shade by the same amount its main colour moved (from -> to)
   function follow(shade, from, to) {
     if (from === to) return shade;
     var s = toHsl(shade), a = toHsl(from), b = toHsl(to);
     return fromHsl(s[0] + b[0] - a[0], a[1] > 0.01 ? s[1] * (b[1] / a[1]) : b[1], s[2] + b[2] - a[2]);
   }
-  function parseHex(v) {
+  function parseHex(v) { // "#abc", "abc", "#aabbcc" -> "#aabbcc", or null
     v = String(v).trim().replace(/^#/, "");
     if (/^[0-9a-f]{3}$/i.test(v)) v = v.replace(/./g, "$&$&");
     return /^[0-9a-f]{6}$/i.test(v) ? "#" + v.toLowerCase() : null;
@@ -1379,12 +1461,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (was) $("#themePane").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   var LOGOS = {};
-  function logoFor(base) {
+  function logoFor(base) { // the Furrest logo picture (a data: address inside the site's logo script) for a style
     var f = base === "snow" ? "/js/data/logo-snow.js" : "/js/data/logo.js";
     if (!LOGOS[f]) LOGOS[f] = fetch(f).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { var m = /"(data:image\/[^"]+)"/.exec(t); return m ? m[1] : ""; }).catch(function () { return ""; });
     return LOGOS[f];
   }
-  function miniPreview(t) {
+  function miniPreview(t) { // the small picture on a theme card
     var m = el("div", "tmini"); m.setAttribute("aria-hidden", "true"); paint(m, t.colors);
     var nav = el("div", "tm-nav"); nav.appendChild(el("i")); nav.appendChild(el("i")); nav.appendChild(el("i")); m.appendChild(nav);
     var card = el("div", "tm-card"); card.appendChild(el("div", "tm-h")); card.appendChild(el("div", "tm-l")); card.appendChild(el("div", "tm-l"));
@@ -1406,6 +1488,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     function defSrc(id) { return slotInfo[id] && slotInfo[id].path ? "/" + slotInfo[id].path : ""; }
     closeEditor(); box.hidden = false; $("#themePane").classList.add("editing");
 
+    /* header */
     var head = el("div", "te-head"), back = el("button", "btn sm", "Back to themes"), state = el("span", "chip", "No changes");
     back.type = "button"; head.appendChild(back); head.appendChild(el("h3", "dig", isNew ? "New theme" : "Edit " + t.label));
     if (live) head.appendChild(el("span", "chip on", "Live now"));
@@ -1413,6 +1496,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var body = el("div", "te-body"), main = el("div", "te-main"), side = el("aside", "te-side");
     function sec(title) { var s = el("section", "te-sec"); s.appendChild(el("h4", "dig", title)); main.appendChild(s); return s; }
 
+    /* details */
     var det = sec("Details"), two = el("div", "te-two"); det.appendChild(two);
     function field(label, node) { var w = el("div"), l = el("label", "l", label); node.id = "th" + label.replace(/\W/g, ""); l.htmlFor = node.id; w.appendChild(l); w.appendChild(node); two.appendChild(w); return node; }
     var name = field("Name", el("input", "field")); name.maxLength = 30; name.value = orig.name;
@@ -1429,6 +1513,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       xs.appendChild(opts);
     }
 
+    /* colours */
     var cs = sec("Colours");
     function row(into, key, label, hint, isMain, mini) {
       var r = el("div", "crow" + (mini ? " mini" : "")), sw = el("label", "csw"), pick = document.createElement("input");
@@ -1466,6 +1551,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     sum.appendChild(el("span", null, "Fine tuning: " + fine.length + " more shades")); changed.hidden = true; sum.appendChild(changed); more.appendChild(sum);
     fine.forEach(function (k) { row(grid, k, k, "", false, true); }); more.appendChild(grid); main.appendChild(more);
 
+    /* logos and icons */
     var isec = sec("Logos and icons"), ilist = el("div", "ilist");
     main.insertBefore(isec, more); isec.appendChild(ilist);
     (themeData.slots || []).forEach(function (x) {
@@ -1488,6 +1574,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       back.addEventListener("click", function () { if (pend[x.id]) { URL.revokeObjectURL(pend[x.id].url); delete pend[x.id]; } delete imgs[x.id]; refresh(); });
     });
 
+    /* live preview of the Home and Radio pages, plus readability */
     var prev = el("div", "tprev"), nav = el("div", "pv-nav");
     function part(tag, cls, text, key) { var e = el(tag, cls, text); if (key) { e.dataset.k = key; } return e; }
     var logoImgs = [], logoKey = null;
@@ -1544,6 +1631,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     });
     side.appendChild(chk); body.appendChild(main); body.appendChild(side); box.appendChild(body);
 
+    /* save bar */
     var bar = el("div", "te-bar"), msg = el("div", "te-msg"), note = el("span", null, ""), acts = el("div", "acts");
     var undoAll = el("button", "btn sm", "Undo all changes"), cancel = el("button", "btn sm", "Cancel"), save = el("button", "btn sm pri", "Save theme");
     [undoAll, cancel, save].forEach(function (b) { b.type = "button"; acts.appendChild(b); });
@@ -1598,6 +1686,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     function chooseStyle(v) {
       if (v === base) return;
       var old = themeData.bases[base], next = themeData.bases[v];
+      // colours nobody has touched yet follow the chosen style
       if (Object.keys(old).every(function (k) { return colors[k] === old[k]; })) { colors = Object.assign({}, next); start = Object.assign({}, next); byHand = {}; }
       base = v; refresh();
     }
@@ -1643,6 +1732,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     $("#saveBar").hidden = !n;
     paintTextBar();
   }
+  // a row of buttons that scroll to each section of a long tab
   function jumpNav(root) {
     var nav = el("nav", "jump"); nav.setAttribute("aria-label", "Jump to section");
     [].forEach.call(root.querySelectorAll(":scope > section, :scope > div.group"), function (sec) {
@@ -1710,7 +1800,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#saveDiscard").addEventListener("click", function () { if (!dirtyCount() || confirm("Throw away the changes you haven't saved?")) { tdirty = {}; renderText(); } });
   window.addEventListener("beforeunload", function (e) { if (dirtyCount() || artDirty() || menuDirtyIds().length) { e.preventDefault(); e.returnValue = ""; } });
 
-  var adata = null, aBase = [], aAdded = [], aRemoved = {}, aOrig = "", aEdit = null, aShown = 60, aSubEdit = null, aSubUpd = null;
+  /* ---------- artists editor ---------- */
+  var adata = null, aBase = [], aAdded = [], aRemoved = {}, aOrig = "", aEdit = null, aShown = 60, aSubEdit = null, aSubUpd = null; // aSubUpd: the merged row while reviewing a request to add links to an artist that is already listed
   var aSel = {}, aVisible = [], genOn = false, genUI = null;
   var lc = function (s) { return String(s).toLowerCase(); };
   function aSnap() { return JSON.stringify([aAdded, Object.keys(aRemoved).sort()]); }
@@ -1719,7 +1810,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return api("/api/admin/artists").then(function (d) {
       adata = d; aBase = d.base; aAdded = d.added.map(function (r) { return r.slice(); }); aRemoved = {};
       d.removed.forEach(function (n) { aRemoved[lc(n)] = n; });
-      aOrig = aSnap(); aEdit = null; aShown = 60; aSel = {}; buildPlats(); resetForm(); renderArtists();
+      aOrig = aSnap(); aEdit = null; aShown = 60; aSel = {}; buildPlats(); resetForm(); renderArtists(); loadBl();
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
   function buildPlats() {
@@ -1746,12 +1837,16 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   function resetForm() {
     lkReset();
+    Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) { delete c.dataset.touched; });
+    dupProf = null; dupShown = ""; $("#aDup").hidden = true;
     aEdit = null; aSubEdit = null; aSubUpd = null; $("#aName").readOnly = false; aEditKey = ""; $("#aForm").reset(); $("#aForm").hidden = true; placeForm(); $("#aFormTitle").textContent = "Add artist"; $("#aSubmit").textContent = "Add artist"; $("#aCancel").hidden = true;
   }
   function formRow() {
     var ticked = {}, hidden = [];
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) { if (c.checked) ticked[c.value] = 1; else hidden.push(c.value); });
+    // platforms the artist is known to be on: what the row already had, plus any with a link
     var plats = aEdit ? (aEdit.row[2] || "").split(",").filter(Boolean) : aSubUpd ? (aSubUpd[2] || "").split(",").filter(Boolean) : [];
+    // a link only counts while its platform is ticked; unticking a platform hides it (and drops its link) for this artist
     var links = {}, nl = 0, sp = "";
     var err = "";
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=url]"), function (u) {
@@ -1782,6 +1877,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (hidden.length) r.push(hidden);
     return { row: r };
   }
+  // everything currently shown on the site, plus removed ones, as { row, src, idx, state }
   function entries() {
     var out = [], addedKeys = {};
     aAdded.forEach(function (r, i) { addedKeys[lc(r[0])] = 1; out.push({ row: r, src: "added", idx: i, state: aRemoved[lc(r[0])] ? "edited" : "added" }); });
@@ -1800,6 +1896,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function sortKey(n) { return String(n).replace(/^[^\p{L}\p{N}]+/u, "") || String(n); }
   function genresOf(r) { return r[1] ? r[1].split(",").map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean) : []; }
   function platsOf(r) { return r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : []; }
+  // genre / platform drop-downs: options come from the list itself (with counts) and keep the current choice
   function fillFilters(all) {
     var live = all.filter(function (e) { return e.state !== "removed"; }), gc = {}, pc = {}, ng = 0, np = 0;
     live.forEach(function (e) {
@@ -1830,6 +1927,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function allHidden(r) { return Array.isArray(r[6]) && APL().filter(function (p) { return r[6].indexOf(p) >= 0; }).length >= APL().length; }
   function cmpE(a, b) { return sortKey(a.row[0]).localeCompare(sortKey(b.row[0]), undefined, { sensitivity: "base" }) || String(a.row[0]).localeCompare(String(b.row[0])); }
   function platCount(r) { var n = platsOf(r).length; if (r[4] && platsOf(r).indexOf("Spotify") < 0) n++; return n; }
+  // same sorts as the Music Index page, plus "added / edited by you first"
   var CMPS = {
     az: cmpE,
     za: function (a, b) { return cmpE(b, a); },
@@ -1843,6 +1941,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var all = entries(), q = lc($("#aSearch").value.trim()), f = $("#aFilter").value;
     fillFilters(all);
     renderNeeds(all);
+    // drop selections for artists that are no longer on the site (removed, renamed away, reloaded)
     var liveK = {}; all.forEach(function (e) { if (e.state !== "removed") liveK[lc(e.row[0])] = 1; });
     Object.keys(aSel).forEach(function (k) { if (!liveK[k]) delete aSel[k]; });
     var fg = $("#fGenre").value, fp = $("#fPlat").value, fr = $("#fRadio").value, fm = $("#fMissing").value;
@@ -1913,14 +2012,114 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     }
     row.appendChild(ab); return row;
   }
+  // ---- "Add artist" with a name that is already listed: update that artist, and say what will change ----
+  var dupProf = null, dupShown = "";
+  // the listed artist the Add form's name matches (null while editing or reviewing a submission)
+  function dupMatch() {
+    if (aEdit || aSubEdit || aSubUpd || $("#aForm").hidden) return null;
+    var k = lc($("#aName").value.replace(/\s+/g, " ").trim());
+    return (k && entries().filter(function (e) { return e.state !== "removed" && lc(e.row[0]) === k; })[0]) || null;
+  }
+  // the artist's saved songs and picture, fetched once per name
+  function dupProfile(name) {
+    if (dupProf && dupProf.name === name) return dupProf;
+    var d = dupProf = { name: name, data: null, failed: false };
+    d.wait = api("/api/admin/profile?name=" + encodeURIComponent(name)).then(function (p) { d.data = p || {}; }, function () { d.failed = true; });
+    return d;
+  }
+  // blank boxes keep what the artist has; only what you filled in or ticked yourself changes
+  function dupMerge(old, nw, profile, songs, pic) {
+    var lines = [], name = old[0];
+    var list = function (v) { return String(v || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean); };
+    function note(field, was, now) { if (was !== now) lines.push([field, was, now]); }
+    var genres = nw[1] || old[1] || ""; note("Genres", old[1] || "", genres);
+    var plats = list(old[2]), hidden = (old[6] || []).slice(), links = {}, k;
+    for (k in old[5] || {}) links[k] = old[5][k];
+    var sp = nw[4] || old[4] || "";
+    if (nw[4]) note("Spotify link", old[4] ? "open.spotify.com/artist/" + old[4] : "", "open.spotify.com/artist/" + nw[4]);
+    var add = list(nw[2]).filter(function (x) { return (nw[5] || {})[x] || (x === "Spotify" && nw[4]); });
+    for (k in nw[5] || {}) { note(k + " link", links[k] || "", nw[5][k]); links[k] = nw[5][k]; }
+    Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) {
+      if (!c.dataset.touched) return;
+      if (c.checked) add.push(c.value);
+      else if (hidden.indexOf(c.value) < 0 && (plats.indexOf(c.value) >= 0 || links[c.value])) { hidden.push(c.value); delete links[c.value]; note(c.value, "Shown", "Hidden"); }
+    });
+    add.forEach(function (x) {
+      if (hidden.indexOf(x) >= 0) { hidden.splice(hidden.indexOf(x), 1); note(x, "Hidden", "Shown"); }
+      if (plats.indexOf(x) < 0) { plats.push(x); note(x + " platform", "", "Listed"); }
+    });
+    var radio = old[3] || nw[3] ? 1 : 0; note("Furry Radio", old[3] ? "Yes" : "", radio ? "Yes" : "");
+    var row = [name, genres, plats.join(",")], nl = Object.keys(links).length;
+    if (radio || sp || nl || hidden.length) row.push(radio);
+    if (sp || nl || hidden.length) row.push(sp);
+    if (nl || hidden.length) row.push(links);
+    if (hidden.length) row.push(hidden);
+    var had = (profile && profile.songs) || [], ids = {};
+    had.forEach(function (x) { ids[x.id] = 1; });
+    var fresh = songs.filter(function (x) { return !ids[x.id]; });
+    var room = Math.max(0, 5 - had.length), left = fresh.slice(room); fresh = fresh.slice(0, room); // the pop-up holds 5 songs
+    if (fresh.length) note("Songs", had.length + " saved", "Adds " + fresh.map(function (x) { return x.n; }).join(", ") + (left.length ? " (no room for " + left.length + " more)" : ""));
+    var oldPic = (profile && profile.pic) || "";
+    if (pic) note("Custom picture", oldPic, pic);
+    return { row: row, lines: lines, songs: had.concat(fresh), pic: pic || oldPic };
+  }
+  function dupRefresh() {
+    var box = $("#aDup"), m = dupMatch(), res = m && formRow(), ps = m && pfCollect(), out = null, key = "";
+    if (m) {
+      var d = dupProfile(m.row[0]);
+      if (!res.error && !ps.error) out = dupMerge(m.row, res.row, d.data, d.data ? ps.songs : [], ps.pic);
+      key = JSON.stringify([m.row[0], out && out.lines, res.error || ps.error || "", d.failed]);
+    }
+    if (key === dupShown) return;
+    dupShown = key; box.textContent = ""; box.hidden = !m;
+    if (!aEdit && !aSubEdit) { $("#aSubmit").textContent = m ? "Update artist" : "Add artist"; $("#aFormTitle").textContent = m ? "Update existing artist" : "Add artist"; }
+    if (!m) return;
+    box.appendChild(el("p", "meta", m.row[0] + " is already listed, so this will update them. Anything you leave blank stays as it is."));
+    if (!out) { box.appendChild(el("p", "meta", res.error || ps.error)); return; }
+    if (d.failed) box.appendChild(el("p", "meta", "Their saved songs and picture couldn't be loaded, so those won't be changed."));
+    if (!out.lines.length) box.appendChild(el("p", "meta", "Nothing would change yet."));
+    out.lines.forEach(function (l) {
+      var row = el("div", "cl " + (l[1] ? "rep" : "add")), f = el("div", "cf", l[0]);
+      f.appendChild(el("span", "ct", l[1] ? "Changed" : "New")); row.appendChild(f);
+      [["was", "Now", l[1]], ["now", "After updating", l[2]]].forEach(function (c) {
+        var v = el("div", "cv " + c[0]); v.appendChild(el("small", null, c[1])); v.appendChild(el("span", c[2] ? "" : "nil", c[2] || "Nothing")); row.appendChild(v);
+      });
+      box.appendChild(row);
+    });
+  }
+  // stage the update; it goes live with the usual Save button, like any other edit
+  function dupApply(m, r, ps) {
+    var d = dupProfile(m.row[0]), newImg = pf.img, newSp = pf.sp, ready = pf.ready;
+    d.wait.then(function () {
+      var out = dupMerge(m.row, r, d.data, d.data ? ps.songs : [], ps.pic);
+      if (d.data && (d.data.songs || []).length >= 5 && ps.songs.length) toast("They already have 5 songs, so new ones weren't added. Use Edit to swap one out.", true);
+      if (!out.lines.length) { toast("Nothing to change for " + m.row[0] + "."); return; }
+      var cur = entries().filter(function (e) { return e.state !== "removed" && lc(e.row[0]) === lc(m.row[0]); })[0];
+      if (!cur) return;
+      if (cur.src === "added") aAdded[cur.idx] = out.row;
+      else { aRemoved[lc(cur.row[0])] = cur.row[0]; aAdded.push(out.row); }
+      if (d.data) {
+        var p = d.data, img = newImg || p.img || "";
+        pfSave({ songs: out.songs, old: m.row[0], sp: newImg ? newSp : (p.sp || ""), img: img, pic: out.pic, key: pfKey(p.img || "", p.songs || [], p.pic || ""), ready: ready }, m.row[0], out.row[4] || "");
+      }
+      toast("Updated " + m.row[0] + ".");
+      var keep = $("#aSearch").value; resetForm(); $("#aSearch").value = keep; renderArtists();
+    });
+  }
+  $("#aPlats").addEventListener("change", function (ev) { if (ev.target.type === "checkbox") ev.target.dataset.touched = "1"; });
+  ["input", "change", "click"].forEach(function (t) { $("#aForm").addEventListener(t, function () { setTimeout(dupRefresh, 0); }); });
+  setInterval(dupRefresh, 700); // lookups fill boxes without firing events
   $("#aForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var res = formRow(); if (res.error) { toast(res.error, true); return; }
     var r = res.row; if (!r[0]) { toast("Add a name first.", true); return; }
-    var taken = liveKeys(aEdit); if (!aSubUpd && taken[lc(r[0])]) { toast(r[0] + " is already in the list.", true); return; }
     var ps = pfCollect(); if (ps.error) { toast(ps.error, true); ps.field.focus(); return; }
+    var dup = dupMatch(); if (dup) { dupApply(dup, r, ps); return; }
+    if (!aSubUpd && liveKeys(aEdit)[lc(r[0])]) { toast(r[0] + " is already in the list.", true); return; }
+    if (!aEdit && isBl(r[0])) { toast(r[0] + " is on the blacklist" + blWhy(isBl(r[0])) + ". Remove it from the blacklist first (Artists > Blacklist).", true); return; }
     var snap = pfSnapshot(ps.songs, aEdit ? aEdit.row[0] : "", ps.pic);
     if (aSubEdit) {
+      // reviewing a submission: add it to the Music Index with the edits and take it off the queue
       if (artDirty()) { toast("Save or discard your unsaved artist changes first.", true); return; }
       var sid = aSubEdit, sb = $("#aSubmit"); sb.disabled = true;
       api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sid, row: r }) })
@@ -1954,6 +2153,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       .catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
   });
   $("#artDiscard").addEventListener("click", function () { if (confirm("Throw away the artist changes you haven't saved?")) loadArtists(); });
+  /* ---------- preview: the artist's profile pop-up as the Music Index would show it ---------- */
+  // Drawn in a sandboxed frame that loads the site's own stylesheets (the same ones the Music Index page links), with the same markup music.js builds.
   var PV_FIND = [["Spotify", "https://open.spotify.com/search/"], ["YouTube", "https://www.youtube.com/results?search_query="], ["Apple Music", "https://music.apple.com/us/search?term="], ["Tidal", "https://tidal.com/search?q="], ["SoundCloud", "https://soundcloud.com/search?q="], ["Bandcamp", "https://bandcamp.com/search?q="], ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="]];
   var PV_AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   var pvCss = null;
@@ -1965,6 +2166,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return pvCss;
   }
   function pvEsc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  // row = an artists.js row; prof = { pic, songs } (optional)
   function pvHtml(r, prof, css) {
     prof = prof || {};
     var sp = /^[A-Za-z0-9]{22}$/.test(r[4] || "") ? r[4] : "", L = r[5] && typeof r[5] === "object" ? r[5] : {}, H = Array.isArray(r[6]) ? r[6] : [];
@@ -2007,12 +2209,13 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       bc.addEventListener("click", close); mask.addEventListener("click", function (e) { if (e.target === mask) close(); });
       document.addEventListener("keydown", key, true);
       [bd, bp, bc].forEach(function (b) { bar.appendChild(b); });
-      frame.className = "pvframe"; frame.title = "Pop-up preview"; frame.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox");
+      frame.className = "pvframe"; frame.title = "Pop-up preview"; frame.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox"); // no allow-scripts: nothing can run in it; same-origin only lets the site fonts load
       frame.srcdoc = pvHtml(r, prof, css);
       box.appendChild(bar); box.appendChild(frame); box.appendChild(el("div", "pvnote", note || ""));
       mask.appendChild(box); document.body.appendChild(mask); bc.focus();
     });
   }
+  // the preview button on the artist form: what is typed in the form right now, including the custom picture and songs
   $("#aPreview").addEventListener("click", function () {
     var fr = formRow(); if (fr.error) { toast(fr.error, true); return; }
     if (!fr.row[0]) { toast("Add a name first.", true); $("#aName").focus(); return; }
@@ -2021,6 +2224,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     openPreview(fr.row, prof, "");
   });
 
+  /* ---------- look-ups on the add / edit form: Spotify match, MusicBrainz genres & links, profile picture & songs ---------- */
   var lkSeq = 0;
   function lkReset() { lkSeq++; pfReset(); $("#aLkMsg").textContent = ""; $("#aLkOut").innerHTML = ""; ["#aLkSpot", "#aLkMb", "#aLkProf"].forEach(function (id) { $(id).disabled = false; }); }
   function lkUrlBox(p) { return $("#aPlats").querySelector('input[type=url][data-p="' + p + '"]'); }
@@ -2093,9 +2297,13 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     });
   });
 
+  /* ---------- songs on the artist's profile pop-up: edit, add, remove, reorder, find ---------- */
+  // pf = the saved profile as the form opened: { sp, img, songs, key, ready }. The rows in the Songs box are the working copy.
+  // Like the profile picture, song edits are saved when the form is submitted; the artist list itself still needs Save changes.
   var SONG_MAX = 5, pf = { sp: "", img: "", pic: "", songs: [], key: "", ready: true, seq: 0, sgSeq: 0 };
   function pfKey(img, songs, pic) { return JSON.stringify([img || "", pic || "", songs.map(function (s) { return [s.n, s.t, s.id]; })]); }
   function songUrl(s) { return s && s.id ? "https://open.spotify.com/" + (s.t === "album" ? "album" : "track") + "/" + s.id : ""; }
+  // a pasted Spotify song or album link (or spotify:track:ID, or just the 22-character ID) -> { t, id }, or null
   function parseSong(v) {
     v = String(v || "").trim();
     var m = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album)\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/i.exec(v) || /^spotify:(track|album):([A-Za-z0-9]{22})$/i.exec(v);
@@ -2128,6 +2336,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     u.addEventListener("paste", function () { setTimeout(function () { songTitle(row); }, 0); });
     return row;
   }
+  // a link was pasted into a row with no title: ask Spotify for the song's name
   function songTitle(row) {
     var it = parseSong(row._u.value);
     if (!it || row._n.value.trim() || row._got === it.id) return;
@@ -2140,6 +2349,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     }, function (e) { if (row.isConnected) songMsg("Couldn't get the title (" + e.message + "). Type it in yourself.", true); });
   }
   function fillSongs(list) { var box = $("#aSongs"); box.innerHTML = ""; list.slice(0, SONG_MAX).forEach(function (s) { box.appendChild(songRow(s)); }); songsUI(); }
+  // small preview under the custom picture box, so a bad or broken link is obvious before saving
   function picPrev() {
     var box = $("#aPicPrev"), v = $("#aPic").value.trim(); box.innerHTML = "";
     if (!v) return;
@@ -2149,6 +2359,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     im.src = v; box.appendChild(im);
   }
   $("#aPic").addEventListener("input", picPrev);
+  // look for the artist's picture on the sites whose links are typed in the form (the server reads them, see src/picfind.js)
   var picSeq = 0;
   function picFindReset() { picSeq++; $("#aPicMsg").textContent = ""; $("#aPicOut").innerHTML = ""; $("#aPicFind").disabled = false; }
   $("#aPicFind").addEventListener("click", function () {
@@ -2178,6 +2389,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     $("#aPic").value = ""; picPrev(); picFindReset();
     $("#aSongsBox").classList.remove("busy"); $("#aSongFind").disabled = false; fillSongs([]); songMsg("");
   }
+  // editing an existing artist: fetch what is saved for them
   function pfLoad(name) {
     var seq = ++pf.seq; pf.ready = false; $("#aSongsBox").classList.add("busy"); songMsg("Loading songs\u2026");
     api("/api/admin/profile?name=" + encodeURIComponent(name)).then(function (p) {
@@ -2192,6 +2404,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       songMsg("Couldn't load this artist's songs (" + e.message + "). Close and reopen the form to try again. Their songs won't be changed.", true);
     });
   }
+  // the rows as clean songs, or { error, field } for the first row that isn't right
   function pfCollect() {
     var out = [], seen = {}, rows = songRows(), pic = $("#aPic").value.trim();
     if (pic && (!/^https:\/\/\S+$/i.test(pic) || pic.length > 500)) return { error: "The custom picture needs to be a link starting with https://", field: $("#aPic") };
@@ -2207,10 +2420,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return { songs: out, pic: pic };
   }
   function pfSnapshot(songs, oldName, pic) { return { songs: songs, old: oldName || "", sp: pf.sp, img: pf.img, pic: pic || "", key: pf.key, ready: pf.ready }; }
+  // called when the artist form is submitted: saves the songs (and picture) under the artist's final name
   function pfSave(snap, name, sp) {
-    if (!snap.ready) return Promise.resolve();
+    if (!snap.ready) return Promise.resolve(); // the saved songs never loaded, so don't touch them
     var renamed = !!snap.old && lc(snap.old) !== lc(name), img = snap.img;
-    if (img && snap.sp !== sp) img = "";
+    if (img && snap.sp !== sp) img = ""; // the picture belongs to one Spotify artist; the form's Spotify link is a different one now
     var changed = pfKey(img, snap.songs, snap.pic) !== snap.key;
     if (!changed && !renamed) return Promise.resolve();
     var empty = !img && !snap.pic && !snap.songs.length, items = {}, remove = [];
@@ -2228,11 +2442,13 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   });
   $("#aSongReset").addEventListener("click", function () { fillSongs(pf.songs); songMsg("Back to the saved songs."); });
   $("#aSongs").addEventListener("input", songsUI);
+  // Enter in a song box fills in the title instead of submitting the whole artist form
   $("#aSongs").addEventListener("keydown", function (ev) {
     if (ev.key !== "Enter") return;
     ev.preventDefault();
     var row = ev.target.closest && ev.target.closest(".srow"); if (row) songTitle(row);
   });
+  // "Find songs": look up this one artist on Spotify and put their top songs in the list (uses the Spotify link in the form, or finds it by name)
   $("#aSongFind").addEventListener("click", function () {
     if (!pf.ready) { toast("Still loading this artist's songs. Try again in a moment.", true); return; }
     if (lookupBusy) { toast("A lookup is already running.", true); return; }
@@ -2262,6 +2478,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       if (live()) songMsg(e.soft ? e.message : e.status === 429 ? "Spotify is rate-limiting. Try again in a minute." : (e.message || "Lookup failed"), true);
     }).then(function () { if (live()) btn.disabled = false; });
   });
+  /* ---------- list tools: duplicate / typo finder, export, import ---------- */
   var APL = function () { return (adata && adata.platforms) || ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"]; };
   var checkOn = false, checkT = 0, ignored = {};
   function liveEntries() { return entries().filter(function (e) { return e.state !== "removed"; }); }
@@ -2273,7 +2490,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#aToolsClose").addEventListener("click", function () { $("#aTools").hidden = true; checkOn = false; genOn = false; $("#aToolsBody").innerHTML = ""; });
 
   var SOCIALS = ["Bluesky", "Twitter", "Instagram"];
-  function cleanSocial(kind, raw) {
+  function cleanSocial(kind, raw) { // a handle or link in, a clean link out: "" (blank), the link, or null (not understood); the same rules as the Worker
     var v = String(raw == null ? "" : raw).trim(), m;
     if (!v) return "";
     if (kind === "Instagram") {
@@ -2289,13 +2506,14 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   function socialErr(k) { return "The " + k + " box needs " + (k === "Instagram" ? "an Instagram handle (like @name) or an instagram.com link." : k === "Twitter" ? "a Twitter handle (like @name) or a twitter.com / x.com link." : "a Bluesky handle (like name.bsky.social) or a bsky.app link."); }
   var WEB_ERR = "The website needs to be a web address, like https://example.com.";
-  function cleanWebsite(raw) {
+  function cleanWebsite(raw) { // the same rules as the Worker: "name.com" gets https:// added; "" blank, null not a web address
     var v = String(raw == null ? "" : raw).trim();
     if (!v) return "";
     if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = "https://" + v;
     return v.length <= 400 && /^https?:\/\/[^\s\/?#@]+\.[^\s\/?#@]+(?:[\/?#]\S*)?$/i.test(v) ? v : null;
   }
   function hasPlatLinks(l) { return !!l && typeof l === "object" && Object.keys(l).some(function (k) { return k !== "Website" && SOCIALS.indexOf(k) < 0; }); }
+  /* --- row <-> plain object --- */
   function rowToObj(r) {
     return { name: r[0], genres: r[1] ? r[1].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [], platforms: r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : [],
       radio: !!r[3], spotify: r[4] || "", links: r[5] || {}, hidden: r[6] || [] };
@@ -2339,6 +2557,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   function canon(r) { var c = objToRow(rowToObj(r)); return c.row ? JSON.stringify(c.row) : JSON.stringify(r); }
 
+  /* --- export --- */
   function download(name, text, type) {
     var a = document.createElement("a"), url = URL.createObjectURL(new Blob([text], { type: type }));
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
@@ -2366,6 +2585,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#aExportCsv").addEventListener("click", function () { exportList("csv"); });
   $("#aExportJson").addEventListener("click", function () { exportList("json"); });
 
+  /* --- import --- */
   function parseCsv(text) {
     var rows = [], row = [], f = "", inq = false, i = 0, c;
     text = text.replace(/^﻿/, "");
@@ -2413,6 +2633,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       if (seen[k]) { errors.push("Row " + (i + 1) + ": " + res.row[0] + " appears twice in the file (first one used)"); return; }
       seen[k] = 1;
       var ex = live[k];
+      if (!ex && isBl(res.row[0])) { errors.push("Row " + (i + 1) + ": " + res.row[0] + " is on the blacklist" + blWhy(isBl(res.row[0]))); return; }
       if (!ex) plan.add.push(res.row);
       else if (canon(ex.row) === JSON.stringify(res.row)) plan.same++;
       else plan.change.push({ e: ex, row: res.row });
@@ -2462,6 +2683,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     rd.readAsText(f);
   });
 
+  /* --- duplicate / typo finder --- */
   function normName(n) {
     var s = String(n).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
     return s || lc(n);
@@ -2474,6 +2696,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
     return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
   }
+  // pairs of distinct strings (length >= minLen) that are one edit apart; uses a delete-one-character index so it stays fast
   function nearPairs(keys, minLen) {
     var idx = {}, out = [], seen = {};
     keys.forEach(function (s, n) {
@@ -2495,6 +2718,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     live.forEach(function (e) { var k = normName(e.row[0]); (byNorm[k] = byNorm[k] || []).push(e); });
     var keys = Object.keys(byNorm);
     keys.forEach(function (k) { if (byNorm[k].length > 1) groups.push({ kind: "same", key: "n:" + k, items: byNorm[k] }); });
+    // similar names: union the one-edit-apart pairs into groups
     var parent = keys.map(function (_, i) { return i; });
     function find(x) { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
     nearPairs(keys, 5).forEach(function (p) { parent[find(p[0])] = find(p[1]); });
@@ -2505,12 +2729,13 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       var its = []; gm[r].forEach(function (k) { its = its.concat(byNorm[k]); });
       groups.push({ kind: "similar", key: "s:" + gm[r].slice().sort().join("|"), items: its });
     });
+    // genre spellings
     var gc = {}, gdisp = {};
     live.forEach(function (e) { genresOf(e.row).forEach(function (g) { gc[g] = (gc[g] || 0) + 1; }); });
     var names = Object.keys(gc), gk = names.map(function (g) { return g.replace(/[^A-Z0-9À-￿]+/g, ""); }), sug = {};
     function consider(a, b, same) {
       var x = names[a], y = names[b];
-      if (!same && gc[x] > 25 && gc[y] > 25) return;
+      if (!same && gc[x] > 25 && gc[y] > 25) return; // two well-used genres are almost certainly both real
       var from = x, to = y; if (gc[x] > gc[y] || (gc[x] === gc[y] && x < y)) { from = y; to = x; }
       var key = from + ">" + to; sug[key] = { key: "g:" + key, from: from, to: to, nf: gc[from], nt: gc[to], same: same };
     }
@@ -2570,9 +2795,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   function scheduleCheck() { clearTimeout(checkT); checkT = setTimeout(function () { if (checkOn) runCheck(); }, 400); }
   $("#aCheck").addEventListener("click", function () { if (!adata) { toast("The artist list hasn't loaded yet.", true); return; } runCheck(true); });
+  /* ---------- bulk edit + genre manager ---------- */
   function gNorm(s) { return String(s).replace(/\s+/g, " ").trim().toUpperCase(); }
   function gParse(s) { var out = []; String(s).split(",").forEach(function (x) { x = gNorm(x); if (x && out.indexOf(x) < 0) out.push(x); }); return out; }
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+  // Runs tf(obj) on each entry (tf edits o.genres / o.radio) and saves only the rows that really changed, as edits.
+  // Returns { changed, skipped } or { error }. Nothing is touched if the edits wouldn't fit.
   function applyToEntries(list, tf) {
     var plan = [], skipped = 0, need = 0;
     list.forEach(function (e) {
@@ -2609,6 +2837,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#bClear").addEventListener("click", function () { aSel = {}; renderArtists(); });
 
   var aEditKey = "";
+  // while editing an existing artist the form sits where its row was; otherwise it lives in its home spot above the list
   function placeForm() {
     var f = $("#aForm"), home = $("#aFormHome"), list = $("#aList"), tgt = null;
     [].forEach.call(list.children, function (c) { if (c.dataset && c.dataset.k) { c.style.display = ""; if (aEdit && aEditKey && !f.hidden && c.dataset.k === aEditKey) tgt = c; } });
@@ -2622,6 +2851,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#aForm").addEventListener("keydown", function (ev) { if (ev.key === "Escape") $("#aCancel").click(); });
   $("#aMoreMenu .menu").addEventListener("click", function (ev) { if (ev.target.closest("button")) $("#aMoreMenu").open = false; });
 
+  /* ---------- needs-info dashboard ---------- */
   function renderNeeds(all) {
     var box = $("#aNeeds"), live = all.filter(function (e) { return e.state !== "removed"; });
     var c = { gen: 0, plat: 0, spot: 0, links: 0, full: 0 };
@@ -2649,13 +2879,14 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     $("#aList").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
+  /* ---------- paste a list of names (or a Spotify playlist) ---------- */
   var MULTI = /,\s| & | feat\.? | ft\.? | × /i;
   function postJSON(path, data) { return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); }
   function checkList(box, title, items, checked, open) {
     var d = el("details"), s = el("summary", null, title + " (" + items.length + ")"), list = el("div", "pl"), boxes = [];
     if (open) d.open = true;
     d.appendChild(s); d.appendChild(list);
-    if (items.length > 1) {
+    if (items.length > 1) { // one click to tick (or untick) everything in this group
       var all = el("button", "btn sm", "Tick all"); all.type = "button";
       all.addEventListener("click", function () { var on = all.textContent === "Tick all"; boxes.forEach(function (b) { b.cb.checked = on; }); all.textContent = on ? "Untick all" : "Tick all"; });
       list.appendChild(all);
@@ -2687,12 +2918,13 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       }).catch(function (e) { toast(e.message, true); }).then(function () { getB.disabled = false; getB.textContent = "Get artists from playlist"; });
     });
     prevB.addEventListener("click", function () {
-      var live = {}, loose = {}, seen = {}, g = { add: [], same: [], like: [], multi: [], rep: 0 };
+      var live = {}, loose = {}, seen = {}, g = { add: [], same: [], like: [], multi: [], black: [], rep: 0 };
       liveEntries().forEach(function (e) { live[lc(e.row[0])] = 1; var n = normName(e.row[0]); if (!loose[n]) loose[n] = e.row[0]; });
       ta.value.split(/\r?\n/).forEach(function (line) {
         var name = line.replace(/\s+/g, " ").trim(); if (!name) return;
         var k = lc(name); if (seen[k]) { g.rep++; return; } seen[k] = 1;
         if (live[k]) { g.same.push(name); return; }
+        if (isBl(name)) { g.black.push(name + blWhy(isBl(name))); return; }
         var n = normName(name);
         if (loose[n]) { g.like.push({ label: name, note: "looks like " + loose[n] }); return; }
         if (MULTI.test(name)) { g.multi.push({ label: name, note: "may credit two artists" }); return; }
@@ -2700,11 +2932,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       });
       g.like.forEach(function (x) { x.name = x.label; }); g.multi.forEach(function (x) { x.name = x.label; });
       out.innerHTML = "";
-      out.appendChild(el("div", "meta", g.add.length + " new · " + g.same.length + " already on the index · " + g.like.length + " look-alikes · " + g.multi.length + " may credit two artists" + (g.rep ? " · " + g.rep + " repeated" : "")));
+      out.appendChild(el("div", "meta", g.add.length + " new · " + g.same.length + " already on the index · " + g.like.length + " look-alikes · " + g.multi.length + " may credit two artists" + (g.black.length ? " · " + g.black.length + " blacklisted (skipped)" : "") + (g.rep ? " · " + g.rep + " repeated" : "")));
       var boxes = [];
       if (g.add.length) boxes = boxes.concat(checkList(out, "New", g.add, true, true));
       if (g.like.length) boxes = boxes.concat(checkList(out, "Probably already on the index (tick to add anyway)", g.like, false, false));
       if (g.multi.length) boxes = boxes.concat(checkList(out, "May credit two artists (tick to add anyway)", g.multi, false, false));
+      if (g.black.length) { var db = el("details"); db.appendChild(el("summary", null, "Blacklisted, skipped (" + g.black.length + ")")); db.appendChild(el("div", "meta", g.black.join(" · "))); out.appendChild(db); }
       if (g.same.length) { var ds = el("details"); ds.appendChild(el("summary", null, "Already on the index (" + g.same.length + ")")); ds.appendChild(el("div", "meta", g.same.join(" · "))); out.appendChild(ds); }
       var acts = el("div", "acts"), go = el("button", "btn pri sm", "Stage ticked artists"), no = el("button", "btn sm", "Cancel"); go.type = "button"; no.type = "button";
       go.addEventListener("click", function () {
@@ -2727,6 +2960,64 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
 
+  /* ---------- blacklist: names that can't be added to the Music Index ---------- */
+  var bl = [], blKeys = {}; // bl: [{ name, reason }]
+  function blSet(names) { bl = (names || []).slice(); blKeys = {}; bl.forEach(function (e) { blKeys[normName(e.name)] = e; }); }
+  function isBl(n) { return blKeys[normName(n)] || null; } // the entry, or null
+  function blWhy(e) { return e && e.reason ? " (reason: " + e.reason + ")" : ""; }
+  function blText() { return bl.map(function (e) { return e.reason ? e.name + " | " + e.reason : e.name; }).join("\n"); }
+  function loadBl() { return api("/api/admin/blacklist").then(function (d) { blSet(d.names); }).catch(function () {}); }
+  var blRows = [], blEdited = false;
+  function blCanon(rows) { return JSON.stringify(rows.map(function (r) { return [r.name.trim(), (r.reason || "").trim()]; }).filter(function (r) { return r[0]; })); }
+  function blDirty() { return blCanon(blRows) !== blCanon(bl); }
+  function blDraft() { blEdited = false; blRows = bl.map(function (e) { return { name: e.name, reason: e.reason || "" }; }); }
+  function blRender() {
+    var list = $("#blList"); list.innerHTML = "";
+    blRows.forEach(function (r, i) {
+      var row = el("div", "arow fr"), ai = el("div", "ai"), nm = el("input", "field"), rs = el("input", "field"), ab = el("div", "ab"), rm = el("button", "btn sm danger", "Remove");
+      nm.value = r.name; nm.maxLength = 120; nm.placeholder = "Artist name"; nm.setAttribute("aria-label", "Artist name");
+      rs.value = r.reason; rs.maxLength = 200; rs.placeholder = "Reason"; rs.setAttribute("aria-label", "Reason"); rs.style.marginTop = "8px";
+      nm.addEventListener("input", function () { r.name = nm.value; blEdited = true; blState(); });
+      rs.addEventListener("input", function () { r.reason = rs.value; blEdited = true; blState(); });
+      rm.type = "button"; rm.addEventListener("click", function () { blRows.splice(i, 1); blEdited = true; blRender(); });
+      ai.appendChild(nm); ai.appendChild(rs); ab.appendChild(rm); row.appendChild(ai); row.appendChild(ab); list.appendChild(row);
+    });
+    blState(); blHits();
+  }
+  function blState() { var d = blDirty(); $("#blSave").disabled = !d; $("#blDiscard").disabled = !d; }
+  function blHits() { // artists in the index right now that match the saved blacklist
+    var hit = $("#blHits"); hit.innerHTML = "";
+    var m = liveEntries().filter(function (e) { return isBl(e.row[0]); });
+    if (!m.length) return;
+    hit.appendChild(el("div", "dwarn", plural(m.length, "artist") + " in the index: " + m.slice(0, 20).map(function (e) { return e.row[0] + blWhy(isBl(e.row[0])); }).join(", ") + (m.length > 20 ? "…" : "")));
+    var rm = el("button", "btn sm danger", "Remove from index"); rm.type = "button";
+    rm.addEventListener("click", function () {
+      if (!confirm("Remove " + plural(m.length, "artist") + " from the Music Index?")) return;
+      var idx = [];
+      m.forEach(function (e) { if (e.src === "added") idx.push(e.idx); else aRemoved[lc(e.row[0])] = e.row[0]; });
+      idx.sort(function (a, b) { return b - a; }).forEach(function (i) { aAdded.splice(i, 1); });
+      aSel = {}; bulkDone(plural(m.length, "artist") + " removed."); blHits();
+    });
+    hit.appendChild(rm);
+  }
+  function artView(v) {
+    $("#aIndexView").hidden = v !== "index"; $("#aBlacklistView").hidden = v !== "blacklist";
+    $("#aViewIndex").setAttribute("aria-selected", String(v === "index")); $("#aViewBlacklist").setAttribute("aria-selected", String(v === "blacklist"));
+    if (v === "blacklist") { if (!blEdited) blDraft(); blRender(); }
+  }
+  $("#aViewIndex").addEventListener("click", function () { artView("index"); });
+  $("#aViewBlacklist").addEventListener("click", function () { loadBl().then(function () { artView("blacklist"); }); });
+  $("#blAdd").addEventListener("click", function () { blRows.push({ name: "", reason: "" }); blEdited = true; blRender(); var f = $("#blList").querySelectorAll("input"); if (f.length > 1) f[f.length - 2].focus(); });
+  $("#blDiscard").addEventListener("click", function () { blDraft(); blRender(); });
+  $("#blSave").addEventListener("click", function () {
+    var btn = $("#blSave"); btn.disabled = true;
+    var names = blRows.map(function (r) { return { name: r.name.replace(/\s+/g, " ").trim(), reason: (r.reason || "").replace(/\s+/g, " ").trim() }; }).filter(function (r) { return r.name; });
+    api("/api/admin/blacklist", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ names: names }) })
+      .then(function (d) { blSet(d.names); blDraft(); blRender(); toast("Blacklist saved (" + plural(bl.length, "name") + ")."); })
+      .catch(function (e) { toast(e.message, true); blState(); });
+  });
+
+  /* ---------- lookups on the selected artists (MusicBrainz suggestions, Spotify IDs) ---------- */
   var lookupBusy = false;
   function kfmt(n) { return n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(n); }
   function sugFor(row, s) {
@@ -2794,7 +3085,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       acts.appendChild(go); acts.appendChild(no); out.appendChild(acts);
     }
     (function next(i) {
-      if (!$("#aToolsBody").contains(status)) { lookupBusy = false; return; }
+      if (!$("#aToolsBody").contains(status)) { lookupBusy = false; return; } // panel was closed
       if (stop) return finish("Stopped at " + i + " of " + list.length + ".");
       if (i >= list.length) return finish("");
       status.textContent = (i + 1) + " / " + list.length + (todo.length > list.length ? " (of " + todo.length + ")" : "") + " · " + list[i].row[0];
@@ -2811,7 +3102,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#bSuggest").addEventListener("click", function () { lookupTool(LOOKUPS.suggest); });
   $("#bSpotify").addEventListener("click", function () { lookupTool(LOOKUPS.spotify); });
 
-  var bfCache = {};
+  /* ---------- Spotify backfill: look up every artist that has no Spotify ID ---------- */
+  var bfCache = {}; // lowercase name -> match or { miss: 1 }. Kept until the page reloads, so a stopped run carries on where it left off.
   function spotifyBackfill() {
     if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
     if (lookupBusy) { toast("A lookup is already running.", true); return; }
@@ -2912,6 +3204,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   $("#aBackfill").addEventListener("click", spotifyBackfill);
 
+  /* ---------- MusicBrainz backfill: fill blank genres, links (Spotify, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud) and social accounts (Bluesky, Twitter / X) for every artist ---------- */
+  // Same job as tools/fill-genres.py. Answers are remembered in this browser for 60 days, so a stopped run carries on where it left off.
   var MB_KEY = "fm_mb_cache_v1", MB_DAYS = 60;
   var mbCache = (function () {
     var m = {};
@@ -2926,6 +3220,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (!wantL) return false;
     return APL().some(function (p) { return p === "Spotify" ? !row[4] : !lk[p]; });
   }
+  // what MusicBrainz's answer would add to this row (blanks only); null when it adds nothing
   function mbAdd(row, s, wantG, wantL, wantS) {
     if (!s || s.miss) return null;
     var add = { genres: [], spotify: "", links: {}, socials: {}, mbid: s.mbid || "" }, lk = row[5] && typeof row[5] === "object" ? row[5] : {};
@@ -2937,10 +3232,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (wantS) Object.keys(s.socials || {}).forEach(function (p) { if (!lk[p]) add.socials[p] = s.socials[p]; });
     return add.genres.length || add.spotify || Object.keys(add.links).length || Object.keys(add.socials).length ? add : null;
   }
+  // true when something already on the artist's line agrees with the match (same Spotify id, or the platform is already listed for them)
   function mbBacked(row, s) {
     if (row[4] && s.spotify && s.spotify === row[4]) return true;
     var lk = row[5] && typeof row[5] === "object" ? row[5] : {}, same = function (a, b) { return String(a).toLowerCase().replace(/\/+$/, "") === String(b).toLowerCase().replace(/\/+$/, ""); };
-    if (Object.keys(s.links || {}).some(function (p) { return lk[p] && same(lk[p], s.links[p]); })) return true;
+    if (Object.keys(s.links || {}).some(function (p) { return lk[p] && same(lk[p], s.links[p]); })) return true; // one of their saved links is exactly the one MusicBrainz lists
     var listed = platsOf(row);
     return Object.keys(s.links || {}).some(function (p) { return listed.indexOf(p) >= 0; }) || (!!s.spotify && listed.indexOf("Spotify") >= 0);
   }
@@ -2963,6 +3259,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     function wantG() { return ckG.checked; }
     function wantL() { return ckL.checked; }
     function wantS() { return ckS.checked; }
+    // an answer saved before social accounts were looked up has no "socials" in it: it counts as not looked up yet when socials are wanted
     function have(s) { return !!s && (!wantS() || s.socials !== undefined); }
     function todoList() { return liveEntries().filter(function (e) { return mbMissing(e.row, wantG(), wantL(), wantS()); }); }
     function fresh(e) { return have(mbCache[lc(e.row[0])]); }
@@ -2986,7 +3283,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         if (s.status === "ambiguous") { amb.push(n); return; }
         var a = mbAdd(e.row, s, wantG(), wantL(), wantS()); if (!a) { none.push(n); return; }
         var it = { label: n, name: n, note: mbNote(a), href: a.mbid ? "https://musicbrainz.org/artist/" + a.mbid : "", add: a };
-        if (!a.spotify && !Object.keys(a.links).length && !Object.keys(a.socials).length) sure.push(it);
+        if (!a.spotify && !Object.keys(a.links).length && !Object.keys(a.socials).length) sure.push(it); // genres only: low risk
         else if (mbBacked(e.row, s)) sure.push(it); else maybe.push(it);
       });
       out.appendChild(el("div", "meta", sure.length + " backed up · " + maybe.length + " not backed up · " + amb.length + " ambiguous names · " + none.length + " nothing new" + (waiting ? " · " + waiting + " not looked up yet" : "") + (failed ? " · " + failed + " lookups failed (retried next time)" : "")));
@@ -3006,7 +3303,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           if (!ob.spotify && a.spotify) ob.spotify = a.spotify;
           ob.links = Object.assign({}, a.links, a.socials, ob.links || {});
           var on = [].concat(Object.keys(a.links), a.spotify ? ["Spotify"] : []);
-          ob.hidden = (ob.hidden || []).filter(function (h) { return on.indexOf(h) < 0 && !on.some(function (p) { return lc(p) === lc(h); }); });
+          ob.hidden = (ob.hidden || []).filter(function (h) { return on.indexOf(h) < 0 && !on.some(function (p) { return lc(p) === lc(h); }); }); // MusicBrainz says they are on it, so show it again
           var c = objToRow(ob); if (c.error || JSON.stringify(c.row) === canon(cur.row)) return;
           plan.push({ e: cur, row: c.row }); if (cur.src === "base") need++;
         });
@@ -3057,6 +3354,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   $("#aMbFill").addEventListener("click", mbBackfill);
 
+  /* ---------- Profile pictures & songs: for artists with a Spotify ID, fetch the picture and two songs shown on their profile pop-up ---------- */
+  // These are saved straight away (not staged): they are looked up from the Spotify ID, and they live apart from the artist list.
   function profFill() {
     if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
     if (lookupBusy) { toast("A lookup is already running.", true); return; }
@@ -3151,6 +3450,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   $("#bRadioOn").addEventListener("click", function () { bulkRadio(true); });
   $("#bRadioOff").addEventListener("click", function () { bulkRadio(false); });
+  // hide (untick) every platform an artist has no link for; platforms with a link stay shown
   function noLinkHidden(o) { return APL().filter(function (p) { return !(p === "Spotify" ? o.spotify : (o.links && o.links[p])); }); }
   $("#bHideNoLink").addEventListener("click", function () {
     var sel = selEntries(); if (!sel.length) return;
@@ -3159,6 +3459,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (!r.changed) { toast((r.skipped ? "Nothing changed" + skipNote(r.skipped) : "They already hide every platform without a link") + ".", !!r.skipped); return; }
     bulkDone("Hid platforms with no link on " + plural(r.changed, "artist") + skipNote(r.skipped) + ".");
   });
+  // in the add / edit form: untick every platform whose link box is empty
   $("#aUncheckEmpty").addEventListener("click", function () {
     var n = 0;
     Array.prototype.forEach.call($("#aPlats").querySelectorAll(".pi"), function (w) {
@@ -3177,6 +3478,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     bulkDone(plural(sel.length, "artist") + " removed.");
   });
 
+  /* genre manager: every genre with its count; rename (= merge into a new name), delete from everyone */
   function genreTally() { var t = {}; liveEntries().forEach(function (e) { genresOf(e.row).forEach(function (g) { t[g] = (t[g] || 0) + 1; }); }); return t; }
   function renderGenres() {
     if (!genOn || !genUI) return;
@@ -3248,6 +3550,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   });
   $("#tabArtists").addEventListener("click", function () { setTab("artists"); });
 
+  /* ---------- artist submissions ---------- */
   var sdata = null, sKind = "artists";
   function loadSubs() {
     return api("/api/admin/submissions").then(function (d) { sdata = d; renderSubs(); })
@@ -3308,6 +3611,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   $("#sKindArtists").addEventListener("click", function () { sKind = "artists"; if (sdata) renderSubs(); });
   $("#sKindMusic").addEventListener("click", function () { sKind = "music"; if (sdata) renderSubs(); });
+  // what an update request would change: one line per field, old value on the left and new value on the right
   function subChanges(s) {
     var box = el("div", "chg"), offered = s.offered || [], same = [];
     function line(field, kind, label, was, now) {
@@ -3349,6 +3653,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var ai = el("div", "ai"); ai.appendChild(el("div", "an", r[0]));
     if (!s.update) ai.appendChild(el("div", "ag", s.genresNew ? "Genres: " + (s.oldGenres || "none") + " \u2192 " + r[1] : r[1] || "No genres"));
     var al = el("div", "al");
+    // a request for an artist that is already listed: show only the links it would add (the row itself is the artist as it would be after approving)
     (s.update ? [] : subLinks(r)).forEach(function (l) {
       if (!/^https:\/\//i.test(l[1])) return;
       var host = l[1].replace(/^https:\/\//i, "").replace(/^www\./i, "").split("/")[0];
@@ -3367,12 +3672,13 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     }
     row.appendChild(ai);
     var ab = el("div", "ab");
-    var stuck = !!(s.dup || s.gone || s.noop);
+    var stuck = !!(s.dup || s.gone || s.noop); // nothing to approve
     var yes = el("button", "btn sm pri", "Approve"); yes.type = "button"; yes.disabled = stuck;
     var ed = el("button", "btn sm", "Edit"); ed.type = "button";
     var no = el("button", "btn sm danger", "Reject"); no.type = "button";
     function lock(on) { yes.disabled = on || stuck; ed.disabled = on || !!s.gone; no.disabled = on; pv.disabled = on; }
     ed.disabled = !!s.gone;
+    // open the submission in the artist editor to fix names, genres, links or platforms before it goes in the index
     ed.addEventListener("click", function () {
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
       resetForm(); rowToForm(r); aSubEdit = s.id;
@@ -3401,6 +3707,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       pv.disabled = true;
       api("/api/admin/profile?name=" + encodeURIComponent(r[0])).then(function (p) { return p || {}; }, function () { return {}; }).then(function (p) {
         pv.disabled = false;
+        // a Spotify picture belongs to one Spotify artist: it is not shown if the request changes the Spotify link
         var img = p.pic || (p.img && (!p.sp || p.sp === r[4]) ? p.img : "");
         openPreview(r, { pic: img, songs: p.songs || [] }, "");
       });
@@ -3409,6 +3716,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   $("#tabSubmissions").addEventListener("click", function () { setTab("submissions"); loadSubs(); });
 
+  /* ---------- review changes: summary + diff (unsaved changes, and "what would restoring do") ---------- */
   var MAXROWS = 150, MAXLINES = 25;
   function eff(state, base) {
     var gone = {}, out = {}, order = [];
@@ -3424,6 +3732,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   function listDiff(a, b) { return { add: b.filter(function (x) { return a.indexOf(x) < 0; }), rem: a.filter(function (x) { return b.indexOf(x) < 0; }) }; }
   function signed(d) { return d.add.map(function (x) { return "+" + x; }).concat(d.rem.map(function (x) { return "−" + x; })).join(", "); }
+  // what changed on one artist, as { parts: [text], genreOnly: bool, g: {add, rem} }
   function artistChange(a, b) {
     var parts = [], other = false, g = listDiff(a.genres, b.genres);
     if (g.add.length || g.rem.length) parts.push("genres " + signed(g));
@@ -3448,6 +3757,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       var a = norm(A.map[k]), b = norm(B.map[k]), c = artistChange(a, b);
       if (c.parts.length) common.push({ row: B.map[k], name: b.name, c: c });
     });
+    // genres that no longer exist anywhere: where did their artists go?
     var cnt0 = {}, cnt1 = {};
     A.order.forEach(function (k) { genresOf(A.map[k]).forEach(function (g) { cnt0[g] = 1 + (cnt0[g] || 0); }); });
     B.order.forEach(function (k) { genresOf(B.map[k]).forEach(function (g) { cnt1[g] = 1 + (cnt1[g] || 0); }); });
@@ -3455,7 +3765,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     Object.keys(cnt0).sort().forEach(function (g) {
       if (cnt1[g]) return;
       var users = common.filter(function (x) { return x.c.g.rem.indexOf(g) >= 0; });
-      if (!users.length) return;
+      if (!users.length) return; // every artist that had it was removed: nothing to explain
       var tally = {}; users.forEach(function (x) { x.c.g.add.forEach(function (h) { tally[h] = 1 + (tally[h] || 0); }); });
       var best = null; Object.keys(tally).forEach(function (h) { if (!best || tally[h] > tally[best]) best = h; });
       var op = { from: g, n: users.length };
@@ -3492,6 +3802,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return adCache.d;
   }
 
+  // small DOM helpers for the diff panel
   function dsec(box, t) { box.appendChild(el("div", "dsec", t)); }
   function drow(box, cls, tag, name, detail) {
     var r = el("div", "drow"), n = el("div", "dn");
@@ -3528,6 +3839,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (btn) btn.textContent = box.hidden ? "Review changes" : "Hide changes";
   }
 
+  // artists: bar summary + review panel
   var artReviewOpen = false;
   function paintArtistBar() {
     var dirty = artDirty();
@@ -3551,6 +3863,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (artReviewOpen) paintArtistDiff(); else { $("#artDiff").hidden = true; $("#artReview").textContent = "Review changes"; }
   });
 
+  // text: what changed, as rows of { item, from, to }
   function textRows(items, valueOf) {
     var rows = [];
     items.forEach(function (i) { var to = valueOf(i); if (to != null && to !== i.value) rows.push({ item: i, from: i.value, to: to }); });
@@ -3601,6 +3914,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (textReviewOpen) paintTextDiff(); else { $("#textDiff").hidden = true; $("#textReview").textContent = "Review changes"; }
   });
 
+  /* ---------- History tab: kept versions + change log ---------- */
   var hKind = "artists";
   function ago(iso) {
     var s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
@@ -3681,7 +3995,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     }).catch(function (e) { if (e.status === 401) show("login"); else { toast(e.message, true); if (e.status === 404) loadHistory(); } })
       .then(function () { btn.disabled = false; });
   }
-  var KIND_LABEL = { artists: "Artists", text: "Text", image: "Images", restore: "Restore", submission: "Submission", theme: "Theme", menus: "Radio menus" };
+  var KIND_LABEL = { artists: "Artists", text: "Text", image: "Images", restore: "Restore", submission: "Submission", theme: "Theme", menus: "Radio menus", blacklist: "Blacklist" };
   function renderLog(entries) {
     var list = $("#hList"); list.innerHTML = "";
     $("#hCount").textContent = entries.length ? entries.length + " changes" : "";
@@ -3704,6 +4018,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#hKindLog").addEventListener("click", function () { hKind = "log"; loadHistory(); });
   $("#tabHistory").addEventListener("click", function () { setTab("history"); loadHistory(); });
 
+  /* ---------- analytics ---------- */
   var aDays = 30;
   function aCard(label, value) {
     var c = el("div", "fr"); c.style.cssText = "padding:14px 18px;min-width:130px;flex:1";
@@ -3758,6 +4073,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       aData = d; renderAnalytics(d);
     }).catch(function (e) { if (e.status === 401) show("login"); else { $("#aNote").textContent = ""; toast(e.message, true); } });
   }
+  /* Artists section: every artist with activity, most clicked first, and which links were opened on each artist's page. */
   function renderArtistsView(d, body) {
     var rows = d.artistTable || [];
     $("#aNote").textContent = "Last " + d.days + " days.";
