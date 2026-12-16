@@ -500,6 +500,8 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-links.mx-menu a[data-s][data-s="Bluesky"]:hover::after, .mx-prof-links.mx-menu a[data-s][data-s="Bluesky"]:focus-visible::after { background: #1185fe; }
 .mx-prof-links.mx-menu a[data-s][data-s="Twitter"] { --frame: #1d9bf0; }
 .mx-prof-links.mx-menu a[data-s][data-s="Twitter"]:hover::after, .mx-prof-links.mx-menu a[data-s][data-s="Twitter"]:focus-visible::after { background: #1d9bf0; }
+.mx-prof-links.mx-menu a[data-s][data-s="Instagram"] { --frame: #d62976; }
+.mx-prof-links.mx-menu a[data-s][data-s="Instagram"]:hover::after, .mx-prof-links.mx-menu a[data-s][data-s="Instagram"]:focus-visible::after { background: #d62976; }
 .mx-prof-links.mx-menu a[data-p="YouTube"] { --frame: #ff3b3b; }
 .mx-prof-links.mx-menu a[data-p="YouTube"]:hover::after, .mx-prof-links.mx-menu a[data-p="YouTube"]:focus-visible::after { background: #ff3b3b; }
 .mx-prof-links.mx-menu a[data-p="Apple Music"] { --frame: #fa5c70; }

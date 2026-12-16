@@ -119,6 +119,11 @@ function classifySocial(url) {
     const v = cleanSocial("Bluesky", "https://bsky.app/profile/" + parts[1]);
     return v ? ["Bluesky", v] : null;
   }
+  if (host === "instagram.com") {
+    if (!parts[0]) return null;
+    const v = cleanSocial("Instagram", "https://www.instagram.com/" + parts[0]);
+    return v ? ["Instagram", v] : null;
+  }
   if (host === "twitter.com" || host === "x.com" || host === "mobile.twitter.com") {
     if (!parts[0] || TW_RESERVED.has(parts[0].toLowerCase())) return null;
     const v = cleanSocial("Twitter", "https://x.com/" + parts[0]);

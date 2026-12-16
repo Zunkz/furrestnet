@@ -95,8 +95,10 @@
     if (r[5] && typeof r[5] === "object") {
       if (typeof r[5].Bluesky === "string" && /^https:\/\/bsky\.app\/profile\/[^\s]+$/i.test(r[5].Bluesky)) el._s.Bluesky = r[5].Bluesky;
       if (typeof r[5].Twitter === "string" && /^https:\/\/(x|twitter)\.com\/[A-Za-z0-9_]{1,15}$/i.test(r[5].Twitter)) el._s.Twitter = r[5].Twitter;
+      if (typeof r[5].Instagram === "string" && /^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}$/i.test(r[5].Instagram)) el._s.Instagram = r[5].Instagram;
     }
     el._q = (r[0] + " " + r[1]).toLowerCase();
+    el._u = (window.FM_UPDATED && window.FM_UPDATED[String(r[0]).toLowerCase()]) || (window.FM_NEW && window.FM_NEW[String(r[0]).toLowerCase()]) || ""; // YYYY-MM-DD of the last change ("" = unchanged since the shipped list)
     el._n = r[0]; el._gc = el._g.length; el._pc = el._p.length;
     el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; allG[g.toLowerCase()] = g; });
     el._p.forEach(function (p) { tp[p] = (tp[p] || 0) + 1; });
@@ -273,7 +275,7 @@
     pGen.hidden = !c._g.length;
     fillMenu(c, pLinks);
         pSocials.innerHTML = "";
-    [["Bluesky", themed("assets/icons/social-bluesky.png")], ["Twitter", themed("assets/icons/social-twitter.png")]].forEach(function (x) {
+    [["Bluesky", themed("assets/icons/social-bluesky.png")], ["Twitter", themed("assets/icons/social-twitter.png")], ["Instagram", themed("assets/icons/social-instagram.png")]].forEach(function (x) {
       if (!c._s[x[0]]) return;
       var a = document.createElement("a"), im = new Image();
       a.href = c._s[x[0]]; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-s", x[0]);
@@ -355,7 +357,7 @@
   mk(np, tn ? { "New": tn } : {}, "new");
   if ($("mxSecR")) $("mxSecR").hidden = !(tr || tn);
   
-  var SORTS = [["az", "Name A–Z"], ["za", "Name Z–A"], ["gen", "Most genres"], ["genl", "Fewest genres"], ["radio", "Furry Radio first"], ["plat", "Most platforms"]], sortBy = "az", sortBox = $("mxSort");
+  var SORTS = [["az", "Name A–Z"], ["za", "Name Z–A"], ["gen", "Most genres"], ["genl", "Fewest genres"], ["radio", "Furry Radio first"], ["plat", "Most platforms"], ["upd", "Recently updated"]], sortBy = "az", sortBox = $("mxSort");
   function cmpName(a, b) { return sortKey(a._n).localeCompare(sortKey(b._n), undefined, { sensitivity: "base" }) || String(a._n).localeCompare(String(b._n)); }
   var CMP = {
     az: cmpName,
@@ -363,7 +365,8 @@
     gen: function (a, b) { return b._gc - a._gc || cmpName(a, b); },
     genl: function (a, b) { return a._gc - b._gc || cmpName(a, b); },
     radio: function (a, b) { return (b._r ? 1 : 0) - (a._r ? 1 : 0) || cmpName(a, b); },
-    plat: function (a, b) { return b._pc - a._pc || cmpName(a, b); }
+    plat: function (a, b) { return b._pc - a._pc || cmpName(a, b); },
+    upd: function (a, b) { return (a._u < b._u ? 1 : a._u > b._u ? -1 : 0) || cmpName(a, b); }
   };
   function applySort() {
     var f = document.createDocumentFragment();

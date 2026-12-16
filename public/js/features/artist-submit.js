@@ -18,7 +18,8 @@
     WEB = [["Website", "yoursite.com"]],
     SOCS = [
       ["Bluesky", "name.bsky.social or link"],
-      ["Twitter", "@handle or link"]
+      ["Twitter", "@handle or link"],
+      ["Instagram", "@handle or link"]
     ],
     COOLDOWN = 30000,
     KEY = "furrest-sub-last",
@@ -249,7 +250,9 @@
       var r = findArtist(name.value);
       if (r === cur) return;
       cur = r;
-      genres.hidden = gl.hidden = !!r;
+      // an artist that is already listed shows its current genres, which can be corrected
+      if (r) { genres.value = r[1] || ""; genres.dataset.orig = r[1] || ""; }
+      else if (genres.dataset.orig !== undefined) { if (genres.value === genres.dataset.orig) genres.value = ""; delete genres.dataset.orig; }
       PLATS.concat(WEB, SOCS).forEach(function (p) {
         var i = links[p[0]],
           has = r ? linked(r, p[0]) : "";
@@ -261,7 +264,7 @@
       info.textContent = "";
       if (!r) return;
       info.appendChild(el("b", null, r[0]));
-      info.appendChild(document.createTextNode(" is already in the Music Index. Add links for the platforms it is missing. If a platform marked \u2713 has the wrong link, send the right one and we will check it."));
+      info.appendChild(document.createTextNode(" is already in the Music Index. Add links for the platforms it is missing, or correct its genres. If a platform marked \u2713 has the wrong link, send the right one and we will check it."));
     }
 
     function say(t) {
@@ -277,7 +280,7 @@
       t.appendChild(document.createTextNode("Request "));
       t.appendChild(el("span", "grad", "sent!"));
       scroll.appendChild(t);
-      scroll.appendChild(el("p", "sub-intro", cur ? "Thanks! We will have a look, and if everything checks out the new links will show up on " + cur[0] + "'s card in the Music Index." : "Thanks! We will have a look, and if everything checks out you will show up in the Music Index."));
+      scroll.appendChild(el("p", "sub-intro", cur ? "Thanks! We will have a look, and if everything checks out the changes will show up on " + cur[0] + "'s card in the Music Index." : "Thanks! We will have a look, and if everything checks out you will show up in the Music Index."));
       var b = el("div", "reqpop-btns sub-btns");
       var c = el("button", "btn btn-primary qbtn qbtn-lit", "Close");
       c.type = "button";
@@ -290,7 +293,8 @@
       if (busy) return;
       sync();
       var n = name.value.trim(),
-        g = cur ? "" : genres.value.trim(),
+        g = genres.value.trim(),
+        gChanged = !!cur && !!g && g.toUpperCase().split(",").map(function (x) { return x.trim(); }).filter(Boolean).sort().join() !== String(cur[1] || "").toUpperCase().split(",").map(function (x) { return x.trim(); }).filter(Boolean).sort().join(),
         l = {},
         any = false,
         firstOpen = null;
@@ -306,7 +310,7 @@
       });
       if (!n) return say("Please add your artist name."), name.focus();
       if (!cur && !g) return say("Please add at least one genre."), genres.focus();
-      if (!any) return say("Please add at least one link to your music."), (firstOpen || name).focus();
+      if (!any && !gChanged) return say(cur ? "Please add a link or change the genres." : "Please add at least one link to your music."), (firstOpen || name).focus();
       var w = wait();
       if (w > 0) return say("Please wait " + Math.ceil(w / 1000) + "s before sending another submission.");
       if (location.protocol === "file:") return say("Submissions only work on the live site.");

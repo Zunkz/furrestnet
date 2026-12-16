@@ -8,7 +8,7 @@
 // different link for one it has: that goes in the queue as an "update" (links only), and approving it puts those links on the artist.
 // The queue is one small file in R2 (submissions.json). Writes are conditional on the file's etag, so two
 // submissions arriving at the same moment can't overwrite each other.
-import { cleanRow, PLATS, SOCIALS, cleanSocial, cleanWebsite, userLink, USERNAME_PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, linkOf } from "./artists.js";
+import { cleanRow, PLATS, SOCIALS, cleanSocial, socialHint, cleanWebsite, userLink, USERNAME_PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, linkOf } from "./artists.js";
 const OFFERABLE = [...PLATS, "Website", ...SOCIALS]; // links a visitor can send: music platforms, their own website, then Bluesky / Twitter
 
 // A submission only shows the platforms the artist gave a link for: the rest go in the row's "hidden" list
@@ -113,7 +113,7 @@ export async function onSubmitPost({ request, env }) {
   const name = clean(body.name, 120);
   if (!name) return fail("Please add your artist name.", 400);
 
-  // an artist that is already listed only needs the links it is missing (its genres stay as they are)
+  // an artist that is already listed can get missing links and/or a corrected genre list
   let live;
   try {
     live = await liveRows(env, request.url);
@@ -122,8 +122,15 @@ export async function onSubmitPost({ request, env }) {
   }
   const existing = live.get(lc(name)) || null;
 
-  const genreList = existing ? [] : [...new Set(String(body.genres || "").split(",").map((g) => clean(g, 40).toUpperCase()).filter(Boolean))];
+  let genreList = [...new Set(String(body.genres || "").split(",").map((g) => clean(g, 40).toUpperCase()).filter(Boolean))];
   if (!existing && !genreList.length) return fail("Please add at least one genre.", 400);
+  // for a listed artist, genres only count when they differ from what the index has now
+  let genresChanged = false;
+  if (existing) {
+    const curG = String(existing[1] || "").split(",").map((g) => g.trim().toUpperCase()).filter(Boolean);
+    genresChanged = genreList.length > 0 && (genreList.length !== curG.length || genreList.some((g) => !curG.includes(g)));
+    if (!genresChanged) genreList = [];
+  }
   if (genreList.length > 8) return fail("Please keep it to 8 genres or fewer.", 400);
 
   const note = clean(body.note, 300);
@@ -144,10 +151,10 @@ export async function onSubmitPost({ request, env }) {
     if (p === "Spotify") spotify = u;
     else links[p] = u;
   }
-  // Bluesky / Twitter: a handle or a link
+  // Bluesky / Twitter / Instagram: a handle or a link
   for (const k of SOCIALS) {
     const u = cleanSocial(k, clean(given[k], 300));
-    if (u === null) return fail(k === "Twitter" ? "The Twitter box needs a Twitter handle (like @name) or a twitter.com / x.com link." : "The Bluesky box needs a Bluesky handle (like name.bsky.social) or a bsky.app link.", 400);
+    if (u === null) return fail("The " + k + " box needs " + socialHint(k) + ".", 400);
     if (u) links[k] = u;
   }
   // their own website: "name.com" is fine, but like the other links it has to be https
@@ -156,7 +163,7 @@ export async function onSubmitPost({ request, env }) {
   if (web) links.Website = web;
   const hasMusic = !!spotify || PLATS.some((p) => links[p]);
   // a new artist needs a link to their music; for one that is already listed, a website, Bluesky or Twitter link on its own is fine
-  if (!hasMusic && !(existing && ["Website", ...SOCIALS].some((k) => links[k]))) return fail("Please add at least one link to your music.", 400);
+  if (!hasMusic && !(existing && (genresChanged || ["Website", ...SOCIALS].some((k) => links[k])))) return fail("Please add at least one link to your music.", 400);
 
   // same checks the admin panel uses when it adds an artist; onRadio is never set from here
   const hidden = existing ? [] : PLATS.filter((p) => (p === "Spotify" ? !spotify : !links[p]));
@@ -165,7 +172,7 @@ export async function onSubmitPost({ request, env }) {
 
   if (existing) {
     const f = fullRow(c.row);
-    if (!OFFERABLE.some((p) => linkOf(f, p) && linkOf(f, p) !== linkOf(existing, p))) return fail(`${existing[0]} already has ${OFFERABLE.filter((p) => linkOf(f, p)).length > 1 ? "those links" : "that link"}.`, 409);
+    if (!genresChanged && !OFFERABLE.some((p) => linkOf(f, p) && linkOf(f, p) !== linkOf(existing, p))) return fail(`${existing[0]} already has ${OFFERABLE.filter((p) => linkOf(f, p)).length > 1 ? "those links" : "that link"}.`, 409);
   }
   const entry = { id: crypto.randomUUID(), at: Date.now(), row: c.row, note };
   if (existing) entry.update = true;
@@ -174,9 +181,9 @@ export async function onSubmitPost({ request, env }) {
     r = await mutateQueue(env, (items) => {
       if (existing) {
         // the same links may already be waiting from someone else
-        const pairs = (row) => OFFERABLE.filter((p) => linkOf(fullRow(row), p)).map((p) => p + "|" + linkOf(fullRow(row), p));
+        const pairs = (row) => OFFERABLE.filter((p) => linkOf(fullRow(row), p)).map((p) => p + "|" + linkOf(fullRow(row), p)).concat(row[1] ? ["genres|" + row[1]] : []);
         const waiting = new Set(items.filter((s) => s.update && s.row && lc(s.row[0]) === lc(existing[0])).flatMap((s) => pairs(s.row)));
-        if (pairs(c.row).every((x) => waiting.has(x))) return { error: `Those links for ${existing[0]} have already been sent and are waiting for review.`, status: 409 };
+        if (pairs(c.row).every((x) => waiting.has(x))) return { error: `Those changes for ${existing[0]} have already been sent and are waiting for review.`, status: 409 };
       } else if (items.some((s) => s.row && !s.update && lc(s.row[0]) === lc(name))) return { error: `${name} has already been submitted and is waiting for review.`, status: 409 };
       if (items.filter((s) => s.row).length >= MAX_PENDING) return { error: "We have a lot of submissions waiting right now. Please try again later.", status: 503 };
       return { items: [...items, entry] };
@@ -224,7 +231,8 @@ export async function describeSubmissions(env, url) {
     const full = (r, p) => (p === "Spotify" ? "https://open.spotify.com/artist/" + r[4] : r[5][p]);
     // [platform, link, is it a change, the link it would replace ("" if none)]
     const offered = OFFERABLE.filter((p) => linkOf(o, p)).map((p) => [p, full(o, p), !!cur && !m.error && m.fresh.includes(p), cur && !m.error && (m.replaced || []).includes(p) ? full(cur, p) : ""]);
-    return { id: s.id, at: s.at, update: true, gone: !cur, noop: !!cur && !m.error && !m.fresh.length, row: m.error || !cur ? o : m.row, offered, contact: s.contact || "", note: s.note || "", dup: false };
+    const genresNew = !!cur && !m.error && !!m.genres;
+    return { id: s.id, at: s.at, update: true, gone: !cur, genresNew, oldGenres: genresNew ? cur[1] || "" : "", noop: !!cur && !m.error && !m.fresh.length && !genresNew, row: m.error || !cur ? o : m.row, offered, contact: s.contact || "", note: s.note || "", dup: false };
   });
   return { tracks, submissions, platforms: PLATS };
 }

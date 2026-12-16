@@ -6,10 +6,11 @@
 import { track, cleanNote } from "./history.js";
 
 const KEY = "artists.json";
+const UPDATED_KEY = "artist-updated.json"; // { "lower-case name": "YYYY-MM-DD" }: the day each artist's entry was last added or changed (drives "Recently updated" sorting)
 const DATES_KEY = "artist-dates.json"; // { "lower-case name": "YYYY-MM-DD" }: the day each artist was added (drives the "New" tag on the Music Index)
 export const PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"];
-// Social accounts shown on the artist's profile pop-up. They live in the same "links" object as the platform links ({ "Bluesky": "https://bsky.app/profile/...", "Twitter": "https://x.com/..." }).
-export const SOCIALS = ["Bluesky", "Twitter"];
+// Social accounts shown on the artist's profile pop-up. They live in the same "links" object as the platform links ({ "Bluesky": "https://bsky.app/profile/...", "Twitter": "https://x.com/...", "Instagram": "https://www.instagram.com/..." }).
+export const SOCIALS = ["Bluesky", "Twitter", "Instagram"];
 /* Bandcamp, SoundCloud, YouTube and Mixcloud links can be sent as just a username. Anything that isn't a plain username (a link, say) is returned as it came. */
 const USERNAMES = {
   Bandcamp: [/^@?([A-Za-z0-9][A-Za-z0-9-]{0,62})$/, (u) => "https://" + u.toLowerCase() + ".bandcamp.com"],
@@ -26,10 +27,16 @@ export function userLink(plat, raw) {
   const m = rule[0].exec(v);
   return m ? rule[1](m[1]) : v;
 }
+const IG_RESERVED = new Set(["p", "reel", "reels", "explore", "accounts", "stories", "tv", "direct", "about", "legal"]);
 /* A handle or link in, a clean link out. Returns "" (blank), the link, or null (not something we understand). */
+export const socialHint = (k) => (k === "Twitter" ? "a Twitter handle (like @name) or a twitter.com / x.com link" : k === "Instagram" ? "an Instagram handle (like @name) or an instagram.com link" : "a Bluesky handle (like name.bsky.social) or a bsky.app link");
 export function cleanSocial(kind, raw) {
   const v = String(raw ?? "").trim();
   if (!v) return "";
+  if (kind === "Instagram") {
+    const m = /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/@?([A-Za-z0-9._]{1,30})(?:[/?#].*)?$/i.exec(v) || /^@?([A-Za-z0-9._]{1,30})$/.exec(v);
+    return m && !IG_RESERVED.has(m[1].toLowerCase()) ? "https://www.instagram.com/" + m[1] : null;
+  }
   if (kind === "Twitter") {
     const m = /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/@?([A-Za-z0-9_]{1,15})(?:[/?#].*)?$/i.exec(v) || /^@?([A-Za-z0-9_]{1,15})$/.exec(v);
     return m ? "https://x.com/" + m[1] : null;
@@ -105,7 +112,7 @@ export function cleanRow(r) {
     }
     for (const sc of SOCIALS) {
       const u = cleanSocial(sc, rawLinks[sc]);
-      if (u === null) return { error: `${name}: the ${sc} box needs ${sc === "Twitter" ? "a Twitter handle (like @name) or a twitter.com / x.com link" : "a Bluesky handle (like name.bsky.social) or a bsky.app link"}.` };
+      if (u === null) return { error: `${name}: the ${sc} box needs ${socialHint(sc)}.` };
       if (u) links[sc] = u;
     }
     const web = cleanWebsite(rawLinks.Website);
@@ -143,6 +150,42 @@ export async function loadDates(env, force) {
   return map;
 }
 
+let ucache = { at: 0, map: {} };
+export async function loadUpdated(env, force) {
+  if (!env.ASSET_STORE) return {};
+  if (!force && Date.now() - ucache.at < 15000) return ucache.map;
+  let map = ucache.map;
+  try {
+    const obj = await env.ASSET_STORE.get(UPDATED_KEY);
+    map = {};
+    if (obj) {
+      const raw = JSON.parse(await obj.text());
+      for (const k of Object.keys(raw || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(String(raw[k]))) map[k] = raw[k];
+    }
+  } catch (_) {}
+  ucache = { at: Date.now(), map };
+  return map;
+}
+
+/* Stamps today on every artist in `nextAdded` that is new or whose saved row differs from the one in `prevAdded`. */
+async function stampUpdated(env, prevAdded, nextAdded) {
+  try {
+    const prev = new Map(prevAdded.map((r) => [lc(r[0]), JSON.stringify(r)]));
+    const map = { ...(await loadUpdated(env, true)) };
+    const today = new Date().toISOString().slice(0, 10);
+    let changed = false;
+    for (const r of nextAdded) {
+      const k = lc(r[0]);
+      if (prev.get(k) === JSON.stringify(r) || map[k] === today) continue;
+      map[k] = today;
+      changed = true;
+    }
+    if (!changed) return;
+    await env.ASSET_STORE.put(UPDATED_KEY, JSON.stringify(map), { httpMetadata: { contentType: "application/json" } });
+    ucache = { at: Date.now(), map };
+  } catch (_) {}
+}
+
 /* Gives today's date to every artist in `nextAdded` that is brand new: not in the shipped list and not in the previous saved edits.
    (Editing a shipped artist moves it into "added" too, but its name is in the shipped list, so it doesn't count as new.) */
 async function stampNew(env, url, prevAdded, nextAdded) {
@@ -165,14 +208,14 @@ async function stampNew(env, url, prevAdded, nextAdded) {
 }
 
 /* Adds the edits to the static artists.js text. */
-function patched(base, ed, dates) {
+function patched(base, ed, dates, updated) {
   const rm = [...new Set(ed.removed.map(lc))];
   return (
     base +
     "\n;(function () {\n  var rm = " + JSON.stringify(rm) + ", add = " + JSON.stringify(ed.added) + ", gone = {};\n" +
     "  rm.forEach(function (n) { gone[n] = 1; });\n" +
     "  var list = (window.FM_ARTISTS || []).filter(function (r) { return !gone[String(r[0]).toLowerCase()]; });\n" +
-    "  window.FM_ARTISTS = list.concat(add);\n  window.FM_NEW = " + JSON.stringify(dates || {}) + ";\n})();\n"
+    "  window.FM_ARTISTS = list.concat(add);\n  window.FM_NEW = " + JSON.stringify(dates || {}) + ";\n  window.FM_UPDATED = " + JSON.stringify(updated || {}) + ";\n})();\n"
   );
 }
 
@@ -185,10 +228,11 @@ async function sha(s) {
 export async function serveArtists(request, env) {
   const ed = await loadArtists(env);
   const dates = await loadDates(env);
+  const updated = await loadUpdated(env);
   if (!ed.added.length && !ed.removed.length) return env.ASSETS.fetch(request); // untouched: the normal cached file
   const res = await env.ASSETS.fetch(new Request(new URL(ASSET_PATH, request.url), { method: "GET" }));
   if (!res.ok) return res;
-  const body = patched(await res.text(), ed, dates);
+  const body = patched(await res.text(), ed, dates, updated);
   const etag = '"' + (await sha(body)) + '"';
   const headers = { "content-type": "text/javascript; charset=utf-8", etag, "cache-control": "public, no-cache" };
   if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
@@ -238,8 +282,13 @@ export const missingPlats = (row) => PLATS.filter((p) => !hasLink(row, p));
    A platform that gets a link is switched back on if it had been hidden.
    Returns { row, fresh: [platforms that changed], replaced: [the ones that had a link before] } or { error }. */
 export function mergeOffered(cur, offered) {
-  const [name, genres, plats, onRadio, sp0, links0, hidden0] = fullRow(cur);
+  const [name, genres0, plats, onRadio, sp0, links0, hidden0] = fullRow(cur);
   const o = fullRow(offered);
+  // genres: a non-empty offered list that differs from the current one replaces it
+  const norm = (g) => String(g || "").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
+  const og = norm(o[1]), cg = norm(genres0);
+  const genresChanged = og.length > 0 && (og.length !== cg.length || og.some((g) => !cg.includes(g)));
+  const genres = genresChanged ? og.join(", ") : genres0;
   let sp = sp0;
   const links = { ...links0 };
   const fresh = [];
@@ -252,9 +301,9 @@ export function mergeOffered(cur, offered) {
     if (p === "Spotify") sp = nu;
     else links[p] = nu;
   }
-  if (!fresh.length) return { row: cur, fresh, replaced };
+  if (!fresh.length && !genresChanged) return { row: cur, fresh, replaced, genres: false };
   const c = cleanRow({ name, genres, platforms: plats, onRadio, spotify: sp, links, hidden: hidden0.filter((p) => !fresh.includes(p)) });
-  return c.error ? { error: c.error } : { row: c.row, fresh, replaced };
+  return c.error ? { error: c.error } : { row: c.row, fresh, replaced, genres: genresChanged };
 }
 
 /* Adds one artist (an artists.js-shaped row) to the saved edits. Used when a submission is approved. */
@@ -268,6 +317,7 @@ export async function addArtist(env, url, row, ctx) {
   await env.ASSET_STORE.put(KEY, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), ed: next };
   await stampNew(env, url, ed.added, next.added);
+  await stampUpdated(env, ed.added, next.added);
   await track(env, "artists", next, { summary: "Approved a submission: " + c.row[0], details: [] }, (ctx && ctx.from) || "", ed, "submission");
   return { ok: true };
 }
@@ -279,7 +329,7 @@ export async function updateArtist(env, url, offered, edited, ctx) {
   const ed = await loadArtists(env, true);
   const cur = (await liveRows(env, url)).get(lc(offered[0]));
   if (!cur) return { error: `${offered[0]} isn't in the Music Index any more.`, status: 404 };
-  let row, fresh, replaced = [];
+  let row, fresh, replaced = [], genresDone = false;
   if (edited) {
     const c = cleanRow(edited);
     if (c.error) return { error: c.error, status: 400 };
@@ -287,11 +337,13 @@ export async function updateArtist(env, url, offered, edited, ctx) {
     row = c.row;
     fresh = [...PLATS, "Website", ...SOCIALS].filter((p) => linkOf(fullRow(row), p) && linkOf(fullRow(row), p) !== linkOf(cur, p));
     replaced = fresh.filter((p) => hasLink(cur, p));
+    genresDone = fullRow(row)[1] !== (cur[1] || "");
   } else {
     const m = mergeOffered(cur, offered);
     if (m.error) return { error: m.error, status: 400 };
-    if (!m.fresh.length) return { error: `${cur[0]} already has those links.`, status: 409 };
+    if (!m.fresh.length && !m.genres) return { error: `${cur[0]} already has those changes.`, status: 409 };
     row = m.row;
+    genresDone = !!m.genres;
     fresh = m.fresh;
     replaced = m.replaced;
   }
@@ -302,8 +354,9 @@ export async function updateArtist(env, url, offered, edited, ctx) {
   const next = { added, removed };
   await env.ASSET_STORE.put(KEY, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), ed: next };
+  await stampUpdated(env, ed.added, next.added);
   const newOnes = fresh.filter((p) => !replaced.includes(p));
-  const summary = fresh.length ? `Approved a request for ${cur[0]}:${newOnes.length ? " added " + newOnes.join(", ") : ""}${newOnes.length && replaced.length ? ";" : ""}${replaced.length ? " replaced " + replaced.join(", ") : ""}` : `Approved a request: updated ${cur[0]}`;
+  const summary = fresh.length ? `Approved a request for ${cur[0]}:${newOnes.length ? " added " + newOnes.join(", ") : ""}${newOnes.length && replaced.length ? ";" : ""}${replaced.length ? " replaced " + replaced.join(", ") : ""}${genresDone ? (fresh.length ? "; " : " ") + "updated genres" : ""}` : genresDone ? `Approved a request for ${cur[0]}: updated genres` : `Approved a request: updated ${cur[0]}`;
   await track(env, "artists", next, { summary, details: [] }, (ctx && ctx.from) || "", ed, "submission");
   return { ok: true, fresh, replaced };
 }
@@ -331,6 +384,7 @@ export async function saveArtists(env, body, ctx, url) {
   await env.ASSET_STORE.put(KEY, JSON.stringify(ed), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), ed };
   if (url) await stampNew(env, url, prev.added, added);
+  await stampUpdated(env, prev.added, added);
   const note = (ctx && ctx.note) || cleanNote(body, "Saved changes to the artist list");
   const version = await track(env, "artists", ed, note, (ctx && ctx.from) || "", prev, (ctx && ctx.logKind) || "artists");
   return { ok: true, version };

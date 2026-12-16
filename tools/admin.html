@@ -547,6 +547,7 @@ header.top #viewSite { margin-left: 0; }
         <div class="two">
           <div><label class="l" for="aBluesky">Bluesky</label><input class="field" id="aBluesky" maxlength="300" placeholder="name.bsky.social or a bsky.app link" autocomplete="off" /></div>
           <div><label class="l" for="aTwitter">Twitter</label><input class="field" id="aTwitter" maxlength="300" placeholder="@name or a twitter.com / x.com link" autocomplete="off" /></div>
+          <div><label class="l" for="aInstagram">Instagram</label><input class="field" id="aInstagram" maxlength="300" placeholder="@name or an instagram.com link" autocomplete="off" /></div>
         </div>
         <div><label class="l" for="aWebsite">Website</label><input class="field" id="aWebsite" maxlength="400" placeholder="https://example.com (adds a globe next to their name)" autocomplete="off" /></div>
         <div class="flook" id="aLook">
@@ -1702,7 +1703,7 @@ header.top #viewSite { margin-left: 0; }
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) { c.checked = (r[6] || []).indexOf(c.value) < 0; });
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=url]"), function (u) { u.value = u.dataset.p === "Spotify" ? (r[4] ? "https://open.spotify.com/artist/" + r[4] : "") : (links[u.dataset.p] || ""); });
     $("#aRadio").checked = !!r[3];
-    $("#aBluesky").value = links.Bluesky || ""; $("#aTwitter").value = links.Twitter || "";
+    $("#aBluesky").value = links.Bluesky || ""; $("#aTwitter").value = links.Twitter || ""; $("#aInstagram").value = links.Instagram || "";
     $("#aWebsite").value = links.Website || "";
   }
   function resetForm() {
@@ -1944,7 +1945,7 @@ header.top #viewSite { margin-left: 0; }
       var u = p[0] === "Spotify" && sp ? "https://open.spotify.com/artist/" + sp : (typeof L[p[0]] === "string" && /^https?:\/\//i.test(L[p[0]]) ? L[p[0]] : "");
       return '<a target="_blank" rel="noopener noreferrer" data-p="' + pvEsc(p[0]) + '"' + (u ? ' class="mx-direct" href="' + pvEsc(u) + '"' : ' href="' + pvEsc(p[1] + encodeURIComponent(r[0])) + '"') + ">" + pvEsc(p[0]) + "</a>";
     }).join("");
-    var soc = [["Bluesky", "/assets/icons/social-bluesky.png"], ["Twitter", "/assets/icons/social-twitter.png"]].filter(function (x) { return typeof L[x[0]] === "string" && /^https:\/\//i.test(L[x[0]]); }).map(function (x) {
+    var soc = [["Bluesky", "/assets/icons/social-bluesky.png"], ["Twitter", "/assets/icons/social-twitter.png"], ["Instagram", "/assets/icons/social-instagram.png"]].filter(function (x) { return typeof L[x[0]] === "string" && /^https:\/\//i.test(L[x[0]]); }).map(function (x) {
       return '<a target="_blank" rel="noopener noreferrer" data-s="' + x[0] + '" href="' + pvEsc(L[x[0]]) + '"><img alt="" width="18" height="16" src="' + x[1] + '">' + x[0] + "</a>";
     }).join("");
     soc = soc ? '<div class="mx-menu mx-prof-links mx-prof-socials">' + soc + "</div>" : "";
@@ -2042,7 +2043,7 @@ header.top #viewSite { margin-left: 0; }
           var u = lkUrlBox(p);
           if (u && !u.value.trim() && lkSetUrl(p, s.links[p])) filled.push(p);
         });
-        [["Bluesky", "#aBluesky"], ["Twitter", "#aTwitter"]].forEach(function (x) {
+        [["Bluesky", "#aBluesky"], ["Twitter", "#aTwitter"], ["Instagram", "#aInstagram"]].forEach(function (x) {
           var box = $(x[1]), v = (s.socials || {})[x[0]];
           if (box && v && !box.value.trim()) { box.value = v; box.dispatchEvent(new Event("input")); filled.push(x[0]); }
         });
@@ -2233,10 +2234,14 @@ header.top #viewSite { margin-left: 0; }
   function toolsOpen(title) { genOn = false; $("#aToolsTitle").textContent = title; $("#aTools").hidden = false; $("#aToolsBody").innerHTML = ""; return $("#aToolsBody"); }
   $("#aToolsClose").addEventListener("click", function () { $("#aTools").hidden = true; checkOn = false; genOn = false; $("#aToolsBody").innerHTML = ""; });
 
-  var SOCIALS = ["Bluesky", "Twitter"];
+  var SOCIALS = ["Bluesky", "Twitter", "Instagram"];
   function cleanSocial(kind, raw) { // a handle or link in, a clean link out: "" (blank), the link, or null (not understood); the same rules as the Worker
     var v = String(raw == null ? "" : raw).trim(), m;
     if (!v) return "";
+    if (kind === "Instagram") {
+      m = /^(?:https?:\/\/)?(?:www\.)?instagram\.com\/@?([A-Za-z0-9._]{1,30})(?:[\/?#].*)?$/i.exec(v) || /^@?([A-Za-z0-9._]{1,30})$/.exec(v);
+      return m && !/^(p|reel|reels|explore|accounts|stories|tv|direct|about|legal)$/i.test(m[1]) ? "https://www.instagram.com/" + m[1] : null;
+    }
     if (kind === "Twitter") {
       m = /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/@?([A-Za-z0-9_]{1,15})(?:[\/?#].*)?$/i.exec(v) || /^@?([A-Za-z0-9_]{1,15})$/.exec(v);
       return m ? "https://x.com/" + m[1] : null;
@@ -2244,7 +2249,7 @@ header.top #viewSite { margin-left: 0; }
     m = /^(?:https?:\/\/)?(?:www\.)?bsky\.app\/profile\/@?([A-Za-z0-9][A-Za-z0-9.:-]{0,250})(?:[\/?#].*)?$/i.exec(v) || /^@?((?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,})$/.exec(v) || /^(did:plc:[a-z0-9]{10,})$/.exec(v);
     return m ? "https://bsky.app/profile/" + m[1] : null;
   }
-  function socialErr(k) { return "The " + k + " box needs " + (k === "Twitter" ? "a Twitter handle (like @name) or a twitter.com / x.com link." : "a Bluesky handle (like name.bsky.social) or a bsky.app link."); }
+  function socialErr(k) { return "The " + k + " box needs " + (k === "Instagram" ? "an Instagram handle (like @name) or an instagram.com link." : k === "Twitter" ? "a Twitter handle (like @name) or a twitter.com / x.com link." : "a Bluesky handle (like name.bsky.social) or a bsky.app link."); }
   var WEB_ERR = "The website needs to be a web address, like https://example.com.";
   function cleanWebsite(raw) { // the same rules as the Worker: "name.com" gets https:// added; "" blank, null not a web address
     var v = String(raw == null ? "" : raw).trim();
@@ -2896,7 +2901,7 @@ header.top #viewSite { margin-left: 0; }
   function mbMissing(row, wantG, wantL, wantS) {
     var lk = row[5] && typeof row[5] === "object" ? row[5] : {};
     if (wantG && !genresOf(row).length) return true;
-    if (wantS && (!lk.Bluesky || !lk.Twitter)) return true;
+    if (wantS && (!lk.Bluesky || !lk.Twitter || !lk.Instagram)) return true;
     if (!wantL) return false;
     return APL().some(function (p) { return p === "Spotify" ? !row[4] : !lk[p]; });
   }
@@ -2928,7 +2933,7 @@ header.top #viewSite { margin-left: 0; }
     var opts = el("div", "acts"), cl = el("label"), cg = el("label"), cs = el("label"), ckL = document.createElement("input"), ckG = document.createElement("input"), ckS = document.createElement("input");
     ckL.type = "checkbox"; ckG.type = "checkbox"; ckS.type = "checkbox"; ckL.checked = true; ckG.checked = true; ckS.checked = true;
     cl.appendChild(ckL); cl.appendChild(document.createTextNode(" Links (Spotify, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud)"));
-    cs.appendChild(ckS); cs.appendChild(document.createTextNode(" Social accounts (Bluesky, Twitter / X)"));
+    cs.appendChild(ckS); cs.appendChild(document.createTextNode(" Social accounts (Bluesky, Twitter / X, Instagram)"));
     cg.appendChild(ckG); cg.appendChild(document.createTextNode(" Genres"));
     opts.style.display = "grid"; opts.appendChild(cl); opts.appendChild(cs); opts.appendChild(cg); box.appendChild(opts);
     var info = el("div", "meta"), acts = el("div", "acts"), startB = el("button", "btn pri sm", "Start"), stopB = el("button", "btn sm", "Stop"), refB = el("button", "btn sm", "Ask MusicBrainz again for everything");
@@ -3294,7 +3299,7 @@ header.top #viewSite { margin-left: 0; }
   function subRow(s) {
     var r = s.row, row = el("div", "arow fr added");
     var ai = el("div", "ai"); ai.appendChild(el("div", "an", r[0]));
-    ai.appendChild(el("div", "ag", r[1] || "No genres"));
+    ai.appendChild(el("div", "ag", s.genresNew ? "Genres: " + (s.oldGenres || "none") + " \u2192 " + r[1] : r[1] || "No genres"));
     var al = el("div", "al");
     // a request for an artist that is already listed: show only the links it would add (the row itself is the artist as it would be after approving)
     (s.update ? (s.offered || []).filter(function (o) { return o[2]; }).map(function (o) { return [o[0], o[1], o[3]]; }) : subLinks(r)).forEach(function (l) {
@@ -3311,7 +3316,7 @@ header.top #viewSite { margin-left: 0; }
     if (s.dup) { var ap = el("div", "ap"); ap.appendChild(el("span", "chip", "Already in the index")); ai.appendChild(ap); }
     if (s.update) {
       var au = el("div", "ap");
-      au.appendChild(el("span", s.gone || s.noop ? "chip" : "chip on", s.gone ? "No longer in the index" : s.noop ? "Links already in the index" : (s.offered || []).some(function (o) { return o[3]; }) ? "Adds or replaces links on an artist already listed" : "Adds links to an artist already listed"));
+      au.appendChild(el("span", s.gone || s.noop ? "chip" : "chip on", s.gone ? "No longer in the index" : s.noop ? "Changes already in the index" : s.genresNew && !(s.offered || []).some(function (o) { return o[2]; }) ? "Changes genres of an artist already listed" : s.genresNew ? "Adds links and changes genres of an artist already listed" : (s.offered || []).some(function (o) { return o[3]; }) ? "Adds or replaces links on an artist already listed" : "Adds links to an artist already listed"));
       ai.appendChild(au);
     }
     row.appendChild(ai);
