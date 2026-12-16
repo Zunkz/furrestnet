@@ -1541,7 +1541,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #sfxBtn:hover::before, #sfxBtn.on::before { background: rgb(var(--tc-hi)); }
 #sfxBtn.on { color: #fff; }
 
-/* data-used button + popup: same framed, tilted look as the mute button */
+
 #dbgBtn { --q: polygon(0 6%, 100% 0, 97% 94%, 3% 100%); --tilt: 1.2deg; transform: rotate(var(--tilt)); color: #bfc0f8; }
 #dbgBtn::before, #dbgBtn::after { transform: rotate(calc(var(--tilt) * -1)); }
 #dbgBtn:hover, #dbgBtn[aria-expanded="true"] { transform: translateY(-2px) rotate(calc(var(--tilt) + 1deg)); color: #fff; }
@@ -1596,7 +1596,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #volRng:hover::-moz-range-thumb, #volRng:focus-visible::-moz-range-thumb { background: rgb(var(--tc-hi)); }
 #volRng:focus-visible { outline: none; }
 
-/* copy button on each song in the track list: same framed, tilted look as the other buttons */
+
 #npHistList .hrow .hcopy {
   --q: polygon(0 0, 100% 8%, 96% 100%, 3% 92%); --tilt: 1.2deg; --bw: 2px; --frame: rgba(var(--tc-edge), 0.6); --fill: rgba(var(--tc-panel), 0.96);
   position: relative; isolation: isolate; width: 34px; height: 34px; border-radius: 0; clip-path: none; background: none; color: #fff;
@@ -1611,7 +1611,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #npHistList .hrow .hcopy.ok::after { background: rgb(var(--tc-hi)); }
 #npHistList .hrow .hcopy.ok::before { background: rgba(var(--tc-hi), 0.35); }
 
-/* Radio page: logos sit directly on the button, no square behind them. */
+
 #radio #listen .rico,
 #radio #listen .rbtn:hover .rico,
 #radio #listen .rbtn:focus-visible .rico,
@@ -1632,20 +1632,20 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #radio #listen .rbtn-index:focus-visible .rico svg { stroke: #fff; }
 #radio #listen .rico.rico-img img { border-radius: 50%; }
 
-/* Radio page: official logos (Spotify, YouTube Music, Bluesky) shown as-is, same look as the main page. */
+
 #radio #listen .rico.rico-brand,
 #radio #listen .rbtn:hover .rico.rico-brand,
 #radio #listen .rbtn:focus-visible .rico.rico-brand { width: 40px; height: 40px; background: none; clip-path: none; border: 0; padding: 0; overflow: visible; }
 #radio #listen .rico-brand img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0; filter: none; }
 
-/* Mobile layout: the Spotlight / Request switch is the same horizontal toggle as on desktop, just with bigger tap targets. */
+
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #rside .seg { align-self: center; width: min(100%, 300px); }
   #rside .seg .segbtn { flex: 1 1 0; min-width: 0; padding: 13px 10px 10px; font-size: 21px; }
 }
 
-/* mobile layout: no "Furry Radio" heading on the radio page (kept for screen readers) */
+
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #radio #listen > h1 {
@@ -1662,9 +1662,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   }
 }
 
-/* Dropdowns on the Spotify and YouTube Music buttons (js/features/radio-menus.js). The menu sits on <body>.
-   Built like the rest of the page: a cut-paper card (as the spotlight) holding tilted buttons (as Listen / Follow).
-   Only theme colours are used, so Snow and custom themes restyle it too. */
+
 #radio #listen .rarr.rarr-menu { opacity: 0.8; transform: none; transition: transform 0.2s; }
 #radio #listen .rbtn[aria-expanded="true"] .rarr-menu { transform: rotate(180deg); }
 #radio #listen .rbtn[aria-expanded="true"]::after { background: rgb(var(--tc-hi)); }
@@ -1740,7 +1738,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   text-transform: uppercase;
 }
 .rmenu-note { font-size: 13px; line-height: 1.3; color: var(--soft); }
-/* same "opens in a new tab" arrow as the buttons above */
+
 .rmenu-item > .rmenu-arrow {
   grid-column: 2;
   grid-row: 1 / span 2;
@@ -1760,7 +1758,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   color: #fff;
   outline: none;
 }
-/* the lift is on the frame and fill only: the text and the hit area stay put, so the label doesn't wobble and the hover can't flicker at the edge */
+
 .rmenu-item:hover::before,
 .rmenu-item:hover::after,
 .rmenu-item:focus-visible::before,
@@ -1775,7 +1773,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 @media (prefers-reduced-motion: reduce) { .rmenu { animation: none; } .rmenu-item::before, .rmenu-item::after { transition: none; } }
 html.lowfx .rmenu { animation: none; filter: none; }
 
-/* Phones: the same card as a popup window over a dimmed page (see PHONE in radio-menus.js). */
+
 html:has(dialog.rpop[open]) { overflow: hidden; }
 dialog.rpop {
   position: fixed;
@@ -1841,7 +1839,7 @@ dialog.rpop::backdrop { background: transparent; }
 .rmenu-x::after { transform: rotate(-45deg); }
 .rmenu-x:focus-visible { background: rgb(var(--tc-accent)); outline: none; }
 
-/* Follow Artists On Bluesky sits on its own row under the other four buttons, only as wide as its text, centred under them */
+
 #radio #listen .rlinks .rbtn.rbtn-bsky {
   grid-column: 1 / -1;
   justify-self: center;
@@ -1849,7 +1847,7 @@ dialog.rpop::backdrop { background: transparent; }
   max-width: 100%;
 }
 
-/* The Radio page heading is the Furry Music wordmark image (.rlogo). The text <h1> stays in the page, hidden from view, so screen readers and search engines still get the page title. */
+
 #radio #listen h1 {
   position: absolute !important;
   width: 1px !important;
@@ -1863,10 +1861,7 @@ dialog.rpop::backdrop { background: transparent; }
   border: 0 !important;
 }
 
-/* Furry Radio title above the links on the Radio page. It is real text, not an image: an inline SVG (viewBox 1424x588) with FURRY and MUSIC set in the site's Digitalt font
-   (556px and 284.75px in that box), white letters on a 48px round-joined outline that fades from --tc-wm-top to --tc-wm-bottom. Every colour comes from the theme
-   (--tc-wm-top, --tc-wm-bottom, --tc-wm-fill for FURRY, --tc-wm-fill2 for MUSIC; set per theme in css/themes.css and editable in the admin panel's Theme tab).
-   Shown at up to 520px wide and shrunk on short screens so the links still fit under it. */
+
 #radio #listen .rlogo {
   display: block;
   position: relative;
@@ -1882,16 +1877,14 @@ dialog.rpop::backdrop { background: transparent; }
   pointer-events: none;
 }
 #radio #listen .rlogo .wm { display: block; width: 100%; height: 100%; overflow: visible; }
-/* the font is set on the two <use> layers (the letters are cloned from #wmText, and the clones inherit from the <use>, not from rules that name the <text>) */
+
 #radio #listen .rlogo .wm-o, #radio #listen .rlogo .wm-f1, #radio #listen .rlogo .wm-f2 { font-family: "Digitalt", sans-serif; font-weight: 400; font-style: normal; font-kerning: normal; font-synthesis: none; text-rendering: geometricPrecision; }
 #radio #listen .rlogo .wm-top { stop-color: rgb(var(--tc-wm-top)); }
 #radio #listen .rlogo .wm-bot { stop-color: rgb(var(--tc-wm-bottom)); }
 #radio #listen .rlogo .wm-f1 { fill: rgb(var(--tc-wm-fill)); stroke: none; }
 #radio #listen .rlogo .wm-f2 { fill: rgb(var(--tc-wm-fill2, var(--tc-wm-fill))); stroke: none; }
 
-/* Desktop: the logo is centred on the Spotlight / Request panel (just the panel, not the switch under it).
-   #listen stops being a box of its own so the logo and the panel share one grid row, with the link buttons in the row below.
-   The switch hangs under the panel without taking up room in the row, so the panel stays exactly level with the logo. */
+
 @media (min-width: 861px) and (not ((pointer: coarse) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4))) {
   html body #radio .hero {
     display: grid;
@@ -1910,7 +1903,7 @@ dialog.rpop::backdrop { background: transparent; }
   #radio .hero > #rside .seg { position: absolute; top: calc(100% + 16px); left: 0; right: 0; margin-inline: auto; width: fit-content; align-self: auto; }
 }
 
-/* Mobile: the Furry Music title is not shown over the links, and the Furrest logo stays top left on the Radio page like on every other page. */
+
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #radio #listen .rlogo { display: none; }

@@ -307,6 +307,10 @@
     "Music Index page",
     "Request button (next to the artist count)"
   ],
+  "music.random": [
+    "Music Index page",
+    "Random artist button"
+  ],
   "music.search": [
     "Music Index page",
     "Search box hint"

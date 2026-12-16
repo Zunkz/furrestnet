@@ -1,188 +1,184 @@
-/* Site themes. Every colour that differs between themes is a variable here, written as bare "r, g, b" numbers and used in the
-   other stylesheets as rgb(var(--tc-NAME)) or rgba(var(--tc-NAME), 0.5).
-   Standard is the default. The Worker puts data-theme="<name>" on <html> for the theme chosen in the admin panel (Theme tab),
-   and the block named after that theme replaces the values below. Colours that are the same in every theme stay plain colours in the CSS.
-   To add a theme: copy the Snow block, give it a new name, change the numbers, then add the name in src/theme.js. See docs/themes.md. */
+
 
 :root {
-  /* Standard */
-  --tc-night: 20, 15, 67;  /* #140f43 */
-  --tc-c01: 34, 28, 112;  /* #221c70 */
-  --tc-edge: 150, 160, 255;  /* #96a0ff */
-  --tc-soft: 198, 204, 245;  /* #c6ccf5 */
-  --tc-mute: 158, 165, 220;  /* #9ea5dc */
-  --tc-accent: 127, 31, 234;  /* #7f1fea */
-  --tc-accent2: 79, 107, 240;  /* #4f6bf0 */
-  --tc-lav: 191, 192, 248;  /* #bfc0f8 */
-  --tc-cyan: 43, 200, 215;  /* #2bc8d7 */
-  --tc-ice: 201, 246, 254;  /* #c9f6fe */
-  --tc-c02: 102, 92, 255;  /* #665cff */
-  --tc-surface: 32, 27, 104;  /* #201b68 */
-  --tc-c03: 43, 37, 144;  /* #2b2590 */
-  --tc-grad-mid: 141, 155, 255;  /* #8d9bff */
-  --tc-grad-end: 182, 120, 255;  /* #b678ff */
-  --tc-c04: 54, 50, 160;  /* #3632a0 */
-  --tc-surface-alt: 32, 27, 104;  /* #201b68 */
-  --tc-c05: 102, 83, 228;  /* #6653e4 */
-  --tc-c06: 28, 22, 96;  /* #1c1660 */
-  --tc-surface-alt2: 32, 27, 104;  /* #201b68 */
-  --tc-c07: 66, 58, 180;  /* #423ab4 */
-  --tc-c08: 28, 23, 96;  /* #1c1760 */
-  --tc-c09: 84, 74, 205;  /* #544acd */
-  --tc-c10: 36, 30, 112;  /* #241e70 */
-  --tc-accent2-alt: 79, 107, 240;  /* #4f6bf0 */
-  --tc-c11: 22, 17, 82;  /* #161152 */
-  --tc-c12: 22, 17, 78;  /* #16114e */
-  --tc-c13: 38, 32, 126;  /* #26207e */
-  --tc-c14: 52, 45, 150;  /* #342d96 */
-  --tc-c15: 26, 21, 90;  /* #1a155a */
-  --tc-c16: 66, 68, 168;  /* #4244a8 */
-  --tc-c17: 62, 54, 178;  /* #3e36b2 */
-  --tc-c18: 24, 19, 88;  /* #181358 */
-  --tc-c19: 14, 10, 52;  /* #0e0a34 */
-  --tc-lav-alt: 191, 192, 248;  /* #bfc0f8 */
-  --tc-c20: 26, 21, 96;  /* #1a1560 */
-  --tc-c21: 29, 24, 98;  /* #1d1862 */
-  --tc-void: 8, 5, 40;  /* #080528 */
-  --tc-panel: 26, 20, 92;  /* #1a145c */
-  --tc-hi: 201, 182, 255;  /* #c9b6ff */
-  --tc-hi2: 205, 187, 255;  /* #cdbbff */
-  --tc-c22: 14, 10, 51;  /* #0e0a33 */
-  --tc-accent-dk: 90, 43, 214;  /* #5a2bd6 */
-  --tc-c23: 5, 3, 24;  /* #050318 */
-  --tc-c24: 28, 22, 96;  /* #1c1660 */
-  --tc-c25: 10, 7, 40;  /* #0a0728 */
-  --tc-c26: 143, 53, 245;  /* #8f35f5 */
-  --tc-c27: 95, 123, 255;  /* #5f7bff */
-  --tc-c28: 13, 10, 51;  /* #0d0a33 */
-  --tc-hi-alt: 201, 182, 255;  /* #c9b6ff */
-  --tc-c29: 230, 225, 255;  /* #e6e1ff */
-  --tc-accent-alt: 127, 31, 234;  /* #7f1fea */
-  /* Furry Radio title on the Radio page: outline gradient (top to bottom) and the letter fill of FURRY (wm-fill) and MUSIC (wm-fill2) */
-  --tc-wm-top: 201, 147, 219;  /* #c993db */
-  --tc-wm-bottom: 111, 154, 245;  /* #6f9af5 */
-  --tc-wm-fill: 255, 255, 255;  /* #ffffff */
-  --tc-wm-fill2: 255, 255, 255;  /* #ffffff */
+  
+  --tc-night: 20, 15, 67;  
+  --tc-c01: 34, 28, 112;  
+  --tc-edge: 150, 160, 255;  
+  --tc-soft: 198, 204, 245;  
+  --tc-mute: 158, 165, 220;  
+  --tc-accent: 127, 31, 234;  
+  --tc-accent2: 79, 107, 240;  
+  --tc-lav: 191, 192, 248;  
+  --tc-cyan: 43, 200, 215;  
+  --tc-ice: 201, 246, 254;  
+  --tc-c02: 102, 92, 255;  
+  --tc-surface: 32, 27, 104;  
+  --tc-c03: 43, 37, 144;  
+  --tc-grad-mid: 141, 155, 255;  
+  --tc-grad-end: 182, 120, 255;  
+  --tc-c04: 54, 50, 160;  
+  --tc-surface-alt: 32, 27, 104;  
+  --tc-c05: 102, 83, 228;  
+  --tc-c06: 28, 22, 96;  
+  --tc-surface-alt2: 32, 27, 104;  
+  --tc-c07: 66, 58, 180;  
+  --tc-c08: 28, 23, 96;  
+  --tc-c09: 84, 74, 205;  
+  --tc-c10: 36, 30, 112;  
+  --tc-accent2-alt: 79, 107, 240;  
+  --tc-c11: 22, 17, 82;  
+  --tc-c12: 22, 17, 78;  
+  --tc-c13: 38, 32, 126;  
+  --tc-c14: 52, 45, 150;  
+  --tc-c15: 26, 21, 90;  
+  --tc-c16: 66, 68, 168;  
+  --tc-c17: 62, 54, 178;  
+  --tc-c18: 24, 19, 88;  
+  --tc-c19: 14, 10, 52;  
+  --tc-lav-alt: 191, 192, 248;  
+  --tc-c20: 26, 21, 96;  
+  --tc-c21: 29, 24, 98;  
+  --tc-void: 8, 5, 40;  
+  --tc-panel: 26, 20, 92;  
+  --tc-hi: 201, 182, 255;  
+  --tc-hi2: 205, 187, 255;  
+  --tc-c22: 14, 10, 51;  
+  --tc-accent-dk: 90, 43, 214;  
+  --tc-c23: 5, 3, 24;  
+  --tc-c24: 28, 22, 96;  
+  --tc-c25: 10, 7, 40;  
+  --tc-c26: 143, 53, 245;  
+  --tc-c27: 95, 123, 255;  
+  --tc-c28: 13, 10, 51;  
+  --tc-hi-alt: 201, 182, 255;  
+  --tc-c29: 230, 225, 255;  
+  --tc-accent-alt: 127, 31, 234;  
+  
+  --tc-wm-top: 201, 147, 219;  
+  --tc-wm-bottom: 111, 154, 245;  
+  --tc-wm-fill: 255, 255, 255;  
+  --tc-wm-fill2: 255, 255, 255;  
 }
 
 html[data-theme="snow"] {
-  /* Snow: icy blue (the snow animation, logo and first music track are Snow-only too, see docs/themes.md) */
-  --tc-night: 10, 18, 53;  /* #0a1235 */
-  --tc-c01: 20, 44, 112;  /* #142c70 */
-  --tc-edge: 170, 215, 255;  /* #aad7ff */
-  --tc-soft: 198, 220, 245;  /* #c6dcf5 */
-  --tc-mute: 158, 192, 220;  /* #9ec0dc */
-  --tc-accent: 63, 108, 242;  /* #3f6cf2 */
-  --tc-accent2: 31, 143, 207;  /* #1f8fcf */
-  --tc-lav: 185, 214, 255;  /* #b9d6ff */
-  --tc-cyan: 79, 214, 236;  /* #4fd6ec */
-  --tc-ice: 214, 246, 255;  /* #d6f6ff */
-  --tc-c02: 92, 141, 255;  /* #5c8dff */
-  --tc-surface: 19, 40, 106;  /* #13286a */
-  --tc-c03: 29, 69, 144;  /* #1d4590 */
-  --tc-grad-mid: 141, 187, 255;  /* #8dbbff */
-  --tc-grad-end: 120, 160, 255;  /* #78a0ff */
-  --tc-c04: 50, 83, 160;  /* #3253a0 */
-  --tc-surface-alt: 20, 44, 112;  /* #142c70 */
-  --tc-c05: 83, 126, 228;  /* #537ee4 */
-  --tc-c06: 14, 36, 100;  /* #0e2464 */
-  --tc-surface-alt2: 27, 50, 104;  /* #1b3268 */
-  --tc-c07: 52, 100, 196;  /* #3464c4 */
-  --tc-c08: 23, 45, 96;  /* #172d60 */
-  --tc-c09: 74, 113, 205;  /* #4a71cd */
-  --tc-c10: 30, 55, 112;  /* #1e3770 */
-  --tc-accent2-alt: 63, 108, 242;  /* #3f6cf2 */
-  --tc-c11: 17, 36, 82;  /* #112452 */
-  --tc-c12: 17, 35, 78;  /* #11234e */
-  --tc-c13: 32, 60, 126;  /* #203c7e */
-  --tc-c14: 45, 76, 150;  /* #2d4c96 */
-  --tc-c15: 21, 42, 90;  /* #152a5a */
-  --tc-c16: 66, 97, 168;  /* #4261a8 */
-  --tc-c17: 54, 91, 178;  /* #365bb2 */
-  --tc-c18: 19, 40, 88;  /* #132858 */
-  --tc-c19: 10, 23, 52;  /* #0a1734 */
-  --tc-lav-alt: 191, 208, 248;  /* #bfd0f8 */
-  --tc-c20: 21, 43, 96;  /* #152b60 */
-  --tc-c21: 24, 46, 98;  /* #182e62 */
-  --tc-void: 4, 10, 34;  /* #040a22 */
-  --tc-panel: 14, 34, 96;  /* #0e2260 */
-  --tc-hi: 185, 214, 255;  /* #b9d6ff */
-  --tc-hi2: 185, 214, 255;  /* #b9d6ff */
-  --tc-c22: 7, 13, 42;  /* #070d2a */
-  --tc-accent-dk: 42, 79, 201;  /* #2a4fc9 */
-  --tc-c23: 3, 8, 28;  /* #03081c */
-  --tc-c24: 22, 44, 96;  /* #162c60 */
-  --tc-c25: 7, 17, 40;  /* #071128 */
-  --tc-c26: 53, 111, 245;  /* #356ff5 */
-  --tc-c27: 90, 140, 255;  /* #5a8cff */
-  --tc-c28: 7, 13, 42;  /* #070d2a */
-  --tc-hi-alt: 182, 204, 255;  /* #b6ccff */
-  --tc-c29: 225, 234, 255;  /* #e1eaff */
-  --tc-accent-alt: 31, 92, 234;  /* #1f5cea */
-  /* Furry Radio title on the Radio page: outline gradient (top to bottom) and the letter fill of FURRY (wm-fill) and MUSIC (wm-fill2) */
-  --tc-wm-top: 185, 214, 255;  /* #b9d6ff */
-  --tc-wm-bottom: 79, 140, 245;  /* #4f8cf5 */
-  --tc-wm-fill: 244, 251, 255;  /* #f4fbff */
-  --tc-wm-fill2: 244, 251, 255;  /* #f4fbff */
+  
+  --tc-night: 10, 18, 53;  
+  --tc-c01: 20, 44, 112;  
+  --tc-edge: 170, 215, 255;  
+  --tc-soft: 198, 220, 245;  
+  --tc-mute: 158, 192, 220;  
+  --tc-accent: 63, 108, 242;  
+  --tc-accent2: 31, 143, 207;  
+  --tc-lav: 185, 214, 255;  
+  --tc-cyan: 79, 214, 236;  
+  --tc-ice: 214, 246, 255;  
+  --tc-c02: 92, 141, 255;  
+  --tc-surface: 19, 40, 106;  
+  --tc-c03: 29, 69, 144;  
+  --tc-grad-mid: 141, 187, 255;  
+  --tc-grad-end: 120, 160, 255;  
+  --tc-c04: 50, 83, 160;  
+  --tc-surface-alt: 20, 44, 112;  
+  --tc-c05: 83, 126, 228;  
+  --tc-c06: 14, 36, 100;  
+  --tc-surface-alt2: 27, 50, 104;  
+  --tc-c07: 52, 100, 196;  
+  --tc-c08: 23, 45, 96;  
+  --tc-c09: 74, 113, 205;  
+  --tc-c10: 30, 55, 112;  
+  --tc-accent2-alt: 63, 108, 242;  
+  --tc-c11: 17, 36, 82;  
+  --tc-c12: 17, 35, 78;  
+  --tc-c13: 32, 60, 126;  
+  --tc-c14: 45, 76, 150;  
+  --tc-c15: 21, 42, 90;  
+  --tc-c16: 66, 97, 168;  
+  --tc-c17: 54, 91, 178;  
+  --tc-c18: 19, 40, 88;  
+  --tc-c19: 10, 23, 52;  
+  --tc-lav-alt: 191, 208, 248;  
+  --tc-c20: 21, 43, 96;  
+  --tc-c21: 24, 46, 98;  
+  --tc-void: 4, 10, 34;  
+  --tc-panel: 14, 34, 96;  
+  --tc-hi: 185, 214, 255;  
+  --tc-hi2: 185, 214, 255;  
+  --tc-c22: 7, 13, 42;  
+  --tc-accent-dk: 42, 79, 201;  
+  --tc-c23: 3, 8, 28;  
+  --tc-c24: 22, 44, 96;  
+  --tc-c25: 7, 17, 40;  
+  --tc-c26: 53, 111, 245;  
+  --tc-c27: 90, 140, 255;  
+  --tc-c28: 7, 13, 42;  
+  --tc-hi-alt: 182, 204, 255;  
+  --tc-c29: 225, 234, 255;  
+  --tc-accent-alt: 31, 92, 234;  
+  
+  --tc-wm-top: 185, 214, 255;  
+  --tc-wm-bottom: 79, 140, 245;  
+  --tc-wm-fill: 244, 251, 255;  
+  --tc-wm-fill2: 244, 251, 255;  
 }
 
 html[data-theme="wordmark"] {
-  /* Wordmark: deep violet night with the Furry Radio / Furry Music logo's pink-lavender to periwinkle gradient (no snow; logo and music are the same as Standard) */
-  --tc-night: 39, 16, 66;  /* #271042 */
-  --tc-c01: 65, 30, 110;  /* #411e6e */
-  --tc-edge: 183, 164, 240;  /* #b7a4f0 */
-  --tc-soft: 220, 211, 245;  /* #dcd3f5 */
-  --tc-mute: 179, 166, 220;  /* #b3a6dc */
-  --tc-accent: 180, 111, 216;  /* #b46fd8 */
-  --tc-accent2: 111, 154, 245;  /* #6f9af5 */
-  --tc-lav: 211, 196, 244;  /* #d3c4f4 */
-  --tc-cyan: 127, 176, 255;  /* #7fb0ff */
-  --tc-ice: 227, 236, 255;  /* #e3ecff */
-  --tc-c02: 162, 92, 255;  /* #a25cff */
-  --tc-surface: 60, 29, 102;  /* #3c1d66 */
-  --tc-c03: 82, 37, 144;  /* #522590 */
-  --tc-grad-mid: 168, 151, 230;  /* #a897e6 */
-  --tc-grad-end: 201, 147, 219;  /* #c993db */
-  --tc-c04: 94, 50, 160;  /* #5e32a0 */
-  --tc-surface-alt: 60, 29, 102;  /* #3c1d66 */
-  --tc-c05: 155, 83, 228;  /* #9b53e4 */
-  --tc-c06: 55, 24, 94;  /* #37185e */
-  --tc-surface-alt2: 60, 29, 102;  /* #3c1d66 */
-  --tc-c07: 111, 58, 180;  /* #6f3ab4 */
-  --tc-c08: 55, 25, 94;  /* #37195e */
-  --tc-c09: 132, 74, 205;  /* #844acd */
-  --tc-c10: 66, 32, 110;  /* #42206e */
-  --tc-accent2-alt: 111, 154, 245;  /* #6f9af5 */
-  --tc-c11: 46, 19, 80;  /* #2e1350 */
-  --tc-c12: 45, 19, 76;  /* #2d134c */
-  --tc-c13: 72, 32, 126;  /* #48207e */
-  --tc-c14: 90, 45, 150;  /* #5a2d96 */
-  --tc-c15: 52, 23, 88;  /* #341758 */
-  --tc-c16: 101, 66, 168;  /* #6542a8 */
-  --tc-c17: 107, 54, 178;  /* #6b36b2 */
-  --tc-c18: 50, 21, 86;  /* #321556 */
-  --tc-c19: 29, 11, 51;  /* #1d0b33 */
-  --tc-lav-alt: 211, 196, 244;  /* #d3c4f4 */
-  --tc-c20: 54, 23, 94;  /* #36175e */
-  --tc-c21: 56, 26, 96;  /* #381a60 */
-  --tc-void: 21, 6, 39;  /* #150627 */
-  --tc-panel: 53, 22, 90;  /* #35165a */
-  --tc-hi: 224, 195, 240;  /* #e0c3f0 */
-  --tc-hi2: 230, 205, 243;  /* #e6cdf3 */
-  --tc-c22: 29, 11, 50;  /* #1d0b32 */
-  --tc-accent-dk: 138, 76, 194;  /* #8a4cc2 */
-  --tc-c23: 13, 4, 23;  /* #0d0417 */
-  --tc-c24: 55, 24, 94;  /* #37185e */
-  --tc-c25: 22, 8, 39;  /* #160827 */
-  --tc-c26: 201, 147, 219;  /* #c993db */
-  --tc-c27: 111, 154, 245;  /* #6f9af5 */
-  --tc-c28: 28, 11, 50;  /* #1c0b32 */
-  --tc-hi-alt: 224, 195, 240;  /* #e0c3f0 */
-  --tc-c29: 241, 232, 255;  /* #f1e8ff */
-  --tc-accent-alt: 180, 111, 216;  /* #b46fd8 */
-  /* Furry Radio title on the Radio page: outline gradient (top to bottom) and the letter fill of FURRY (wm-fill) and MUSIC (wm-fill2) */
-  --tc-wm-top: 201, 147, 219;  /* #c993db */
-  --tc-wm-bottom: 111, 154, 245;  /* #6f9af5 */
-  --tc-wm-fill: 255, 255, 255;  /* #ffffff */
-  --tc-wm-fill2: 255, 255, 255;  /* #ffffff */
+  
+  --tc-night: 39, 16, 66;  
+  --tc-c01: 65, 30, 110;  
+  --tc-edge: 183, 164, 240;  
+  --tc-soft: 220, 211, 245;  
+  --tc-mute: 179, 166, 220;  
+  --tc-accent: 180, 111, 216;  
+  --tc-accent2: 111, 154, 245;  
+  --tc-lav: 211, 196, 244;  
+  --tc-cyan: 127, 176, 255;  
+  --tc-ice: 227, 236, 255;  
+  --tc-c02: 162, 92, 255;  
+  --tc-surface: 60, 29, 102;  
+  --tc-c03: 82, 37, 144;  
+  --tc-grad-mid: 168, 151, 230;  
+  --tc-grad-end: 201, 147, 219;  
+  --tc-c04: 94, 50, 160;  
+  --tc-surface-alt: 60, 29, 102;  
+  --tc-c05: 155, 83, 228;  
+  --tc-c06: 55, 24, 94;  
+  --tc-surface-alt2: 60, 29, 102;  
+  --tc-c07: 111, 58, 180;  
+  --tc-c08: 55, 25, 94;  
+  --tc-c09: 132, 74, 205;  
+  --tc-c10: 66, 32, 110;  
+  --tc-accent2-alt: 111, 154, 245;  
+  --tc-c11: 46, 19, 80;  
+  --tc-c12: 45, 19, 76;  
+  --tc-c13: 72, 32, 126;  
+  --tc-c14: 90, 45, 150;  
+  --tc-c15: 52, 23, 88;  
+  --tc-c16: 101, 66, 168;  
+  --tc-c17: 107, 54, 178;  
+  --tc-c18: 50, 21, 86;  
+  --tc-c19: 29, 11, 51;  
+  --tc-lav-alt: 211, 196, 244;  
+  --tc-c20: 54, 23, 94;  
+  --tc-c21: 56, 26, 96;  
+  --tc-void: 21, 6, 39;  
+  --tc-panel: 53, 22, 90;  
+  --tc-hi: 224, 195, 240;  
+  --tc-hi2: 230, 205, 243;  
+  --tc-c22: 29, 11, 50;  
+  --tc-accent-dk: 138, 76, 194;  
+  --tc-c23: 13, 4, 23;  
+  --tc-c24: 55, 24, 94;  
+  --tc-c25: 22, 8, 39;  
+  --tc-c26: 201, 147, 219;  
+  --tc-c27: 111, 154, 245;  
+  --tc-c28: 28, 11, 50;  
+  --tc-hi-alt: 224, 195, 240;  
+  --tc-c29: 241, 232, 255;  
+  --tc-accent-alt: 180, 111, 216;  
+  
+  --tc-wm-top: 201, 147, 219;  
+  --tc-wm-bottom: 111, 154, 245;  
+  --tc-wm-fill: 255, 255, 255;  
+  --tc-wm-fill2: 255, 255, 255;  
 }

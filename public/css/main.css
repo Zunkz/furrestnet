@@ -2666,7 +2666,7 @@ html.lowfx .pill {
 #rules .chips .nt:hover,
 #rules .chips .nt:focus-visible { background: #ff8fb0; transform: translateY(-2px); outline: none; }
 
-/* ---- Snow theme only (see css/themes.css, js/features/snow.js). :where() adds no specificity, so the cascade matches the standalone Snow build. ---- */
+
 #snow {
   position: fixed;
   inset: 0;
@@ -2675,13 +2675,12 @@ html.lowfx .pill {
   z-index: -1;
   pointer-events: none;
 }
-/* snow is drawn above the page backgrounds (radio album mosaic + veil) but behind every piece of UI on every page */
+
 :where(html[data-theme="snow"]) .mdim,
 :where(html[data-theme="snow"]) .veil {
   z-index: -2;
 }
-/* Album tiles sit under the snow while they rest, but the .mosaic itself must NOT be a stacking context,
-   otherwise a grabbed or thrown tile (inline z-index set by throw-physics.js) stays trapped behind the UI. */
+
 :where(html[data-theme="snow"]) .mosaic .mtile:not(.tlift):not(.thr-free) {
   z-index: -2;
 }
@@ -2690,7 +2689,7 @@ html.lowfx .pill {
   position: relative;
   z-index: 1;
 }
-/* inside #radio (see snow.js) it must stay viewport-sized even while the view's swap animation is running */
+
 .view #snow {
   width: 100vw;
   height: 100vh;
@@ -2701,7 +2700,7 @@ html.lowfx #snow {
   display: none;
 }
 
-/* navbar: no animation. The active highlight jumps straight to the chosen link; no sliding, squash/stretch, hover lift or fades. */
+
 .bubble,
 .bubble.nt0,
 .pill.drag .bubble,
