@@ -803,7 +803,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .subpop [hidden] { display: none; }
 .sub-existing { margin: 14px 0 12px; padding: 10px 14px; border: 2px solid var(--cyan); background: var(--card); color: var(--ice); font-size: 14px; line-height: 1.5; text-align: left; }
 .sub-existing b { color: #fff; }
-.sub-link.has .sub-lp { color: var(--cyan); }
+.sub-link.has input { border-color: var(--cyan); }
 
 /* ---- cleaner artist cards: no corner glow, calmer name/share/genre styling (the tilted frames stay) ---- */
 .mx-grid { gap: 14px; }

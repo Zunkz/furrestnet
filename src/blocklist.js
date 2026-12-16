@@ -53,6 +53,15 @@ export async function blockChecker(env, force) {
   const m = new Map((await loadBlacklist(env, force)).map((e) => [nameKey(e.name), e]));
   return (name) => m.get(nameKey(name)) || null;
 }
+/* What a blacklisted person is told (the request forms show this under the name box). */
+export const blockMessage = (e) => "Artist Blacklisted" + (e && e.reason ? " - Reason: " + e.reason : "");
+/* GET /api/blacklist?name=...  public: { blocked, reason } for that one name (the request forms use it while the name is typed). */
+export async function blacklistLookup(request, env) {
+  const name = String(new URL(request.url).searchParams.get("name") || "").slice(0, 120);
+  let hit = null;
+  try { hit = name && env.ASSET_STORE ? (await blockChecker(env))(name) : null; } catch (_) {}
+  return new Response(JSON.stringify(hit ? { blocked: true, reason: hit.reason || "" } : { blocked: false }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+}
 export const withReason = (e) => (e && e.reason ? ` (reason: ${e.reason})` : "");
 
 export async function describeBlacklist(env) {

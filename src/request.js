@@ -21,6 +21,7 @@ function songLink(v, ok, name) {
   return { error: "That doesn't look like a " + name + " link." };
 }
 import { queueTrack } from "./submissions.js";
+import { blockChecker, blockMessage } from "./blocklist.js";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
@@ -194,6 +195,10 @@ export async function onRequestPost({ request, env }) {
     console.error("ASSET_STORE (R2 bucket) is not bound");
     return json({ ok: false, error: "Requests are not set up yet." }, 500);
   }
+  try {
+    const hit = (await blockChecker(env))(name);
+    if (hit) return json({ ok: false, error: blockMessage(hit) }, 403);
+  } catch (_) {}
   let info;
   try {
     info = await parseTrack([ym.url, sp.url].filter(Boolean).join("\n"));

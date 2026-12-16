@@ -5,6 +5,7 @@ import { loadMenus, applyMenus } from "./menus.js";
 import { loadTheme, applyTheme, changesPages } from "./theme.js";
 import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
+import { blacklistLookup } from "./blocklist.js";
 import { servePublicProfile } from "./profiles.js";
 import { embedRequest, addEmbed } from "./embed.js";
 import { serveBanner, BANNER_PATH } from "./banners.js";
@@ -39,6 +40,7 @@ const handle = {
     if (url.pathname === "/api/request") {
       return request.method === "POST" ? onRequestPost({ request, env }) : onRequest();
     }
+    if (url.pathname === "/api/blacklist" && request.method === "GET") return blacklistLookup(request, env);
     if (url.pathname === "/api/submit") {
       return request.method === "POST" ? onSubmitPost({ request, env }) : onSubmitOther();
     }

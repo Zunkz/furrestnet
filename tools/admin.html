@@ -2980,6 +2980,18 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       nm.addEventListener("input", function () { r.name = nm.value; blEdited = true; blState(); });
       rs.addEventListener("input", function () { r.reason = rs.value; blEdited = true; blState(); });
       rm.type = "button"; rm.addEventListener("click", function () { blRows.splice(i, 1); blEdited = true; blRender(); });
+      // pasting several lines (or "Name | reason" lines) makes one card per line; Enter starts the next card
+      nm.addEventListener("paste", function (ev) {
+        var t = (ev.clipboardData || window.clipboardData).getData("text");
+        if (!/[\r\n]/.test(t)) return;
+        ev.preventDefault();
+        var lines = t.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean), add = lines.map(function (x) { var k = x.indexOf("|"); return { name: (k < 0 ? x : x.slice(0, k)).trim(), reason: k < 0 ? "" : x.slice(k + 1).trim() }; });
+        if (!add.length) return;
+        if (!r.name.trim()) { r.name = add[0].name; if (add[0].reason) r.reason = add[0].reason; add.shift(); }
+        add.forEach(function (a, j) { blRows.splice(i + 1 + j, 0, a); });
+        blEdited = true; blRender();
+      });
+      [nm, rs].forEach(function (f) { f.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); blRows.splice(i + 1, 0, { name: "", reason: "" }); blEdited = true; blRender(); var q = $("#blList").querySelectorAll(".arow")[i + 1]; if (q) q.querySelector("input").focus(); } }); });
       ai.appendChild(nm); ai.appendChild(rs); ab.appendChild(rm); row.appendChild(ai); row.appendChild(ab); list.appendChild(row);
     });
     blState(); blHits();

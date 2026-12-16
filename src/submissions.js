@@ -8,7 +8,7 @@
 // different link for one it has: that goes in the queue as an "update" (links only), and approving it puts those links on the artist.
 // The queue is one small file in R2 (submissions.json). Writes are conditional on the file's etag, so two
 // submissions arriving at the same moment can't overwrite each other.
-import { blockChecker } from "./blocklist.js";
+import { blockChecker, blockMessage } from "./blocklist.js";
 import { cleanRow, PLATS, SOCIALS, cleanSocial, socialHint, cleanWebsite, userLink, USERNAME_PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, linkOf } from "./artists.js";
 const OFFERABLE = [...PLATS, "Website", ...SOCIALS]; // links a visitor can send: music platforms, their own website, then Bluesky / Twitter
 
@@ -113,9 +113,10 @@ export async function onSubmitPost({ request, env }) {
 
   const name = clean(body.name, 120);
   if (!name) return fail("Please add your artist name.", 400);
-  // blacklisted names (admin panel > Artists > Blacklist) are never accepted; the message doesn't say why
+  // blacklisted names (admin panel > Artists > Blacklist) are never accepted
   try {
-    if ((await blockChecker(env))(name)) return fail("Sorry, we can't add that artist to the Music Index.", 403);
+    const hit = (await blockChecker(env))(name);
+    if (hit) return fail(blockMessage(hit), 403);
   } catch (_) {}
 
   // an artist that is already listed can get missing links and/or a corrected genre list

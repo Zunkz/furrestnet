@@ -27,6 +27,30 @@
     popPrev = null,
     busy = false;
 
+
+  // tells a blacklisted name so under the name box (GET /api/blacklist), small red text
+  function blNote(input) {
+    var note = document.createElement("div"), t = 0, seq = 0;
+    note.className = "bl-note";
+    note.setAttribute("role", "status");
+    note.hidden = true;
+    input.insertAdjacentElement("afterend", note);
+    function check() {
+      var v = input.value.trim(), n = ++seq;
+      if (!v) { note.hidden = true; return; }
+      var u;
+      try { u = new URL("api/blacklist", document.baseURI); } catch (_) { u = new URL("/api/blacklist", location.href); }
+      u.searchParams.set("name", v);
+      fetch(u.href, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+        if (n !== seq) return;
+        note.textContent = d && d.blocked ? "Artist Blacklisted" + (d.reason ? " - Reason: " + d.reason : "") : "";
+        note.hidden = !(d && d.blocked);
+      }).catch(function () {});
+    }
+    input.addEventListener("input", function () { clearTimeout(t); t = setTimeout(check, 350); });
+    return note;
+  }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -172,6 +196,7 @@
 
     var name = field(scroll, "Artist name", input("text", 120), "subName");
     // shown under the name box (not above it) so the box doesn't jump while the name is being typed
+    blNote(name);
     var info = el("div", "sub-existing");
     info.setAttribute("role", "status");
     info.setAttribute("aria-live", "polite");
@@ -186,10 +211,9 @@
     var grid = el("div", "sub-links");
     PLATS.forEach(function (p, n) {
       var w = el("div", "sub-link");
-      var i = input(p[2] ? "text" : "url", 400, p[1]); // a username is fine for the platforms marked 1
+      var i = input(p[2] ? "text" : "url", 400, p[0]); // a username is fine for the platforms marked 1
       i.setAttribute("aria-label", p[0] + (p[2] ? " username or link" : " link"));
       i.id = "subLink" + n;
-      w.appendChild(el("span", "sub-lp", p[0]));
       w.appendChild(i);
       grid.appendChild(w);
       links[p[0]] = i;
@@ -197,10 +221,9 @@
     });
     WEB.forEach(function (p) {
       var w = el("div", "sub-link");
-      var i = input("text", 400, p[1]);
+      var i = input("text", 400, p[0]);
       i.setAttribute("aria-label", "Website address (optional)");
       i.id = "subWebsite";
-      w.appendChild(el("span", "sub-lp", p[0]));
       w.appendChild(i);
       grid.appendChild(w);
       links[p[0]] = i;
@@ -212,10 +235,9 @@
     var sgrid = el("div", "sub-links");
     SOCS.forEach(function (p, n) {
       var w = el("div", "sub-link");
-      var i = input("text", 300, p[1]);
+      var i = input("text", 300, p[0]);
       i.setAttribute("aria-label", p[0] + " handle or link");
       i.id = "subSocial" + n;
-      w.appendChild(el("span", "sub-lp", p[0]));
       w.appendChild(i);
       sgrid.appendChild(w);
       links[p[0]] = i;
@@ -257,8 +279,7 @@
         var i = links[p[0]],
           has = r ? linked(r, p[0]) : "";
         wraps[p[0]].classList.toggle("has", !!has);
-        wraps[p[0]].firstChild.textContent = has ? p[0] + " \u2713 has a link" : p[0];
-        i.placeholder = has || p[1]; // shows the link we have now
+        i.placeholder = has ? p[0] + " \u2713 " + has : p[0]; // the platform, plus the link we have now
       });
       info.hidden = !r;
       info.textContent = "";

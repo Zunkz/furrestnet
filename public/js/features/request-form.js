@@ -10,10 +10,35 @@
     btn = box.querySelector("[data-req=send]"),
     msg = box.querySelector("[data-req=msg]");
   if (!name || !btn || !msg) return;
+  blNote(name);
   var label = btn.textContent,
     busy = false,
     COOLDOWN = 30000,
     KEY = "furrest-req-last";
+
+
+  // tells a blacklisted name so under the name box (GET /api/blacklist), small red text
+  function blNote(input) {
+    var note = document.createElement("div"), t = 0, seq = 0;
+    note.className = "bl-note";
+    note.setAttribute("role", "status");
+    note.hidden = true;
+    input.insertAdjacentElement("afterend", note);
+    function check() {
+      var v = input.value.trim(), n = ++seq;
+      if (!v) { note.hidden = true; return; }
+      var u;
+      try { u = new URL("api/blacklist", document.baseURI); } catch (_) { u = new URL("/api/blacklist", location.href); }
+      u.searchParams.set("name", v);
+      fetch(u.href, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+        if (n !== seq) return;
+        note.textContent = d && d.blocked ? "Artist Blacklisted" + (d.reason ? " - Reason: " + d.reason : "") : "";
+        note.hidden = !(d && d.blocked);
+      }).catch(function () {});
+    }
+    input.addEventListener("input", function () { clearTimeout(t); t = setTimeout(check, 350); });
+    return note;
+  }
 
   function say(kind, t) {
     msg.className = "reqnote reqmsg " + kind;
