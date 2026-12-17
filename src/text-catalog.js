@@ -160,14 +160,14 @@ export const TEXTS = [
     "key": "radio.btn.bsky",
     "kind": "text",
     "group": "Radio page",
-    "label": "Follow Artists On Bluesky button: text",
-    "default": "Follow Artists On Bluesky"
+    "label": "Follow Artists button: text",
+    "default": "Follow Artists"
   },
   {
     "key": "radio.btn.bsky.url",
     "kind": "link",
     "group": "Radio page",
-    "label": "Follow Artists On Bluesky button: link",
+    "label": "Follow Artists button: link",
     "default": "https://bsky.app/starter-pack/furrest.net/3lckbydkjhl2f"
   },
   {
@@ -228,17 +228,10 @@ export const TEXTS = [
     "default": "https://x.com/pawcum"
   },
   {
-    "key": "radio.seg.spot",
-    "kind": "text",
-    "group": "Radio page",
-    "label": "Switch: Spotlight tab",
-    "default": "Spotlight"
-  },
-  {
     "key": "radio.seg.req",
     "kind": "text",
     "group": "Radio page",
-    "label": "Switch: Request tab",
+    "label": "Request button: text",
     "default": "Request"
   },
   {
@@ -258,20 +251,6 @@ export const TEXTS = [
     "default": "Your Name"
   },
   {
-    "key": "radio.req.bsky",
-    "kind": "text",
-    "group": "Radio page",
-    "label": "Request form: Bluesky box hint",
-    "default": "Bluesky"
-  },
-  {
-    "key": "radio.req.twitter",
-    "kind": "text",
-    "group": "Radio page",
-    "label": "Request form: Twitter box hint",
-    "default": "Twitter"
-  },
-  {
     "key": "radio.req.ytm",
     "kind": "text",
     "group": "Radio page",
@@ -284,6 +263,13 @@ export const TEXTS = [
     "group": "Radio page",
     "label": "Request form: Spotify box hint",
     "default": "Track's Spotify Link"
+  },
+  {
+    "key": "radio.req.tidal",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Request form: Tidal box hint",
+    "default": "Track's Tidal Link"
   },
   {
     "key": "radio.req.send",

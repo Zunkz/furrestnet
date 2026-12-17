@@ -642,8 +642,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   html #radio #rside {
     gap: 6px;
   }
-  #radio #rside #spot,
-  html #radio #rside #request {
+  #radio #rside #spot {
     padding-top: 12px;
     padding-bottom: 12px;
     gap: 8px;
@@ -670,13 +669,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   }
   html #radio #request h3 {
     font-size: 22px;
-  }
-  html #radio #rside .seg {
-    padding: 4px;
-  }
-  html #radio #rside .seg .segbtn {
-    padding: 8px 10px 6px;
-    font-size: 19px;
   }
   html #radio #request .field {
     min-height: 34px;
@@ -753,8 +745,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
     width: 26px;
     height: 26px;
   }
-  html #radio #rside #spot,
-  html #radio #rside #request {
+  html #radio #rside #spot {
     padding-top: 8px;
     padding-bottom: 8px;
     gap: 6px;
@@ -775,13 +766,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-  html #radio #rside .seg {
-    padding: 3px;
-  }
-  html #radio #rside .seg .segbtn {
-    padding: 6px 10px 4px;
-    font-size: 17px;
   }
   html #radio #request .sub {
     min-height: 38px;

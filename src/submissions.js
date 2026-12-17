@@ -227,7 +227,7 @@ export async function describeSubmissions(env, url) {
   try {
     rows = await liveRows(env, url);
   } catch (_) {}
-  const tracks = q.items.filter((s) => s.kind === "track").map((s) => ({ id: s.id, at: s.at, name: s.name || "", bluesky: s.bluesky || null, twitter: s.twitter || null, note: s.note || "", links: Array.isArray(s.links) ? s.links : [], more: s.more || 0 }));
+  const tracks = q.items.filter((s) => s.kind === "track").map((s) => ({ id: s.id, at: s.at, name: s.name || "", bluesky: s.bluesky || null, twitter: s.twitter || null, instagram: s.instagram || null, note: s.note || "", links: Array.isArray(s.links) ? s.links : [], more: s.more || 0 }));
   const submissions = q.items.filter((s) => s.row).map((s) => {
     if (!s.update) return { id: s.id, at: s.at, row: withHidden(s.row), contact: s.contact || "", note: s.note || "", dup: rows.has(lc(s.row[0])) };
     // links for an artist that is already listed: show the artist as it would be after approving, and which links are the new ones

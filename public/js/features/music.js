@@ -587,7 +587,7 @@
     var show = root.classList.contains("on") && pageYOffset > 600 && !document.querySelector(".mx-prof[open]");
     topBtn.hidden = false; topBtn.classList.toggle("show", show); topBtn.tabIndex = show ? 0 : -1;
   }
-  if (topBtn) topBtn.addEventListener("click", function () { scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); });
+  if (topBtn) topBtn.addEventListener("click", function () { scrollTo({ top: 0, behavior: pageYOffset > innerHeight * 3 || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); });
   addEventListener("scroll", topVis, { passive: true }); addEventListener("hashchange", topVis); topVis();
   addEventListener("scroll", stuck, { passive: true }); stuck();
   var focusName = readParams();

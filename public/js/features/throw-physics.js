@@ -1140,7 +1140,7 @@
 
   var rd = document.getElementById("radio"),
     BLOCK =
-      "a,button,input,textarea,select,label,summary,.form,.btn,.field,#pill,#logo,header,#npBox,#volBox,#spot,.seg",
+      "a,button,input,textarea,select,label,summary,.form,.btn,.field,#pill,#logo,header,#npBox,#volBox,#spot",
     HOLD = 230,
     pend = null;
   function tileAt(x, y) {

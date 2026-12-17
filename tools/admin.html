@@ -3629,7 +3629,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     who.appendChild(el("div", "aw", "Requested " + new Date(t.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })));
     head.appendChild(who);
     var soc = el("div", "ts");
-    [["Bluesky", t.bluesky], ["Twitter", t.twitter]].forEach(function (x) {
+    [["Bluesky", t.bluesky], ["Twitter", t.twitter], ["Instagram", t.instagram]].forEach(function (x) {
       if (x[1]) soc.appendChild(link("chip", x[0] + ": " + x[1].text, x[1].url));
     });
     head.appendChild(soc);

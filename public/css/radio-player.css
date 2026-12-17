@@ -158,76 +158,6 @@
   }
 }
 
-.seg {
-  position: relative;
-  align-self: center;
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 2px;
-  padding: 6px;
-  border-radius: 999px;
-  background: rgba(var(--tc-c06), 0.62);
-  border: 1px solid var(--line);
-  box-shadow:
-    0 14px 40px -18px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  cursor: grab;
-}
-.seg.drag {
-  cursor: grabbing;
-}
-.seg.drag .bubble.nt0 {
-  transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease;
-  transform: scale(1.08);
-  box-shadow:
-    0 10px 28px -6px rgba(var(--tc-accent), 0.95),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-body:has(#radio.on) .seg {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background: rgba(var(--tc-c11), 0.92);
-}
-.segbtn {
-  position: relative;
-  z-index: 1;
-  min-width: 112px;
-  padding: 9px 22px 7px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--soft);
-  cursor: inherit;
-  -webkit-user-drag: none;
-  font-family: "Digitalt", "Figtree", system-ui, sans-serif;
-  font-size: 20px;
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  transition:
-    color 0.2s,
-    background 0.2s;
-}
-.segbtn:hover {
-  background: rgba(var(--tc-edge), 0.2);
-  color: #fff;
-}
-.segbtn.act,
-.segbtn.act:hover {
-  background: none;
-  color: #fff;
-}
-.segbtn:focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: 2px;
-}
 #spot {
   box-sizing: border-box;
   justify-content: flex-start;
@@ -354,63 +284,13 @@ html.lowfx #spot .spai::after {
   filter: none;
 }
 
-html.lowfx .seg,
 html.lowfx #spot {
   cursor: auto;
   touch-action: auto;
 }
-html.lowfx .seg .segbtn {
-  cursor: pointer;
-}
-html.lowfx .seg .bubble,
-html.lowfx .seg .bubble:not(.nt0),
 html.lowfx .stage,
 html.lowfx .stage * {
   transition: none !important;
-}
-.stage.swiping,
-.stage.swiping * {
-  cursor: grabbing !important;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-.stage.clip {
-  overflow: hidden;
-  margin: -100px -80px;
-  padding: 100px 80px;
-  -webkit-mask-image:
-    linear-gradient(
-      90deg,
-      transparent,
-      #000 80px,
-      #000 calc(100% - 80px),
-      transparent
-    ),
-    linear-gradient(
-      180deg,
-      transparent,
-      #000 100px,
-      #000 calc(100% - 100px),
-      transparent
-    );
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(
-      90deg,
-      transparent,
-      #000 80px,
-      #000 calc(100% - 80px),
-      transparent
-    ),
-    linear-gradient(
-      180deg,
-      transparent,
-      #000 100px,
-      #000 calc(100% - 100px),
-      transparent
-    );
-  mask-composite: intersect;
 }
 
 @media (max-width: 640px),
@@ -1312,22 +1192,6 @@ html.lowfx #npBox.hist #npHistPanel {
   }
 }
 
-.seg,
-body:has(#radio.on) .seg,
-html.lowfx .seg {
-  background: none !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-.seg .bubble,
-.seg .bubble:not(.nt0),
-.seg.drag .bubble.nt0 {
-  transition: none !important;
-}
-
 #radio #listen .rlinks { gap: 18px 20px; padding: 4px 8px 10px; }
 #radio #listen .rbtn {
   --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
@@ -1392,15 +1256,8 @@ html.lowfx .seg {
 #radio #listen .rbtn-index:hover .rico { background: #fff; }
 #radio #listen .rbtn-index:hover .rico svg { stroke: rgb(var(--tc-accent-dk)); }
 
-.seg,
-.seg.drag,
 #spot,
-html.lowfx .seg,
 html.lowfx #spot { cursor: default !important; }
-.segbtn { cursor: pointer !important; }
-.segbtn:hover { background: none !important; }
-.segbtn:not(.act):hover { color: var(--soft); }
-.seg { touch-action: manipulation; }
 .stage { touch-action: pan-y !important; }
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
@@ -1638,13 +1495,6 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #radio #listen .rbtn:focus-visible .rico.rico-brand { width: 40px; height: 40px; background: none; clip-path: none; border: 0; padding: 0; overflow: visible; }
 #radio #listen .rico-brand img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0; filter: none; }
 
-/* Mobile layout: the Spotlight / Request switch is the same horizontal toggle as on desktop, just with bigger tap targets. */
-@media (max-width: 640px),
-  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  #rside .seg { align-self: center; width: min(100%, 300px); }
-  #rside .seg .segbtn { flex: 1 1 0; min-width: 0; padding: 13px 10px 10px; font-size: 21px; }
-}
-
 /* mobile layout: no "Furry Radio" heading on the radio page (kept for screen readers) */
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
@@ -1841,12 +1691,39 @@ dialog.rpop::backdrop { background: transparent; }
 .rmenu-x::after { transform: rotate(-45deg); }
 .rmenu-x:focus-visible { background: rgb(var(--tc-accent)); outline: none; }
 
-/* Follow Artists On Bluesky sits on its own row under the other four buttons, only as wide as its text, centred under them */
-#radio #listen .rlinks .rbtn.rbtn-bsky {
+/* Follow Artists and Request share one row under the other four buttons, centred under them */
+#radio #listen .rlinks .rrow2 {
   grid-column: 1 / -1;
-  justify-self: center;
-  width: auto;
-  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 18px 20px;
+}
+#radio #listen .rlinks .rrow2 .rbtn { width: auto; max-width: 100%; }
+#radio #listen button.rbtn { font: inherit; cursor: pointer; }
+#radio #listen .rbtn-req { --c: 191, 192, 248; --q: polygon(1% 4%, 100% 0, 98% 96%, 0 100%); --tilt: -0.5deg; }
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  #radio #listen .rlinks .rrow2 { gap: 10px; flex-wrap: nowrap; }
+  #radio #listen .rlinks .rrow2 .rbtn { flex: 1 1 0; min-width: 0; }
+}
+
+/* Request form overlay: opens over the whole page from the Request button */
+.reqovl { overflow-y: auto; overscroll-behavior: contain; }
+.reqovl[hidden] { display: none; }
+#radio:has(#reqOv:not([hidden])) { z-index: 1000; }
+html body #radio #reqOv #request {
+  flex: none;
+  width: min(440px, 100%);
+  margin: auto;
+  box-sizing: border-box;
+  transform: translateY(12px) scale(0.97);
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+html body #radio #reqOv.in #request { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html body #radio #reqOv #request { transition: none; }
 }
 
 /* The Radio page heading is the Furry Music wordmark image (.rlogo). The text <h1> stays in the page, hidden from view, so screen readers and search engines still get the page title. */
@@ -1907,11 +1784,15 @@ dialog.rpop::backdrop { background: transparent; }
   #radio #listen .rlogo { width: min(390px, 100%); max-height: 28dvh; flex: 0 0 auto; }
   #radio #listen .rlinks { width: min(560px, 100%); flex: 0 0 auto; }
   #radio .hero > #rside { grid-column: 2; grid-row: 1; align-self: center; position: relative; display: block; width: 100%; }
-  #radio .hero > #rside .seg { position: absolute; top: calc(100% + 16px); left: 0; right: 0; margin-inline: auto; width: fit-content; align-self: auto; }
 }
 
 /* Mobile: the Furry Music title is not shown over the links, and the Furrest logo stays top left on the Radio page like on every other page. */
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #radio #listen .rlogo { display: none; }
+}
+
+/* Artist spotlight is a bit taller on computers (the avatar grows with it); phones keep their own sizing */
+@media (min-width: 861px) {
+  #radio #rside #spot { min-height: clamp(300px, 50dvh, 460px); }
 }

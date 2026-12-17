@@ -104,11 +104,11 @@
   ],
   "radio.btn.bsky": [
     "Radio page",
-    "Follow Artists On Bluesky button: text"
+    "Follow Artists button: text"
   ],
   "radio.btn.bsky.url": [
     "Radio page",
-    "Follow Artists On Bluesky button: link"
+    "Follow Artists button: link"
   ],
   "radio.btn.index": [
     "Radio page",
@@ -143,13 +143,9 @@
     "Radio page",
     "Spotlight: Follow button link"
   ],
-  "radio.seg.spot": [
-    "Radio page",
-    "Switch: Spotlight tab"
-  ],
   "radio.seg.req": [
     "Radio page",
-    "Switch: Request tab"
+    "Request button: text"
   ],
   "radio.req.title": [
     "Radio page",
@@ -159,14 +155,6 @@
     "Radio page",
     "Request form: name box hint"
   ],
-  "radio.req.bsky": [
-    "Radio page",
-    "Request form: Bluesky box hint"
-  ],
-  "radio.req.twitter": [
-    "Radio page",
-    "Request form: Twitter box hint"
-  ],
   "radio.req.ytm": [
     "Radio page",
     "Request form: YouTube Music box hint"
@@ -174,6 +162,10 @@
   "radio.req.spotify": [
     "Radio page",
     "Request form: Spotify box hint"
+  ],
+  "radio.req.tidal": [
+    "Radio page",
+    "Request form: Tidal box hint"
   ],
   "radio.req.send": [
     "Radio page",

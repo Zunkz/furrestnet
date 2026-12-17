@@ -2,10 +2,9 @@
   var box = document.getElementById("request");
   if (!box) return;
   var name = box.querySelector("[data-req=name]"),
-    bsky = box.querySelector("[data-req=bluesky]"),
-    tw = box.querySelector("[data-req=twitter]"),
     ytm = box.querySelector("[data-req=ytmusic]"),
     spot = box.querySelector("[data-req=spotify]"),
+    tid = box.querySelector("[data-req=tidal]"),
     trap = box.querySelector("[data-req=website]"),
     btn = box.querySelector("[data-req=send]"),
     msg = box.querySelector("[data-req=msg]");
@@ -80,13 +79,15 @@
     return false;
   };
 
-  var okTimer = null;
+  var okTimer = null,
+    showSent = false;
+  // the button itself says "Sent \u2713" for a few seconds (no message above the form)
   function sent() {
     clearTimeout(okTimer);
-    say("ok", "Request sent! Thanks for the suggestion.");
+    showSent = true;
     btn.textContent = "Sent \u2713";
     okTimer = setTimeout(function () {
-      if (msg.classList.contains("ok")) say("", "");
+      showSent = false;
       if (!busy) btn.textContent = label;
     }, 6000);
   }
@@ -95,12 +96,13 @@
     if (busy) return;
     var n = name.value.trim();
     if (!n) return say("err", "Please add your name."), name.focus();
-    var yv = ytm ? ytm.value.trim() : "", sv = spot ? spot.value.trim() : "";
-    if (!yv && !sv) return say("err", "Please add a song link."), (ytm || name).focus();
+    var yv = ytm ? ytm.value.trim() : "", sv = spot ? spot.value.trim() : "", tv = tid ? tid.value.trim() : "";
+    if (!yv && !sv && !tv) return say("err", "Please add a song link."), (ytm || name).focus();
     var w = wait();
     if (w > 0) return say("err", "Please wait " + Math.ceil(w / 1000) + "s before sending another request.");
     if (location.protocol === "file:") return say("err", "Requests only work on the live site.");
     clearTimeout(okTimer);
+    showSent = false;
     busy = true;
     btn.disabled = true;
     btn.textContent = "Sending...";
@@ -108,7 +110,7 @@
     fetch(endpoint(), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: n, bluesky: bsky ? bsky.value.trim() : "", twitter: tw ? tw.value.trim() : "", ytmusic: yv, spotify: sv, website: trap ? trap.value : "" }),
+      body: JSON.stringify({ name: n, ytmusic: yv, spotify: sv, tidal: tv, website: trap ? trap.value : "" }),
     })
       .then(function (r) {
         return r.json().catch(function () {
@@ -120,10 +122,9 @@
             } catch (_) {}
 
             name.value = "";
-            if (bsky) bsky.value = "";
-            if (tw) tw.value = "";
             if (ytm) ytm.value = "";
             if (spot) spot.value = "";
+            if (tid) tid.value = "";
             if (trap) trap.value = "";
             say("", "");
             sent(true);
@@ -136,7 +137,7 @@
       .then(function () {
         busy = false;
         btn.disabled = false;
-        if (!msg.classList.contains("ok")) btn.textContent = label;
+        if (!showSent) btn.textContent = label;
       });
   }
   btn.addEventListener("click", send);

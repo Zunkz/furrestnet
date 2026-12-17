@@ -1,15 +1,4 @@
 const MAX = { name: 64, text: 1800, links: 8, title: 80 };
-// Bluesky / Twitter box: a handle (@name) or a profile link. Returns { text, url } (url only when it is a safe link to that site).
-function social(v, hosts, base) {
-  v = clean(v, 100);
-  if (!v) return null;
-  try {
-    const u = new URL(/^https?:\/\//i.test(v) ? v : "https://" + v);
-    if (u.protocol === "https:" && hosts.includes(u.hostname.replace(/^www\./i, "").toLowerCase()) && !/\s/.test(v)) return { text: v.replace(/^https?:\/\//i, "").replace(/\/$/, ""), url: u.href };
-  } catch (_) {}
-  const h = v.replace(/^@/, "");
-  return { text: v, url: /^[A-Za-z0-9._-]{1,60}$/.test(h) ? base + h : "" };
-}
 // "Song on YouTube Music" / "Song on Spotify" boxes: a full link on the right site, or an error message.
 function songLink(v, ok, name) {
   v = clean(v, 400);
@@ -110,7 +99,11 @@ function classify(u) {
   if (h.endsWith(".bandcamp.com"))
     return { platform: "other", label: "Bandcamp", fallback: parts[1] ? prettySlug(parts[1]) : h.split(".")[0] };
   if (h === "music.apple.com") return { platform: "other", label: "Apple Music", fallback: "Apple Music" };
-  if (h === "tidal.com" || h === "listen.tidal.com") return { platform: "other", label: "Tidal", fallback: "Tidal" };
+  if (h === "tidal.com" || h === "listen.tidal.com" || h === "link.tidal.com") {
+    const k = (parts[0] === "browse" ? parts[1] : parts[0]) || "";
+    const kind = { track: "Track", album: "Album", playlist: "Playlist", video: "Video", mix: "Mix", artist: "Artist" }[k];
+    return { platform: "other", label: "Tidal", fallback: kind ? kind + " link" : "Tidal link" };
+  }
   if (h === "deezer.com") return { platform: "other", label: "Deezer", fallback: "Deezer" };
   if (h === "twitter.com") return { platform: "other", label: "X", fallback: "X" };
   if (h === "vrchat.com") return { platform: "other", label: "VRChat", fallback: "VRChat" };
@@ -183,13 +176,12 @@ export async function onRequestPost({ request, env }) {
   if (body && body.website) return json({ ok: true });
 
   const name = clean(body && body.name, MAX.name);
-  const bluesky = social(body && body.bluesky, ["bsky.app"], "https://bsky.app/profile/");
-  const twitter = social(body && body.twitter, ["x.com", "twitter.com", "mobile.twitter.com"], "https://x.com/");
   if (!name) return json({ ok: false, error: "Please add your name." }, 400);
   const ym = songLink(body && body.ytmusic, /^(music\.youtube\.com|youtube\.com|m\.youtube\.com|youtu\.be)$/, "YouTube Music");
   const sp = songLink(body && body.spotify, /^(open\.spotify\.com|spotify\.link)$/, "Spotify");
-  if (ym.error || sp.error) return json({ ok: false, error: ym.error || sp.error }, 400);
-  if (!ym.url && !sp.url) return json({ ok: false, error: "Please add a song link." }, 400);
+  const td = songLink(body && body.tidal, /^(tidal\.com|listen\.tidal\.com|link\.tidal\.com)$/, "Tidal");
+  if (ym.error || sp.error || td.error) return json({ ok: false, error: ym.error || sp.error || td.error }, 400);
+  if (!ym.url && !sp.url && !td.url) return json({ ok: false, error: "Please add a song link." }, 400);
 
   if (!env.ASSET_STORE) {
     console.error("ASSET_STORE (R2 bucket) is not bound");
@@ -201,11 +193,11 @@ export async function onRequestPost({ request, env }) {
   } catch (_) {}
   let info;
   try {
-    info = await parseTrack([ym.url, sp.url].filter(Boolean).join("\n"));
+    info = await parseTrack([ym.url, sp.url, td.url].filter(Boolean).join("\n"));
   } catch (_) {
-    info = { rest: "", links: [ym.url && { label: "YouTube Music", title: "Link", url: ym.url }, sp.url && { label: "Spotify", title: "Link", url: sp.url }].filter(Boolean), more: 0 };
+    info = { rest: "", links: [ym.url && { label: "YouTube Music", title: "Link", url: ym.url }, sp.url && { label: "Spotify", title: "Link", url: sp.url }, td.url && { label: "Tidal", title: "Link", url: td.url }].filter(Boolean), more: 0 };
   }
-  const r = await queueTrack(env, { id: crypto.randomUUID(), at: Date.now(), kind: "track", name, bluesky, twitter, note: info.rest.slice(0, 1800), links: info.links, more: info.more });
+  const r = await queueTrack(env, { id: crypto.randomUUID(), at: Date.now(), kind: "track", name, note: info.rest.slice(0, 1800), links: info.links, more: info.more });
   if (r.error) return json({ ok: false, error: r.error }, r.status || 500);
   return json({ ok: true });
 }
