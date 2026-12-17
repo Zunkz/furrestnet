@@ -37,11 +37,15 @@ function cleanTags(pairs, limit = 3) {
 
 async function mb(url, first) {
   if (!first) await sleep(1100); // MusicBrainz asks for at most about one request per second
-  for (let n = 0; n < 3; n++) {
+  for (let n = 0; n < 4; n++) {
     const r = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" } });
     if (r.ok) return r.json();
-    if ((r.status === 429 || r.status === 503) && n < 2) { await sleep(3000 * (n + 1)); continue; }
-    throw Object.assign(new Error("MusicBrainz answered " + r.status), { status: 502 });
+    if ((r.status === 429 || r.status === 503) && n < 3) {
+      const ra = Number(r.headers.get("retry-after")); // MusicBrainz says how long to wait when it is throttling
+      await sleep(Math.min(ra > 0 ? ra * 1000 : 3000 * (n + 1), 10000));
+      continue;
+    }
+    throw Object.assign(new Error("MusicBrainz answered " + r.status + (r.status === 503 || r.status === 429 ? " (it is limiting requests; try again in a minute)" : "")), { status: 502 });
   }
 }
 
