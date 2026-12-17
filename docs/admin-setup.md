@@ -4,7 +4,7 @@ Go to `https://your-site/admin` and log in. The main tabs are:
 
 - **Text**: change the wording on the site (headings, menu, rules, buttons, the artist spotlight, form hints, the page title and description) and where its buttons link to. Edit the boxes, press **Save changes**, and it is live straight away.
 - **Artists**: add, edit or remove artists in the Music Index. Changes are staged until you press **Save changes**, then they are live straight away.
-- **Submissions**: artists who used the **Request** button on the Music Index page wait here for review. **Approve** adds them to the index straight away, **Reject** removes them from the queue.
+- **Artists > Artist Requests**: artists who used the **Request** button on the Music Index page wait here for review. **Approve** adds them to the index straight away, **Reject** removes them from the queue.
 - **Images & fonts**: replace any logo, icon, font or cover sheet. Also live straight away.
 - **Radio menus**: the options in the dropdowns on the Radio page's Spotify and YouTube Music buttons (name, small text, link; up to 12 each). Until you add some, each dropdown has one option, *Open playlist*, using the button's link from the Text tab. **Turn off dropdown** makes the button a plain link again. Saved as `menus.json` in the same bucket, live within about 15 seconds.
 - **Theme**: switch the whole site between **Standard** and **Snow** (colours, logo, falling snow, first song). One click, live straight away, and the admin panel changes colour with it. See `docs/themes.md`.

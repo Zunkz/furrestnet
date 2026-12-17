@@ -2,7 +2,7 @@
 
 The radio page's Request panel posts to `/api/request`, and the Music Index's artist form posts to `/api/submit`.
 Both put the request in a queue stored in the R2 bucket (`ASSET_STORE`). Nothing is sent to Discord.
-Open `/admin` > **Submissions** to review them: **Artists** (approve, edit, reject) and **Music** (mark as done).
+Open `/admin` > **Artists** to review them: **Artist Requests** (approve, edit, reject) and **Music Requests** (mark as done).
 
 ## Setup
 Requests need the same setup as the admin panel (see `admin-setup.md`): the R2 bucket bound as `ASSET_STORE` and the `ADMIN_PASSWORD` secret.

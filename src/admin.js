@@ -291,7 +291,7 @@ export async function handleAdmin(request, env) {
     return r.error ? json({ error: r.error }, r.status || 400) : json(r);
   }
 
-  // link-preview banners drawn by the panel (Images & fonts tab), see banners.js
+  // link-preview banners drawn by the panel (Artists > Embed Cards), see banners.js
   if (route === "banners" && request.method === "GET") return json(await describeBanners(env));
   if (route === "banner-data" && request.method === "GET") return json(await bannerData(env, request.url));
   if (route === "banner" && request.method === "PUT") return putBanner(request, env);
@@ -340,7 +340,7 @@ export async function handleAdmin(request, env) {
     return json(await describeBlacklist(env));
   }
 
-  // Artist submissions (the "Submissions" tab): the queue, and one-click approve / reject (see submissions.js).
+  // Artist submissions (the Artists > Artist Requests tab): the queue, and one-click approve / reject (see submissions.js).
   if (route === "submissions" && request.method === "GET") {
     try {
       return json(await describeSubmissions(env, url));

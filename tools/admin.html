@@ -580,7 +580,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
 .fsec::before, #textPane .tgroup::before, #menusPane .tgroup::before, #groups > .group::before, #themePane .group::before { inset: 2px; z-index: -1; background: rgba(var(--tc-night), 0.72); }
 .chg[hidden] { display: none; }
 
-/* ---- song requests (Submissions > Music) ---- */
+/* ---- song requests (Artists > Music Requests) ---- */
 .arow.treq { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; }
 .treq .th { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .treq .tw { min-width: 0; overflow-wrap: anywhere; }
@@ -649,7 +649,6 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     <div class="tabs" role="tablist" aria-label="Admin sections">
       <button class="btn sm" id="tabText" type="button" role="tab" aria-selected="true">Text</button>
       <button class="btn sm" id="tabArtists" type="button" role="tab" aria-selected="false">Artists</button>
-      <button class="btn sm" id="tabSubmissions" type="button" role="tab" aria-selected="false">Submissions</button>
       <button class="btn sm" id="tabImages" type="button" role="tab" aria-selected="false">Images &amp; fonts</button>
       <button class="btn sm" id="tabMenus" type="button" role="tab" aria-selected="false">Radio menus</button>
       <button class="btn sm" id="tabTheme" type="button" role="tab" aria-selected="false">Theme</button>
@@ -678,6 +677,26 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       <div class="tabs" role="tablist" aria-label="Artists section" style="margin-bottom:14px">
         <button class="btn sm" id="aViewIndex" type="button" role="tab" aria-selected="true">Index</button>
         <button class="btn sm" id="aViewBlacklist" type="button" role="tab" aria-selected="false">Blacklist</button>
+        <button class="btn sm" id="sKindArtists" type="button" role="tab" aria-selected="false">Artist Requests</button>
+        <button class="btn sm" id="sKindMusic" type="button" role="tab" aria-selected="false">Music Requests</button>
+        <button class="btn sm" id="aViewEmbed" type="button" role="tab" aria-selected="false">Embed Cards</button>
+      </div>
+      <div id="aRequestsView" hidden>
+        <div class="atools"><div class="meta" id="sCount"></div></div>
+        <div class="alist" id="sList"></div>
+      </div>
+      <div id="aEmbedView" hidden>
+    <div class="dpanel fr" id="bnPanel">
+      <h3 class="dig">Artist link banners</h3>
+      <div class="meta" id="bnInfo">Checking...</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn pri sm" id="bnGo" type="button" disabled>Draw banners</button>
+        <button class="btn sm" id="bnAllBtn" type="button" disabled>Redraw all</button>
+        <button class="btn sm" id="bnStop" type="button" hidden>Stop</button>
+      </div>
+      <div class="meta" id="bnProg"></div>
+      <canvas id="bnPrev" width="1200" height="630" hidden style="width:100%;max-width:480px;height:auto"></canvas>
+    </div>
       </div>
       <div id="aBlacklistView" hidden>
         <div class="alist" id="blList"></div>
@@ -815,14 +834,6 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       </div>
       </div>
     </section>
-    <section id="submissionsPane" hidden>
-      <div class="tabs" role="tablist" aria-label="Submission type" style="margin-bottom:14px">
-        <button class="btn sm" id="sKindArtists" type="button" role="tab" aria-selected="true">Artists</button>
-        <button class="btn sm" id="sKindMusic" type="button" role="tab" aria-selected="false">Music</button>
-      </div>
-      <div class="atools"><div class="meta" id="sCount"></div></div>
-      <div class="alist" id="sList"></div>
-    </section>
     <section id="themePane" hidden>
       <div class="group">
         <h2 class="dig">Site theme</h2>
@@ -852,17 +863,6 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       </div>
     </div>
     <section id="imagesPane" hidden>
-    <div class="dpanel fr" id="bnPanel">
-      <h3 class="dig">Artist link banners</h3>
-      <div class="meta" id="bnInfo">Checking...</div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn pri sm" id="bnGo" type="button" disabled>Draw banners</button>
-        <button class="btn sm" id="bnAllBtn" type="button" disabled>Redraw all</button>
-        <button class="btn sm" id="bnStop" type="button" hidden>Stop</button>
-      </div>
-      <div class="meta" id="bnProg"></div>
-      <canvas id="bnPrev" width="1200" height="630" hidden style="width:100%;max-width:480px;height:auto"></canvas>
-    </div>
     <div id="groups"></div>
     </section>
     <section id="analyticsPane" hidden>
@@ -971,7 +971,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return api("/api/admin/assets").then(function (d) {
       show("main"); render(d.assets, d.groups);
       var h = location.hash.slice(1);
-      setTab(["images", "artists", "submissions", "menus", "theme", "history", "analytics"].indexOf(h) >= 0 ? h : "text");
+      setTab(["images", "artists", "menus", "theme", "history", "analytics"].indexOf(h) >= 0 ? h : h === "submissions" ? "artists" : "text");
+      if (h === "submissions") artView("artreq");
       if (h === "history") loadHistory();
       if (h === "analytics") loadAnalytics();
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
@@ -1310,12 +1311,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {}, textReady = null;
   function setTab(which) {
-    ["text", "artists", "submissions", "images", "menus", "theme", "history", "analytics"].forEach(function (n) {
+    ["text", "artists", "images", "menus", "theme", "history", "analytics"].forEach(function (n) {
       var on = n === which;
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
     });
-    if (which === "images") (themeReady || Promise.resolve()).then(bnRefresh); // banners are drawn in the active theme's colours
     try { if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which); } catch (_) {}
   }
   $("#tabText").addEventListener("click", function () { endEdit(); if (tdata) renderText(); setTab("text"); });
@@ -1458,7 +1458,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     api("/api/admin/theme", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ theme: t.id }) })
       .then(function (d) {
         useTheme(d); themeBusy = false; renderTheme();
-        $("#themeMsg").textContent = "Switched to " + t.label + ". Visitors see it the next time a page loads. Artist link banners drawn in the old colours show as out of date under Images & fonts: press Redraw all there to refresh them.";
+        $("#themeMsg").textContent = "Switched to " + t.label + ". Visitors see it the next time a page loads. Artist link banners drawn in the old colours show as out of date under Artists > Embed Cards: press Redraw all there to refresh them.";
         toast(t.label + " theme is live");
       })
       .catch(function (e) { themeBusy = false; renderTheme(); if (e.status === 401) show("login"); else toast(e.message, true); });
@@ -2385,7 +2385,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sid, row: r }) })
         .then(function () { return pfSave(snap, r[0], r[4] || ""); })
         .then(function () { toast(aSubUpd ? "Links saved for " + r[0] + "." : r[0] + " is now in the Music Index!"); resetForm(); return Promise.all([loadSubs(), loadArtists()]); })
-        .then(function () { setTab("submissions"); })
+        .then(function () { setTab("artists"); artView("artreq"); })
         .catch(function (e) { toast(e.message, true); if (e.status === 404 || e.status === 409) loadSubs(); })
         .then(function () { sb.disabled = false; });
       return;
@@ -2400,7 +2400,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     pfSave(snap, r[0], r[4] || "");
     var keep = $("#aSearch").value; resetForm(); $("#aSearch").value = keep; renderArtists();
   });
-  $("#aCancel").addEventListener("click", function () { var wasSub = !!aSubEdit; resetForm(); if (wasSub) setTab("submissions"); });
+  $("#aCancel").addEventListener("click", function () { var wasSub = !!aSubEdit; resetForm(); if (wasSub) { setTab("artists"); artView("artreq"); } });
   $("#aSearch").addEventListener("input", function () { aShown = 60; renderArtists(); });
   $("#aFilter").addEventListener("change", function () { aShown = 60; renderArtists(); });
   ["#fGenre", "#fPlat", "#fRadio", "#fMissing", "#aSort"].forEach(function (id) { $(id).addEventListener("change", function () { aShown = 60; renderArtists(); }); });
@@ -3282,9 +3282,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     hit.appendChild(rm);
   }
   function artView(v) {
-    $("#aIndexView").hidden = v !== "index"; $("#aBlacklistView").hidden = v !== "blacklist";
-    $("#aViewIndex").setAttribute("aria-selected", String(v === "index")); $("#aViewBlacklist").setAttribute("aria-selected", String(v === "blacklist"));
+    var views = { index: "#aIndexView", blacklist: "#aBlacklistView", artreq: "#aRequestsView", musreq: "#aRequestsView", embed: "#aEmbedView" };
+    var tabs = { index: "#aViewIndex", blacklist: "#aViewBlacklist", artreq: "#sKindArtists", musreq: "#sKindMusic", embed: "#aViewEmbed" };
+    Object.keys(views).forEach(function (k) { $(views[k]).hidden = views[k] !== views[v]; $(tabs[k]).setAttribute("aria-selected", String(k === v)); });
     if (v === "blacklist") { if (!blEdited) blDraft(); blRender(); }
+    if (v === "artreq" || v === "musreq") { sKind = v === "musreq" ? "music" : "artists"; if (sdata) renderSubs(); }
+    if (v === "embed") (themeReady || Promise.resolve()).then(bnRefresh); // banners are drawn in the active theme's colours
   }
   $("#aViewIndex").addEventListener("click", function () { artView("index"); });
   $("#aViewBlacklist").addEventListener("click", function () { loadBl().then(function () { artView("blacklist"); }); });
@@ -3846,10 +3849,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function renderSubs() {
     var list = $("#sList"); list.innerHTML = "";
     var subs = sdata.submissions, tr = sdata.tracks || [], n = subs.length, m = tr.length;
-    $("#tabSubmissions").textContent = n + m ? "Submissions (" + (n + m) + ")" : "Submissions";
-    $("#sKindArtists").textContent = n ? "Artists (" + n + ")" : "Artists";
-    $("#sKindMusic").textContent = m ? "Music (" + m + ")" : "Music";
-    $("#sKindArtists").setAttribute("aria-selected", sKind === "artists"); $("#sKindMusic").setAttribute("aria-selected", sKind === "music");
+    $("#tabArtists").textContent = n + m ? "Artists (" + (n + m) + ")" : "Artists";
+    $("#sKindArtists").textContent = n ? "Artist Requests (" + n + ")" : "Artist Requests";
+    $("#sKindMusic").textContent = m ? "Music Requests (" + m + ")" : "Music Requests";
     if (sKind === "music") {
       $("#sCount").textContent = m ? m + " track request" + (m === 1 ? "" : "s") + "" : "";
       if (!m) list.appendChild(el("div", "meta", "Nothing waiting."));
@@ -3896,8 +3898,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     });
     ab.appendChild(done); row.appendChild(ab); return row;
   }
-  $("#sKindArtists").addEventListener("click", function () { sKind = "artists"; if (sdata) renderSubs(); });
-  $("#sKindMusic").addEventListener("click", function () { sKind = "music"; if (sdata) renderSubs(); });
+  $("#sKindArtists").addEventListener("click", function () { artView("artreq"); loadSubs(); });
+  $("#sKindMusic").addEventListener("click", function () { artView("musreq"); loadSubs(); });
+  $("#aViewEmbed").addEventListener("click", function () { artView("embed"); });
   // what an update request would change: one line per field, old value on the left and new value on the right
   function subChanges(s) {
     var box = el("div", "chg"), offered = s.offered || [], same = [];
@@ -3971,7 +3974,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       resetForm(); rowToForm(r); aSubEdit = s.id;
       if (s.update) { aSubUpd = r; $("#aName").readOnly = true; }
       $("#aFormTitle").textContent = s.update ? "Review links for " + r[0] : "Review submission"; $("#aSubmit").textContent = s.update ? "Save links" : "Add to Music Index"; $("#aCancel").hidden = false;
-      setTab("artists");
+      setTab("artists"); artView("index");
       $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();
     });
     yes.addEventListener("click", function () {
@@ -4001,7 +4004,6 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     });
     ab.appendChild(pv); ab.appendChild(yes); ab.appendChild(ed); ab.appendChild(no); row.appendChild(ab); return row;
   }
-  $("#tabSubmissions").addEventListener("click", function () { setTab("submissions"); loadSubs(); });
 
   /* ---------- review changes: summary + diff (unsaved changes, and "what would restoring do") ---------- */
   var MAXROWS = 150, MAXLINES = 25;
