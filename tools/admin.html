@@ -753,7 +753,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         <select class="field" id="fGenre" aria-label="Genre"><option value="">Any genre</option></select>
         <select class="field" id="fPlat" aria-label="Platform"><option value="">Any platform</option></select>
         <select class="field" id="fRadio" aria-label="Furry Radio"><option value="">Furry Radio: any</option><option value="yes">On Furry Radio</option><option value="no">Not on Furry Radio</option></select>
-        <select class="field" id="fMissing" aria-label="Missing info"><option value="">Missing info: any</option><option value="nolinks">No links</option><option value="nospot">No Spotify ID</option><option value="allhidden">All platforms hidden</option></select>
+        <select class="field" id="fMissing" aria-label="Missing info"><option value="">Missing info: any</option><option value="nolinks">No links</option><option value="nospot">No Spotify ID</option><option value="allhidden">All platforms hidden</option><option value="nocard">No embed card yet</option></select>
         <select class="field" id="aSort" aria-label="Sort"><option value="az">Sort: Name A–Z</option><option value="za">Sort: Name Z–A</option><option value="gen">Sort: Most genres</option><option value="genl">Sort: Fewest genres</option><option value="radio">Sort: Furry Radio first</option><option value="plat">Sort: Most platforms</option><option value="upd">Sort: Recently updated</option><option value="mine">Sort: Added / edited by you first</option></select>
         <button class="btn sm" id="aClearF" type="button" hidden>Clear filters</button>
         <div class="meta" id="aCount"></div>
@@ -774,6 +774,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           <button class="btn sm" id="bHideNoLink" type="button">Hide platforms with no link</button>
           <button class="btn sm" id="bSuggest" type="button">Suggest genres &amp; links</button>
           <button class="btn sm" id="bSpotify" type="button">Find Spotify IDs</button>
+          <button class="btn sm" id="bEmbed" type="button">Download embed cards</button>
+          <button class="btn sm" id="bRedraw" type="button">Redraw cards</button>
+          <button class="btn sm" id="bLink" type="button">Copy share links</button>
+          <select class="field" id="bTestWhere" aria-label="Preview tester" style="width:auto"><option value="og">OpenGraph.xyz</option><option value="fb">Facebook debugger</option><option value="li">LinkedIn inspector</option></select>
+          <button class="btn sm" id="bTest" type="button">Test link preview</button>
           <button class="btn sm danger" id="bRemove" type="button">Remove selected</button>
         </div>
       </div>
@@ -816,6 +821,20 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       </div>
       <div class="meta" id="bnProg"></div>
       <canvas id="bnPrev" width="1200" height="630" hidden style="width:100%;max-width:480px;height:auto"></canvas>
+    </div>
+    <div class="dpanel fr" id="ecPanel">
+      <h3 class="dig">Embed cards</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <a class="btn sm" id="ecSite" href="/assets/icons/embed.png" download="embed.png">Site card</a>
+        <button class="btn pri sm" id="ecAll" type="button" disabled>Download all (.zip)</button>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <input class="field" id="ecName" list="ecList" placeholder="Artist" autocomplete="off" style="max-width:320px" aria-label="Artist" />
+        <datalist id="ecList"></datalist>
+        <button class="btn sm" id="ecView" type="button" disabled>Preview</button>
+        <button class="btn sm" id="ecOne" type="button" disabled>Download</button>
+      </div>
+      <div class="meta" id="ecProg" aria-live="polite"></div>
     </div>
     <div id="groups"></div>
     </section>
@@ -1190,7 +1209,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     };
   }
   /* BANNER-DRAW-END */
-  var bnHave = {}, bnList = [], bnBusy = false, bnStopNow = false;
+  var bnHave = {}, bnList = [], bnBusy = false, bnStopNow = false, bnLoaded = false;
   function bnHex(buf) { return Array.prototype.slice.call(new Uint8Array(buf), 0, 8).map(function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
   function bnSrc(a) { // fingerprint of everything drawn on this artist's banner
     var d = bnClean(a);
@@ -1202,7 +1221,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       bnHave = r[0].have || {};
       return Promise.all(r[1].artists.map(function (a) { return bnSrc(a).then(function (s) { return { a: a, src: s }; }); }));
     }).then(function (list) {
-      bnList = list; bnShow();
+      bnList = list; bnLoaded = true; bnShow();
     }).catch(function (e) { if (e.status !== 401) $("#bnInfo").textContent = "Couldn't check the banners: " + e.message; });
   }
   function bnStale() { return bnList.filter(function (x) { return bnHave[x.a.name.toLowerCase()] !== x.src; }); }
@@ -1211,6 +1230,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     $("#bnInfo").textContent = msg || (n ? (n - stale.length) + " of " + n + " artists have an up-to-date banner." + (stale.length ? " " + stale.length + " still need drawing." : "") : "No artists yet.") + (msg ? "" : " Banner design v" + BN.VER + ".");
     $("#bnGo").disabled = bnBusy || !stale.length; $("#bnAllBtn").disabled = bnBusy || !n; $("#bnStop").hidden = !bnBusy;
     $("#bnGo").textContent = stale.length ? "Draw " + stale.length + " missing / out of date" : "All banners are up to date";
+    ecShow();
+    $("#bRedraw").disabled = bnBusy; if (!bnBusy) $("#bRedraw").textContent = "Redraw cards";
+    if (adata && !$("#artistsPane").hidden) renderArtists();
   }
   function bnImage(url) { return new Promise(function (res) { var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = url; }); }
   function bnPic(urls) {
@@ -1226,10 +1248,10 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return chain;
   }
   function bnRun(items) {
-    if (bnBusy || !items.length) return;
+    if (bnBusy || !items.length) return Promise.resolve();
     bnBusy = true; bnStopNow = false; bnShow("Getting ready...");
     var cv = $("#bnPrev"), ctx = cv.getContext("2d"), done = 0, fails = 0, logo;
-    fetch("/assets/fonts/Digitalt.woff?t=" + Date.now()).then(function (r) { return r.arrayBuffer(); })
+    return fetch("/assets/fonts/Digitalt.woff?t=" + Date.now()).then(function (r) { return r.arrayBuffer(); })
       .then(function (buf) { var f = new FontFace(BN.FONT, buf); return f.load().then(function () { document.fonts.add(f); }); })
       .then(function () { return fetch("/assets/fonts/Figtree-600.woff?t=" + Date.now()); }).then(function (r) { return r.arrayBuffer(); })
       .then(function (buf) { var f = new FontFace(BN.TAGFONT, buf, { weight: "600" }); return f.load().then(function () { document.fonts.add(f); }); })
@@ -1241,6 +1263,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           chain = chain.then(function () {
             if (bnStopNow) return;
             $("#bnProg").textContent = "Drawing " + (done + fails + 1) + " of " + items.length + ": " + x.a.name;
+            $("#bRedraw").textContent = "Drawing " + (done + fails + 1) + " of " + items.length;
             return bnPic(x.a.pics).then(function (pic) {
               drawBanner(ctx, bnClean(x.a), { pic: pic, logo: logo, bg: BANNER_THEME.bg, accent: BANNER_THEME.accent, cyan: BANNER_THEME.cyan, soft: BANNER_THEME.soft });
               if (pic && pic.close) pic.close();
@@ -1260,6 +1283,148 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#bnGo").addEventListener("click", function () { bnRun(bnStale()); });
   $("#bnAllBtn").addEventListener("click", function () { if (confirm("Redraw every artist's banner?")) bnRun(bnList.slice()); });
   $("#bnStop").addEventListener("click", function () { bnStopNow = true; });
+  $("#bRedraw").addEventListener("click", function () {
+    if (bnBusy) return;
+    var picked = selEntries().map(function (e) { return e.row[0]; });
+    if (!picked.length) return;
+    (themeReady || Promise.resolve()).then(bnRefresh).then(function () {
+      var want = {}; picked.forEach(function (n) { want[n.toLowerCase()] = 1; });
+      var items = bnList.filter(function (x) { return want[x.a.name.toLowerCase()]; }), missing = picked.length - items.length;
+      if (!items.length) { toast("Save the new artists first, then redraw their cards", true); return; }
+      return bnRun(items).then(function () { if (missing) toast(missing + " selected artist" + (missing === 1 ? " is" : "s are") + " not saved yet, so no card was drawn", true); });
+    });
+  });
+  $("#bTest").addEventListener("click", function () {
+    var names = selEntries().map(function (e) { return e.row[0]; });
+    if (!names.length) return;
+    var link = location.origin + "/radio/index/?artist=" + encodeURIComponent(names[0]), w = $("#bTestWhere").value;
+    var tester = w === "fb" ? "https://developers.facebook.com/tools/debug/?q=" + encodeURIComponent(link)
+      : w === "li" ? "https://www.linkedin.com/post-inspector/inspect/" + encodeURIComponent(link)
+      : "https://www.opengraph.xyz/url/" + encodeURIComponent(link);
+    window.open(tester, "_blank", "noopener");
+    if (names.length > 1) toast("Opened " + names[0] + " (the first selected)");
+  });
+  $("#bLink").addEventListener("click", function () {
+    var names = selEntries().map(function (e) { return e.row[0]; });
+    if (!names.length) return;
+    var text = names.map(function (n) { return location.origin + "/radio/index/?artist=" + encodeURIComponent(n); }).join("\n");
+    var done = function () { toast(names.length + " link" + (names.length === 1 ? "" : "s") + " copied"); };
+    var fallback = function () {
+      var t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select();
+      var ok = false; try { ok = document.execCommand("copy"); } catch (_) {} t.remove();
+      if (ok) done(); else toast("Couldn't copy", true);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  });
+
+  /* ---------- embed cards: download the saved banners ---------- */
+  var ecBusy = false;
+  function ecSaved() { return bnList.filter(function (x) { return Object.prototype.hasOwnProperty.call(bnHave, x.a.name.toLowerCase()); }).map(function (x) { return x.a.name; }); }
+  function ecShow() {
+    var names = ecSaved(), dl = $("#ecList");
+    dl.textContent = "";
+    names.slice().sort(function (a, b) { return a.localeCompare(b); }).forEach(function (n) { var o = document.createElement("option"); o.value = n; dl.appendChild(o); });
+    $("#ecAll").disabled = ecBusy || !names.length; $("#ecOne").disabled = ecBusy || !names.length; $("#ecView").disabled = !names.length;
+    if (!ecBusy) $("#ecAll").textContent = names.length ? "Download all " + names.length + " (.zip)" : "Download all (.zip)";
+  }
+  function ecFetch(name) {
+    return fetch("/embed/artist.jpg?artist=" + encodeURIComponent(name) + "&t=" + Date.now(), { cache: "no-store" }).then(function (r) {
+      if (!r.ok || !/image\/jpeg/i.test(r.headers.get("content-type") || "")) throw new Error("No card for " + name);
+      return r.blob();
+    });
+  }
+  function ecSave(name, blob) {
+    var a = document.createElement("a"), u = URL.createObjectURL(blob);
+    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+  }
+  function ecPreview(name) {
+    var mask = el("div", "pvmask"), box = el("div", "pvbox"), bar = el("div", "pvbar"), img = document.createElement("img");
+    function close() { mask.remove(); document.removeEventListener("keydown", onKey); }
+    function onKey(ev) { if (ev.key === "Escape") close(); }
+    var dl = el("button", "btn sm", "Download"); dl.type = "button";
+    dl.addEventListener("click", function () { ecFetch(name).then(function (b) { ecSave(ecFile(name) + ".jpg", b); }).catch(function (e) { toast(e.message || "Download failed", true); }); });
+    var cl = el("button", "btn sm", "Close"); cl.type = "button"; cl.addEventListener("click", close);
+    bar.appendChild(el("h3", "dig", name)); bar.appendChild(dl); bar.appendChild(cl);
+    img.src = "/embed/artist.jpg?artist=" + encodeURIComponent(name) + "&t=" + Date.now(); img.alt = name; img.style.cssText = "display:block;width:100%;height:auto;max-height:70vh;object-fit:contain";
+    box.appendChild(bar); box.appendChild(img); mask.appendChild(box);
+    mask.addEventListener("click", function (ev) { if (ev.target === mask) close(); });
+    document.addEventListener("keydown", onKey); document.body.appendChild(mask);
+  }
+  function ecFile(name) { return (String(name).replace(/[\\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "").slice(0, 100) || "artist"); }
+  var ecCrcT = null;
+  function ecCrc(u8) {
+    if (!ecCrcT) { ecCrcT = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; ecCrcT[n] = c >>> 0; } }
+    var crc = 0xffffffff;
+    for (var i = 0; i < u8.length; i++) crc = ecCrcT[(crc ^ u8[i]) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+  function ecZip(files) { // files: [{ name, data: Uint8Array }] -> Blob (stored, no compression: JPEGs are already compressed)
+    var parts = [], central = [], offset = 0, enc = new TextEncoder(), d = new Date();
+    var time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    files.forEach(function (f) {
+      var nm = enc.encode(f.name), crc = ecCrc(f.data), h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, time, true); h.setUint16(12, date, true);
+      h.setUint32(14, crc, true); h.setUint32(18, f.data.length, true); h.setUint32(22, f.data.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, time, true); c.setUint16(14, date, true);
+      c.setUint32(16, crc, true); c.setUint32(20, f.data.length, true); c.setUint32(24, f.data.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, offset, true);
+      parts.push(h.buffer, nm, f.data); central.push(c.buffer, nm);
+      offset += 30 + nm.length + f.data.length;
+    });
+    var size = 0, i; for (i = 0; i < central.length; i++) size += central[i].byteLength !== undefined ? central[i].byteLength : central[i].length;
+    var e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [e.buffer]), { type: "application/zip" });
+  }
+  function ecAll(names) {
+    if (ecBusy || !names.length) return;
+    ecBusy = true; ecShow();
+    var out = [], used = {}, done = 0, fails = 0, next = 0;
+    function worker() {
+      if (next >= names.length) return Promise.resolve();
+      var name = names[next++];
+      return ecFetch(name).then(function (b) { return b.arrayBuffer(); }).then(function (buf) {
+        var base = ecFile(name), f = base, n = 2;
+        while (used[f.toLowerCase()]) f = base + " " + n++;
+        used[f.toLowerCase()] = 1;
+        out.push({ name: f + ".jpg", data: new Uint8Array(buf) }); done++;
+      }).catch(function () { fails++; }).then(function () {
+        $("#ecProg").textContent = "Fetching " + (done + fails) + " of " + names.length;
+        return worker();
+      });
+    }
+    $("#ecProg").textContent = "Fetching 0 of " + names.length;
+    Promise.all([worker(), worker(), worker(), worker()]).then(function () {
+      if (!out.length) throw new Error("No cards could be fetched");
+      out.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      ecSave("furrest-embed-cards-" + todayStr() + ".zip", ecZip(out));
+      toast(done + " card" + (done === 1 ? "" : "s") + " downloaded" + (fails ? ", " + fails + " failed" : ""), fails > 0);
+    }).catch(function (e) { toast(e.message || "Download failed", true); })
+      .then(function () { ecBusy = false; $("#ecProg").textContent = ""; ecShow(); });
+  }
+  function ecOne() {
+    var q = $("#ecName").value.trim().toLowerCase(), hit = ecSaved().filter(function (n) { return n.toLowerCase() === q; })[0];
+    if (!hit) { toast("No saved card for that artist", true); return; }
+    ecFetch(hit).then(function (b) { ecSave(ecFile(hit) + ".jpg", b); }).catch(function (e) { toast(e.message || "Download failed", true); });
+  }
+  $("#ecAll").addEventListener("click", function () { ecAll(ecSaved()); });
+  $("#bEmbed").addEventListener("click", function () {
+    if (ecBusy) return;
+    var picked = selEntries().map(function (e) { return e.row[0]; });
+    if (!picked.length) return;
+    api("/api/admin/banners").then(function (r) {
+      var have = r.have || {}, names = picked.filter(function (n) { return Object.prototype.hasOwnProperty.call(have, n.toLowerCase()); }), missing = picked.length - names.length;
+      if (!names.length) { toast("None of the selected artists have a card yet", true); return; }
+      if (missing) toast(missing + " selected artist" + (missing === 1 ? " has" : "s have") + " no card yet");
+      if (names.length === 1) { ecFetch(names[0]).then(function (b) { ecSave(ecFile(names[0]) + ".jpg", b); }).catch(function (e) { toast(e.message || "Download failed", true); }); }
+      else ecAll(names);
+    }).catch(function (e) { if (e.status !== 401) toast(e.message || "Download failed", true); });
+  });
+  $("#ecOne").addEventListener("click", ecOne);
+  $("#ecView").addEventListener("click", function () {
+    var q = $("#ecName").value.trim().toLowerCase(), hit = ecSaved().filter(function (n) { return n.toLowerCase() === q; })[0];
+    if (hit) ecPreview(hit); else toast("No saved card for that artist", true);
+  });
+  $("#ecName").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); ecOne(); } });
 
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {};
@@ -1269,7 +1434,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
     });
-    if (which === "images") (themeReady || Promise.resolve()).then(bnRefresh); // banners are drawn in the active theme's colours
+    if (which === "images" || which === "artists") (themeReady || Promise.resolve()).then(bnRefresh); // banners are drawn in the active theme's colours
     try { if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which); } catch (_) {}
   }
   $("#tabText").addEventListener("click", function () { setTab("text"); });
@@ -1979,6 +2144,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       if (fm === "nolinks" && hasLinks(e.row)) return false;
       if (fm === "nospot" && e.row[4]) return false;
       if (fm === "allhidden" && !allHidden(e.row)) return false;
+      if (fm === "nocard" && bnLoaded && Object.prototype.hasOwnProperty.call(bnHave, lc(e.row[0]))) return false;
       return true;
     });
     $("#aClearF").hidden = !(fg || fp || fr || fm);
@@ -2023,6 +2189,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (e.state === "removed") btn("Restore", "pri", function () { delete aRemoved[lc(r[0])]; renderArtists(); });
     else {
       btn("Edit", "", function () { aEdit = e; aEditKey = lc(r[0]); rowToForm(r); pfLoad(r[0]); $("#aFormTitle").textContent = "Edit artist"; $("#aSubmit").textContent = "Update artist"; $("#aCancel").hidden = false; $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus(); });
+      if (bnLoaded && Object.prototype.hasOwnProperty.call(bnHave, lc(r[0]))) btn("Card", "", function () { ecPreview(r[0]); });
       if (e.state === "edited") btn("Back to original", "", function () { aAdded.splice(e.idx, 1); delete aRemoved[lc(r[0])]; if (aEdit) resetForm(); renderArtists(); });
       btn("Remove", "danger", function () {
         if (e.src === "added") { aAdded.splice(e.idx, 1); }
@@ -2874,16 +3041,17 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   /* ---------- needs-info dashboard ---------- */
   function renderNeeds(all) {
     var box = $("#aNeeds"), live = all.filter(function (e) { return e.state !== "removed"; });
-    var c = { gen: 0, plat: 0, spot: 0, links: 0, full: 0 };
+    var c = { gen: 0, plat: 0, spot: 0, links: 0, full: 0, card: 0 };
     live.forEach(function (e) {
       var r = e.row, ng = !genresOf(r).length, np = platCount(r) === 0, ns = !r[4], nl = !hasLinks(r);
+      if (bnLoaded && !Object.prototype.hasOwnProperty.call(bnHave, lc(r[0]))) c.card++;
       if (ng) c.gen++; if (np) c.plat++; if (ns) c.spot++; if (nl) c.links++;
       if (!ng && !np && !ns) c.full++;
     });
     var bfb = $("#aBackfill"); if (bfb) bfb.textContent = c.spot ? "Spotify backfill (" + c.spot + ")" : "Spotify backfill";
     box.innerHTML = "";
     box.appendChild(el("span", "meta", c.full + " / " + live.length + " complete"));
-    [["No genres", c.gen, "gen"], ["No platforms", c.plat, "plat"], ["No Spotify ID", c.spot, "spot"]].forEach(function (x) {
+    [["No genres", c.gen, "gen"], ["No platforms", c.plat, "plat"], ["No Spotify ID", c.spot, "spot"], ["No embed card", c.card, "card"]].forEach(function (x) {
       if (!x[1]) return;
       var b = el("button", "btn sm", x[0] + " (" + x[1] + ")"); b.type = "button"; b.dataset.k = x[2]; box.appendChild(b);
     });
@@ -2894,6 +3062,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (b.dataset.k === "gen") $("#fGenre").value = "\u0000none";
     else if (b.dataset.k === "plat") $("#fPlat").value = "\u0000none";
     else if (b.dataset.k === "spot") $("#fMissing").value = "nospot";
+    else if (b.dataset.k === "card") $("#fMissing").value = "nocard";
     else $("#fMissing").value = "nolinks";
     aShown = 60; renderArtists();
     $("#aList").scrollIntoView({ behavior: "smooth", block: "start" });
