@@ -496,7 +496,7 @@ header.top #viewSite { margin-left: 0; }
 .fsec h4 { margin: 0; font-size: 17px; color: var(--lav); }
 .fsec .acts { margin: 0; }
 .fsec .lkbtns { margin: 0; }
-.fsec .meta:empty, .fsec #aLkOut:empty, .fsec #aPicPrev:empty, .fsec .pfgrid:empty { display: none; }
+.fsec .meta:empty, .fsec .lkout:empty, .fsec #aPicPrev:empty, .fsec .pfgrid:empty { display: none; }
 .fhead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* platform links: aligned label + input, two per line */
 .plist { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); }
@@ -733,14 +733,18 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           </div>
         </div>
         <div class="fsec flook" id="aLook">
-          <h4 class="dig">Auto look up</h4>
+          <h4 class="dig">Artist details</h4>
           <div class="lkbtns">
             <button class="btn sm" id="aLkSpot" type="button">Find on Spotify</button>
             <button class="btn sm" id="aLkMb" type="button">Search genres &amp; links</button>
             <button class="btn sm" id="aLkProf" type="button">Profile picture</button>
           </div>
-          <div class="meta" id="aLkMsg" aria-live="polite"></div>
-          <div id="aLkOut"></div>
+          <div class="meta" id="aLkMsgSpot" aria-live="polite"></div>
+          <div class="lkout" id="aLkOutSpot"></div>
+          <div class="meta" id="aLkMsgMb" aria-live="polite"></div>
+          <div class="lkout" id="aLkOutMb"></div>
+          <div class="meta" id="aLkMsgProf" aria-live="polite"></div>
+          <div class="lkout" id="aLkOutProf"></div>
         </div>
         <div class="fsec fpic" id="aPicBox">
           <h4 class="dig">Profile picture</h4>
@@ -1626,9 +1630,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   /* ---------- visual editor: the live site, edited by clicking on it ---------- */
   var VPAGES = [
     ["home", "Home", "/home", ["Whole site", "Home page"]],
-    ["radio", "Radio", "/radio", ["Whole site", "Radio page", "Music player"]],
+    ["radio", "Radio", "/music", ["Whole site", "Radio page", "Music player"]],
     ["rules", "Rules", "/rules", ["Whole site", "Rules page"]],
-    ["music", "Music Index", "/radio/index/", ["Whole site", "Music Index page", "Music player"]],
+    ["music", "Music Index", "/music/index/", ["Whole site", "Music Index page", "Music player"]],
     ["404", "404", "/this-page-does-not-exist", ["Whole site", "404 page"]]
   ];
   var VPROPS = [["color", "Text"], ["background-color", "Background"], ["background-image", "Gradient"], ["border-top-color", "Border"], ["box-shadow", "Glow"], ["text-shadow", "Text glow"], ["fill", "Fill"], ["stroke", "Outline"]];
@@ -2419,7 +2423,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   var PV_AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   var pvCss = null;
   function pvStyles() {
-    if (!pvCss) pvCss = fetch("/radio/index/").then(function (r) { return r.text(); }).then(function (h) {
+    if (!pvCss) pvCss = fetch("/music/index/").then(function (r) { return r.text(); }).then(function (h) {
       var out = []; h.replace(/<link[^>]+rel="stylesheet"[^>]*>/g, function (t) { var m = /href="([^"]+)"/.exec(t); if (m && /^css\//.test(m[1])) out.push("/" + m[1]); return t; });
       return out;
     }, function () { return []; });
@@ -2485,8 +2489,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   });
 
   /* ---------- look-ups on the add / edit form: Spotify match, MusicBrainz genres & links, profile picture & songs ---------- */
-  var lkSeq = 0;
-  function lkReset() { lkSeq++; pfReset(); $("#aLkMsg").textContent = ""; $("#aLkOut").innerHTML = ""; ["#aLkSpot", "#aLkMb", "#aLkProf"].forEach(function (id) { $(id).disabled = false; }); }
+  var lkSeq = { Spot: 0, Mb: 0, Prof: 0 }; // one counter per look-up, so they can run at the same time
+  function lkReset() { Object.keys(lkSeq).forEach(function (k) { lkSeq[k]++; $("#aLkMsg" + k).textContent = ""; $("#aLkOut" + k).innerHTML = ""; $("#aLk" + k).disabled = false; }); pfReset(); }
   function lkUrlBox(p) { return $("#aPlats").querySelector('input[type=url][data-p="' + p + '"]'); }
   function lkSpotifyId() {
     var u = lkUrlBox("Spotify"), v = u ? u.value.trim() : "";
@@ -2494,20 +2498,21 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return m ? m[1] : "";
   }
   function lkSetUrl(p, v) { var u = lkUrlBox(p); if (!u) return false; u.value = v; u.dispatchEvent(new Event("input")); return true; }
-  function lkRun(btn, label, fn) {
+  function lkRun(key, btn, label, fn) {
     if (lookupBusy) { toast("A lookup is already running.", true); return; }
     var name = $("#aName").value.replace(/\s+/g, " ").trim();
     if (!name) { toast("Type the name first.", true); $("#aName").focus(); return; }
-    var seq = ++lkSeq, msg = $("#aLkMsg"), out = $("#aLkOut");
+    var n = ++lkSeq[key], msg = $("#aLkMsg" + key), out = $("#aLkOut" + key);
+    function live() { return n === lkSeq[key]; }
     out.innerHTML = ""; msg.textContent = label + "..."; btn.disabled = true;
-    fn(name, seq, msg, out).then(null, function (e) {
-      if (seq === lkSeq) msg.textContent = e.status === 429 ? "Spotify is rate-limiting. Try again in a minute." : (e.message || "Lookup failed");
-    }).then(function () { if (seq === lkSeq) btn.disabled = false; });
+    fn(name, live, msg, out).then(null, function (e) {
+      if (live()) msg.textContent = e.status === 429 ? "Spotify is rate-limiting. Try again in a minute." : (e.message || "Lookup failed");
+    }).then(function () { if (live()) btn.disabled = false; });
   }
   $("#aLkSpot").addEventListener("click", function () {
-    lkRun(this, "Searching Spotify", function (name, seq, msg, out) {
+    lkRun("Spot", this, "Searching Spotify", function (name, live, msg, out) {
       return postJSON("/api/admin/spotify", { name: name }).then(function (s) {
-        if (seq !== lkSeq) return;
+        if (!live()) return;
         var ms = s.matches || [];
         if (!ms.length) { msg.textContent = 'No Spotify artist is called exactly "' + name + '".'; return; }
         msg.textContent = ms.length === 1 ? "Found one match on Spotify:" : "Found " + ms.length + " matches on Spotify. Pick the right one:";
@@ -2521,9 +2526,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     });
   });
   $("#aLkMb").addEventListener("click", function () {
-    lkRun(this, "Searching MusicBrainz (can take a few seconds)", function (name, seq, msg, out) {
+    lkRun("Mb", this, "Searching MusicBrainz (can take a few seconds)", function (name, live, msg, out) {
       return postJSON("/api/admin/suggest", { name: name, spotify: lkSpotifyId() }).then(function (s) {
-        if (seq !== lkSeq) return;
+        if (!live()) return;
         if (s.skipped) { msg.textContent = "This name is too generic to look up."; return; }
         if (s.status === "ambiguous") { msg.textContent = "More than one MusicBrainz artist has this name, so nothing was filled in. Add their Spotify link and search again, or fill things in by hand."; return; }
         var filled = [], gi = $("#aGenres");
@@ -2546,9 +2551,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (!pf.ready) { toast("Still loading this artist's profile. Try again in a moment.", true); return; }
     var id = lkSpotifyId();
     if (!id) { toast("Add the artist's Spotify link first (Find on Spotify can do it).", true); return; }
-    lkRun(this, "Fetching the picture from Spotify", function (name, seq, msg, out) {
+    lkRun("Prof", this, "Fetching the picture from Spotify", function (name, live, msg, out) {
       return postJSON("/api/admin/profile", { name: name, id: id }).then(function (p) {
-        if (seq !== lkSeq) return;
+        if (!live()) return;
         if (!p || !p.img) { msg.textContent = "Spotify has no picture for this artist."; return; }
         pf.img = p.img; pf.sp = id;
         msg.textContent = "Fetched.";
@@ -2721,7 +2726,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     (id ? Promise.resolve(id) : postJSON("/api/admin/spotify", { name: name }).then(function (s) {
       var ms = (s && s.matches) || [];
       if (!ms.length) throw soft('No Spotify artist is called exactly "' + name + '", so there is nothing to find songs from. Add their Spotify link, or add songs by hand.');
-      if (ms.length > 1) throw soft("Several Spotify artists share this name. Use Find on Spotify (under Look up) to pick the right one, then try again.");
+      if (ms.length > 1) throw soft("Several Spotify artists share this name. Use Find on Spotify (under Artist details) to pick the right one, then try again.");
       if (live()) lkSetUrl("Spotify", "https://open.spotify.com/artist/" + ms[0].id);
       return ms[0].id;
     })).then(function (aid) {

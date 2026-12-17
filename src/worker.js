@@ -30,8 +30,17 @@ function radioLinkName(key, host) {
 const handle = {
   async fetch(request, env) {
     const url = new URL(request.url);
-    // Capitals in a page address don't matter: /Radio/Index and /RULES go to /radio/index and /rules (the files are all lower case). The ?query stays as it is.
-    if ((request.method === "GET" || request.method === "HEAD") && /^\/(radio|rules|home|admin|index\.html)(\/|$)/i.test(url.pathname) && /[A-Z]/.test(url.pathname)) {
+    // The Radio page moved from /radio to /music (and the Music Index from /radio/index to /music/index). Every old address, with any capitals,
+    // trailing slash or ?query (shared artist links, request forms), goes to its new address with a permanent redirect. Keep this rule for good.
+    const old = /^\/radio(\/.*)?$/i.exec(url.pathname);
+    if ((request.method === "GET" || request.method === "HEAD") && old) {
+      let rest = (old[1] || "").toLowerCase();
+      if (/^\/(index|request|index\/request)$/.test(rest)) rest += "/";
+      url.pathname = "/music" + rest;
+      return Response.redirect(url.toString(), 301);
+    }
+    // Capitals in a page address don't matter: /Music/Index and /RULES go to /music/index and /rules (the files are all lower case). The ?query stays as it is.
+    if ((request.method === "GET" || request.method === "HEAD") && /^\/(music|rules|home|admin|index\.html)(\/|$)/i.test(url.pathname) && /[A-Z]/.test(url.pathname)) {
       url.pathname = url.pathname.toLowerCase();
       return Response.redirect(url.toString(), 301);
     }
@@ -89,7 +98,7 @@ export default {
     // The site switches pages without reloading, so the page reports those switches here (same-site only).
     if (url.pathname === "/api/hit" && request.method === "POST") {
       if (/[?&]vedit=/.test(request.headers.get("referer") || "")) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } }); // the admin panel's visual editor preview is not a visit
-      const VIEWS = { home: "/", radio: "/radio", rules: "/rules", music: "/radio/index" };
+      const VIEWS = { home: "/", radio: "/music", rules: "/rules", music: "/music/index" };
       const q = url.searchParams, v = VIEWS[q.get("v")];
       let same = false;
       try { same = new URL(request.headers.get("origin") || request.headers.get("referer") || "").host === url.host; } catch (_) {}

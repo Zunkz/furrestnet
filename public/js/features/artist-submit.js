@@ -92,13 +92,13 @@
     return !!pop || (typeof prevOpen === "function" && prevOpen());
   };
 
-  // The form has its own shareable link: /radio/index/request. It opens the Music Index with the form already open,
-  // and the address bar shows that link while the form is open (and goes back to /radio/index/ when it closes).
-  var REQ_RE = /\/radio\/index\/request\/?$/i;
+  // The form has its own shareable link: /music/index/request. It opens the Music Index with the form already open,
+  // and the address bar shows that link while the form is open (and goes back to /music/index/ when it closes).
+  var REQ_RE = /\/music\/index\/request\/?$/i;
   var done = null;
   function urls() {
     var tail = location.search + location.hash;
-    return { base: new URL("radio/index/", document.baseURI).pathname + tail, open: new URL("radio/index/request/", document.baseURI).pathname + tail };
+    return { base: new URL("music/index/", document.baseURI).pathname + tail, open: new URL("music/index/request/", document.baseURI).pathname + tail };
   }
 
   // close() is for the buttons, Escape and a click outside: it also takes the history entry away. hide() is what Back does.

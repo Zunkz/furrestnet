@@ -2,12 +2,13 @@
   var views = ["home", "radio", "rules", "music"];
   var fileMode = location.protocol === "file:";
   var parts = location.pathname.replace(/\/[^\/]*\.html?$/i, "").replace(/\/+$/, "").split("/");
-  // /radio/index/request is the Music Index page with its request form open
-  // /radio/request is the Radio page with its request panel open
-  if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "radio") parts.pop();
-  if (parts.length > 2 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "index" && parts[parts.length - 3].toLowerCase() === "radio") parts.pop();
-  if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "index" && parts[parts.length - 2].toLowerCase() === "radio") parts.pop();
-  if (views.indexOf(parts[parts.length - 1].toLowerCase()) > -1) parts.pop();
+  // The Radio page lives at /music and the Music Index at /music/index (the views are still called "radio" and "music" inside the code).
+  // /music/index/request is the Music Index page with its request form open
+  // /music/request is the Radio page with its request panel open
+  if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "music") parts.pop();
+  if (parts.length > 2 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "index" && parts[parts.length - 3].toLowerCase() === "music") parts.pop();
+  if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "index" && parts[parts.length - 2].toLowerCase() === "music") parts.pop();
+  if (["home", "music", "rules"].indexOf(parts[parts.length - 1].toLowerCase()) > -1) parts.pop();
   var base = parts.join("/") + "/";
   try {
     var b = document.createElement("base");
@@ -18,12 +19,12 @@
     var p = location.pathname;
     if (p.indexOf(base) === 0) p = p.slice(base.length);
     p = p.replace(/(^|\/)[^\/]*\.html?$/i, "").replace(/^\/+|\/+$/g, "").toLowerCase();
-    if (p === "radio/request") return "radio";
-    if (p === "radio/index" || p === "radio/index/request") return "music";
-    return views.indexOf(p) > -1 ? p : "home";
+    if (p === "music" || p === "music/request") return "radio";
+    if (p === "music/index" || p === "music/index/request") return "music";
+    return p === "rules" ? "rules" : "home";
   }
   function pathOf(v) {
-    return v === "music" ? "radio/index/" : v;
+    return v === "music" ? "music/index/" : v === "radio" ? "music" : v;
   }
   function route() {
     return pathView();
@@ -176,9 +177,9 @@
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest && e.target.closest("a[href]");
     if (!a) return;
-    var m = /^(home|radio|rules|radio\/index)\/?$/.exec(a.getAttribute("href"));
+    var m = /^(home|music|rules|music\/index)\/?$/.exec(a.getAttribute("href"));
     if (!m) return;
     e.preventDefault();
-    go(m[1] === "radio/index" ? "music" : m[1]);
+    go(m[1] === "music/index" ? "music" : m[1] === "music" ? "radio" : m[1]);
   });
 })();

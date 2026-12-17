@@ -15,7 +15,7 @@ window.FURREST_MOBILE_MQ =
       function (a) {
         if (
           !a.hasAttribute("data-scroll") &&
-          a.getAttribute("href") === (v === "music" ? "radio" : v)
+          (a.getAttribute("data-v") || a.getAttribute("href")) === (v === "music" ? "radio" : v)
         )
           a.setAttribute("aria-current", "page");
         else a.removeAttribute("aria-current");

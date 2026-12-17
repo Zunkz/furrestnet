@@ -31,7 +31,7 @@ No rebuild, no redeploy for either.
 ### Making more text editable
 1. In `public/index.html` (or `404.html`) add `data-t="your.key"` to the element (or `data-l` / `data-ta`, see above).
 2. Add a line for the key to `tools/text-labels.json` (group, label, optional hint).
-3. Run `python3 tools/build-text.py` (regenerates `src/text-catalog.js`), then `python3 tools/build.py` (copies the page to home/, radio/, rules/, radio/index/, radio/index/request/ and radio/request/).
+3. Run `python3 tools/build-text.py` (regenerates `src/text-catalog.js`), then `python3 tools/build.py` (copies the page to home/, music/, rules/, music/index/, music/index/request/ and music/request/).
 
 ## Finding gaps and filling them in (Artists tab)
 - The bar above the list shows how many artists are complete (genres, a platform, a Spotify ID) and has a button per gap that filters the list to it.
@@ -72,7 +72,7 @@ No rebuild, no redeploy for either.
 
 ## Link previews (embeds)
 When a link to the site is pasted into Discord, Bluesky, X, Telegram, Slack or a messaging app, it shows a preview card. The Worker adds the tags those apps read (`src/embed.js`) to every page:
-- A shared **artist link** (the Share button gives `/radio/index/?artist=Name`) previews as that artist: their name, genres and top songs, with their **picture** (the custom picture link if you set one, otherwise the Spotify picture). Artists with no picture yet show the site's image, so run **Profile pictures & songs** to fill pictures in for more artists.
+- A shared **artist link** (the Share button gives `/music/index/?artist=Name`) previews as that artist: their name, genres and top songs, with their **picture** (the custom picture link if you set one, otherwise the Spotify picture). Artists with no picture yet show the site's image, so run **Profile pictures & songs** to fill pictures in for more artists.
 - Every other page, and artists without a picture, show the site's image: **Images & fonts → Icons → Link preview image** (`assets/icons/embed.png`, 1200 x 630). Swap it there like any other image.
 - The colored stripe down the left of a Discord preview is each site's accent color, set by the `embed-color` tag in `public/index.html` (Snow blue, Standard purple). Only link-preview bots see it; browsers keep the dark `theme-color`, so their address bar doesn't change.
 - Changes show up straight away on the site, but Discord, X and others keep their own copy of a preview for a while (hours to days). To refresh one: Discord, post the link with `?x=1` added; X and Bluesky have a card validator / "refresh" in their post tools.

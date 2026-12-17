@@ -1,3 +1,5 @@
-/radio/index /radio/index/ 301
-/radio/index/request /radio/index/request/ 301
-/radio/request /radio/request/ 301
+/radio /music 301
+/radio/* /music/:splat 301
+/music/index /music/index/ 301
+/music/index/request /music/index/request/ 301
+/music/request /music/request/ 301

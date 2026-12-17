@@ -1,5 +1,5 @@
-// The Request button on /radio opens the request form in an overlay (the form itself is in request-form.js).
-// The panel has its own shareable link, /radio/request: the address bar shows it while the panel is open (and /radio when it closes),
+// The Request button on /music opens the request form in an overlay (the form itself is in request-form.js).
+// The panel has its own shareable link, /music/request: the address bar shows it while the panel is open (and /music when it closes),
 // opening that link opens the panel, and Back / Forward open and close it.
 (function () {
   var ov = document.getElementById("reqOv"),
@@ -29,11 +29,11 @@
     return isOpen || (typeof prevOpen === "function" && prevOpen());
   };
 
-  var REQ_RE = /\/radio\/request\/?$/i,
+  var REQ_RE = /\/music\/request\/?$/i,
     done = null;
   function urls() {
     var tail = location.search + location.hash;
-    return { base: new URL("radio", document.baseURI).pathname + tail, open: new URL("radio/request/", document.baseURI).pathname + tail };
+    return { base: new URL("music", document.baseURI).pathname + tail, open: new URL("music/request/", document.baseURI).pathname + tail };
   }
 
   function show(adopt) {
@@ -114,5 +114,5 @@
   }
   window.addEventListener("popstate", function () { follow(true); });
   window.addEventListener("hashchange", function () { follow(true); });
-  follow(false); // /radio/request opened directly
+  follow(false); // /music/request opened directly
 })();

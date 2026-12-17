@@ -1,7 +1,7 @@
 # Link previews (Discord, Bluesky, X, Telegram...)
 
 - Normal pages preview with the site image (`assets/icons/embed.png`, swappable in the admin panel).
-- A shared artist link (`/radio/index/?artist=Name`) previews with a banner for that artist: cover art, name, genres and the logo. There is no description text under the title.
+- A shared artist link (`/music/index/?artist=Name`) previews with a banner for that artist: cover art, name, genres and the logo. There is no description text under the title.
 - The banners are drawn in the admin panel, in your browser (Artists tab -> "Embed Cards"), then saved to R2 by the Worker (`src/banners.js`). The Worker only serves the saved picture at `/embed/artist.jpg`, so this works on the Workers Free plan (drawing in the Worker itself exceeds its 10 ms CPU limit).
 - Press **Draw banners** after adding artists or changing an artist's picture or genres: it only redraws the ones that are missing or out of date. **Redraw all** redraws everything (use it after changing the logo, the title font or `BN.VER` in `tools/admin.html`).
 - Until an artist has a banner, their link shows the small picture card (or the site image if they have no picture).

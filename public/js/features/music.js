@@ -515,7 +515,7 @@
     if (sortBy !== "az") parts.push("sort=" + sortBy);
     return parts.join("&");
   }
-  function pageUrl(qs) { return new URL("radio/index/", document.baseURI).href.split(/[?#]/)[0] + (qs ? "?" + qs : ""); }
+  function pageUrl(qs) { return new URL("music/index/", document.baseURI).href.split(/[?#]/)[0] + (qs ? "?" + qs : ""); }
   function otherParams() {
     var sp = new URLSearchParams(location.search);
     Array.from(sp.keys()).forEach(function (k) { if (PARAMS.indexOf(k.toLowerCase()) > -1) sp.delete(k); });

@@ -1,6 +1,6 @@
 // Link previews ("embeds"): when a link to the site is pasted into Discord, Bluesky, X, Telegram, Slack, iMessage... those apps read a
 // few <meta> tags from the page. This adds them to every page the Worker serves:
-//   - a shared artist link (/radio/index/?artist=Name) previews as that artist: a wide banner with their cover art,
+//   - a shared artist link (/music/index/?artist=Name) previews as that artist: a wide banner with their cover art,
 //     name and genres (drawn in the admin panel, served by banners.js), and no description text under the title;
 //   - everything else previews with the site's own image (assets/icons/embed.png, swappable in the admin panel under Images & fonts).
 // It only ever ADDS tags (any og:/twitter: tags already in the page are replaced), and if anything goes wrong the page is served as it was.
@@ -8,7 +8,7 @@ import { liveRows } from "./artists.js";
 import { peekProfile } from "./profiles.js";
 import { bannerStamp, BANNER_PATH } from "./banners.js";
 
-const MUSIC = /^\/radio\/index(?:\/(?:index\.html)?)?$/;
+const MUSIC = /^\/music\/index(?:\/(?:index\.html)?)?$/;
 const DEFAULT_IMAGE = "/assets/icons/embed.png"; // 1200 x 630
 // Apps that build link previews. They (and only they) get the site's accent colour as theme-color, which is the coloured stripe on the card.
 const PREVIEW_BOT = /discordbot|twitterbot|slackbot|telegrambot|whatsapp|facebookexternalhit|facebot|linkedinbot|mastodon|bluesky|cardyb|embedly|skypeuripreview|pinterest|redditbot|iframely|vkshare/i;
@@ -73,7 +73,7 @@ export async function addEmbed(res, request, env) {
           const name = row[0];
           title = name + " \u00b7 Furry Music Index";
           desc = ""; noDesc = true; // no description under the title: the banner already shows the genres
-          link = origin + "/radio/index/?artist=" + encodeURIComponent(name);
+          link = origin + "/music/index/?artist=" + encodeURIComponent(name);
           const stamp = await bannerStamp(env, name);
           if (stamp) {
             // the banner: a wide picture the admin panel drew for this artist (its address changes whenever a new one is uploaded)

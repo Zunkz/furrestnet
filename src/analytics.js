@@ -46,7 +46,7 @@ export async function track(request, env, kind, status, extra) {
       bump(rec.artists, clip(extra, 60), 1, MAX_ARTIST_KEYS); // a Music Index artist pop-up was opened
     } else if (kind === "view") {
       rec.views++;
-      let p = (extra || url.pathname).replace(/\/index\.html$/, "/").replace(/(.)\/+$/, "$1").replace(/^\/radio\/request$/, "/radio") || "/";
+      let p = (extra || url.pathname).replace(/\/index\.html$/, "/").replace(/(.)\/+$/, "$1").replace(/^\/music\/request$/, "/music") || "/";
       bump(rec.paths, clip(p, 60));
       bump(rec.countries, clip((request.cf && request.cf.country) || request.headers.get("cf-ipcountry") || "??", 3));
       let ref = "";
@@ -77,7 +77,7 @@ export async function describeAnalytics(env, days = 30) {
   const series = recs.map((r, i) => {
     if (r) {
       sum.views += r.views || 0;
-      for (const f of ["paths", "countries", "refs", "events", "artists", "artistLinks", "platforms", "radioLinks"]) for (const k in r[f] || {}) sum[f][k] = (sum[f][k] || 0) + r[f][k];
+      for (const f of ["paths", "countries", "refs", "events", "artists", "artistLinks", "platforms", "radioLinks"]) for (const k in r[f] || {}) { const kk = f === "paths" ? k.replace(/^\/radio(?=\/|$)/, "/music") : k; sum[f][kk] = (sum[f][kk] || 0) + r[f][k]; } // days counted before the move to /music count under the new address
       for (const a in r.artistPlat || {}) { const m = sum.artistPlat[a] || (sum.artistPlat[a] = {}); for (const p in r.artistPlat[a]) m[p] = (m[p] || 0) + r.artistPlat[a][p]; }
     }
     return { date: dates[i], views: (r && r.views) || 0 };
@@ -98,7 +98,7 @@ export async function describeAnalytics(env, days = 30) {
     const old = l.objects.map((o) => o.key).filter((k) => k.slice(PREFIX.length, PREFIX.length + 10) < cutoff);
     if (old.length) await env.ASSET_STORE.delete(old);
   } catch (_) {}
-  return { days, series, total: sum.views, today: series[series.length - 1].views, events: sum.events, musicViews: sum.paths["/radio/index"] || 0, artists: top(sum.artists),
+  return { days, series, total: sum.views, today: series[series.length - 1].views, events: sum.events, musicViews: sum.paths["/music/index"] || 0, artists: top(sum.artists),
     artistOpens: total(sum.artists), artistLinks: top(sum.artistLinks), artistTable, artistLinkTotal: total(sum.artistLinks), platforms: top(sum.platforms),
-    radioViews: sum.paths["/radio"] || 0, radioLinks: top(sum.radioLinks), radioLinkTotal: total(sum.radioLinks), paths: top(sum.paths), countries: top(sum.countries), refs: top(sum.refs) };
+    radioViews: sum.paths["/music"] || 0, radioLinks: top(sum.radioLinks), radioLinkTotal: total(sum.radioLinks), paths: top(sum.paths), countries: top(sum.countries), refs: top(sum.refs) };
 }

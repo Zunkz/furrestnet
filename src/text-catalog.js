@@ -10,7 +10,7 @@ export const GROUPS = [
   },
   {
     "name": "Radio page",
-    "page": "/radio"
+    "page": "/music"
   },
   {
     "name": "Rules page",
@@ -18,11 +18,11 @@ export const GROUPS = [
   },
   {
     "name": "Music Index page",
-    "page": "/radio/index/"
+    "page": "/music/index/"
   },
   {
     "name": "Music player",
-    "page": "/radio"
+    "page": "/music"
   },
   {
     "name": "404 page",
