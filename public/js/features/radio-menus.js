@@ -13,7 +13,7 @@
     if (raw != null) {
       try { return JSON.parse(decodeURIComponent(raw)); } catch (_) {}
     }
-    return [{ label: "Open playlist", note: "", url: btn.getAttribute("href") }];
+    return [{ label: T("js.menu.open", "Open playlist"), note: "", url: btn.getAttribute("href") }];
   }
 
   function el(tag, cls, text) {
@@ -61,7 +61,7 @@
     head.appendChild(title);
     var x = el("button", "rmenu-x");
     x.type = "button";
-    x.setAttribute("aria-label", "Close");
+    x.setAttribute("aria-label", T("js.close", "Close"));
     x.addEventListener("click", function () { close(true); });
     head.appendChild(x);
     card.insertBefore(head, card.firstChild);

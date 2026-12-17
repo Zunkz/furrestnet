@@ -34,7 +34,7 @@
         note.textContent = "";
         note.hidden = !(d && d.blocked);
         if (!(d && d.blocked)) return;
-        note.appendChild(document.createTextNode("Artist Blacklisted" + (d.reason ? " - Reason: " : "")));
+        note.appendChild(document.createTextNode(d.reason ? T("js.blocked.reason", "Artist Blacklisted - Reason: ") : T("js.blocked", "Artist Blacklisted")));
         // links in the reason are clickable (http(s) and www. only)
         String(d.reason || "").split(/((?:https?:\/\/|www\.)[^\s<>"']+)/gi).forEach(function (part, k) {
           if (k % 2 === 0) { if (part) note.appendChild(document.createTextNode(part)); return; }
@@ -85,7 +85,7 @@
   function sent() {
     clearTimeout(okTimer);
     showSent = true;
-    btn.textContent = "Sent \u2713";
+    btn.textContent = T("js.req.sent", "Sent ✓");
     okTimer = setTimeout(function () {
       showSent = false;
       if (!busy) btn.textContent = label;
@@ -95,17 +95,17 @@
   function send() {
     if (busy) return;
     var n = name.value.trim();
-    if (!n) return say("err", "Please add your name."), name.focus();
+    if (!n) return say("err", T("js.req.e.name", "Please add your name.")), name.focus();
     var yv = ytm ? ytm.value.trim() : "", sv = spot ? spot.value.trim() : "", tv = tid ? tid.value.trim() : "";
-    if (!yv && !sv && !tv) return say("err", "Please add a song link."), (ytm || name).focus();
+    if (!yv && !sv && !tv) return say("err", T("js.req.e.link", "Please add a song link.")), (ytm || name).focus();
     var w = wait();
-    if (w > 0) return say("err", "Please wait " + Math.ceil(w / 1000) + "s before sending another request.");
-    if (location.protocol === "file:") return say("err", "Requests only work on the live site.");
+    if (w > 0) return say("err", T("js.req.e.wait", "Please wait {n}s before sending another request.", { n: Math.ceil(w / 1000) }));
+    if (location.protocol === "file:") return say("err", T("js.req.e.file", "Requests only work on the live site."));
     clearTimeout(okTimer);
     showSent = false;
     busy = true;
     btn.disabled = true;
-    btn.textContent = "Sending...";
+    btn.textContent = T("js.sending", "Sending...");
     say("", "");
     fetch(endpoint(), {
       method: "POST",
@@ -128,11 +128,11 @@
             if (trap) trap.value = "";
             say("", "");
             sent(true);
-          } else say("err", d.error || "Couldn't send your request. Try again later.");
+          } else say("err", d.error || T("js.req.e.later", "Couldn't send your request. Try again later."));
         });
       })
       .catch(function () {
-        say("err", "Couldn't send your request. Check your connection and try again.");
+        say("err", T("js.req.e.net", "Couldn't send your request. Check your connection and try again."));
       })
       .then(function () {
         busy = false;

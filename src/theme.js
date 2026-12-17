@@ -23,6 +23,7 @@ export const SLOTS = [
   { id: "discord", label: "Discord", where: "Home page social button.", path: "assets/icons/social-discord.svg" },
   { id: "spotify", label: "Spotify", where: "Radio page Spotify button.", path: "assets/icons/logo-spotify.png" },
   { id: "ytmusic", label: "YouTube Music", where: "Radio page YouTube Music button.", path: "assets/icons/logo-ytmusic.png" },
+  { id: "spotlight", label: "Artist spotlight picture", where: "Radio page.", path: "assets/icons/spotlight-avatar.webp" },
   { id: "tidal", label: "Tidal", where: "Radio page Tidal button.", path: "assets/icons/logo-tidal.png" },
 ];
 const SLOT_IDS = new Set(SLOTS.map((x) => x.id));
@@ -171,7 +172,7 @@ export function applyTheme(res, t) {
     const file = t.images[slot.id];
     if (!file || !slot.path) continue;
     icons[slot.path] = "/" + file;
-    rw.on('img[src$="' + slot.path + '"]', { element(el) { el.setAttribute("src", "/" + file); } });
+    rw.on('img[src*="' + slot.path + '"]', { element(el) { el.setAttribute("src", "/" + file); } });
   }
   if (Object.keys(icons).length) rw.on("head", { element(el) { el.append("<script>window.FURREST_ICONS=" + JSON.stringify(icons) + "</script>", { html: true }); } }); // for icons that scripts draw
   if (t.images.logo) {

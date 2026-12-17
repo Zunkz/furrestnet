@@ -85,7 +85,7 @@
   function paint() {
     btn.classList.toggle("on", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
-    var t = "Throw sounds: " + (on ? "on" : "off");
+    var t = on ? T("js.snd.on", "Throw sounds: on") : T("js.snd.off", "Throw sounds: off");
     btn.setAttribute("aria-label", t);
   }
 
@@ -452,13 +452,13 @@
       if (x === last) {
         var tg = document.createElement("i");
         tg.className = "tag";
-        tg.textContent = "Last played";
+        tg.textContent = T("js.pl.last", "Last played");
         bt.appendChild(tg);
       }
       if (x === cur) {
         var tc = document.createElement("i");
         tc.className = "tag now";
-        tc.textContent = "Now playing";
+        tc.textContent = T("js.pl.now", "Now playing");
         bt.appendChild(tc);
       }
       bt.addEventListener("click", function () {
@@ -466,7 +466,7 @@
       });
       cp.type = "button";
       cp.className = "hcopy";
-      cp.setAttribute("aria-label", "Copy song name");
+      cp.setAttribute("aria-label", T("js.pl.copy", "Copy song name"));
       cp.innerHTML =
         '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>';
       cp.addEventListener("click", function (e) {
@@ -542,7 +542,7 @@
     var b = document.getElementById("npPause");
     if (b) {
       b.classList.toggle("isp", v);
-      b.setAttribute("aria-label", v ? "Play" : "Pause");
+      b.setAttribute("aria-label", v ? T("js.pl.play", "Play") : T("js.pl.pause", "Pause"));
     }
   }
   (function () {

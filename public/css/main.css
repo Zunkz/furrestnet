@@ -328,7 +328,7 @@ a {
   max-width: 34em;
 }
 .grad {
-  background: linear-gradient(100deg, rgb(var(--tc-cyan)) 0%, rgb(var(--tc-grad-mid)) 50%, rgb(var(--tc-grad-end)) 100%);
+  background: linear-gradient(100deg, rgb(var(--tc-grad-start)) 0%, rgb(var(--tc-grad-mid)) 50%, rgb(var(--tc-grad-end)) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

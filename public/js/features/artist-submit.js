@@ -6,20 +6,20 @@
   var btn = document.getElementById("mxSubmit");
   if (!btn) return;
   var PLATS = [
-      ["Bandcamp", "Username or link", 1],
-      ["Spotify", "Artist link"],
-      ["SoundCloud", "Username or link", 1],
-      ["YouTube", "@handle or link", 1],
-      ["Apple Music", "Artist link"],
-      ["Tidal", "Artist link"],
-      ["Mixcloud", "Username or link", 1]
+      ["Bandcamp", T("js.sub.hint.user", "Username or link"), 1],
+      ["Spotify", T("js.sub.hint.artist", "Artist link")],
+      ["SoundCloud", T("js.sub.hint.user", "Username or link"), 1],
+      ["YouTube", T("js.sub.hint.handle", "@handle or link"), 1],
+      ["Apple Music", T("js.sub.hint.artist", "Artist link")],
+      ["Tidal", T("js.sub.hint.artist", "Artist link")],
+      ["Mixcloud", T("js.sub.hint.user", "Username or link"), 1]
     ],
     // the artist's own website: sits after the music platforms (it isn't one, so it doesn't count as a link to their music)
-    WEB = [["Website", "yoursite.com"]],
+    WEB = [["Website", T("js.sub.hint.web", "yoursite.com")]],
     SOCS = [
-      ["Bluesky", "name.bsky.social or link"],
-      ["Twitter", "@handle or link"],
-      ["Instagram", "@handle or link"]
+      ["Bluesky", T("js.sub.hint.bsky", "name.bsky.social or link")],
+      ["Twitter", T("js.sub.hint.handle", "@handle or link")],
+      ["Instagram", T("js.sub.hint.handle", "@handle or link")]
     ],
     COOLDOWN = 30000,
     KEY = "furrest-sub-last",
@@ -46,7 +46,7 @@
         note.textContent = "";
         note.hidden = !(d && d.blocked);
         if (!(d && d.blocked)) return;
-        note.appendChild(document.createTextNode("Artist Blacklisted" + (d.reason ? " - Reason: " : "")));
+        note.appendChild(document.createTextNode(d.reason ? T("js.blocked.reason", "Artist Blacklisted - Reason: ") : T("js.blocked", "Artist Blacklisted")));
         // links in the reason are clickable (http(s) and www. only)
         String(d.reason || "").split(/((?:https?:\/\/|www\.)[^\s<>"']+)/gi).forEach(function (part, k) {
           if (k % 2 === 0) { if (part) note.appendChild(document.createTextNode(part)); return; }
@@ -203,7 +203,7 @@
     var scroll = el("div", "sub-scroll");
     var h = el("h3");
     h.id = "subT";
-    h.appendChild(el("span", "grad", "Request"));
+    h.appendChild(el("span", "grad", T("js.sub.title", "Request")));
     scroll.appendChild(h);
     var msg = el("div", "reqnote reqmsg sub-msg");
     msg.setAttribute("role", "status");
@@ -211,7 +211,7 @@
     msg.hidden = true;
     scroll.appendChild(msg);
 
-    var name = field(scroll, "Artist name", input("text", 120), "subName");
+    var name = field(scroll, T("js.sub.name", "Artist name"), input("text", 120), "subName");
     // shown under the name box (not above it) so the box doesn't jump while the name is being typed
     blNote(name);
     var info = el("div", "sub-existing");
@@ -219,12 +219,12 @@
     info.setAttribute("aria-live", "polite");
     info.hidden = true;
     scroll.appendChild(info);
-    var genres = field(scroll, "Genres (separate with commas)", input("text", 200, "e.g. Electronic, Ambient"), "subGenres");
+    var genres = field(scroll, T("js.sub.genres", "Genres (separate with commas)"), input("text", 200, T("js.sub.genres.ph", "e.g. Electronic, Ambient")), "subGenres");
     var gl = genres.previousSibling;
     var links = {},
       wraps = {},
       cur = null; // the existing artist the name matches, if any
-    scroll.appendChild(el("div", "sub-l", "Music links"));
+    scroll.appendChild(el("div", "sub-l", T("js.sub.links", "Music links")));
     var grid = el("div", "sub-links");
     PLATS.forEach(function (p, n) {
       var w = el("div", "sub-link");
@@ -239,7 +239,7 @@
     WEB.forEach(function (p) {
       var w = el("div", "sub-link");
       var i = input("text", 400, p[0]);
-      i.setAttribute("aria-label", "Website address (optional)");
+      i.setAttribute("aria-label", T("js.sub.web", "Website address (optional)"));
       i.id = "subWebsite";
       w.appendChild(i);
       grid.appendChild(w);
@@ -247,7 +247,7 @@
       wraps[p[0]] = w;
     });
     scroll.appendChild(grid);
-    var sl = el("label", "sub-l", "Social media (optional)");
+    var sl = el("label", "sub-l", T("js.sub.social", "Social media (optional)"));
     scroll.appendChild(sl);
     var sgrid = el("div", "sub-links");
     SOCS.forEach(function (p, n) {
@@ -261,7 +261,7 @@
       wraps[p[0]] = w;
     });
     scroll.appendChild(sgrid);
-    var note = field(scroll, "Anything else? (optional)", el("textarea", "sub-f"), "subNote");
+    var note = field(scroll, T("js.sub.note", "Anything else? (optional)"), el("textarea", "sub-f"), "subNote");
     note.rows = 2;
     note.maxLength = 300;
     var trap = el("div", "req-trap");
@@ -274,9 +274,9 @@
     scroll.appendChild(trap);
 
     var btns = el("div", "reqpop-btns sub-btns");
-    var send = el("button", "btn btn-primary qbtn qbtn-lit", "Send");
+    var send = el("button", "btn btn-primary qbtn qbtn-lit", T("js.sub.send", "Send"));
     send.type = "button";
-    var cancel = el("button", "btn btn-ghost qbtn qbtn-dark", "Cancel");
+    var cancel = el("button", "btn btn-ghost qbtn qbtn-dark", T("js.sub.cancel", "Cancel"));
     cancel.type = "button";
     btns.appendChild(send);
     btns.appendChild(cancel);
@@ -315,12 +315,12 @@
       btns.parentNode.removeChild(btns);
       var t = el("h3");
       t.id = "subT";
-      t.appendChild(document.createTextNode("Request "));
-      t.appendChild(el("span", "grad", "sent!"));
+      t.appendChild(document.createTextNode(T("js.sub.done.a", "Request ")));
+      t.appendChild(el("span", "grad", T("js.sub.done.b", "sent!")));
       scroll.appendChild(t);
-      scroll.appendChild(el("p", "sub-intro", cur ? "Thanks! We will have a look, and if everything checks out the changes will show up on " + cur[0] + "'s card in the Music Index." : "Thanks! We will have a look, and if everything checks out you will show up in the Music Index."));
+      scroll.appendChild(el("p", "sub-intro", cur ? T("js.sub.done.edit", "Thanks! We will have a look, and if everything checks out the changes will show up on {name}'s card in the Music Index.", { name: cur[0] }) : T("js.sub.done.new", "Thanks! We will have a look, and if everything checks out you will show up in the Music Index.")));
       var b = el("div", "reqpop-btns sub-btns");
-      var c = el("button", "btn btn-primary qbtn qbtn-lit", "Close");
+      var c = el("button", "btn btn-primary qbtn qbtn-lit", T("js.close", "Close"));
       c.type = "button";
       c.addEventListener("click", close);
       b.appendChild(c);
@@ -346,15 +346,15 @@
           if (n < PLATS.length || cur) any = true;
         }
       });
-      if (!n) return say("Please add your artist name."), name.focus();
-      if (!cur && !g) return say("Please add at least one genre."), genres.focus();
-      if (!any && !gChanged) return say(cur ? "Please add a link or change the genres." : "Please add at least one link to your music."), (firstOpen || name).focus();
+      if (!n) return say(T("js.sub.e.name", "Please add your artist name.")), name.focus();
+      if (!cur && !g) return say(T("js.sub.e.genre", "Please add at least one genre.")), genres.focus();
+      if (!any && !gChanged) return say(cur ? T("js.sub.e.link.edit", "Please add a link or change the genres.") : T("js.sub.e.link", "Please add at least one link to your music.")), (firstOpen || name).focus();
       var w = wait();
-      if (w > 0) return say("Please wait " + Math.ceil(w / 1000) + "s before sending another submission.");
-      if (location.protocol === "file:") return say("Submissions only work on the live site.");
+      if (w > 0) return say(T("js.sub.e.wait", "Please wait {n}s before sending another submission.", { n: Math.ceil(w / 1000) }));
+      if (location.protocol === "file:") return say(T("js.sub.e.file", "Submissions only work on the live site."));
       busy = true;
       send.disabled = true;
-      send.textContent = "Sending...";
+      send.textContent = T("js.sending", "Sending...");
       say("");
       fetch(endpoint(), {
         method: "POST",
@@ -373,16 +373,16 @@
                   localStorage.setItem(KEY, String(Date.now()));
                 } catch (_) {}
                 done();
-              } else say(d.error || "Couldn't send your submission. Try again later.");
+              } else say(d.error || T("js.sub.e.later", "Couldn't send your submission. Try again later."));
             });
         })
         .catch(function () {
-          say("Couldn't send your submission. Check your connection and try again.");
+          say(T("js.sub.e.net", "Couldn't send your submission. Check your connection and try again."));
         })
         .then(function () {
           busy = false;
           send.disabled = false;
-          send.textContent = "Send";
+          send.textContent = T("js.sub.send", "Send");
         });
     }
     send.addEventListener("click", submit);

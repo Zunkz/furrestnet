@@ -279,6 +279,70 @@ export const TEXTS = [
     "default": "Send request"
   },
   {
+    "key": "js.req.sent",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Song request: sent button",
+    "default": "Sent ✓",
+    "js": true
+  },
+  {
+    "key": "js.req.e.name",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Song request error: no name",
+    "default": "Please add your name.",
+    "js": true
+  },
+  {
+    "key": "js.req.e.link",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Song request error: no link",
+    "default": "Please add a song link.",
+    "js": true
+  },
+  {
+    "key": "js.req.e.wait",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Song request error: wait ({n} seconds)",
+    "default": "Please wait {n}s before sending another request.",
+    "js": true
+  },
+  {
+    "key": "js.req.e.file",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Song request error: offline copy",
+    "default": "Requests only work on the live site.",
+    "js": true
+  },
+  {
+    "key": "js.req.e.later",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Song request error: try later",
+    "default": "Couldn't send your request. Try again later.",
+    "js": true
+  },
+  {
+    "key": "js.req.e.net",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Song request error: connection",
+    "default": "Couldn't send your request. Check your connection and try again.",
+    "js": true
+  },
+  {
+    "key": "js.menu.open",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Playlist menu: open playlist",
+    "default": "Open playlist",
+    "js": true
+  },
+  {
     "key": "rules.title",
     "kind": "text",
     "group": "Rules page",
@@ -599,11 +663,573 @@ export const TEXTS = [
     "default": "Show artists"
   },
   {
+    "key": "js.mx.loadfail",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Artist list failed to load",
+    "default": "Could not load the artist list.",
+    "js": true
+  },
+  {
+    "key": "js.mx.loading",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Artist list loading",
+    "default": "Loading artists…",
+    "js": true
+  },
+  {
+    "key": "js.mx.empty",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "No search results",
+    "default": "No artists match your search.",
+    "js": true
+  },
+  {
+    "key": "js.mx.new",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "New badge",
+    "default": "New",
+    "js": true
+  },
+  {
+    "key": "js.mx.new.title",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "New badge tooltip",
+    "default": "Added recently",
+    "js": true
+  },
+  {
+    "key": "js.mx.share",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Share button tooltip",
+    "default": "Copy link to this artist",
+    "js": true
+  },
+  {
+    "key": "js.mx.share.aria",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Share button label ({name})",
+    "default": "Copy link to {name}",
+    "js": true
+  },
+  {
+    "key": "js.mx.radio",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Furry Radio star label",
+    "default": "Furry Radio",
+    "js": true
+  },
+  {
+    "key": "js.mx.moregenres",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "More genres label",
+    "default": "More genres",
+    "js": true
+  },
+  {
+    "key": "js.mx.open.spotify",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Spotify link label ({name})",
+    "default": "Open {name} on Spotify",
+    "js": true
+  },
+  {
+    "key": "js.mx.open.other",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Platform link label ({name}, {platform})",
+    "default": "Open {name} on {platform}",
+    "js": true
+  },
+  {
+    "key": "js.close",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Close button label",
+    "default": "Close",
+    "js": true
+  },
+  {
+    "key": "js.mx.website",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Website button tooltip",
+    "default": "Website",
+    "js": true
+  },
+  {
+    "key": "js.mx.findon",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Platform links label",
+    "default": "Find on",
+    "js": true
+  },
+  {
+    "key": "js.mx.social",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Social links label",
+    "default": "Social media",
+    "js": true
+  },
+  {
+    "key": "js.mx.releases",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Profile: albums heading",
+    "default": "Latest releases",
+    "js": true
+  },
+  {
+    "key": "js.mx.songs",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Profile: songs heading",
+    "default": "Top Songs",
+    "js": true
+  },
+  {
+    "key": "js.mx.social.link",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Social link label ({name}, {platform})",
+    "default": "{name} on {platform}",
+    "js": true
+  },
+  {
+    "key": "js.mx.web.aria",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Website button label ({name})",
+    "default": "{name}'s website",
+    "js": true
+  },
+  {
+    "key": "js.mx.copied",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Link copied message ({name})",
+    "default": "Link to {name} copied",
+    "js": true
+  },
+  {
+    "key": "js.mx.showmore",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "More genres button label ({n})",
+    "default": "Show {n} more genres",
+    "js": true
+  },
+  {
+    "key": "js.mx.sort.az",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Sort: A to Z",
+    "default": "Name A–Z",
+    "js": true
+  },
+  {
+    "key": "js.mx.sort.za",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Sort: Z to A",
+    "default": "Name Z–A",
+    "js": true
+  },
+  {
+    "key": "js.mx.sort.gen",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Sort: most genres",
+    "default": "Most genres",
+    "js": true
+  },
+  {
+    "key": "js.mx.sort.genl",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Sort: fewest genres",
+    "default": "Fewest genres",
+    "js": true
+  },
+  {
+    "key": "js.mx.sort.radio",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Sort: Furry Radio first",
+    "default": "Furry Radio first",
+    "js": true
+  },
+  {
+    "key": "js.mx.sort.plat",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Sort: most platforms",
+    "default": "Most platforms",
+    "js": true
+  },
+  {
+    "key": "js.mx.sort.upd",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Sort: recently updated",
+    "default": "Recently updated",
+    "js": true
+  },
+  {
+    "key": "js.mx.count.of",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Result count ({n}, {total})",
+    "default": "{n} of {total}",
+    "js": true
+  },
+  {
+    "key": "js.mx.count.all",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Artist count ({total})",
+    "default": "{total} artists",
+    "js": true
+  },
+  {
+    "key": "js.mx.show.one",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Show results button, one ({n})",
+    "default": "Show {n} artist",
+    "js": true
+  },
+  {
+    "key": "js.mx.show.many",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Show results button, many ({n})",
+    "default": "Show {n} artists",
+    "js": true
+  },
+  {
+    "key": "js.mx.removefilter",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Remove filter label ({name})",
+    "default": "Remove filter {name}",
+    "js": true
+  },
+  {
+    "key": "js.sub.hint.user",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Link box hint: username or link",
+    "default": "Username or link",
+    "js": true
+  },
+  {
+    "key": "js.sub.hint.artist",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Link box hint: artist link",
+    "default": "Artist link",
+    "js": true
+  },
+  {
+    "key": "js.sub.hint.handle",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Link box hint: handle or link",
+    "default": "@handle or link",
+    "js": true
+  },
+  {
+    "key": "js.sub.hint.web",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Link box hint: website",
+    "default": "yoursite.com",
+    "js": true
+  },
+  {
+    "key": "js.sub.hint.bsky",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Link box hint: Bluesky",
+    "default": "name.bsky.social or link",
+    "js": true
+  },
+  {
+    "key": "js.blocked.reason",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Blacklisted notice with a reason",
+    "default": "Artist Blacklisted - Reason: ",
+    "js": true
+  },
+  {
+    "key": "js.blocked",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Blacklisted notice",
+    "default": "Artist Blacklisted",
+    "js": true
+  },
+  {
+    "key": "js.sub.title",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form title",
+    "default": "Request",
+    "js": true
+  },
+  {
+    "key": "js.sub.name",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form: artist name",
+    "default": "Artist name",
+    "js": true
+  },
+  {
+    "key": "js.sub.genres",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form: genres",
+    "default": "Genres (separate with commas)",
+    "js": true
+  },
+  {
+    "key": "js.sub.genres.ph",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form: genres example",
+    "default": "e.g. Electronic, Ambient",
+    "js": true
+  },
+  {
+    "key": "js.sub.links",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form: music links",
+    "default": "Music links",
+    "js": true
+  },
+  {
+    "key": "js.sub.web",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form: website",
+    "default": "Website address (optional)",
+    "js": true
+  },
+  {
+    "key": "js.sub.social",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form: social media",
+    "default": "Social media (optional)",
+    "js": true
+  },
+  {
+    "key": "js.sub.note",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form: anything else",
+    "default": "Anything else? (optional)",
+    "js": true
+  },
+  {
+    "key": "js.sub.send",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form: send button",
+    "default": "Send",
+    "js": true
+  },
+  {
+    "key": "js.sub.cancel",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form: cancel button",
+    "default": "Cancel",
+    "js": true
+  },
+  {
+    "key": "js.sub.done.a",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request sent title: first word",
+    "default": "Request ",
+    "js": true
+  },
+  {
+    "key": "js.sub.done.b",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request sent title: gradient word",
+    "default": "sent!",
+    "js": true
+  },
+  {
+    "key": "js.sub.done.edit",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request sent message, edit ({name})",
+    "default": "Thanks! We will have a look, and if everything checks out the changes will show up on {name}'s card in the Music Index.",
+    "js": true,
+    "long": true
+  },
+  {
+    "key": "js.sub.done.new",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request sent message, new artist",
+    "default": "Thanks! We will have a look, and if everything checks out you will show up in the Music Index.",
+    "js": true,
+    "long": true
+  },
+  {
+    "key": "js.sub.e.name",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form error: no name",
+    "default": "Please add your artist name.",
+    "js": true
+  },
+  {
+    "key": "js.sub.e.genre",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form error: no genre",
+    "default": "Please add at least one genre.",
+    "js": true
+  },
+  {
+    "key": "js.sub.e.link.edit",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form error: no change",
+    "default": "Please add a link or change the genres.",
+    "js": true
+  },
+  {
+    "key": "js.sub.e.link",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form error: no link",
+    "default": "Please add at least one link to your music.",
+    "js": true
+  },
+  {
+    "key": "js.sub.e.wait",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form error: wait ({n} seconds)",
+    "default": "Please wait {n}s before sending another submission.",
+    "js": true
+  },
+  {
+    "key": "js.sub.e.file",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form error: offline copy",
+    "default": "Submissions only work on the live site.",
+    "js": true
+  },
+  {
+    "key": "js.sending",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Sending... button text",
+    "default": "Sending...",
+    "js": true
+  },
+  {
+    "key": "js.sub.e.later",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form error: try later",
+    "default": "Couldn't send your submission. Try again later.",
+    "js": true
+  },
+  {
+    "key": "js.sub.e.net",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form error: connection",
+    "default": "Couldn't send your submission. Check your connection and try again.",
+    "js": true
+  },
+  {
     "key": "player.pick",
     "kind": "text",
     "group": "Music player",
     "label": "Track list heading",
     "default": "Pick a track"
+  },
+  {
+    "key": "js.snd.on",
+    "kind": "text",
+    "group": "Music player",
+    "label": "Throw sounds button: on",
+    "default": "Throw sounds: on",
+    "js": true
+  },
+  {
+    "key": "js.snd.off",
+    "kind": "text",
+    "group": "Music player",
+    "label": "Throw sounds button: off",
+    "default": "Throw sounds: off",
+    "js": true
+  },
+  {
+    "key": "js.pl.last",
+    "kind": "text",
+    "group": "Music player",
+    "label": "Player: last played",
+    "default": "Last played",
+    "js": true
+  },
+  {
+    "key": "js.pl.now",
+    "kind": "text",
+    "group": "Music player",
+    "label": "Player: now playing",
+    "default": "Now playing",
+    "js": true
+  },
+  {
+    "key": "js.pl.copy",
+    "kind": "text",
+    "group": "Music player",
+    "label": "Player: copy song name",
+    "default": "Copy song name",
+    "js": true
+  },
+  {
+    "key": "js.pl.play",
+    "kind": "text",
+    "group": "Music player",
+    "label": "Player: play button",
+    "default": "Play",
+    "js": true
+  },
+  {
+    "key": "js.pl.pause",
+    "kind": "text",
+    "group": "Music player",
+    "label": "Player: pause button",
+    "default": "Pause",
+    "js": true
   },
   {
     "key": "404.title",

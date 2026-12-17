@@ -6,12 +6,14 @@ import { track, cleanNote } from "./history.js";
 
 const KEY = "text.json"; // R2 object holding { "<key>": "<edited value>" }; keys that aren't there use the original text
 const BY_KEY = new Map(TEXTS.map((t) => [t.key, t]));
+const JS_KEYS = TEXTS.filter((t) => t.js).map((t) => t.key); // texts that scripts put on the page
 const MAX_TEXT = 1500;
 const MAX_LINK = 600;
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // {{word}} -> the site's gradient-coloured span
-const rich = (s) => esc(s).replace(/\{\{([\s\S]*?)\}\}/g, '<span class="grad">$1</span>');
+const rich = (s) => esc(s).replace(/\{\{([\s\S]*?)\}\}/g, '<span class="grad">$1</span>').replace(/\n/g, "<br>"); // line breaks typed in the admin panel
+const flat = (s) => String(s).replace(/\s*\n\s*/g, " "); // titles and attributes (placeholders...) have no line breaks
 
 /* Only real web links (or mailto / same-site paths) may be saved: never javascript: or data: URLs. */
 export function cleanLink(v) {
@@ -54,7 +56,7 @@ export function applyText(res, ov) {
       element(el) {
         const k = el.getAttribute("data-t");
         if (!Object.prototype.hasOwnProperty.call(ov, k)) return;
-        el.setInnerContent(el.tagName === "title" ? esc(ov[k]) : rich(ov[k]), { html: true });
+        el.setInnerContent(el.tagName === "title" ? esc(flat(ov[k])) : rich(ov[k]), { html: true });
       },
     })
     .on("[data-l]", {
@@ -70,10 +72,13 @@ export function applyText(res, ov) {
         for (const pair of (el.getAttribute("data-ta") || "").split(";")) {
           const i = pair.indexOf(":");
           const attr = pair.slice(0, i), k = pair.slice(i + 1);
-          if (i > 0 && Object.prototype.hasOwnProperty.call(ov, k)) el.setAttribute(attr, ov[k]);
+          if (i > 0 && Object.prototype.hasOwnProperty.call(ov, k)) el.setAttribute(attr, flat(ov[k]));
         }
       },
     });
+  const js = {};
+  for (const k of JS_KEYS) if (Object.prototype.hasOwnProperty.call(ov, k)) js[k] = ov[k];
+  if (Object.keys(js).length) rw.on("head", { element(el) { el.append("<script>window.FURREST_TEXT=" + JSON.stringify(js).replace(/</g, "\\u003c") + "</script>", { html: true }); } });
   const out = rw.transform(res);
   const headers = new Headers(out.headers);
   headers.delete("etag"); // the static file's etag no longer describes this body
@@ -116,7 +121,7 @@ export async function saveText(env, body, ctx) {
     } else {
       if (v.length > MAX_TEXT) return { error: item.label + " is too long.", status: 400 };
       if (v === item.default) { delete ov[k]; continue; }
-      v = v.replace(/\s*\n\s*/g, " "); // single-line texts on the page
+      v = v.replace(/[^\S\n]*\n[^\S\n]*/g, "\n").replace(/\n{3,}/g, "\n\n"); // line breaks are kept (shown as <br>)
     }
     ov[k] = v;
   }

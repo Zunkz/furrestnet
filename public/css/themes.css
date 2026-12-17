@@ -15,6 +15,7 @@
   --tc-accent2: 79, 107, 240;  /* #4f6bf0 */
   --tc-lav: 191, 192, 248;  /* #bfc0f8 */
   --tc-cyan: 43, 200, 215;  /* #2bc8d7 */
+  --tc-grad-start: 43, 200, 215;  /* #2bc8d7 */
   --tc-ice: 201, 246, 254;  /* #c9f6fe */
   --tc-c02: 102, 92, 255;  /* #665cff */
   --tc-surface: 32, 27, 104;  /* #201b68 */
@@ -76,6 +77,7 @@ html[data-theme="snow"] {
   --tc-accent2: 31, 143, 207;  /* #1f8fcf */
   --tc-lav: 185, 214, 255;  /* #b9d6ff */
   --tc-cyan: 79, 214, 236;  /* #4fd6ec */
+  --tc-grad-start: 79, 214, 236;  /* #4fd6ec */
   --tc-ice: 214, 246, 255;  /* #d6f6ff */
   --tc-c02: 92, 141, 255;  /* #5c8dff */
   --tc-surface: 19, 40, 106;  /* #13286a */
@@ -137,6 +139,7 @@ html[data-theme="wordmark"] {
   --tc-accent2: 111, 154, 245;  /* #6f9af5 */
   --tc-lav: 211, 196, 244;  /* #d3c4f4 */
   --tc-cyan: 127, 176, 255;  /* #7fb0ff */
+  --tc-grad-start: 127, 176, 255;  /* #7fb0ff */
   --tc-ice: 227, 236, 255;  /* #e3ecff */
   --tc-c02: 162, 92, 255;  /* #a25cff */
   --tc-surface: 60, 29, 102;  /* #3c1d66 */

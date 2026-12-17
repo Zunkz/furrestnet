@@ -150,6 +150,7 @@ header.top #viewSite { margin-left: auto; }
 .trow label small { font-weight: 600; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
 .trow .field { margin: 0; resize: vertical; }
 .trow textarea.field { min-height: 78px; }
+.trow textarea.field.short { min-height: 44px; }
 .trow .orig { font-size: 12.5px; color: var(--mute); line-height: 1.4; word-break: break-word; }
 .trow .orig b { color: var(--soft); font-weight: 600; }
 .trow .hint { font-size: 13px; color: var(--soft); line-height: 1.4; }
@@ -615,6 +616,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
 .vside .crow .ctx small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
 .vside .vtx { display: grid; gap: 6px; }
 .vside .vtx textarea.field { min-height: 78px; resize: vertical; }
+.vside .vtx textarea.field.short { min-height: 44px; }
 .vside .vtx .vtr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .vside .vtx label.l { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--soft); }
 @media (max-width: 1000px) {
@@ -1402,7 +1404,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
 
   /* ---------- theme ---------- */
   var themeData = null, themeReady = null, themeBusy = false;
-  var TITLE_VARS = ["wm-top", "wm-bottom", "wm-fill", "wm-fill2"];
+  var TITLE_VARS = ["wm-top", "wm-bottom", "wm-fill", "wm-fill2", "grad-start", "grad-mid", "grad-end"];
   var PANEL_VARS = ["night", "edge", "soft", "mute", "accent", "accent2", "lav", "cyan", "panel", "hi"];
   function themeById(id) { return themeData.themes.filter(function (x) { return x.id === id; })[0]; }
   function triplet(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }).join(", "); }
@@ -1477,13 +1479,13 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   var MAIN_COLOURS = [];
   COLOUR_GROUPS.forEach(function (g) { g.rows.forEach(function (r) { MAIN_COLOURS.push(r); }); });
   // the Furry Music title on the Radio page
-  var TITLE_COLOURS = [["wm-top", "Title outline: top", "Top of the outline gradient"], ["wm-bottom", "Title outline: bottom", "Bottom of the outline gradient"], ["wm-fill", "Title letters: FURRY", "Fill inside FURRY"], ["wm-fill2", "Title letters: MUSIC", "Fill inside MUSIC"]];
+  var TITLE_COLOURS = [["wm-top", "Title outline: top", "Top of the outline gradient"], ["wm-bottom", "Title outline: bottom", "Bottom of the outline gradient"], ["wm-fill", "Title letters: FURRY", "Fill inside FURRY"], ["wm-fill2", "Title letters: MUSIC", "Fill inside MUSIC"], ["grad-start", "Heading gradient: start", ""], ["grad-mid", "Heading gradient: middle", ""], ["grad-end", "Heading gradient: end", ""]];
   // the shades that follow each main colour when it is changed
   var SHADES = {
     night: "void c19 c22 c23 c25 c28",
     surface: "surface-alt surface-alt2 panel c01 c03 c04 c06 c07 c08 c10 c11 c12 c13 c14 c15 c16 c17 c18 c20 c21 c24",
     accent: "accent-alt accent-dk c05 c26 grad-end wm-top", accent2: "accent2-alt c02 c09 c27 grad-mid wm-bottom",
-    lav: "lav-alt", cyan: "ice", hi: "hi2 hi-alt c29"
+    lav: "lav-alt", cyan: "ice grad-start", hi: "hi2 hi-alt c29"
   };
   // pairs checked for readability: [what, text colour, background colour(s)]
   var CHECKS = [["Body text on the page", "soft", "night"], ["Body text on panels", "soft", "surface"], ["Headings on the page", "lav", "night"],
@@ -1591,7 +1593,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var lab = el("label", null, i.label); lab.setAttribute("for", id);
     if (i.kind === "link") lab.appendChild(el("small", null, "Link"));
     row.appendChild(lab);
-    var f = (i.long && i.kind !== "link") ? el("textarea", "field") : el("input", "field");
+    var f = i.kind !== "link" ? el("textarea", i.long ? "field" : "field short") : el("input", "field"); if (i.kind !== "link" && !i.long) f.rows = 1;
     f.id = id; f.value = textVal(i); f.spellcheck = i.kind !== "link";
     if (i.kind === "link") { f.type = "url"; f.placeholder = "https://"; f.autocapitalize = "off"; }
     row.appendChild(f);
@@ -1643,7 +1645,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function textVal(i) { return vOwn(tdirty, i.key) ? (tdirty[i.key] === null ? i.original : tdirty[i.key]) : i.value; }
   function itemByKey(k) { return tdata ? tdata.items.filter(function (x) { return x.key === k; })[0] : null; }
   function setTextVal(i, v) { v = v.trim(); if (v !== i.value) tdirty[i.key] = v === i.original ? null : v; else delete tdirty[i.key]; }
-  function vRich(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\{\{([\s\S]*?)\}\}/g, '<span class="grad">$1</span>'); }
+  function vRich(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\{\{([\s\S]*?)\}\}/g, '<span class="grad">$1</span>').replace(/\n/g, "<br>"); }
   function vInit(t, copy) {
     var isNew = !!copy || !t, from = t || themeById("standard");
     var o = { colors: Object.assign({}, from.colors), base: from.base, images: JSON.stringify(from.images || {}), label: copy ? (from.label + " copy").slice(0, 30) : isNew ? "" : t.label, blurb: isNew && !copy ? "" : from.blurb };
@@ -1729,7 +1731,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     }, true);
     d.addEventListener("mouseleave", function () { vHover.style.display = "none"; });
     d.addEventListener("keydown", function (e) {
-      if (vEdit && (e.key === "Enter" || e.key === "Escape")) { e.preventDefault(); endEdit(); }
+      if (vEdit && ((e.key === "Enter" && !e.shiftKey) || e.key === "Escape")) { e.preventDefault(); endEdit(); }
       else if (!vEdit && e.key === "Escape" && vSel) { vSel = null; vBoxes(); vSide(); }
     }, true);
     w.addEventListener("scroll", vBoxes, true); w.addEventListener("resize", vBoxes);
@@ -1786,6 +1788,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var i = itemByKey(t.key), e = t.el, d = e.ownerDocument;
     vEdit = t; t.html = e.innerHTML; t.start = textVal(i);
     e.textContent = t.start;
+    e.style.whiteSpace = "pre-wrap";
     e.contentEditable = "plaintext-only"; if (e.contentEditable !== "plaintext-only") e.contentEditable = "true";
     e.focus();
     try {
@@ -1796,7 +1799,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       var s = d.defaultView.getSelection(); s.removeAllRanges(); s.addRange(rg);
     } catch (_) {}
     t.onInput = function () {
-      var v = e.textContent.replace(/\s+/g, " "); setTextVal(i, v);
+      var v = e.textContent.replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n"); setTextVal(i, v);
       if (vFields[i.key]) { vFields[i.key].f.value = v; vFields[i.key].st(); }
       vStatus(); vBoxes();
     };
@@ -1807,7 +1810,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (!vEdit) return;
     var t = vEdit, e = t.el, i = itemByKey(t.key); vEdit = null;
     e.removeEventListener("input", t.onInput); e.removeEventListener("blur", t.onBlur);
-    e.removeAttribute("contenteditable");
+    e.removeAttribute("contenteditable"); e.style.whiteSpace = "";
     var v = textVal(i);
     if (v === t.start) e.innerHTML = t.html; else e.innerHTML = vRich(v);
     t.cur = v; vApplyKey(t.key); vBoxes();
@@ -1921,7 +1924,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   /* text and link fields */
   function vTextBlock(into, i) {
     var w = el("div", "vtx"), top = el("div", "vtr"), l = el("label", "l", i.label + (i.kind === "link" ? " (link)" : "")), rs = el("button", "btn sm danger", "Original");
-    var f = (i.long && i.kind !== "link") ? el("textarea", "field") : el("input", "field");
+    var f = i.kind !== "link" ? el("textarea", i.long ? "field" : "field short") : el("input", "field"); if (i.kind !== "link" && !i.long) f.rows = 1;
     f.id = "vf_" + i.key.replace(/\W/g, "_"); l.htmlFor = f.id; rs.type = "button";
     f.value = textVal(i); f.spellcheck = i.kind !== "link";
     if (i.kind === "link") { f.type = "url"; f.placeholder = "https://"; f.autocapitalize = "off"; }

@@ -1,0 +1,470 @@
+[
+ [
+  "js.mx.loadfail",
+  "Music Index page",
+  "Artist list failed to load",
+  "Could not load the artist list."
+ ],
+ [
+  "js.mx.loading",
+  "Music Index page",
+  "Artist list loading",
+  "Loading artists…"
+ ],
+ [
+  "js.mx.empty",
+  "Music Index page",
+  "No search results",
+  "No artists match your search."
+ ],
+ [
+  "js.mx.new",
+  "Music Index page",
+  "New badge",
+  "New"
+ ],
+ [
+  "js.mx.new.title",
+  "Music Index page",
+  "New badge tooltip",
+  "Added recently"
+ ],
+ [
+  "js.mx.share",
+  "Music Index page",
+  "Share button tooltip",
+  "Copy link to this artist"
+ ],
+ [
+  "js.mx.share.aria",
+  "Music Index page",
+  "Share button label ({name})",
+  "Copy link to {name}"
+ ],
+ [
+  "js.mx.radio",
+  "Music Index page",
+  "Furry Radio star label",
+  "Furry Radio"
+ ],
+ [
+  "js.mx.moregenres",
+  "Music Index page",
+  "More genres label",
+  "More genres"
+ ],
+ [
+  "js.mx.open.spotify",
+  "Music Index page",
+  "Spotify link label ({name})",
+  "Open {name} on Spotify"
+ ],
+ [
+  "js.mx.open.other",
+  "Music Index page",
+  "Platform link label ({name}, {platform})",
+  "Open {name} on {platform}"
+ ],
+ [
+  "js.close",
+  "Music Index page",
+  "Close button label",
+  "Close"
+ ],
+ [
+  "js.mx.website",
+  "Music Index page",
+  "Website button tooltip",
+  "Website"
+ ],
+ [
+  "js.mx.findon",
+  "Music Index page",
+  "Platform links label",
+  "Find on"
+ ],
+ [
+  "js.mx.social",
+  "Music Index page",
+  "Social links label",
+  "Social media"
+ ],
+ [
+  "js.mx.releases",
+  "Music Index page",
+  "Profile: albums heading",
+  "Latest releases"
+ ],
+ [
+  "js.mx.songs",
+  "Music Index page",
+  "Profile: songs heading",
+  "Top Songs"
+ ],
+ [
+  "js.mx.social.link",
+  "Music Index page",
+  "Social link label ({name}, {platform})",
+  "{name} on {platform}"
+ ],
+ [
+  "js.mx.web.aria",
+  "Music Index page",
+  "Website button label ({name})",
+  "{name}'s website"
+ ],
+ [
+  "js.mx.copied",
+  "Music Index page",
+  "Link copied message ({name})",
+  "Link to {name} copied"
+ ],
+ [
+  "js.mx.showmore",
+  "Music Index page",
+  "More genres button label ({n})",
+  "Show {n} more genres"
+ ],
+ [
+  "js.mx.sort.az",
+  "Music Index page",
+  "Sort: A to Z",
+  "Name A–Z"
+ ],
+ [
+  "js.mx.sort.za",
+  "Music Index page",
+  "Sort: Z to A",
+  "Name Z–A"
+ ],
+ [
+  "js.mx.sort.gen",
+  "Music Index page",
+  "Sort: most genres",
+  "Most genres"
+ ],
+ [
+  "js.mx.sort.genl",
+  "Music Index page",
+  "Sort: fewest genres",
+  "Fewest genres"
+ ],
+ [
+  "js.mx.sort.radio",
+  "Music Index page",
+  "Sort: Furry Radio first",
+  "Furry Radio first"
+ ],
+ [
+  "js.mx.sort.plat",
+  "Music Index page",
+  "Sort: most platforms",
+  "Most platforms"
+ ],
+ [
+  "js.mx.sort.upd",
+  "Music Index page",
+  "Sort: recently updated",
+  "Recently updated"
+ ],
+ [
+  "js.mx.count.of",
+  "Music Index page",
+  "Result count ({n}, {total})",
+  "{n} of {total}"
+ ],
+ [
+  "js.mx.count.all",
+  "Music Index page",
+  "Artist count ({total})",
+  "{total} artists"
+ ],
+ [
+  "js.mx.show.one",
+  "Music Index page",
+  "Show results button, one ({n})",
+  "Show {n} artist"
+ ],
+ [
+  "js.mx.show.many",
+  "Music Index page",
+  "Show results button, many ({n})",
+  "Show {n} artists"
+ ],
+ [
+  "js.mx.removefilter",
+  "Music Index page",
+  "Remove filter label ({name})",
+  "Remove filter {name}"
+ ],
+ [
+  "js.sub.hint.user",
+  "Music Index page",
+  "Link box hint: username or link",
+  "Username or link"
+ ],
+ [
+  "js.sub.hint.artist",
+  "Music Index page",
+  "Link box hint: artist link",
+  "Artist link"
+ ],
+ [
+  "js.sub.hint.handle",
+  "Music Index page",
+  "Link box hint: handle or link",
+  "@handle or link"
+ ],
+ [
+  "js.sub.hint.web",
+  "Music Index page",
+  "Link box hint: website",
+  "yoursite.com"
+ ],
+ [
+  "js.sub.hint.bsky",
+  "Music Index page",
+  "Link box hint: Bluesky",
+  "name.bsky.social or link"
+ ],
+ [
+  "js.blocked.reason",
+  "Music Index page",
+  "Blacklisted notice with a reason",
+  "Artist Blacklisted - Reason: "
+ ],
+ [
+  "js.blocked",
+  "Music Index page",
+  "Blacklisted notice",
+  "Artist Blacklisted"
+ ],
+ [
+  "js.sub.title",
+  "Music Index page",
+  "Request form title",
+  "Request"
+ ],
+ [
+  "js.sub.name",
+  "Music Index page",
+  "Request form: artist name",
+  "Artist name"
+ ],
+ [
+  "js.sub.genres",
+  "Music Index page",
+  "Request form: genres",
+  "Genres (separate with commas)"
+ ],
+ [
+  "js.sub.genres.ph",
+  "Music Index page",
+  "Request form: genres example",
+  "e.g. Electronic, Ambient"
+ ],
+ [
+  "js.sub.links",
+  "Music Index page",
+  "Request form: music links",
+  "Music links"
+ ],
+ [
+  "js.sub.web",
+  "Music Index page",
+  "Request form: website",
+  "Website address (optional)"
+ ],
+ [
+  "js.sub.social",
+  "Music Index page",
+  "Request form: social media",
+  "Social media (optional)"
+ ],
+ [
+  "js.sub.note",
+  "Music Index page",
+  "Request form: anything else",
+  "Anything else? (optional)"
+ ],
+ [
+  "js.sub.send",
+  "Music Index page",
+  "Request form: send button",
+  "Send"
+ ],
+ [
+  "js.sub.cancel",
+  "Music Index page",
+  "Request form: cancel button",
+  "Cancel"
+ ],
+ [
+  "js.sub.done.a",
+  "Music Index page",
+  "Request sent title: first word",
+  "Request "
+ ],
+ [
+  "js.sub.done.b",
+  "Music Index page",
+  "Request sent title: gradient word",
+  "sent!"
+ ],
+ [
+  "js.sub.done.edit",
+  "Music Index page",
+  "Request sent message, edit ({name})",
+  "Thanks! We will have a look, and if everything checks out the changes will show up on {name}'s card in the Music Index."
+ ],
+ [
+  "js.sub.done.new",
+  "Music Index page",
+  "Request sent message, new artist",
+  "Thanks! We will have a look, and if everything checks out you will show up in the Music Index."
+ ],
+ [
+  "js.sub.e.name",
+  "Music Index page",
+  "Request form error: no name",
+  "Please add your artist name."
+ ],
+ [
+  "js.sub.e.genre",
+  "Music Index page",
+  "Request form error: no genre",
+  "Please add at least one genre."
+ ],
+ [
+  "js.sub.e.link.edit",
+  "Music Index page",
+  "Request form error: no change",
+  "Please add a link or change the genres."
+ ],
+ [
+  "js.sub.e.link",
+  "Music Index page",
+  "Request form error: no link",
+  "Please add at least one link to your music."
+ ],
+ [
+  "js.sub.e.wait",
+  "Music Index page",
+  "Request form error: wait ({n} seconds)",
+  "Please wait {n}s before sending another submission."
+ ],
+ [
+  "js.sub.e.file",
+  "Music Index page",
+  "Request form error: offline copy",
+  "Submissions only work on the live site."
+ ],
+ [
+  "js.sending",
+  "Music Index page",
+  "Sending... button text",
+  "Sending..."
+ ],
+ [
+  "js.sub.e.later",
+  "Music Index page",
+  "Request form error: try later",
+  "Couldn't send your submission. Try again later."
+ ],
+ [
+  "js.sub.e.net",
+  "Music Index page",
+  "Request form error: connection",
+  "Couldn't send your submission. Check your connection and try again."
+ ],
+ [
+  "js.req.sent",
+  "Radio page",
+  "Song request: sent button",
+  "Sent ✓"
+ ],
+ [
+  "js.req.e.name",
+  "Radio page",
+  "Song request error: no name",
+  "Please add your name."
+ ],
+ [
+  "js.req.e.link",
+  "Radio page",
+  "Song request error: no link",
+  "Please add a song link."
+ ],
+ [
+  "js.req.e.wait",
+  "Radio page",
+  "Song request error: wait ({n} seconds)",
+  "Please wait {n}s before sending another request."
+ ],
+ [
+  "js.req.e.file",
+  "Radio page",
+  "Song request error: offline copy",
+  "Requests only work on the live site."
+ ],
+ [
+  "js.req.e.later",
+  "Radio page",
+  "Song request error: try later",
+  "Couldn't send your request. Try again later."
+ ],
+ [
+  "js.req.e.net",
+  "Radio page",
+  "Song request error: connection",
+  "Couldn't send your request. Check your connection and try again."
+ ],
+ [
+  "js.menu.open",
+  "Radio page",
+  "Playlist menu: open playlist",
+  "Open playlist"
+ ],
+ [
+  "js.snd.on",
+  "Music player",
+  "Throw sounds button: on",
+  "Throw sounds: on"
+ ],
+ [
+  "js.snd.off",
+  "Music player",
+  "Throw sounds button: off",
+  "Throw sounds: off"
+ ],
+ [
+  "js.pl.last",
+  "Music player",
+  "Player: last played",
+  "Last played"
+ ],
+ [
+  "js.pl.now",
+  "Music player",
+  "Player: now playing",
+  "Now playing"
+ ],
+ [
+  "js.pl.copy",
+  "Music player",
+  "Player: copy song name",
+  "Copy song name"
+ ],
+ [
+  "js.pl.play",
+  "Music player",
+  "Player: play button",
+  "Play"
+ ],
+ [
+  "js.pl.pause",
+  "Music player",
+  "Player: pause button",
+  "Pause"
+ ]
+]

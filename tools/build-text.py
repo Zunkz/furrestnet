@@ -75,6 +75,11 @@ def main():
                 e.setdefault("hint", "Wrap words in {{double braces}} for the gradient colour, e.g. " + default)
             if len(default) > 70: e["long"] = True
             seen[key] = e; entries.append(e)
+    for key, group, label, default in json.loads((ROOT / "tools" / "js-text.json").read_text(encoding="utf-8")):
+        # texts that scripts put on the page (see T() in js/core/router.js): same list in the admin panel, applied through window.FURREST_TEXT
+        e = {"key": key, "kind": "text", "group": group, "label": label, "default": default, "js": True}
+        if len(default) > 70: e["long"] = True
+        seen[key] = e; entries.append(e)
     for k in LABELS:
         if not k.startswith("_") and k not in seen: print("note: label for unused key", k)
     order = [g["name"] for g in LABELS["_groups"]]

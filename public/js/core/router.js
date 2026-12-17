@@ -1,3 +1,10 @@
+// Texts that scripts put on the page: T("key", "original", { name: value }) gives the text edited in the admin panel (window.FURREST_TEXT, put on the page by the Worker) or the original; TA() is the same for use inside HTML attributes.
+window.T = function (k, d, v) {
+  var o = window.FURREST_TEXT, s = o && Object.prototype.hasOwnProperty.call(o, k) ? String(o[k]) : d;
+  if (v) for (var n in v) s = s.split("{" + n + "}").join(v[n]);
+  return s;
+};
+window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); };
 (function () {
   var views = ["home", "radio", "rules", "music"];
   var fileMode = location.protocol === "file:";
