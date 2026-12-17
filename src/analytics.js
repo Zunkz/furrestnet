@@ -46,7 +46,7 @@ export async function track(request, env, kind, status, extra) {
       bump(rec.artists, clip(extra, 60), 1, MAX_ARTIST_KEYS); // a Music Index artist pop-up was opened
     } else if (kind === "view") {
       rec.views++;
-      let p = (extra || url.pathname).replace(/\/index\.html$/, "/").replace(/(.)\/+$/, "$1") || "/";
+      let p = (extra || url.pathname).replace(/\/index\.html$/, "/").replace(/(.)\/+$/, "$1").replace(/^\/radio\/request$/, "/radio") || "/";
       bump(rec.paths, clip(p, 60));
       bump(rec.countries, clip((request.cf && request.cf.country) || request.headers.get("cf-ipcountry") || "??", 3));
       let ref = "";

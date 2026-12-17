@@ -7,7 +7,7 @@ import { track, cleanNote } from "./history.js";
 import { blockChecker, withReason } from "./blocklist.js";
 
 const KEY = "artists.json";
-const UPDATED_KEY = "artist-updated.json"; // { "lower-case name": "YYYY-MM-DD" }: the day each artist's entry was last added or changed (drives "Recently updated" sorting)
+const UPDATED_KEY = "artist-updated.json"; // { "lower-case name": "YYYY-MM-DDTHH:MM:SS.mmmZ" }: when each artist's entry was last added or changed (drives "Recently updated" sorting). Older entries may be just "YYYY-MM-DD".
 const DATES_KEY = "artist-dates.json"; // { "lower-case name": "YYYY-MM-DD" }: the day each artist was added (drives the "New" tag on the Music Index)
 export const PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"];
 // Social accounts shown on the artist's profile pop-up. They live in the same "links" object as the platform links ({ "Bluesky": "https://bsky.app/profile/...", "Twitter": "https://x.com/...", "Instagram": "https://www.instagram.com/..." }).
@@ -161,27 +161,27 @@ export async function loadUpdated(env, force) {
     map = {};
     if (obj) {
       const raw = JSON.parse(await obj.text());
-      for (const k of Object.keys(raw || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(String(raw[k]))) map[k] = raw[k];
+      for (const k of Object.keys(raw || {})) if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z)?$/.test(String(raw[k]))) map[k] = raw[k];
     }
   } catch (_) {}
   ucache = { at: Date.now(), map };
   return map;
 }
 
-/* Stamps today on every artist in `nextAdded` that is new or whose saved row differs from the one in `prevAdded`. */
+/* Stamps the time on every artist in `nextAdded` that is new or whose saved row differs from the one in `prevAdded`.
+   Rows changed by the same save get times one millisecond apart, in list order, so they don't tie. */
 async function stampUpdated(env, prevAdded, nextAdded) {
   try {
     const prev = new Map(prevAdded.map((r) => [lc(r[0]), JSON.stringify(r)]));
     const map = { ...(await loadUpdated(env, true)) };
-    const now = new Date().toISOString().slice(0, 19) + "Z"; // date and time, so several edits on one day still sort in order
-    let changed = false;
+    const now = Date.now();
+    let n = 0;
     for (const r of nextAdded) {
       const k = lc(r[0]);
       if (prev.get(k) === JSON.stringify(r)) continue;
-      map[k] = now;
-      changed = true;
+      map[k] = new Date(now + n++).toISOString();
     }
-    if (!changed) return;
+    if (!n) return;
     await env.ASSET_STORE.put(UPDATED_KEY, JSON.stringify(map), { httpMetadata: { contentType: "application/json" } });
     ucache = { at: Date.now(), map };
   } catch (_) {}
@@ -371,7 +371,7 @@ export async function updateArtist(env, url, offered, edited, ctx) {
 
 export async function describeArtists(env, url) {
   const ed = await loadArtists(env, true);
-  return { base: await baseList(env, url), added: ed.added, removed: ed.removed, platforms: PLATS };
+  return { base: await baseList(env, url), added: ed.added, removed: ed.removed, platforms: PLATS, updated: await loadUpdated(env, true) };
 }
 
 export async function saveArtists(env, body, ctx, url) {

@@ -754,7 +754,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         <select class="field" id="fPlat" aria-label="Platform"><option value="">Any platform</option></select>
         <select class="field" id="fRadio" aria-label="Furry Radio"><option value="">Furry Radio: any</option><option value="yes">On Furry Radio</option><option value="no">Not on Furry Radio</option></select>
         <select class="field" id="fMissing" aria-label="Missing info"><option value="">Missing info: any</option><option value="nolinks">No links</option><option value="nospot">No Spotify ID</option><option value="allhidden">All platforms hidden</option></select>
-        <select class="field" id="aSort" aria-label="Sort"><option value="az">Sort: Name A–Z</option><option value="za">Sort: Name Z–A</option><option value="gen">Sort: Most genres</option><option value="genl">Sort: Fewest genres</option><option value="radio">Sort: Furry Radio first</option><option value="plat">Sort: Most platforms</option><option value="mine">Sort: Added / edited by you first</option></select>
+        <select class="field" id="aSort" aria-label="Sort"><option value="az">Sort: Name A–Z</option><option value="za">Sort: Name Z–A</option><option value="gen">Sort: Most genres</option><option value="genl">Sort: Fewest genres</option><option value="radio">Sort: Furry Radio first</option><option value="plat">Sort: Most platforms</option><option value="upd">Sort: Recently updated</option><option value="mine">Sort: Added / edited by you first</option></select>
         <button class="btn sm" id="aClearF" type="button" hidden>Clear filters</button>
         <div class="meta" id="aCount"></div>
       </div>
@@ -1825,7 +1825,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function artDirty() { return !!adata && aSnap() !== aOrig; }
   function loadArtists() {
     return api("/api/admin/artists").then(function (d) {
-      adata = d; aBase = d.base; aAdded = d.added.map(function (r) { return r.slice(); }); aRemoved = {};
+      adata = d; aUpdated = d.updated || {}; aBase = d.base; aAdded = d.added.map(function (r) { return r.slice(); }); aRemoved = {};
       d.removed.forEach(function (n) { aRemoved[lc(n)] = n; });
       aOrig = aSnap(); aEdit = null; aShown = 60; aSel = {}; buildPlats(); resetForm(); renderArtists(); loadBl();
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
@@ -1944,6 +1944,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function allHidden(r) { return Array.isArray(r[6]) && APL().filter(function (p) { return r[6].indexOf(p) >= 0; }).length >= APL().length; }
   function cmpE(a, b) { return sortKey(a.row[0]).localeCompare(sortKey(b.row[0]), undefined, { sensitivity: "base" }) || String(a.row[0]).localeCompare(String(b.row[0])); }
   function platCount(r) { var n = platsOf(r).length; if (r[4] && platsOf(r).indexOf("Spotify") < 0) n++; return n; }
+  var aUpdated = {}; // lower-case name -> when the entry was last added or changed (from the server)
+  function updKey(e) { return aUpdated[lc(e.row[0])] || ""; }
   // same sorts as the Music Index page, plus "added / edited by you first"
   var CMPS = {
     az: cmpE,
@@ -1952,7 +1954,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     genl: function (a, b) { return genresOf(a.row).length - genresOf(b.row).length || cmpE(a, b); },
     radio: function (a, b) { return (b.row[3] ? 1 : 0) - (a.row[3] ? 1 : 0) || cmpE(a, b); },
     plat: function (a, b) { return platCount(b.row) - platCount(a.row) || cmpE(a, b); },
-    mine: function (a, b) { return (b.state !== "base" ? 1 : 0) - (a.state !== "base" ? 1 : 0) || cmpE(a, b); }
+    upd: function (a, b) { return updKey(b).localeCompare(updKey(a)) || cmpE(a, b); },
+    mine: function (a, b) { return (b.state !== "base" ? 1 : 0) - (a.state !== "base" ? 1 : 0) || updKey(b).localeCompare(updKey(a)) || cmpE(a, b); }
   };
   function renderArtists() {
     var all = entries(), q = lc($("#aSearch").value.trim()), f = $("#aFilter").value;

@@ -31,7 +31,7 @@ No rebuild, no redeploy for either.
 ### Making more text editable
 1. In `public/index.html` (or `404.html`) add `data-t="your.key"` to the element (or `data-l` / `data-ta`, see above).
 2. Add a line for the key to `tools/text-labels.json` (group, label, optional hint).
-3. Run `python3 tools/build-text.py` (regenerates `src/text-catalog.js`), then `python3 tools/build.py` (copies the page to home/, radio/, rules/, radio/index/ and radio/index/request/).
+3. Run `python3 tools/build-text.py` (regenerates `src/text-catalog.js`), then `python3 tools/build.py` (copies the page to home/, radio/, rules/, radio/index/, radio/index/request/ and radio/request/).
 
 ## Finding gaps and filling them in (Artists tab)
 - The bar above the list shows how many artists are complete (genres, a platform, a Spotify ID) and has a button per gap that filters the list to it.

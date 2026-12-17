@@ -8,7 +8,7 @@ One command keeps the site consistent:
 public/index.html is the ONE page you edit. This script then:
   1. stamps every local css/js reference with ?v=<hash of all css+js files>, so visitors always get fresh files
      after a change (no more hand-bumping ?v=650);
-  2. writes the copies the host needs for real URLs: home/, radio/, rules/, radio/index/ (the Music Index) and radio/index/request/ (the Music Index with its request form open),
+  2. writes the copies the host needs for real URLs: home/, radio/, rules/, radio/index/ (the Music Index), radio/index/request/ (the Music Index with its request form open) and radio/request/ (the Radio page with its request panel open),
      each identical to index.html except for its <base href>;
   3. checks every css/js/asset file the page points at really exists.
 Run it after editing index.html, any css/js file or artists.js, and before deploying.
@@ -18,7 +18,7 @@ from pathlib import Path
 
 PUB = Path(__file__).resolve().parent.parent / "public"
 MASTER = PUB / "index.html"
-COPIES = {"home": "../", "radio": "../", "rules": "../", "radio/index": "../../", "radio/index/request": "../../../"}
+COPIES = {"home": "../", "radio": "../", "rules": "../", "radio/index": "../../", "radio/index/request": "../../../", "radio/request": "../../"}
 REF = re.compile(r'((?:src|href)=")((?:css|js)/[^"?]+)(\?v=[0-9a-f]+|\?v=\d+)?(")')
 
 def version():

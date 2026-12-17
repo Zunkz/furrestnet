@@ -11,7 +11,8 @@
       (seg.length === 1 && (first === "" || first === "index" || views.indexOf(first) > -1)) ||
       (seg.length === 2 && views.indexOf(first) > -1 && /^index\.html?$/i.test(seg[1])) ||
       (first === "radio" && seg.length >= 2 && seg.length <= 3 && /^index(\.html?)?$/i.test(seg[1]) && (seg.length === 2 || /^index\.html?$/i.test(seg[2]))) ||
-      (first === "radio" && /^index$/i.test(seg[1] || "") && /^request$/i.test(seg[2] || "") && (seg.length === 3 || (seg.length === 4 && /^index\.html?$/i.test(seg[3]))));
+      (first === "radio" && /^index$/i.test(seg[1] || "") && /^request$/i.test(seg[2] || "") && (seg.length === 3 || (seg.length === 4 && /^index\.html?$/i.test(seg[3])))) ||
+      (first === "radio" && /^request$/i.test(seg[1] || "") && (seg.length === 2 || (seg.length === 3 && /^index\.html?$/i.test(seg[2]))));
   if (ok) return;
   document.documentElement.style.visibility = "hidden";
   fetch("/404.html", { cache: "no-store" })
@@ -32,9 +33,9 @@
     .catch(function () { location.replace("/404.html"); });
 })();
 </script>
-    <script src="js/core/router.js?v=8d497448"></script>
-    <script src="js/core/low-effects-mode.js?v=8d497448"></script>
-    <script src="js/core/debug-downloads.js?v=8d497448"></script>
+    <script src="js/core/router.js?v=3190e9dd"></script>
+    <script src="js/core/low-effects-mode.js?v=3190e9dd"></script>
+    <script src="js/core/debug-downloads.js?v=3190e9dd"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -64,11 +65,11 @@
         rel="stylesheet"
     /></noscript>
     <link rel="preload" href="assets/fonts/Digitalt.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="css/themes.css?v=8d497448" />
-    <link rel="stylesheet" href="css/main.css?v=8d497448" />
-    <link rel="stylesheet" href="css/radio-player.css?v=8d497448" />
-    <link rel="stylesheet" href="css/music.css?v=8d497448" />
-    <link rel="stylesheet" href="css/mobile-menu.css?v=8d497448" />
+    <link rel="stylesheet" href="css/themes.css?v=3190e9dd" />
+    <link rel="stylesheet" href="css/main.css?v=3190e9dd" />
+    <link rel="stylesheet" href="css/radio-player.css?v=3190e9dd" />
+    <link rel="stylesheet" href="css/music.css?v=3190e9dd" />
+    <link rel="stylesheet" href="css/mobile-menu.css?v=3190e9dd" />
   </head>
   <body>
     <header class="top">
@@ -429,15 +430,15 @@
 
     <button id="mxTop" class="mx-top" type="button" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
-    <script src="js/data/logo.js?v=8d497448"></script>
-    <script src="js/data/covers.js?v=8d497448"></script>
-    <script src="js/core/page-core.js?v=8d497448"></script>
-    <script src="js/core/scroll-fit.js?v=8d497448"></script>
-    <script src="js/features/throw-physics.js?v=8d497448"></script>
-    <script src="js/features/stars.js?v=8d497448"></script>
-    <script src="js/features/snow.js?v=8d497448"></script>
-    <script src="js/features/cover-mosaic.js?v=8d497448"></script>
-    <script src="js/features/music.js?v=8d497448"></script>
+    <script src="js/data/logo.js?v=3190e9dd"></script>
+    <script src="js/data/covers.js?v=3190e9dd"></script>
+    <script src="js/core/page-core.js?v=3190e9dd"></script>
+    <script src="js/core/scroll-fit.js?v=3190e9dd"></script>
+    <script src="js/features/throw-physics.js?v=3190e9dd"></script>
+    <script src="js/features/stars.js?v=3190e9dd"></script>
+    <script src="js/features/snow.js?v=3190e9dd"></script>
+    <script src="js/features/cover-mosaic.js?v=3190e9dd"></script>
+    <script src="js/features/music.js?v=3190e9dd"></script>
     <button
       id="sfxBtn"
       type="button"
@@ -575,10 +576,10 @@
         <ol id="npHistList"></ol>
       </div>
     </div>
-    <script src="js/features/sounds-and-music.js?v=8d497448"></script>
-    <script src="js/features/radio-menus.js?v=8d497448"></script>
-    <script src="js/features/request-form.js?v=8d497448"></script>
-    <script src="js/features/request-overlay.js?v=8d497448"></script>
-    <script src="js/features/artist-submit.js?v=8d497448"></script>
+    <script src="js/features/sounds-and-music.js?v=3190e9dd"></script>
+    <script src="js/features/radio-menus.js?v=3190e9dd"></script>
+    <script src="js/features/request-form.js?v=3190e9dd"></script>
+    <script src="js/features/request-overlay.js?v=3190e9dd"></script>
+    <script src="js/features/artist-submit.js?v=3190e9dd"></script>
   </body>
 </html>
