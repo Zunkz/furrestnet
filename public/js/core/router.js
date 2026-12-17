@@ -34,6 +34,7 @@
       if (route() !== v) location.href = base + pathOf(v) + "/index.html";
       return;
     }
+    dropLayers(); // popups closed by a page switch keep no history entry of their own
     try {
       history.pushState(null, "", base + pathOf(v) + location.search);
     } catch (_) {
@@ -43,6 +44,65 @@
     window.dispatchEvent(new Event("hashchange"));
     hit(v);
   }
+  // Popups and panels are history layers: opening one adds a history entry, so the browser's Back button closes it,
+  // and closing it by hand takes the entry away again.  var done = __layer(close, { base, open, adopt }); ... call done() when the popup closed by itself.
+  //   close()  hides the popup (nothing else: no address or history work).
+  //   base / open  the page address while it is closed / open (leave out when the popup has no address of its own).
+  //   adopt  the history entry is already there (the popup was opened by Back / Forward).
+  var layers = [], pendingBack = 0, backTimer = 0, ignorePop = 0, popUsed = false;
+  var canPush = !fileMode && !!(window.history && history.pushState);
+  function flushBack() {
+    backTimer = 0;
+    var n = pendingBack;
+    pendingBack = 0;
+    if (n && canPush) { ignorePop++; try { history.go(-n); } catch (_) { ignorePop--; } }
+  }
+  function dropLayers() { layers.forEach(function (l) { l.gone = true; }); layers.length = 0; pendingBack = 0; }
+  window.__layer = function (close, opts) {
+    opts = opts || {};
+    var L = { close: close, pushed: false, gone: false };
+    layers.push(L);
+    if (canPush && !opts.adopt) {
+      try {
+        if (pendingBack > 0) { pendingBack--; if (opts.open) history.replaceState(history.state, "", opts.open); } // takes over the entry of a popup closed a moment ago
+        else {
+          if (opts.base) history.replaceState(history.state, "", opts.base);
+          history.pushState({ layer: 1 }, "", opts.open || location.href);
+        }
+        L.pushed = true;
+      } catch (_) {}
+    } else if (opts.adopt) L.pushed = true;
+    return function () {
+      if (L.gone) return;
+      L.gone = true;
+      var i = layers.indexOf(L);
+      if (i > -1) layers.splice(i, 1);
+      if (L.pushed && canPush) { pendingBack++; if (!backTimer) backTimer = setTimeout(flushBack, 0); }
+    };
+  };
+  window.addEventListener("popstate", function () {
+    popUsed = false;
+    if (ignorePop) { ignorePop--; popUsed = true; return; }
+    var L = layers.pop();
+    if (L) { L.gone = true; popUsed = true; try { L.close(); } catch (_) {} }
+  });
+  // the artist profile pop-up is a <dialog>: every time one opens it becomes a layer
+  try {
+    new MutationObserver(function (list) {
+      list.forEach(function (m) {
+        var d = m.target;
+        if (!d || d.tagName !== "DIALOG" || !d.classList.contains("mx-prof")) return;
+        if (d.open && !d._lyr) {
+          // the page address already names the artist; the entry before the pop-up should be the list without it
+          var sp = new URLSearchParams(location.search), keep = new URLSearchParams();
+          sp.forEach(function (v, k) { if (k.toLowerCase() !== "artist") keep.append(k, v); });
+          var tail = keep.toString(), o = { base: location.pathname + (tail ? "?" + tail : "") + location.hash, open: location.pathname + location.search + location.hash };
+          d._lyr = window.__layer(function () { d._lyr = null; if (d.open) d.close(); }, o);
+        }
+        else if (!d.open && d._lyr) { var f = d._lyr; d._lyr = null; f(); }
+      });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["open"], subtree: true });
+  } catch (_) {}
   // In-app page switches never reload the page, so tell the Worker (for the admin Analytics tab). Full loads are counted there already.
   function hit(v) {
     try { if (!fileMode && navigator.sendBeacon) navigator.sendBeacon("/api/hit?v=" + v); } catch (_) {}
@@ -61,13 +121,18 @@
     } catch (_) {}
   }
   window.addEventListener("popstate", function () {
-    if (!fileMode) { window.dispatchEvent(new Event("hashchange")); hit(route()); }
+    if (fileMode) return;
+    if (popUsed) { popUsed = false; return; } // Back only closed a popup
+    window.dispatchEvent(new Event("hashchange")); hit(route());
   });
   // Mobile menu: the nav links sit in a dropdown opened by #menuBtn (see css/mobile-menu.css). The button is hidden on wider screens.
   function menuEls() { return { mb: document.getElementById("menuBtn"), pl: document.getElementById("pill") }; }
+  var menuDone = null;
   function setMenu(on) {
     var m = menuEls();
     if (!m.mb || !m.pl) return;
+    if (on && !menuDone) menuDone = window.__layer(function () { menuDone = null; setMenu(false); });
+    else if (!on && menuDone) { var d = menuDone; menuDone = null; d(); }
     m.pl.classList.toggle("open", on);
     m.mb.setAttribute("aria-expanded", String(on));
     m.mb.setAttribute("aria-label", on ? "Close menu" : "Open menu");

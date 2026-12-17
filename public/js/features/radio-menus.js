@@ -102,9 +102,10 @@
 
   function close(refocus) {
     if (!open) return;
-    var btn = open.btn;
+    var btn = open.btn, d = open.done;
     open.box.remove();
     open = null;
+    if (d) d();
     btn.setAttribute("aria-expanded", "false");
     btn.removeAttribute("aria-controls");
     if (refocus) btn.focus({ preventScroll: true });
@@ -116,7 +117,7 @@
     var isPopup = PHONE.matches && typeof HTMLDialogElement === "function";
     var box = isPopup ? popup(btn, card) : card;
     document.body.appendChild(box);
-    open = { btn: btn, box: box, popup: isPopup };
+    open = { btn: btn, box: box, popup: isPopup, done: window.__layer ? window.__layer(function () { if (open && open.box === box) { open.done = null; close(); } }) : null };
     btn.setAttribute("aria-expanded", "true");
     btn.setAttribute("aria-controls", card.id);
     if (isPopup) {

@@ -463,7 +463,11 @@
     ty = y;
     if (max <= 1 || (d > 0 && panel.scrollTop <= 0) || (d < 0 && panel.scrollTop >= max - 1)) { if (e.cancelable) e.preventDefault(); }
   }, { passive: false });
-  function openPanel(o) { panel.hidden = !o; fbtn.setAttribute("aria-expanded", o); if (!o) lockPage(false); sizePanel(); window.dispatchEvent(new Event("resize")); }
+  var panelDone = null;
+  function openPanel(o) {
+    if (o && !panelDone && window.__layer) panelDone = window.__layer(function () { panelDone = null; openPanel(false); });
+    else if (!o && panelDone) { var pd = panelDone; panelDone = null; pd(); }
+    panel.hidden = !o; fbtn.setAttribute("aria-expanded", o); if (!o) lockPage(false); sizePanel(); window.dispatchEvent(new Event("resize")); }
   function lockPage(on) { document.documentElement.classList.toggle("mx-lock", !!on); }
   panel.addEventListener("mouseenter", function () { lockPage(true); });
   panel.addEventListener("mouseleave", function () { lockPage(false); });

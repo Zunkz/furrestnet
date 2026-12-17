@@ -6,6 +6,19 @@
     openBtn = document.getElementById("reqOpen"),
     box = document.getElementById("request");
   if (!ov || !openBtn || !box) return;
+
+  // On phones the Request a track button sits to the right of Follow Artists (same row); elsewhere it stays under the spotlight card.
+  var home = openBtn.parentNode,
+    row = document.querySelector("#listen .rrow2"),
+    phone = window.matchMedia("(max-width: 640px), (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4)");
+  function place() {
+    if (!row) return;
+    if (phone.matches) { if (openBtn.parentNode !== row) row.appendChild(openBtn); }
+    else if (openBtn.parentNode !== home) home.appendChild(openBtn);
+    home.hidden = phone.matches;
+  }
+  place();
+  if (phone.addEventListener) phone.addEventListener("change", place); else if (phone.addListener) phone.addListener(place);
   var isOpen = false,
     prev = null,
     hideT = 0;
@@ -16,19 +29,16 @@
     return isOpen || (typeof prevOpen === "function" && prevOpen());
   };
 
-  var REQ_RE = /\/radio\/request\/?$/i;
-  function setUrl(on) {
-    if (location.protocol === "file:") return;
-    try {
-      if (on === REQ_RE.test(location.pathname)) return;
-      history.replaceState(history.state, "", new URL(on ? "radio/request/" : "radio", document.baseURI).pathname + location.search + location.hash);
-    } catch (_) {}
+  var REQ_RE = /\/radio\/request\/?$/i,
+    done = null;
+  function urls() {
+    var tail = location.search + location.hash;
+    return { base: new URL("radio", document.baseURI).pathname + tail, open: new URL("radio/request/", document.baseURI).pathname + tail };
   }
 
-  function open() {
+  function show(adopt) {
     if (isOpen) return;
     isOpen = true;
-    setUrl(true);
     clearTimeout(hideT);
     prev = document.activeElement;
     ov.hidden = false;
@@ -40,12 +50,16 @@
     try {
       (first || box).focus({ preventScroll: true });
     } catch (_) {}
+    if (window.__layer) {
+      var u = urls();
+      done = window.__layer(hide, { base: u.base, open: u.open, adopt: adopt });
+    }
   }
 
-  function close() {
+  // hides the panel (what Back does); close() is for the buttons, Escape and a click outside: it also takes the history entry away
+  function hide() {
     if (!isOpen) return;
     isOpen = false;
-    setUrl(false);
     ov.classList.remove("in");
     openBtn.setAttribute("aria-expanded", "false");
     document.removeEventListener("keydown", onKey, true);
@@ -56,6 +70,12 @@
       (prev && prev.focus ? prev : openBtn).focus({ preventScroll: true });
     } catch (_) {}
     prev = null;
+  }
+  function close() {
+    var d = done;
+    done = null;
+    hide();
+    if (d) d();
   }
 
   function onKey(e) {
@@ -82,17 +102,17 @@
     }
   }
 
-  openBtn.addEventListener("click", open);
-  // the address was changed from outside (Back, Forward, another link): follow it
-  function follow() {
-    var want = REQ_RE.test(location.pathname);
-    if (want && !isOpen && (!window.__route || window.__route() === "radio")) open();
-    else if (!want && isOpen) { isOpen = false; ov.classList.remove("in"); openBtn.setAttribute("aria-expanded", "false"); document.removeEventListener("keydown", onKey, true); ov.hidden = true; prev = null; }
-  }
-  window.addEventListener("popstate", follow);
-  window.addEventListener("hashchange", follow);
-  follow(); // /radio/request opened directly
+  openBtn.addEventListener("click", function () { show(false); });
   ov.addEventListener("mousedown", function (e) {
     if (e.target === ov) close();
   });
+  // the address was changed from outside (Forward, another link): follow it. (Back is handled by the layer.)
+  function follow(adopt) {
+    var want = REQ_RE.test(location.pathname);
+    if (want && !isOpen && (!window.__route || window.__route() === "radio")) show(adopt);
+    else if (!want && isOpen) { done = null; hide(); }
+  }
+  window.addEventListener("popstate", function () { follow(true); });
+  window.addEventListener("hashchange", function () { follow(true); });
+  follow(false); // /radio/request opened directly
 })();

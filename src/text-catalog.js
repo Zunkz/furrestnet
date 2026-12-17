@@ -232,7 +232,7 @@ export const TEXTS = [
     "kind": "text",
     "group": "Radio page",
     "label": "Request button: text",
-    "default": "Request"
+    "default": "Request a track"
   },
   {
     "key": "radio.req.title",

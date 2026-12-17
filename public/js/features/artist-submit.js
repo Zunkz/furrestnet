@@ -95,20 +95,23 @@
   // The form has its own shareable link: /radio/index/request. It opens the Music Index with the form already open,
   // and the address bar shows that link while the form is open (and goes back to /radio/index/ when it closes).
   var REQ_RE = /\/radio\/index\/request\/?$/i;
-  function setUrl(on) {
-    if (location.protocol === "file:") return;
-    try {
-      var isReq = REQ_RE.test(location.pathname);
-      if (on === isReq) return;
-      history.replaceState(history.state, "", new URL(on ? "radio/index/request/" : "radio/index/", document.baseURI).pathname + location.search + location.hash);
-    } catch (_) {}
+  var done = null;
+  function urls() {
+    var tail = location.search + location.hash;
+    return { base: new URL("radio/index/", document.baseURI).pathname + tail, open: new URL("radio/index/request/", document.baseURI).pathname + tail };
   }
 
+  // close() is for the buttons, Escape and a click outside: it also takes the history entry away. hide() is what Back does.
   function close() {
+    var d = done;
+    done = null;
+    hide();
+    if (d) d();
+  }
+  function hide() {
     if (!pop) return;
     var p = pop;
     pop = null;
-    setUrl(false);
     document.removeEventListener("keydown", onKey, true);
     p.classList.remove("in");
     setTimeout(function () {
@@ -188,7 +191,7 @@
     return i;
   }
 
-  function open() {
+  function open(adopt) {
     if (pop) return;
     popPrev = document.activeElement;
     pop = el("div", "reqpop subpop");
@@ -390,16 +393,18 @@
       if (e.target === pop) close();
     });
     document.body.appendChild(pop);
-    setUrl(true);
+    if (window.__layer) { var u = urls(); done = window.__layer(hide, { base: u.base, open: u.open, adopt: adopt === true }); }
     document.addEventListener("keydown", onKey, true);
     void pop.offsetWidth;
     pop.classList.add("in");
     name.focus({ preventScroll: true });
   }
-  btn.addEventListener("click", open);
+  btn.addEventListener("click", function () { open(false); });
+  // Forward to the form's address opens it again
+  window.addEventListener("popstate", function () { if (REQ_RE.test(location.pathname) && !pop) open(true); });
   if (REQ_RE.test(location.pathname)) {
     // opened from the shared link: wait until the page has loaded so the pop-up animates in over the Music Index
-    if (document.readyState === "complete") setTimeout(open, 0);
-    else window.addEventListener("load", function () { setTimeout(open, 0); });
+    if (document.readyState === "complete") setTimeout(function () { open(false); }, 0);
+    else window.addEventListener("load", function () { setTimeout(function () { open(false); }, 0); });
   }
 })();
