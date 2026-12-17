@@ -62,7 +62,7 @@ export async function track(request, env, kind, status, extra) {
 /* Is this a normal page view worth counting? */
 export function isPageView(request, url, res) {
   return request.method === "GET" && /text\/html/i.test(res.headers.get("content-type") || "") && res.status === 200 &&
-    !url.pathname.startsWith("/admin") && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/dist/");
+    !url.searchParams.has("vedit") && !url.pathname.startsWith("/admin") && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/dist/");
 }
 
 /* Totals for the last `days` days (default 30), oldest first, plus top lists. */

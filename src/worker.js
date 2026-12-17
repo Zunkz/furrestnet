@@ -88,6 +88,7 @@ export default {
     const url = new URL(request.url);
     // The site switches pages without reloading, so the page reports those switches here (same-site only).
     if (url.pathname === "/api/hit" && request.method === "POST") {
+      if (/[?&]vedit=/.test(request.headers.get("referer") || "")) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } }); // the admin panel's visual editor preview is not a visit
       const VIEWS = { home: "/", radio: "/radio", rules: "/rules", music: "/radio/index" };
       const q = url.searchParams, v = VIEWS[q.get("v")];
       let same = false;
