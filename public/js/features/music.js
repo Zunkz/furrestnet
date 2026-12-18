@@ -215,7 +215,7 @@
   prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="' + TA("js.close", "Close") + '">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="' + TA("js.mx.share", "Copy link to this artist") + '" aria-label="' + TA("js.mx.share", "Copy link to this artist") + '">' + ICON_LINK + '</button><a class="mx-web" target="_blank" rel="noopener noreferrer" data-p="Website" title="' + TA("js.mx.website", "Website") + '" hidden>' + ICON_GLOBE + '</a></div><div class="mx-menu mx-prof-links" role="group" aria-label="' + TA("js.mx.findon", "Find on") + '"></div><div class="mx-menu mx-prof-links mx-prof-socials" role="group" aria-label="' + TA("js.mx.social", "Social media") + '" hidden></div></div></div><div class="mx-genres"></div><div class="mx-prof-songs"></div>';
   var pBg = document.createElement("div"); pBg.className = "mx-prof-bg"; pBg.setAttribute("aria-hidden", "true"); prof.insertBefore(pBg, prof.firstChild);
   document.body.appendChild(prof);
-  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links"), pSocials = prof.querySelector(".mx-prof-socials"), pShare = prof.querySelector(".mx-prof-share");
+  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links"), pSocials = prof.querySelector(".mx-prof-socials"), pShare = prof.querySelector(".mx-prof-share"), pWeb = prof.querySelector(".mx-web");
   function picBusy(on) { pPic.classList.toggle("mx-loading", !!on); pPic.setAttribute("aria-busy", on ? "true" : "false"); }
   // the card background and border reuse the picture that is already loaded (same link, so the browser serves it from its cache)
   function profBg(url) {
@@ -304,7 +304,7 @@
   pSongs.addEventListener("focusin", function (e) { var a = e.target.closest && e.target.closest(".mx-prof-song"); if (a) measureSong(a); });
   // a song is a Spotify id (+ track or album) or a link from one of the other sites: [platform, link], or null
   var SONG_HOSTS = { YouTube: /(^|\.)(youtube\.com|youtu\.be)$/i, Bandcamp: /(^|\.)bandcamp\.com$/i, SoundCloud: /(^|\.)soundcloud\.com$/i, "Apple Music": /^music\.apple\.com$/i, Tidal: /(^|\.)tidal\.com$/i, Mixcloud: /(^|\.)mixcloud\.com$/i };
-  var SONG_LOGOS = { Spotify: "assets/icons/logo-spotify.png", YouTube: "assets/icons/logo-ytmusic.png", Bandcamp: "assets/icons/logo-bandcamp.png", SoundCloud: "assets/icons/logo-soundcloud.png", Tidal: "assets/icons/logo-tidal.png" }; // the other sites show their name instead
+  var SONG_LOGOS = { Spotify: "assets/icons/logo-spotify.png", YouTube: "assets/icons/logo-ytmusic.png", Bandcamp: "assets/icons/logo-bandcamp.png", SoundCloud: "assets/icons/logo-soundcloud.png", Tidal: "assets/icons/logo-tidal.png", "Apple Music": "assets/icons/logo-apple-music.png" }; // the other sites show their name instead
   function songHref(x) {
     if (/^[A-Za-z0-9]{22}$/.test(x.id || "")) return ["Spotify", "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id];
     try { var u = new URL(x.u); if (u.protocol === "https:" && !u.username && SONG_HOSTS[x.p] && SONG_HOSTS[x.p].test(u.hostname)) return [x.p, u.href]; } catch (_) {}
@@ -366,12 +366,11 @@
       im.src = x[1]; im.alt = ""; im.width = 18; im.height = 16; im.draggable = false;
       a.appendChild(im); a.appendChild(document.createTextNode(x[0])); pLinks.appendChild(a);
     });
-    if (c._w) { // the artist's own website sits with their social links
-      var wa = document.createElement("a"), wl = document.createElement("span");
-      wa.href = c._w; wa.target = "_blank"; wa.rel = "noopener noreferrer"; wa.setAttribute("data-s", "Website"); wa.setAttribute("data-p", "Website"); wa.setAttribute("data-artist", c._n);
-      wa.setAttribute("aria-label", T("js.mx.web.aria", "{name}'s website", { name: c._n }));
-      wa.innerHTML = ICON_GLOBE; wl.textContent = TA("js.mx.website", "Website"); wa.appendChild(wl); pLinks.appendChild(wa);
-    }
+    if (c._w) { // the artist's own website: small globe icon next to the copy-link icon
+      pWeb.href = c._w; pWeb.setAttribute("data-artist", c._n);
+      pWeb.setAttribute("aria-label", T("js.mx.web.aria", "{name}'s website", { name: c._n }));
+      pWeb.hidden = false;
+    } else { pWeb.removeAttribute("href"); pWeb.hidden = true; }
     pSocials.hidden = true; pLinks.hidden = !pLinks.children.length;
     pShare.setAttribute("aria-label", T("js.mx.share.aria", "Copy link to {name}", { name: c._n }));
     profPic(""); profSongs(null);

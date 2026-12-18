@@ -2452,7 +2452,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var sh = "";
     if (songs.length) {
       sh = "<h3>" + (songs.every(function (x) { return x.t === "album"; }) ? "Latest releases" : "Top Songs") + "</h3>" + songs.map(function (x) {
-        var oth = x.id ? null : parseSong(x.u), logo = oth ? { YouTube: "logo-ytmusic", Bandcamp: "logo-bandcamp", SoundCloud: "logo-soundcloud", Tidal: "logo-tidal" }[oth.p] : "logo-spotify";
+        var oth = x.id ? null : parseSong(x.u), logo = oth ? { YouTube: "logo-ytmusic", Bandcamp: "logo-bandcamp", SoundCloud: "logo-soundcloud", Tidal: "logo-tidal", "Apple Music": "logo-apple-music" }[oth.p] : "logo-spotify";
         return '<a class="mx-prof-song" target="_blank" rel="noopener noreferrer" href="' + (oth ? pvEsc(oth.u) : "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + pvEsc(x.id)) + '" title="' + pvEsc(x.n) + '"><span class="mx-song-t"><span>' + pvEsc(x.n) + '</span></span><small' + (logo ? '><img src="/assets/icons/' + logo + '.png" alt="" width="24" height="24">' : ' class="mx-song-plat">' + pvEsc(oth.p)) + '</small></a>';
       }).join("");
     }
