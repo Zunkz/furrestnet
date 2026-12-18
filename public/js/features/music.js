@@ -212,7 +212,7 @@
   var AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   var ICON_GLOBE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.800-9S9.500 5.500 12 3z"/></svg>';
   prof.className = "mx-prof"; prof.setAttribute("aria-labelledby", "mxProfName");
-  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="' + TA("js.close", "Close") + '">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="' + TA("js.mx.share", "Copy link to this artist") + '" aria-label="' + TA("js.mx.share", "Copy link to this artist") + '">' + ICON_LINK + '</button><a class="mx-web" target="_blank" rel="noopener noreferrer" data-p="Website" title="' + TA("js.mx.website", "Website") + '" hidden>' + ICON_GLOBE + '</a></div><div class="mx-menu mx-prof-links" role="group" aria-label="' + TA("js.mx.findon", "Find on") + '"></div></div></div><div class="mx-genres"></div><div class="mx-prof-songs"></div>';
+  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="' + TA("js.close", "Close") + '">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="' + TA("js.mx.share", "Copy link to this artist") + '" aria-label="' + TA("js.mx.share", "Copy link to this artist") + '">' + ICON_LINK + '</button><a class="mx-web" target="_blank" rel="noopener noreferrer" data-p="Website" title="' + TA("js.mx.website", "Website") + '" hidden>' + ICON_GLOBE + '</a></div><div class="mx-menu mx-prof-links" role="group" aria-label="' + TA("js.mx.findon", "Find on") + '"></div><div class="mx-menu mx-prof-links mx-prof-socials" role="group" aria-label="' + TA("js.mx.social", "Social media") + '" hidden></div></div></div><div class="mx-genres"></div><div class="mx-prof-songs"></div>';
   var pBg = document.createElement("div"); pBg.className = "mx-prof-bg"; pBg.setAttribute("aria-hidden", "true"); prof.insertBefore(pBg, prof.firstChild);
   document.body.appendChild(prof);
   var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links"), pSocials = prof.querySelector(".mx-prof-socials"), pShare = prof.querySelector(".mx-prof-share"), pWeb = prof.querySelector(".mx-web");
@@ -222,12 +222,11 @@
     var bg = new Image(); bg.alt = ""; bg.referrerPolicy = "no-referrer"; bg.decoding = "async"; bg.draggable = false; bg.src = url;
     var shade = document.createElement("i"); // darkens everything except the 3px border ring
     pBg.innerHTML = ""; pBg.appendChild(bg); pBg.appendChild(shade); void pBg.offsetWidth; pBg.classList.add("on");
-    pPic.style.setProperty("--mx-art", "url(" + JSON.stringify(url) + ")"); // the picture frame uses the same blurred picture as the card border
   }
   function profPic(url) {
     var my = profSeq;
     pPic.innerHTML = AVATAR;
-    pBg.classList.remove("on"); pBg.innerHTML = ""; pPic.style.removeProperty("--mx-art");
+    pBg.classList.remove("on"); pBg.innerHTML = "";
     if (!url) { picBusy(false); return; }
     picBusy(true);
     var im = new Image();
@@ -256,12 +255,15 @@
   // placeholder for the songs while the profile is on its way: a heading bar and four song-shaped blocks
   function songsShell() {
     pSongs.setAttribute("aria-busy", "true");
-    pSongs.innerHTML = '<i class="mx-prof-sk" aria-hidden="true"></i>'.repeat(4);
+    pSongs.innerHTML = '<h3 class="mx-prof-sk-h" aria-hidden="true"></h3>' + '<i class="mx-prof-sk" aria-hidden="true"></i>'.repeat(4);
   }
   function profSongs(p) {
     pSongs.removeAttribute("aria-busy");
     pSongs.innerHTML = "";
     if (!p || !p.songs || !p.songs.length) return;
+    var h = document.createElement("h3");
+    h.textContent = p.songs.every(function (x) { return x.t === "album"; }) ? T("js.mx.releases", "Latest releases") : T("js.mx.songs", "Top Songs");
+    pSongs.appendChild(h);
     p.songs.slice(0, 6).forEach(function (x) {
       var h = songHref(x); if (!h) return;
       var a = document.createElement("a"), t = document.createElement("span"), ti = document.createElement("span"), sp = document.createElement("small");
@@ -297,6 +299,7 @@
     pGen.innerHTML = ""; c._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; pGen.appendChild(s); });
     pGen.hidden = !c._g.length;
     fillMenu(c, pLinks);
+        pSocials.innerHTML = "";
     [["Bluesky", themed("assets/icons/social-bluesky.png")], ["Twitter", themed("assets/icons/social-twitter.png")], ["Instagram", themed("assets/icons/social-instagram.png")]].forEach(function (x) {
       if (!c._s[x[0]]) return;
       var a = document.createElement("a"), im = new Image();
@@ -305,7 +308,7 @@
       im.src = x[1]; im.alt = ""; im.width = 18; im.height = 16; im.draggable = false;
       a.appendChild(im); a.appendChild(document.createTextNode(x[0])); pLinks.appendChild(a);
     });
-    pLinks.hidden = !pLinks.children.length;
+    pSocials.hidden = true; pLinks.hidden = !pLinks.children.length;
     pShare.setAttribute("aria-label", T("js.mx.share.aria", "Copy link to {name}", { name: c._n }));
     pWeb.hidden = !c._w;
     if (c._w) pWeb.href = c._w; else pWeb.removeAttribute("href");
