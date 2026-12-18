@@ -922,3 +922,88 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-x { top: 15px; right: 15px; }
 @media (max-width: 640px) { .mx-prof { padding: 25px 21px 23px; } }
 @media (max-width: 520px) { .mx-prof { padding: 23px 19px 21px; } }
+
+/* ---- artist profile pop-up, v2: dark cut-paper plates on the picture background ----
+   Every plate is a tilted frame (::after) with a darker fill (::before); link and song fills are the frame colour mixed into the panel colour. */
+.mx-prof {
+  --pf-q: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
+  --pf-dark: rgba(var(--tc-night), 0.62);
+  --pf-line: rgba(var(--tc-edge), 0.55);
+}
+.mx-prof-pic { border: 3px solid rgba(240, 214, 110, 0.6); transform: rotate(-1deg); }
+
+/* name plate: the name and the copy-link / website buttons sit on one dark slanted plate */
+.mx-prof-namerow { position: relative; isolation: isolate; justify-self: start; max-width: 100%; box-sizing: border-box; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 14px 6px 18px; transform: rotate(-0.4deg); }
+.mx-prof-namerow::before, .mx-prof-namerow::after { content: ""; position: absolute; z-index: -1; clip-path: var(--pf-q); pointer-events: none; }
+.mx-prof-namerow::before { inset: 0; z-index: -2; background: var(--pf-line); }
+.mx-prof-namerow::after { inset: 3px; z-index: -1; background: var(--pf-dark); }
+.mx-prof-namerow h2 { flex: 0 1 auto; padding: 0; margin-right: 4px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+.mx-prof-namerow .mx-share, .mx-prof-namerow .mx-web {
+  position: relative; isolation: isolate; flex: none; width: 34px; height: 34px; margin: 0; padding: 0; color: #fff; transform: rotate(2deg);
+  display: inline-flex; align-items: center; justify-content: center; transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), color 0.2s;
+}
+.mx-prof-namerow .mx-web[hidden] { display: none; }
+.mx-prof-namerow .mx-web + .mx-share, .mx-prof-namerow .mx-share + .mx-web { transform: rotate(-1.5deg); }
+.mx-prof-namerow .mx-share::before, .mx-prof-namerow .mx-share::after, .mx-prof-namerow .mx-web::before, .mx-prof-namerow .mx-web::after {
+  content: ""; position: absolute; z-index: -1; clip-path: polygon(0 0, 100% 6%, 96% 100%, 4% 94%); transition: background 0.2s;
+}
+.mx-prof-namerow .mx-share::after, .mx-prof-namerow .mx-web::after { inset: 0; z-index: -2; background: rgba(var(--tc-edge), 0.6); }
+.mx-prof-namerow .mx-share::before, .mx-prof-namerow .mx-web::before { inset: 2px; z-index: -1; background: rgb(var(--tc-panel)); }
+.mx-prof-namerow .mx-share svg, .mx-prof-namerow .mx-web svg { width: 18px; height: 18px; }
+.mx-prof-namerow .mx-share:hover, .mx-prof-namerow .mx-share:focus-visible, .mx-prof-namerow .mx-web:hover, .mx-prof-namerow .mx-web:focus-visible { color: #fff; transform: translateY(-2px) rotate(-1deg); }
+.mx-prof-namerow .mx-share:hover::after, .mx-prof-namerow .mx-share:focus-visible::after, .mx-prof-namerow .mx-web:hover::after, .mx-prof-namerow .mx-web:focus-visible::after { background: rgb(var(--tc-hi)); }
+.mx-prof-namerow .mx-copied::after { background: var(--cyan, #2bc8d7); }
+
+/* platform and social buttons: brand-coloured frame, fill = brand colour sunk into the panel colour */
+.mx-prof-links.mx-menu a { --fill: color-mix(in srgb, var(--frame) 35%, rgb(var(--tc-panel))); color: #fff; padding: 10px 10px 5px; font-size: 17px; }
+.mx-prof-links.mx-menu a:hover::before, .mx-prof-links.mx-menu a:focus-visible::before { background: color-mix(in srgb, var(--frame) 48%, rgb(var(--tc-panel))); }
+
+/* genre tags: small dark square labels, sentence case */
+.mx-prof .mx-genres span {
+  padding: 5px 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; line-height: 1.3; color: #e8e8f2; clip-path: none; border-radius: 0;
+  background: var(--pf-dark); border: 1px solid rgba(var(--tc-edge), 0.5); text-transform: lowercase;
+}
+.mx-prof .mx-genres span::first-letter { text-transform: uppercase; }
+
+/* songs: same framed plates as the links, tinted by the site they open on; the heading stays for screen readers only */
+.mx-prof-songs h3 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.mx-prof-songs h3.mx-prof-sk-h { position: static; width: 0; height: 0; animation: none; }
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n) {
+  --frame: #1ed760; --fill: color-mix(in srgb, var(--frame) 35%, rgb(var(--tc-panel)));
+  position: relative; isolation: isolate; border: 0; border-radius: 0; clip-path: none; background: none; color: #fff; padding: 13px 16px 9px;
+  transform: rotate(-0.25deg); transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(2n) { transform: rotate(0.25deg); }
+.mx-prof .mx-prof-songs .mx-prof-song::before, .mx-prof .mx-prof-songs .mx-prof-song::after { content: ""; position: absolute; z-index: -1; pointer-events: none; clip-path: var(--pf-q); transition: background 0.2s; }
+.mx-prof .mx-prof-songs .mx-prof-song::after { inset: 0; z-index: -2; background: var(--frame); }
+.mx-prof .mx-prof-songs .mx-prof-song::before { inset: 4px; background: var(--fill); }
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n):hover, .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n):focus-visible { background: none; color: #fff; transform: translateY(-2px) rotate(-0.25deg); }
+.mx-prof .mx-prof-songs .mx-prof-song:hover::before, .mx-prof .mx-prof-songs .mx-prof-song:focus-visible::before { background: color-mix(in srgb, var(--frame) 48%, rgb(var(--tc-panel))); }
+.mx-prof .mx-prof-songs .mx-prof-song[data-p="YouTube"] { --frame: #ff3b3b; }
+.mx-prof .mx-prof-songs .mx-prof-song[data-p="Apple Music"] { --frame: #fa5c70; }
+.mx-prof .mx-prof-songs .mx-prof-song[data-p="Tidal"] { --frame: #33e6e6; }
+.mx-prof .mx-prof-songs .mx-prof-song[data-p="SoundCloud"] { --frame: #ff7733; }
+.mx-prof .mx-prof-songs .mx-prof-song[data-p="Bandcamp"] { --frame: #1da0c3; }
+.mx-prof .mx-prof-songs .mx-prof-song[data-p="Mixcloud"] { --frame: #7a5cff; }
+.mx-prof .mx-prof-songs .mx-prof-song small { color: #fff; }
+
+/* close button: dark slanted square */
+.mx-prof-x {
+  background: rgba(var(--tc-night), 0.75); border: 2px solid rgba(var(--tc-edge), 0.55); transform: rotate(2deg); font-family: "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 32px;
+  clip-path: polygon(0 0, 100% 5%, 96% 100%, 3% 95%);
+}
+.mx-prof-x:hover, .mx-prof-x:focus-visible { color: #fff; background: rgba(var(--tc-night), 0.9); border-color: rgb(var(--tc-hi)); transform: translateY(-2px) rotate(0.5deg); }
+
+@media (max-width: 640px) {
+  .mx-prof-top { padding-right: 0; }
+  .mx-prof-x { top: 10px; right: 10px; width: 36px; height: 36px; font-size: 28px; }
+  .mx-prof-namerow { padding: 8px 8px 5px 12px; gap: 6px; transform: none; align-self: center; }
+  .mx-prof .mx-prof-namerow h2 { font-size: 21px; margin-right: 0; }
+  .mx-prof-namerow .mx-share, .mx-prof-namerow .mx-web { width: 30px; height: 30px; }
+  .mx-prof-namerow .mx-share svg, .mx-prof-namerow .mx-web svg { width: 16px; height: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .mx-prof .mx-prof-songs .mx-prof-song, .mx-prof-namerow .mx-share, .mx-prof-namerow .mx-web { transition: none; } }
+
+/* no close X on the profile pop-up: clicking outside it or pressing Esc closes it */
+.mx-prof-x { display: none !important; }
+.mx-prof-top, .mx-prof-top:nth-child(n) { padding-right: 0; }
