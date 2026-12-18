@@ -1447,8 +1447,6 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #radio .field:hover { border-color: #8f9ce6; }
 #radio .field:focus { border-color: rgb(var(--tc-hi2)); box-shadow: none; }
 #radio .reqnote { border-radius: 0; border-width: 3px; border-color: rgba(255, 210, 138, 0.55); clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); }
-#radio .reqnote.reqmsg.ok { border-color: rgba(90, 220, 140, 0.7); background: rgba(90, 220, 140, 0.16); font-weight: 700; text-align: center; }
-#radio .reqnote.reqmsg.err { border-color: rgba(255, 120, 120, 0.6); }
 
 #spot .spai { border-radius: 0; }
 #spot .spai::before { inset: -6px; border-radius: 0; background: rgb(var(--tc-hi2)); animation: none; clip-path: polygon(0 0, 100% 3%, 98% 100%, 2% 97%); }
