@@ -21,6 +21,8 @@
       ["Twitter", T("js.sub.hint.handle", "@handle or link")],
       ["Instagram", T("js.sub.hint.handle", "@handle or link")]
     ],
+    // recent tracks: four slots sharing one box; the button on the box switches slots and each slot keeps its own link
+    TRACK_SLOTS = 4,
     COOLDOWN = 30000,
     KEY = "furrest-sub-last",
     pop = null,
@@ -226,26 +228,60 @@
       cur = null; // the existing artist the name matches, if any
     scroll.appendChild(el("div", "sub-l", T("js.sub.links", "Music links")));
     var grid = el("div", "sub-links");
+    var pvals = {}, pcur = 0;
+    PLATS.forEach(function (p) { pvals[p[0]] = ""; });
+    var lw = el("div", "sub-link sub-wide"),
+      lbox = el("div", "sub-tbox"),
+      lbtn = el("button", "sub-tbtn"),
+      lmenu = el("div", "sub-tmenu sub-lmenu"),
+      lin = input("text", 400, T("js.sub.hint.link", "Link")),
+      lopts = [];
+    lbtn.type = "button";
+    lbtn.setAttribute("aria-haspopup", "true");
+    lbtn.setAttribute("aria-expanded", "false");
+    lmenu.hidden = true;
+    lin.id = "subLink";
+    lin.className = "sub-f sub-tin";
+    function have(plat) { return cur ? linked(cur, plat) : ""; }
+    // the button names the platform the box is for; the menu marks each platform: \u2713 = already in the index, + = a link typed in now
+    function linkUI() {
+      var pl = PLATS[pcur], h = have(pl[0]);
+      lbtn.textContent = pl[0] + (h ? " \u2713" : "") + " \u25BE";
+      lin.placeholder = h || T("js.sub.hint.link", "Link");
+      lin.setAttribute("aria-label", pl[0] + (pl[2] ? " username or link" : " link"));
+      lw.classList.toggle("has", !!h);
+      lopts.forEach(function (o, n) {
+        var q = PLATS[n][0], hq = have(q), t = !!pvals[q].trim();
+        o.lastChild.textContent = (hq ? "\u2713" : "") + (t ? (hq ? " +" : "+") : "");
+        o.setAttribute("aria-current", n === pcur ? "true" : "false");
+        o.setAttribute("aria-label", q + (hq ? ", already in the Music Index" : "") + (t ? ", new link added" : ""));
+      });
+    }
+    function linkMenu(on) { lmenu.hidden = !on; lbtn.setAttribute("aria-expanded", on ? "true" : "false"); }
+    function linkGo(n) {
+      pvals[PLATS[pcur][0]] = lin.value;
+      pcur = n;
+      lin.value = pvals[PLATS[n][0]];
+      linkUI();
+    }
     PLATS.forEach(function (p, n) {
-      var w = el("div", "sub-link");
-      var i = input(p[2] ? "text" : "url", 400, p[0]); // a username is fine for the platforms marked 1
-      i.setAttribute("aria-label", p[0] + (p[2] ? " username or link" : " link"));
-      i.id = "subLink" + n;
-      w.appendChild(i);
-      grid.appendChild(w);
-      links[p[0]] = i;
-      wraps[p[0]] = w;
+      var o = el("button", "sub-topt sub-lopt");
+      o.type = "button";
+      o.appendChild(el("span", null, p[0]));
+      o.appendChild(el("span", "sub-lmark"));
+      o.addEventListener("click", function () { linkGo(n); linkMenu(false); lin.focus({ preventScroll: true }); });
+      lopts.push(o);
+      lmenu.appendChild(o);
     });
-    WEB.forEach(function (p) {
-      var w = el("div", "sub-link");
-      var i = input("text", 400, p[0]);
-      i.setAttribute("aria-label", T("js.sub.web", "Website address (optional)"));
-      i.id = "subWebsite";
-      w.appendChild(i);
-      grid.appendChild(w);
-      links[p[0]] = i;
-      wraps[p[0]] = w;
-    });
+    lbtn.addEventListener("click", function () { linkMenu(lmenu.hidden); });
+    lin.addEventListener("input", function () { pvals[PLATS[pcur][0]] = lin.value; linkUI(); });
+    lbox.addEventListener("focusout", function (e) { if (!lbox.contains(e.relatedTarget)) linkMenu(false); });
+    lbox.appendChild(lbtn);
+    lbox.appendChild(lin);
+    lbox.appendChild(lmenu);
+    lw.appendChild(lbox);
+    grid.appendChild(lw);
+    linkUI();
     scroll.appendChild(grid);
     var sl = el("label", "sub-l", T("js.sub.social", "Social media (optional)"));
     scroll.appendChild(sl);
@@ -260,7 +296,66 @@
       links[p[0]] = i;
       wraps[p[0]] = w;
     });
+    WEB.forEach(function (p) {
+      var w = el("div", "sub-link");
+      var i = input("text", 400, p[0]);
+      i.setAttribute("aria-label", T("js.sub.web", "Website address (optional)"));
+      i.id = "subWebsite";
+      w.appendChild(i);
+      sgrid.appendChild(w);
+      links[p[0]] = i;
+      wraps[p[0]] = w;
+    });
     scroll.appendChild(sgrid);
+    var tvals = [], tcur = 0, i;
+    for (i = 0; i < TRACK_SLOTS; i++) tvals.push("");
+    var tbox = el("div", "sub-tbox"),
+      tbtn = el("button", "sub-tbtn"),
+      tmenu = el("div", "sub-tmenu"),
+      tin = input("url", 300, T("js.sub.hint.track", "Recent track"));
+    tbtn.type = "button";
+    tbtn.setAttribute("aria-haspopup", "true");
+    tbtn.setAttribute("aria-expanded", "false");
+    tmenu.hidden = true;
+    tin.id = "subTrack";
+    tin.setAttribute("aria-label", T("js.sub.tracks", "Recent tracks (optional)"));
+    tin.className = "sub-f sub-tin";
+    var topts = [];
+    function trackUI() {
+      tbtn.textContent = "#" + (tcur + 1) + " \u25BE";
+      topts.forEach(function (o, n) {
+        o.textContent = "#" + (n + 1) + (tvals[n].trim() ? " \u2713" : "");
+        o.setAttribute("aria-current", n === tcur ? "true" : "false");
+      });
+    }
+    function trackMenu(on) { tmenu.hidden = !on; tbtn.setAttribute("aria-expanded", on ? "true" : "false"); }
+    function trackPick(n) {
+      tvals[tcur] = tin.value;
+      tcur = n;
+      tin.value = tvals[n];
+      trackMenu(false);
+      trackUI();
+      tin.focus({ preventScroll: true });
+    }
+    for (i = 0; i < TRACK_SLOTS; i++) {
+      (function (n) {
+        var o = el("button", "sub-topt");
+        o.type = "button";
+        o.addEventListener("click", function () { trackPick(n); });
+        topts.push(o);
+        tmenu.appendChild(o);
+      })(i);
+    }
+    tbtn.addEventListener("click", function () { trackMenu(tmenu.hidden); });
+    tin.addEventListener("input", function () { tvals[tcur] = tin.value; trackUI(); });
+    tbox.addEventListener("focusout", function (e) { if (!tbox.contains(e.relatedTarget)) trackMenu(false); });
+    tbox.appendChild(tbtn);
+    tbox.appendChild(tin);
+    tbox.appendChild(tmenu);
+    var tw = el("div", "sub-link sub-wide");
+    tw.appendChild(tbox);
+    grid.appendChild(tw);
+    trackUI();
     var note = field(scroll, T("js.sub.note", "Anything else? (optional)"), el("textarea", "sub-f"), "subNote");
     note.rows = 2;
     note.maxLength = 300;
@@ -292,7 +387,12 @@
       // an artist that is already listed shows its current genres, which can be corrected
       if (r) { genres.value = r[1] || ""; genres.dataset.orig = r[1] || ""; }
       else if (genres.dataset.orig !== undefined) { if (genres.value === genres.dataset.orig) genres.value = ""; delete genres.dataset.orig; }
-      PLATS.concat(WEB, SOCS).forEach(function (p) {
+      // an artist that is listed: start on the first platform that has no link yet
+      if (r && have(PLATS[pcur][0]) && !lin.value.trim()) {
+        for (var k = 0; k < PLATS.length; k++) if (!have(PLATS[k][0])) { linkGo(k); break; }
+      }
+      linkUI();
+      WEB.concat(SOCS).forEach(function (p) {
         var i = links[p[0]],
           has = r ? linked(r, p[0]) : "";
         wraps[p[0]].classList.toggle("has", !!has);
@@ -335,20 +435,22 @@
         gChanged = !!cur && !!g && g.toUpperCase().split(",").map(function (x) { return x.trim(); }).filter(Boolean).sort().join() !== String(cur[1] || "").toUpperCase().split(",").map(function (x) { return x.trim(); }).filter(Boolean).sort().join(),
         l = {},
         any = false,
-        firstOpen = null;
+        firstOpen = lin;
+      pvals[PLATS[pcur][0]] = lin.value;
       PLATS.concat(WEB, SOCS).forEach(function (p, n) {
         var i = links[p[0]],
-          v = i.disabled ? "" : i.value.trim();
-        if (!i.disabled && !firstOpen && n < PLATS.length) firstOpen = i;
+          v = n < PLATS.length ? pvals[p[0]].trim() : i.disabled ? "" : i.value.trim();
         if (v) {
           l[p[0]] = v;
           // a new artist needs a link to their music; for an artist that is already listed, a website, Bluesky or Twitter link on its own is fine
           if (n < PLATS.length || cur) any = true;
         }
       });
+      tvals[tcur] = tin.value;
+      var tr = tvals.map(function (v) { return v.trim(); }).filter(Boolean), anyTr = tr.length > 0;
       if (!n) return say(T("js.sub.e.name", "Please add your artist name.")), name.focus();
       if (!cur && !g) return say(T("js.sub.e.genre", "Please add at least one genre.")), genres.focus();
-      if (!any && !gChanged) return say(cur ? T("js.sub.e.link.edit", "Please add a link or change the genres.") : T("js.sub.e.link", "Please add at least one link to your music.")), (firstOpen || name).focus();
+      if (!any && !gChanged && !(cur && anyTr)) return say(cur ? T("js.sub.e.link.edit", "Please add a link or change the genres.") : T("js.sub.e.link", "Please add at least one link to your music.")), (firstOpen || name).focus();
       var w = wait();
       if (w > 0) return say(T("js.sub.e.wait", "Please wait {n}s before sending another submission.", { n: Math.ceil(w / 1000) }));
       if (location.protocol === "file:") return say(T("js.sub.e.file", "Submissions only work on the live site."));
@@ -359,7 +461,7 @@
       fetch(endpoint(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: n, genres: g, links: l, note: note.value.trim(), website: ti.value })
+        body: JSON.stringify({ name: n, genres: g, links: l, tracks: tr, note: note.value.trim(), website: ti.value })
       })
         .then(function (r) {
           return r

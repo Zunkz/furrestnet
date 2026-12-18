@@ -212,9 +212,9 @@
   var AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   var ICON_GLOBE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.800-9S9.500 5.500 12 3z"/></svg>';
   prof.className = "mx-prof"; prof.setAttribute("aria-labelledby", "mxProfName");
-  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="' + TA("js.close", "Close") + '">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="' + TA("js.mx.share", "Copy link to this artist") + '" aria-label="' + TA("js.mx.share", "Copy link to this artist") + '">' + ICON_LINK + '</button><a class="mx-web" target="_blank" rel="noopener noreferrer" data-p="Website" title="' + TA("js.mx.website", "Website") + '" hidden>' + ICON_GLOBE + '</a></div><div class="mx-menu mx-prof-links" role="group" aria-label="' + TA("js.mx.findon", "Find on") + '"></div><div class="mx-menu mx-prof-links mx-prof-socials" role="group" aria-label="' + TA("js.mx.social", "Social media") + '" hidden></div></div></div><div class="mx-genres"></div><div class="mx-prof-songs"></div>';
+  prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="' + TA("js.close", "Close") + '">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="' + TA("js.mx.share", "Copy link to this artist") + '" aria-label="' + TA("js.mx.share", "Copy link to this artist") + '">' + ICON_LINK + '</button></div><div class="mx-menu mx-prof-links" role="group" aria-label="' + TA("js.mx.findon", "Find on") + '"></div><div class="mx-menu mx-prof-links mx-prof-socials" role="group" aria-label="' + TA("js.mx.social", "Social media") + '" hidden></div></div></div><div class="mx-genres"></div><div class="mx-prof-songs"></div>';
   document.body.appendChild(prof);
-  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links"), pSocials = prof.querySelector(".mx-prof-socials"), pShare = prof.querySelector(".mx-prof-share"), pWeb = prof.querySelector(".mx-web");
+  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links"), pSocials = prof.querySelector(".mx-prof-socials"), pShare = prof.querySelector(".mx-prof-share");
   function picBusy(on) { pPic.classList.toggle("mx-loading", !!on); pPic.setAttribute("aria-busy", on ? "true" : "false"); }
   function profPic(url) {
     var my = profSeq;
@@ -294,11 +294,14 @@
       im.src = x[1]; im.alt = ""; im.width = 18; im.height = 16; im.draggable = false;
       a.appendChild(im); a.appendChild(document.createTextNode(x[0])); pLinks.appendChild(a);
     });
+    if (c._w) { // the artist's own website sits with their social links
+      var wa = document.createElement("a"), wl = document.createElement("span");
+      wa.href = c._w; wa.target = "_blank"; wa.rel = "noopener noreferrer"; wa.setAttribute("data-s", "Website"); wa.setAttribute("data-p", "Website"); wa.setAttribute("data-artist", c._n);
+      wa.setAttribute("aria-label", T("js.mx.web.aria", "{name}'s website", { name: c._n }));
+      wa.innerHTML = ICON_GLOBE; wl.textContent = TA("js.mx.website", "Website"); wa.appendChild(wl); pLinks.appendChild(wa);
+    }
     pSocials.hidden = true; pLinks.hidden = !pLinks.children.length;
     pShare.setAttribute("aria-label", T("js.mx.share.aria", "Copy link to {name}", { name: c._n }));
-    pWeb.hidden = !c._w;
-    if (c._w) pWeb.href = c._w; else pWeb.removeAttribute("href");
-    pWeb.setAttribute("data-artist", c._n); pWeb.setAttribute("aria-label", T("js.mx.web.aria", "{name}'s website", { name: c._n }));
     profPic(""); profSongs(null);
     picBusy(!!c._sp && location.protocol !== "file:" && !!window.fetch);
     if (!prof.open) prof.showModal();

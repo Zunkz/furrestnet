@@ -2445,8 +2445,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var soc = [["Bluesky", "/assets/icons/social-bluesky.png"], ["Twitter", "/assets/icons/social-twitter.png"], ["Instagram", "/assets/icons/social-instagram.png"]].filter(function (x) { return typeof L[x[0]] === "string" && /^https:\/\//i.test(L[x[0]]); }).map(function (x) {
       return '<a target="_blank" rel="noopener noreferrer" data-s="' + x[0] + '" href="' + pvEsc(L[x[0]]) + '"><img alt="" width="18" height="16" src="' + x[1] + '">' + x[0] + "</a>";
     }).join("");
+    if (/^https?:\/\/\S+$/i.test(L.Website || "")) soc += '<a target="_blank" rel="noopener noreferrer" data-s="Website" data-p="Website" href="' + pvEsc(L.Website) + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg><span>Website</span></a>';
     soc = soc ? '<div class="mx-menu mx-prof-links mx-prof-socials">' + soc + "</div>" : "";
-    var web = /^https?:\/\/\S+$/i.test(L.Website || "") ? '<a class="mx-web" target="_blank" rel="noopener noreferrer" title="Website" href="' + pvEsc(L.Website) + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.800-9S9.500 5.500 12 3z"/></svg></a>' : "";
     var pic = /^https:\/\/\S+$/i.test(prof.pic || "") ? '<img alt="" referrerpolicy="no-referrer" src="' + pvEsc(prof.pic) + '">' : PV_AVATAR;
     var songs = (prof.songs || []).filter(function (x) { return x && (/^[A-Za-z0-9]{22}$/.test(x.id || "") || (x.u && parseSong(x.u) && parseSong(x.u).u)); }).slice(0, 6);
     var sh = "";
@@ -2459,7 +2459,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var head = css.map(function (h) { return '<link rel="stylesheet" href="' + pvEsc(h) + '">'; }).join("");
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + head +
       '<style>.mx-prof[open]{animation:none}</style></head><body><dialog class="mx-prof" open><button type="button" class="mx-prof-x" aria-label="Close">\u00d7</button>' +
-      '<div class="mx-prof-top"><div class="mx-prof-pic">' + pic + '</div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2>' + pvEsc(r[0]) + '</h2>' + web + '</div>' +
+      '<div class="mx-prof-top"><div class="mx-prof-pic">' + pic + '</div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2>' + pvEsc(r[0]) + '</h2></div>' +
       '<div class="mx-menu mx-prof-links"' + (H.length >= PV_FIND.length ? " hidden" : "") + ">" + links + "</div>" + soc + "</div></div>" +
       '<div class="mx-genres"' + (gen.length ? "" : " hidden") + ">" + gen.map(function (g) { return "<span>" + pvEsc(g) + "</span>"; }).join("") + '</div><div class="mx-prof-songs">' + sh + "</div></dialog></body></html>";
   }
@@ -3968,6 +3968,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       var a = el("a", null, l[0] + ": " + host); a.href = l[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; al.appendChild(a);
     });
     ai.appendChild(al);
+    if ((s.tracks || []).length) { // recent tracks they sent: they go on the artist's pop-up when approved
+      var tk = el("div", "al");
+      s.tracks.forEach(function (t) { var a = el("a", null, "Recent track: " + t[0]); a.href = t[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; tk.appendChild(a); });
+      ai.appendChild(tk);
+    }
     if (s.update) ai.appendChild(subChanges(s));
     ai.appendChild(el("div", "aw", "Submitted " + new Date(s.at).toLocaleString()));
     if (s.note) ai.appendChild(el("div", "aw", "Note: " + s.note));
