@@ -295,11 +295,6 @@
     top.appendChild(main);
     scroll.appendChild(top);
     scroll.appendChild(chips);
-    var info = el("div", "sub-existing");
-    info.setAttribute("role", "status");
-    info.setAttribute("aria-live", "polite");
-    info.hidden = true;
-    scroll.appendChild(info);
 
     // The buttons are the same elements and classes as the link buttons on the artist profile card (.mx-menu.mx-prof-links a), so they look exactly like them
     function mkb(text) {
@@ -441,7 +436,30 @@
     pic.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); findPic(); } });
 
     // recent tracks: four song plates like the songs on the artist's card; a plate takes the colour and logo of the site its link is from
-    var tvals = [], tins = [], i;
+    var tvals = [], tins = [], tlabs = [], tsms = [], exist = [], i;
+    function plate(n, s) {
+      var lab = tlabs[n], sm = tsms[n];
+      if (s) lab.setAttribute("data-p", s); else lab.removeAttribute("data-p");
+      sm.textContent = "";
+      sm.className = "";
+      if (s && SONG_LOGOS[s]) {
+        var lg = new Image();
+        lg.src = themed(SONG_LOGOS[s]);
+        lg.alt = "";
+        lg.width = 24;
+        lg.height = 24;
+        lg.draggable = false;
+        sm.appendChild(lg);
+      } else if (s) { sm.className = "mx-song-plat"; sm.textContent = s; }
+    }
+    // the songs the index already has for this artist show in the plates (grey, replaced by typing a link in)
+    function showExisting() {
+      tins.forEach(function (t, n) {
+        var x = exist[n];
+        t.placeholder = x && x.n ? x.n : T("js.sub.hint.track", "Recent track");
+        if (!tvals[n].trim()) plate(n, x ? (x.id ? "Spotify" : x.p || "") : "");
+      });
+    }
     var songs = el("div", "mx-prof-songs sub-songs");
     function siteOf(v) {
       var u;
@@ -460,19 +478,11 @@
         t.addEventListener("input", function () {
           var s = siteOf(t.value.trim());
           tvals[n] = t.value;
-          if (s) lab.setAttribute("data-p", s); else lab.removeAttribute("data-p");
-          sm.textContent = "";
-          sm.className = "";
-          if (s && SONG_LOGOS[s]) {
-            var lg = new Image();
-            lg.src = themed(SONG_LOGOS[s]);
-            lg.alt = "";
-            lg.width = 24;
-            lg.height = 24;
-            lg.draggable = false;
-            sm.appendChild(lg);
-          } else if (s) { sm.className = "mx-song-plat"; sm.textContent = s; }
+          if (!s && !t.value.trim() && exist[n]) s = exist[n].id ? "Spotify" : exist[n].p || "";
+          plate(n, s);
         });
+        tlabs.push(lab);
+        tsms.push(sm);
         tins.push(t);
         tw.appendChild(t);
         lab.appendChild(tw);
@@ -513,11 +523,15 @@
       var sq = ++picSeq;
       picked = ""; cands = []; candAt = -1; candKey = ""; finding = false; findSeq++; pic.classList.remove("mx-loading");
       showPic("");
+      exist = [];
+      showExisting();
       if (r && location.protocol !== "file:" && window.fetch) {
         fetch("/api/artist?name=" + encodeURIComponent(r[0]), { cache: "no-cache" })
           .then(function (res) { return res.ok ? res.json() : null; })
           .then(function (d) {
             if (sq !== picSeq || !d) return;
+            exist = Array.isArray(d.songs) ? d.songs : [];
+            showExisting();
             // like the profile card: a Spotify picture only counts while the artist's Spotify ID is still the same one
             showPic(d.pic || (!d.sp || d.sp === r[4] ? d.img : "") || "");
           })
@@ -534,10 +548,6 @@
         wraps[p[0]].lastChild.nodeValue = shown(p[0]);
         wraps[p[0]].classList.toggle("empty", !has && !i.value.trim());
       });
-      info.hidden = !r;
-      info.textContent = "";
-      if (!r) return;
-      info.appendChild(el("b", null, r[0]));
     }
 
     function say(t) {
