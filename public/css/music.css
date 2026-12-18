@@ -422,7 +422,7 @@ html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll
 .mx-share:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .mx-share .i-ok { display: none; }
 /* the artist's own website: a globe after the copy-link icon on the profile pop-up */
-@media (max-width: 640px) { .mx-copied { color: var(--cyan); }
+.mx-copied { color: var(--cyan); }
 .mx-copied .i-link { display: none; }
 .mx-copied .i-ok { display: block; }
 .mx-toast {
