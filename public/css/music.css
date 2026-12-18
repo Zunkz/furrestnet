@@ -1055,7 +1055,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 
 
 /* website button sits with the social links */
-.mx-prof-links.mx-menu a[data-s] { display: inline-flex; align-items: center; gap: 8px; }
+.mx-prof-links.mx-menu a[data-s] { display: inline-flex; align-items: center; gap: 4px; }
 .mx-prof-links.mx-menu a[data-s] img { width: 18px; height: auto; flex: none; }
 .mx-prof-links.mx-menu a[data-s] svg { width: 18px; height: 18px; flex: none; }
 .mx-prof-links.mx-menu a[data-s][data-s="Bluesky"] { --frame: #1185fe; }
@@ -1068,3 +1068,16 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 
 /* the Instagram icon is square (the others are wider than tall): size it down so its button is no taller than the other social buttons */
 .mx-prof-links.mx-menu a[data-s="Instagram"] img { width: 15px; height: 15px; }
+
+/* icon buttons: icon sits close to its text, and the content keeps clear of the frame on both sides */
+.mx-prof-links.mx-menu a[data-s] { gap: 4px; padding-left: 16px; padding-right: 16px; }
+@media (max-width: 640px) {
+  .mx-prof-links.mx-menu a[data-s] { gap: 4px; padding-left: 12px; padding-right: 12px; }
+}
+
+/* songs: five frame shapes and tilts that repeat down the list, so the buttons do not all look the same */
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n+1) { --pf-q: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px)); --tilt: -0.5deg; }
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n+2) { --pf-q: polygon(0 6px, 100% 0, 100% calc(100% - 6px), 4px 100%); --tilt: 0.45deg; }
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n+3) { --pf-q: polygon(3px 0, 100% 3px, calc(100% - 5px) 100%, 0 calc(100% - 4px)); --tilt: -0.2deg; }
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n+4) { --pf-q: polygon(0 4px, calc(100% - 2px) 0, 100% 100%, 5px calc(100% - 3px)); --tilt: 0.65deg; }
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n) { --pf-q: polygon(4px 2px, 100% 0, calc(100% - 3px) calc(100% - 2px), 0 100%); --tilt: -0.4deg; }
