@@ -1015,6 +1015,14 @@ export const TEXTS = [
     "js": true
   },
   {
+    "key": "js.sub.genre.add",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request form: add genre tag",
+    "default": "+ Genre",
+    "js": true
+  },
+  {
     "key": "js.sub.links",
     "kind": "text",
     "group": "Music Index page",

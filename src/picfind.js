@@ -3,6 +3,7 @@
 //   -> { pictures: [ { source, url } ], notes: [ "Tidal: no picture found" ] }
 // Bluesky is asked through its public API. The other sites are asked for their page, and the picture they put in the link preview (og:image) is used.
 // Nothing is saved here: the admin picks one and it goes in the "custom profile picture link" box, which is saved with the profile as before.
+// The Music Index request form has a public version: POST /api/picfind { links }  ->  { pictures: [ { source, url } ] }  (clicking the picture on the card).
 import { userLink, cleanSocial, cleanWebsite } from "./artists.js";
 
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
@@ -112,4 +113,51 @@ export async function findPictures(links) {
     else if (!seen.has(r.value)) { seen.add(r.value); pictures.push({ source, url: r.value }); }
   });
   return { pictures, notes };
+}
+
+/* ---------------- public: POST /api/picfind (the picture on the Music Index request form) ---------------- */
+
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+
+// one search every few seconds per visitor (best effort: it uses the edge cache, which isn't shared between locations)
+async function tooSoon(request) {
+  const ip = request.headers.get("cf-connecting-ip") || "";
+  if (!ip || typeof caches === "undefined" || !caches.default) return false;
+  const key = new Request("https://picfind.invalid/" + encodeURIComponent(ip));
+  try {
+    if (await caches.default.match(key)) return true;
+    await caches.default.put(key, new Response("1", { headers: { "cache-control": "max-age=4" } }));
+  } catch (_) {}
+  return false;
+}
+
+export async function onPublicPicfind({ request, env }) {
+  const origin = request.headers.get("origin");
+  if (origin) {
+    const own = new URL(request.url).host;
+    const extra = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+    let ok = false;
+    try {
+      const oh = new URL(origin).host;
+      ok = oh === own || extra.includes(origin) || extra.includes(oh);
+    } catch (_) {}
+    if (!ok) return json({ error: "Not allowed." }, 403);
+  }
+  if (!/application\/json/i.test(request.headers.get("content-type") || "")) return json({ error: "Bad request." }, 415);
+  if (Number(request.headers.get("content-length") || 0) > 4096) return json({ error: "That's too much text." }, 413);
+  let body;
+  try {
+    const text = await request.text();
+    if (text.length > 4096) return json({ error: "That's too much text." }, 413);
+    body = JSON.parse(text);
+  } catch (_) {
+    return json({ error: "Bad request." }, 400);
+  }
+  if (!body || typeof body !== "object") return json({ error: "Bad request." }, 400);
+  if (await tooSoon(request)) return json({ error: "Please wait a moment and try again." }, 429);
+  const links = {};
+  for (const k of PIC_SOURCES) if (body.links && typeof body.links[k] === "string") links[k] = body.links[k].slice(0, 400);
+  const r = await findPictures(links);
+  return json({ pictures: r.pictures });
 }

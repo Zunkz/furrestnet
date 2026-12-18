@@ -364,7 +364,7 @@
       a.href = c._s[x[0]]; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-s", x[0]);
       a.setAttribute("aria-label", T("js.mx.social.link", "{name} on {platform}", { name: c._n, platform: x[0] }));
       im.src = x[1]; im.alt = ""; im.width = 18; im.height = 16; im.draggable = false;
-      a.appendChild(im); a.appendChild(document.createTextNode(x[0])); pLinks.appendChild(a);
+      a.appendChild(im); a.appendChild(document.createTextNode(x[0] === "Instagram" ? "Insta" : x[0])); pLinks.appendChild(a);
     });
     if (c._w) { // the artist's own website: small globe icon next to the copy-link icon
       pWeb.href = c._w; pWeb.setAttribute("data-artist", c._n);

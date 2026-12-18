@@ -2,6 +2,8 @@
 // waits in the approval queue in the admin panel (see src/submissions.js).
 // If the name typed in is an artist that is already in the index, the form switches to "add missing links":
 // genres are hidden and platforms that already have a link are marked (they can still be filled in, to send a different link).
+// Clicking the picture on the card looks for the artist's picture on the sites they gave links for (POST /api/picfind, see src/picfind.js);
+// each further click shows the next one found. The picture on show goes in with the request.
 (function () {
   var btn = document.getElementById("mxSubmit");
   if (!btn) return;
@@ -23,6 +25,10 @@
     ],
     // recent tracks: four slots sharing one box; the button on the box switches slots and each slot keeps its own link
     TRACK_SLOTS = 4,
+    // the sites a recent track can come from (same list as the songs on the artist's card), and the logos the card shows for them
+    SONG_SITES = [["Spotify", /(^|\.)spotify\.com$/i], ["YouTube", /(^|\.)(youtube\.com|youtu\.be)$/i], ["Bandcamp", /(^|\.)bandcamp\.com$/i], ["SoundCloud", /(^|\.)soundcloud\.com$/i], ["Apple Music", /^music\.apple\.com$/i], ["Tidal", /(^|\.)tidal\.com$/i], ["Mixcloud", /(^|\.)mixcloud\.com$/i]],
+    SONG_LOGOS = { Spotify: "assets/icons/logo-spotify.png", YouTube: "assets/icons/logo-ytmusic.png", Bandcamp: "assets/icons/logo-bandcamp.png", SoundCloud: "assets/icons/logo-soundcloud.png", Tidal: "assets/icons/logo-tidal.png", "Apple Music": "assets/icons/logo-apple-music.png" },
+    AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>',
     COOLDOWN = 30000,
     KEY = "furrest-sub-last",
     pop = null,
@@ -31,12 +37,12 @@
 
 
   // tells a blacklisted name so under the name box (GET /api/blacklist), small red text
-  function blNote(input) {
+  function blNote(input, anchor) {
     var note = document.createElement("div"), t = 0, seq = 0;
     note.className = "bl-note";
     note.setAttribute("role", "status");
     note.hidden = true;
-    input.insertAdjacentElement("afterend", note);
+    (anchor || input).insertAdjacentElement("afterend", note);
     function check() {
       var v = input.value.trim(), n = ++seq;
       if (!v) { note.hidden = true; return; }
@@ -131,7 +137,7 @@
       e.stopPropagation();
       close();
     } else if (e.key === "Tab") {
-      var items = pop.querySelectorAll("a[href],button:not([disabled]),input:not([tabindex='-1']),textarea"),
+      var items = [].filter.call(pop.querySelectorAll("a[href],button:not([disabled]),input:not([tabindex='-1']),textarea"), function (x) { return x.offsetParent; }),
         first = items[0],
         last = items[items.length - 1];
       if (!pop.contains(document.activeElement)) {
@@ -197,173 +203,285 @@
     if (pop) return;
     popPrev = document.activeElement;
     pop = el("div", "reqpop subpop");
-    var card = el("div", "reqpop-card");
+    // the card is the artist profile card (.mx-prof): same frame, picture, name plate, link buttons, genre tags and song plates; "open" keeps the profile styles from hiding it
+    var card = el("div", "reqpop-card mx-prof");
+    card.setAttribute("open", "");
     card.setAttribute("role", "dialog");
     card.setAttribute("aria-modal", "true");
     card.setAttribute("aria-labelledby", "subT");
     card.tabIndex = -1;
     var scroll = el("div", "sub-scroll");
-    var h = el("h3");
+    // "Request" sits above the window and Send / Cancel below it, both outside the card
+    var h = el("h3", "sub-title");
     h.id = "subT";
     h.appendChild(el("span", "grad", T("js.sub.title", "Request")));
-    scroll.appendChild(h);
     var msg = el("div", "reqnote reqmsg sub-msg");
     msg.setAttribute("role", "status");
     msg.setAttribute("aria-live", "polite");
     msg.hidden = true;
     scroll.appendChild(msg);
 
-    var name = field(scroll, T("js.sub.name", "Artist name"), input("text", 120), "subName");
-    // shown under the name box (not above it) so the box doesn't jump while the name is being typed
-    blNote(name);
+    // The form is drawn as the artist's card: picture, name plate, link buttons, genre tags, songs. Each part is clicked to fill it in.
+    var links = {}, wraps = {}, cur = null; // links: social/website inputs; wraps: their buttons; cur: the existing artist the name matches, if any
+    var top = el("div", "mx-prof-top"), pic = el("div", "mx-prof-pic sub-pic"), main = el("div", "mx-prof-main");
+    pic.setAttribute("role", "button");
+    pic.tabIndex = 0;
+    pic.setAttribute("aria-label", T("js.sub.pic.find", "Find a picture from your links"));
+    // the picture shows the same silhouette as the profile card; for an artist that is already listed it shows their picture, and the card gets the same blurred picture background as the artist profile card
+    var pimg = el("img"), bg = el("div", "mx-prof-bg"), bgi = new Image(), picSeq = 0, psvg;
+    pimg.alt = "";
+    pimg.hidden = true;
+    pimg.draggable = false;
+    bgi.alt = "";
+    bg.setAttribute("aria-hidden", "true");
+    bg.appendChild(bgi);
+    bg.appendChild(el("i"));
+    card.insertBefore(bg, card.firstChild);
+    pic.innerHTML = AVATAR;
+    psvg = pic.firstChild;
+    pic.appendChild(pimg);
+    var picked = "", cands = [], candAt = -1, candKey = "", finding = false, findSeq = 0;
+    function showPic(u) {
+      pimg.hidden = !u;
+      psvg.style.display = u ? "none" : "";
+      if (u) { pimg.src = u; bgi.src = u; } else { pimg.removeAttribute("src"); bgi.removeAttribute("src"); }
+      bg.classList.toggle("on", !!u);
+    }
+    pimg.addEventListener("error", function () { showPic(""); picked = ""; });
+    // the name is typed straight into the name plate
+    var namerow = el("div", "mx-prof-namerow");
+    var name = input("text", 120, T("js.sub.name", "Artist name"));
+    name.className = "sub-name";
+    name.id = "subName";
+    name.setAttribute("aria-label", T("js.sub.name", "Artist name"));
+    namerow.appendChild(name);
+    main.appendChild(namerow);
+    // shown under the name plate (not above it) so the plate doesn't jump while the name is being typed
+    blNote(name, namerow);
+    // genres: tags on the card. The comma separated text lives in `genres` (hidden store); the tags are drawn from it.
+    var genres = input("text", 200);
+    var chips = el("div", "sub-chips"), gAdd = input("text", 60, T("js.sub.genre.add", "+ Genre"));
+    gAdd.className = "sub-chip-in";
+    gAdd.size = 7;
+    gAdd.id = "subGenres";
+    gAdd.setAttribute("aria-label", T("js.sub.genres", "Genres (separate with commas)"));
+    function gList() { return genres.value.split(",").map(function (x) { return x.trim(); }).filter(Boolean); }
+    function renderChips() {
+      chips.textContent = "";
+      gList().forEach(function (g, n) {
+        var c = el("button", "sub-chip", g);
+        c.type = "button";
+        c.setAttribute("aria-label", g + " \u00d7");
+        c.addEventListener("click", function () { var l = gList(); l.splice(n, 1); genres.value = l.join(", "); renderChips(); });
+        chips.appendChild(c);
+      });
+      chips.appendChild(gAdd);
+    }
+    function gCommit() {
+      var add = gAdd.value.split(",").map(function (x) { return x.trim(); }).filter(Boolean), l = gList();
+      gAdd.value = "";
+      add.forEach(function (g) { if (!l.some(function (x) { return x.toLowerCase() === g.toLowerCase(); })) l.push(g); });
+      genres.value = l.join(", ");
+      renderChips();
+    }
+    gAdd.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === ",") { e.preventDefault(); gCommit(); gAdd.focus({ preventScroll: true }); }
+      else if (e.key === "Backspace" && !gAdd.value) { var l = gList(); if (l.length) { l.pop(); genres.value = l.join(", "); renderChips(); gAdd.focus({ preventScroll: true }); } }
+    });
+    gAdd.addEventListener("blur", function () { if (gAdd.value.trim()) gCommit(); });
+    gAdd.addEventListener("input", function () { gAdd.size = Math.max(7, gAdd.value.length + 1); });
+    renderChips();
+    top.appendChild(pic);
+    top.appendChild(main);
+    scroll.appendChild(top);
+    scroll.appendChild(chips);
     var info = el("div", "sub-existing");
     info.setAttribute("role", "status");
     info.setAttribute("aria-live", "polite");
     info.hidden = true;
     scroll.appendChild(info);
-    var genres = field(scroll, T("js.sub.genres", "Genres (separate with commas)"), input("text", 200, T("js.sub.genres.ph", "e.g. Electronic, Ambient")), "subGenres");
-    var gl = genres.previousSibling;
-    var links = {},
-      wraps = {},
-      cur = null; // the existing artist the name matches, if any
-    scroll.appendChild(el("div", "sub-l", T("js.sub.links", "Music links")));
-    var grid = el("div", "sub-links");
-    var pvals = {}, pcur = 0;
-    PLATS.forEach(function (p) { pvals[p[0]] = ""; });
-    var lw = el("div", "sub-link sub-wide"),
-      lbox = el("div", "sub-tbox"),
-      lbtn = el("button", "sub-tbtn"),
-      lmenu = el("div", "sub-tmenu sub-lmenu"),
-      lin = input("text", 400, T("js.sub.hint.link", "Link")),
-      lopts = [];
-    lbtn.type = "button";
-    lbtn.setAttribute("aria-haspopup", "true");
-    lbtn.setAttribute("aria-expanded", "false");
-    lmenu.hidden = true;
-    lin.id = "subLink";
-    lin.className = "sub-f sub-tin";
+
+    // The buttons are the same elements and classes as the link buttons on the artist profile card (.mx-menu.mx-prof-links a), so they look exactly like them
+    function mkb(text) {
+      var a = el("a", "sub-pb", text);
+      a.href = "#";
+      a.setAttribute("role", "button");
+      return a;
+    }
+    function mkrow() { return el("div", "sub-row mx-menu mx-prof-links"); }
+    // A row of buttons with one shared strip under it: a click on a button shows that button's box in the strip (a second click closes it).
+    // `rows` holds every row's close function, so opening a box in one row closes the other row's box (both rows share the one spot under the music links)
+    var rows = [];
+    function bindRow(items, strip) {
+      var active = null;
+      function show(it) {
+        if (it) rows.forEach(function (c) { if (c !== close) c(); });
+        active = it;
+        strip.hidden = !it;
+        items.forEach(function (x) { x.n.hidden = x !== it; x.b.setAttribute("aria-pressed", x === it ? "true" : "false"); });
+        if (it) it.n.focus({ preventScroll: true });
+      }
+      function close() { if (active) show(null); }
+      rows.push(close);
+      items.forEach(function (it) {
+        it.n.hidden = true;
+        strip.appendChild(it.n);
+        it.b.setAttribute("aria-pressed", "false");
+        it.b.addEventListener("click", function (e) { e.preventDefault(); show(active === it ? null : it); });
+        it.b.addEventListener("keydown", function (e) { if (e.key === " ") { e.preventDefault(); show(active === it ? null : it); } });
+      });
+    }
+
+    // music links: one button per platform; \u2713 = already in the index; a link typed in now just turns the button to colour
+    var plRow = mkrow(), plStrip = el("div", "sub-strip"), plItems = [], pin = {}, pbtn = {}, pvals = {};
+    plStrip.hidden = true;
     function have(plat) { return cur ? linked(cur, plat) : ""; }
-    // the button names the platform the box is for; the menu marks each platform: \u2713 = already in the index, + = a link typed in now
     function linkUI() {
-      var pl = PLATS[pcur], h = have(pl[0]);
-      lbtn.textContent = pl[0] + (h ? " \u2713" : "") + " \u25BE";
-      lin.placeholder = h || T("js.sub.hint.link", "Link");
-      lin.setAttribute("aria-label", pl[0] + (pl[2] ? " username or link" : " link"));
-      lw.classList.toggle("has", !!h);
-      lopts.forEach(function (o, n) {
-        var q = PLATS[n][0], hq = have(q), t = !!pvals[q].trim();
-        o.lastChild.textContent = (hq ? "\u2713" : "") + (t ? (hq ? " +" : "+") : "");
-        o.setAttribute("aria-current", n === pcur ? "true" : "false");
-        o.setAttribute("aria-label", q + (hq ? ", already in the Music Index" : "") + (t ? ", new link added" : ""));
+      PLATS.forEach(function (p) {
+        var q = p[0], h = have(q), t = !!pvals[q].trim();
+        pbtn[q].textContent = q + (h ? " \u2713" : "");
+        pbtn[q].classList.toggle("typed", t);
+        pbtn[q].classList.toggle("empty", !h && !t); // greyed out until the platform has a link
+        pbtn[q].setAttribute("aria-label", q + (h ? ", already in the Music Index" : "") + (t ? ", new link added" : ""));
+        pin[q].placeholder = h || p[1];
       });
     }
-    function linkMenu(on) { lmenu.hidden = !on; lbtn.setAttribute("aria-expanded", on ? "true" : "false"); }
-    function linkGo(n) {
-      pvals[PLATS[pcur][0]] = lin.value;
-      pcur = n;
-      lin.value = pvals[PLATS[n][0]];
-      linkUI();
-    }
-    PLATS.forEach(function (p, n) {
-      var o = el("button", "sub-topt sub-lopt");
-      o.type = "button";
-      o.appendChild(el("span", null, p[0]));
-      o.appendChild(el("span", "sub-lmark"));
-      o.addEventListener("click", function () { linkGo(n); linkMenu(false); lin.focus({ preventScroll: true }); });
-      lopts.push(o);
-      lmenu.appendChild(o);
+    PLATS.forEach(function (p) {
+      var q = p[0], b = mkb(q), i = input("text", 400, p[1]);
+      b.setAttribute("data-p", q);
+      pvals[q] = "";
+      i.className = "sub-f";
+      i.setAttribute("aria-label", q + (p[2] ? " username or link" : " link"));
+      i.addEventListener("input", function () { pvals[q] = i.value; linkUI(); });
+      pin[q] = i;
+      pbtn[q] = b;
+      plRow.appendChild(b);
+      plItems.push({ b: b, n: i });
     });
-    lbtn.addEventListener("click", function () { linkMenu(lmenu.hidden); });
-    lin.addEventListener("input", function () { pvals[PLATS[pcur][0]] = lin.value; linkUI(); });
-    lbox.addEventListener("focusout", function (e) { if (!lbox.contains(e.relatedTarget)) linkMenu(false); });
-    lbox.appendChild(lbtn);
-    lbox.appendChild(lin);
-    lbox.appendChild(lmenu);
-    lw.appendChild(lbox);
-    grid.appendChild(lw);
-    linkUI();
-    scroll.appendChild(grid);
-    var sl = el("label", "sub-l", T("js.sub.social", "Social media (optional)"));
-    scroll.appendChild(sl);
-    var sgrid = el("div", "sub-links");
-    SOCS.forEach(function (p, n) {
-      var w = el("div", "sub-link");
-      var i = input("text", 300, p[0]);
-      i.setAttribute("aria-label", p[0] + " handle or link");
-      i.id = "subSocial" + n;
-      w.appendChild(i);
-      sgrid.appendChild(w);
-      links[p[0]] = i;
-      wraps[p[0]] = w;
-    });
-    WEB.forEach(function (p) {
-      var w = el("div", "sub-link");
-      var i = input("text", 400, p[0]);
-      i.setAttribute("aria-label", T("js.sub.web", "Website address (optional)"));
-      i.id = "subWebsite";
-      w.appendChild(i);
-      sgrid.appendChild(w);
-      links[p[0]] = i;
-      wraps[p[0]] = w;
-    });
-    scroll.appendChild(sgrid);
-    var tvals = [], tcur = 0, i;
-    for (i = 0; i < TRACK_SLOTS; i++) tvals.push("");
-    var tbox = el("div", "sub-tbox"),
-      tbtn = el("button", "sub-tbtn"),
-      tmenu = el("div", "sub-tmenu"),
-      tin = input("url", 300, T("js.sub.hint.track", "Recent track"));
-    tbtn.type = "button";
-    tbtn.setAttribute("aria-haspopup", "true");
-    tbtn.setAttribute("aria-expanded", "false");
-    tmenu.hidden = true;
-    tin.id = "subTrack";
-    tin.setAttribute("aria-label", T("js.sub.tracks", "Recent tracks (optional)"));
-    tin.className = "sub-f sub-tin";
-    var topts = [];
-    function trackUI() {
-      tbtn.textContent = "#" + (tcur + 1) + " \u25BE";
-      topts.forEach(function (o, n) {
-        var t = !!tvals[n].trim();
-        o.firstChild.textContent = "#" + (n + 1);
-        o.lastChild.textContent = t ? "+" : "";
-        o.setAttribute("aria-current", n === tcur ? "true" : "false");
-        o.setAttribute("aria-label", "#" + (n + 1) + (t ? ", new track added" : ""));
+    bindRow(plItems, plStrip);
+    main.appendChild(plRow);
+    main.appendChild(plStrip);
+
+    // social accounts and the website
+    var scRow = mkrow(), scStrip = el("div", "sub-strip"), scItems = [];
+    scStrip.hidden = true;
+    var GLOBE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>';
+    function shown(n) { return n === "Instagram" ? "Insta" : n; } // the label on the button; the platform stays "Instagram" everywhere else
+    function themed(path) { return (window.FURREST_ICONS && window.FURREST_ICONS[path]) || path; }
+    SOCS.concat(WEB).forEach(function (p) {
+      var b = mkb(), i = input("text", p[0] === "Website" ? 400 : 300, p[0]);
+      b.setAttribute("data-s", p[0]);
+      if (p[0] === "Website") {
+        b.innerHTML = GLOBE;
+        i.setAttribute("aria-label", T("js.sub.web", "Website address (optional)"));
+        i.id = "subWebsite";
+      } else {
+        var im = new Image();
+        im.src = themed("assets/icons/social-" + p[0].toLowerCase() + ".png");
+        im.alt = "";
+        im.width = 18;
+        im.height = 16;
+        im.draggable = false;
+        b.appendChild(im);
+        i.setAttribute("aria-label", p[0] + " handle or link");
+      }
+      b.appendChild(document.createTextNode(shown(p[0])));
+      i.className = "sub-f";
+      // socials and website: grey until there is a link, typed in now or already in the index
+      b.classList.add("empty");
+      i.addEventListener("input", function () {
+        var t = !!i.value.trim();
+        b.classList.toggle("typed", t);
+        b.classList.toggle("empty", !t && !(cur && linked(cur, p[0])));
       });
+      links[p[0]] = i;
+      wraps[p[0]] = b;
+      scRow.appendChild(b);
+      scItems.push({ b: b, n: i });
+    });
+    bindRow(scItems, scStrip);
+    main.insertBefore(scStrip, plStrip.nextSibling);
+    main.appendChild(scRow);
+
+    // the links to look at: what is typed in the form, or else the ones the index already has for this artist
+    function picLinks() {
+      var out = {};
+      ["Bandcamp", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"].forEach(function (q) { var v = (pvals[q] || "").trim() || have(q); if (v) out[q] = v; });
+      ["Bluesky", "Website"].forEach(function (q) { var v = links[q].value.trim() || (cur ? linked(cur, q) : ""); if (v) out[q] = v; });
+      return out;
     }
-    function trackMenu(on) { tmenu.hidden = !on; tbtn.setAttribute("aria-expanded", on ? "true" : "false"); }
-    function trackPick(n) {
-      tvals[tcur] = tin.value;
-      tcur = n;
-      tin.value = tvals[n];
-      trackMenu(false);
-      trackUI();
-      tin.focus({ preventScroll: true });
+    function findPic() {
+      if (finding) return;
+      var l = picLinks(), key = JSON.stringify(l);
+      if (!Object.keys(l).length) return say(T("js.sub.pic.none", "Add a link first.")), (pic.focus && pic.focus({ preventScroll: true }));
+      if (key === candKey && cands.length) { // same links as the last search: the next picture found
+        candAt = (candAt + 1) % cands.length;
+        picked = cands[candAt];
+        showPic(picked);
+        return;
+      }
+      if (location.protocol === "file:" || !window.fetch) return say(T("js.sub.e.file", "Submissions only work on the live site."));
+      var sq = ++findSeq;
+      finding = true;
+      say("");
+      pic.classList.add("mx-loading");
+      fetch(new URL("api/picfind", document.baseURI).href, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ links: l }) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (x) {
+          if (sq !== findSeq) return;
+          var ps = x.ok && x.d && Array.isArray(x.d.pictures) ? x.d.pictures.map(function (p) { return p && p.url; }).filter(Boolean) : [];
+          if (!ps.length) { say(x.ok ? T("js.sub.pic.empty", "No picture found.") : (x.d && x.d.error) || T("js.sub.pic.fail", "Couldn't look for a picture. Try again later.")); return; }
+          cands = ps; candAt = 0; candKey = key; picked = ps[0];
+          showPic(picked);
+        })
+        .catch(function () { if (sq === findSeq) say(T("js.sub.pic.fail", "Couldn't look for a picture. Try again later.")); })
+        .then(function () { finding = false; pic.classList.remove("mx-loading"); });
+    }
+    pic.addEventListener("click", findPic);
+    pic.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); findPic(); } });
+
+    // recent tracks: four song plates like the songs on the artist's card; a plate takes the colour and logo of the site its link is from
+    var tvals = [], tins = [], i;
+    var songs = el("div", "mx-prof-songs sub-songs");
+    function siteOf(v) {
+      var u;
+      if (!v) return "";
+      try { u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : "https://" + v); } catch (_) { return ""; }
+      for (var k = 0; k < SONG_SITES.length; k++) if (SONG_SITES[k][1].test(u.hostname)) return SONG_SITES[k][0];
+      return "";
     }
     for (i = 0; i < TRACK_SLOTS; i++) {
       (function (n) {
-        var o = el("button", "sub-topt sub-lopt");
-        o.type = "button";
-        o.appendChild(el("span"));
-        o.appendChild(el("span", "sub-lmark"));
-        o.addEventListener("click", function () { trackPick(n); });
-        topts.push(o);
-        tmenu.appendChild(o);
+        var lab = el("label", "mx-prof-song sub-song"), tw = el("span", "mx-song-t"), sm = el("small"), t = input("url", 300, T("js.sub.hint.track", "Recent track"));
+        tvals.push("");
+        t.className = "sub-song-in";
+        if (n === 0) t.id = "subTrack";
+        t.setAttribute("aria-label", T("js.sub.tracks", "Recent tracks (optional)") + " #" + (n + 1));
+        t.addEventListener("input", function () {
+          var s = siteOf(t.value.trim());
+          tvals[n] = t.value;
+          if (s) lab.setAttribute("data-p", s); else lab.removeAttribute("data-p");
+          sm.textContent = "";
+          sm.className = "";
+          if (s && SONG_LOGOS[s]) {
+            var lg = new Image();
+            lg.src = themed(SONG_LOGOS[s]);
+            lg.alt = "";
+            lg.width = 24;
+            lg.height = 24;
+            lg.draggable = false;
+            sm.appendChild(lg);
+          } else if (s) { sm.className = "mx-song-plat"; sm.textContent = s; }
+        });
+        tins.push(t);
+        tw.appendChild(t);
+        lab.appendChild(tw);
+        lab.appendChild(sm);
+        songs.appendChild(lab);
       })(i);
     }
-    tbtn.addEventListener("click", function () { trackMenu(tmenu.hidden); });
-    tin.addEventListener("input", function () { tvals[tcur] = tin.value; trackUI(); });
-    tbox.addEventListener("focusout", function (e) { if (!tbox.contains(e.relatedTarget)) trackMenu(false); });
-    tbox.appendChild(tbtn);
-    tbox.appendChild(tin);
-    tbox.appendChild(tmenu);
-    var tw = el("div", "sub-link sub-wide");
-    tw.appendChild(tbox);
-    grid.appendChild(tw);
-    trackUI();
-    var note = field(scroll, T("js.sub.note", "Anything else? (optional)"), el("textarea", "sub-f"), "subNote");
-    note.rows = 2;
-    note.maxLength = 300;
+    linkUI();
+    scroll.appendChild(songs);
     var trap = el("div", "req-trap");
     trap.setAttribute("aria-hidden", "true");
     var tl = el("label", null, "Leave this empty ");
@@ -381,27 +499,40 @@
     btns.appendChild(send);
     btns.appendChild(cancel);
     card.appendChild(scroll);
-    card.appendChild(btns);
-    pop.appendChild(card);
+    var wrap = el("div", "sub-wrap");
+    wrap.appendChild(h);
+    wrap.appendChild(card);
+    wrap.appendChild(btns);
+    pop.appendChild(wrap);
 
     // Match the typed name against the index and switch between "new artist" and "add missing links".
     function sync() {
       var r = findArtist(name.value);
       if (r === cur) return;
       cur = r;
-      // an artist that is already listed shows its current genres, which can be corrected
-      if (r) { genres.value = r[1] || ""; genres.dataset.orig = r[1] || ""; }
-      else if (genres.dataset.orig !== undefined) { if (genres.value === genres.dataset.orig) genres.value = ""; delete genres.dataset.orig; }
-      // an artist that is listed: start on the first platform that has no link yet
-      if (r && have(PLATS[pcur][0]) && !lin.value.trim()) {
-        for (var k = 0; k < PLATS.length; k++) if (!have(PLATS[k][0])) { linkGo(k); break; }
+      var sq = ++picSeq;
+      picked = ""; cands = []; candAt = -1; candKey = ""; finding = false; findSeq++; pic.classList.remove("mx-loading");
+      showPic("");
+      if (r && location.protocol !== "file:" && window.fetch) {
+        fetch("/api/artist?name=" + encodeURIComponent(r[0]), { cache: "no-cache" })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (d) {
+            if (sq !== picSeq || !d) return;
+            // like the profile card: a Spotify picture only counts while the artist's Spotify ID is still the same one
+            showPic(d.pic || (!d.sp || d.sp === r[4] ? d.img : "") || "");
+          })
+          .catch(function () {});
       }
+      // an artist that is already listed shows its current genres, which can be corrected
+      if (r) { genres.value = r[1] || ""; genres.dataset.orig = r[1] || ""; renderChips(); }
+      else if (genres.dataset.orig !== undefined) { if (genres.value === genres.dataset.orig) genres.value = ""; delete genres.dataset.orig; renderChips(); }
       linkUI();
       WEB.concat(SOCS).forEach(function (p) {
         var i = links[p[0]],
           has = r ? linked(r, p[0]) : "";
-        wraps[p[0]].classList.toggle("has", !!has);
         i.placeholder = has ? p[0] + " \u2713 " + has : p[0]; // the platform, plus the link we have now
+        wraps[p[0]].lastChild.nodeValue = shown(p[0]) + (has ? " \u2713" : "");
+        wraps[p[0]].classList.toggle("empty", !has && !i.value.trim());
       });
       info.hidden = !r;
       info.textContent = "";
@@ -415,9 +546,15 @@
       msg.hidden = !t;
       if (t) msg.scrollIntoView({ block: "nearest" });
     }
+    // any button pressed in the form (platforms, picture, Send, Cancel...) clears the message first; if that press has something to say, it says it again right after
+    pop.addEventListener("click", function (e) {
+      if (!msg.hidden && e.target.closest && e.target.closest('a, button, [role="button"]')) say("");
+    }, true);
     function showSent() {
       scroll.innerHTML = "";
+      wrap.classList.add("sub-sent");
       btns.parentNode.removeChild(btns);
+      h.parentNode.removeChild(h);
       var ck = el("div", "sub-check", "\u2713");
       ck.setAttribute("aria-hidden", "true");
       scroll.appendChild(ck);
@@ -433,19 +570,21 @@
       c.type = "button";
       c.addEventListener("click", close);
       b.appendChild(c);
-      card.appendChild(b);
+      wrap.appendChild(b);
       c.focus({ preventScroll: true });
     }
     function submit() {
       if (busy) return;
       sync();
+      gCommit();
       var n = name.value.trim(),
         g = genres.value.trim(),
         gChanged = !!cur && !!g && g.toUpperCase().split(",").map(function (x) { return x.trim(); }).filter(Boolean).sort().join() !== String(cur[1] || "").toUpperCase().split(",").map(function (x) { return x.trim(); }).filter(Boolean).sort().join(),
+        clearAll = !!cur && !g && !!String(cur[1] || "").trim(), // an artist that has genres, with every one taken off
         l = {},
         any = false,
-        firstOpen = lin;
-      pvals[PLATS[pcur][0]] = lin.value;
+        firstOpen = null;
+      if (clearAll) gChanged = true;
       PLATS.concat(WEB, SOCS).forEach(function (p, n) {
         var i = links[p[0]],
           v = n < PLATS.length ? pvals[p[0]].trim() : i.disabled ? "" : i.value.trim();
@@ -455,11 +594,10 @@
           if (n < PLATS.length || cur) any = true;
         }
       });
-      tvals[tcur] = tin.value;
       var tr = tvals.map(function (v) { return v.trim(); }).filter(Boolean), anyTr = tr.length > 0;
       if (!n) return say(T("js.sub.e.name", "Please add your artist name.")), name.focus();
       if (!cur && !g) return say(T("js.sub.e.genre", "Please add at least one genre.")), genres.focus();
-      if (!any && !gChanged && !(cur && anyTr)) return say(cur ? T("js.sub.e.link.edit", "Please add a link or change the genres.") : T("js.sub.e.link", "Please add at least one link to your music.")), (firstOpen || name).focus();
+      if (!any && !gChanged && !(cur && (anyTr || picked))) return say(cur ? T("js.sub.e.link.edit", "Please add a link or change the genres.") : T("js.sub.e.link", "Please add at least one link to your music.")), (firstOpen || name).focus();
       var w = wait();
       if (w > 0) return say(T("js.sub.e.wait", "Please wait {n}s before sending another submission.", { n: Math.ceil(w / 1000) }));
       if (location.protocol === "file:") return say(T("js.sub.e.file", "Submissions only work on the live site."));
@@ -470,7 +608,7 @@
       fetch(endpoint(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: n, genres: g, links: l, tracks: tr, note: note.value.trim(), website: ti.value })
+        body: JSON.stringify({ name: n, genres: g, clearGenres: clearAll, links: l, tracks: tr, pic: picked, note: "", website: ti.value })
       })
         .then(function (r) {
           return r

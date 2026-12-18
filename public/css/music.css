@@ -375,8 +375,7 @@
   .mx-row .mx-fbtn, .mx-row .mx-count, .mx-row .mx-submit { padding-left: 11px; padding-right: 11px; font-size: 16px; }
   .mx-row .mx-fbtn { gap: 6px; }
 }
-.subpop .reqpop-card { max-width: 580px; text-align: left; padding: 30px 28px 24px; }
-.subpop .sub-scroll { max-height: calc(100vh - 190px); max-height: calc(100dvh - 190px); overflow-y: auto; padding: 2px 6px 4px; margin: 0 -6px; overscroll-behavior: contain; }
+.subpop .sub-scroll { max-height: calc(100vh - 250px); max-height: calc(100dvh - 250px); overflow-y: auto; padding: 2px 6px 4px; margin: 0 -6px; overscroll-behavior: contain; }
 .subpop h3 { text-align: center; margin-bottom: 8px; }
 .sub-intro { margin: 0 0 6px; text-align: center; color: var(--soft); line-height: 1.5; }
 .sub-l { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); }
@@ -404,7 +403,7 @@ textarea.sub-f { resize: vertical; min-height: 64px; }
 .sub-lp { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: var(--soft); }
 .sub-msg { margin: 12px 0 0; }
 .sub-btns { margin-top: 16px; }
-@media (max-width: 560px) { .sub-links { grid-template-columns: 1fr; } .subpop .reqpop-card { padding: 26px 18px 20px; } }
+@media (max-width: 560px) { .sub-links { grid-template-columns: 1fr; } }
 
 /* filter panel: always scrolls on its own (size is set in music.js to fit under the sticky bar) */
 .mx-filters { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable; }
@@ -1081,3 +1080,90 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n+3) { --pf-q: polygon(3px 0, 100% 3px, calc(100% - 5px) 100%, 0 calc(100% - 4px)); --tilt: -0.2deg; }
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n+4) { --pf-q: polygon(0 4px, calc(100% - 2px) 0, 100% 100%, 5px calc(100% - 3px)); --tilt: 0.65deg; }
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n) { --pf-q: polygon(4px 2px, 100% 0, calc(100% - 3px) calc(100% - 2px), 0 100%); --tilt: -0.4deg; }
+
+/* Request form drawn as the artist popup: the card, picture, name plate, link buttons, genre tags and songs use the profile card's own classes (.mx-prof ...), so they look the same; only the fields are new */
+.sub-wrap { width: min(700px, 100%); display: flex; flex-direction: column; gap: 14px; }
+.sub-wrap.sub-sent { width: min(460px, 100%); }
+.sub-wrap .sub-btns { margin-top: 0; }
+.subpop { background: rgba(var(--tc-c23), 0.72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.subpop .reqpop-card.mx-prof {
+  position: relative; inset: auto; z-index: auto; width: 100%; max-width: none; max-height: none; margin: 0; overflow: visible; animation: none;
+  padding: 31px 31px 29px; border: 0; clip-path: none; box-shadow: none; text-align: left; color: #fff; background: rgba(var(--tc-panel), 0.98);
+}
+.subpop .reqpop-card.mx-prof::before { display: none; }
+.subpop .reqpop-card > .mx-prof-bg::after { inset: 0; }
+@media (max-width: 640px) { .subpop .reqpop-card.mx-prof { padding: 25px 21px 23px; } }
+@media (max-width: 520px) { .subpop .reqpop-card.mx-prof { padding: 23px 19px 21px; } }
+.subpop .sub-title { margin: 0; text-align: center; font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; font-size: 44px; line-height: 1; letter-spacing: 0.01em; }
+.subpop .reqpop-card h3 { text-align: center; }
+.sub-pic img[hidden] { display: none; }
+.sub-pic { cursor: pointer; }
+.sub-pic:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* name plate: the name is typed straight into it */
+.subpop .mx-prof-namerow { justify-self: stretch; flex-wrap: nowrap; }
+.subpop .mx-prof-namerow::before { transition: background 0.2s; }
+.subpop .mx-prof-namerow:hover::before, .subpop .mx-prof-namerow:focus-within::before { background: rgba(var(--tc-edge), 0.85); }
+.sub-name {
+  flex: 1 1 auto; min-width: 0; width: 100%; box-sizing: border-box; margin: 0 4px 0 0; padding: 0; color: #fff; background: transparent; border: 0; border-radius: 0;
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 36px; line-height: 1.05; letter-spacing: 0.03em; text-transform: uppercase; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+}
+.sub-name::placeholder { color: #fff; opacity: 0.38; }
+.sub-name:focus { outline: none; }
+@media (max-width: 640px) { .sub-name { font-size: 24px; } }
+/* the box that opens under a row of buttons */
+.subpop .sub-strip { margin-top: 0; }
+.subpop .sub-strip .sub-f { padding: 9px 12px; font-size: 15px; color: #fff; background: var(--pf-dark); border: 2px solid rgba(var(--tc-edge), 0.55); }
+.subpop .sub-strip .sub-f:hover, .subpop .sub-strip .sub-f:focus { border-color: rgb(var(--tc-hi)); }
+.sub-pb { cursor: pointer; user-select: none; }
+.sub-pb[aria-pressed="true"] { transform: translateY(-2px) rotate(var(--tilt)); }
+.sub-pb[aria-pressed="true"]:not([data-p]):not([data-s])::after { background: rgb(var(--tc-hi)); }
+.sub-pb.typed::before { background: color-mix(in srgb, var(--frame) 48%, rgb(var(--tc-panel))); }
+@media (max-width: 640px) {
+  .subpop .sub-strip, .subpop .bl-note { flex: 1 1 100%; order: 3; }
+  .subpop .bl-note { order: 2; margin: 0; }
+}
+
+/* genre tags: the profile card's dark square labels; click one to remove it */
+.subpop .sub-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 18px; }
+.subpop .sub-chip, .subpop .sub-chip-in { font-family: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; line-height: 1.3; padding: 5px 12px; color: #e8e8f2; border-radius: 0; clip-path: none; }
+.subpop .sub-chip { cursor: pointer; background: var(--pf-dark); border: 1px solid rgba(var(--tc-edge), 0.5); text-transform: lowercase; }
+.subpop .sub-chip::first-letter { text-transform: uppercase; }
+.subpop .sub-chip::after { content: "\00d7"; margin-left: 8px; opacity: 0.6; }
+.subpop .sub-chip:hover::after, .subpop .sub-chip:focus-visible::after { opacity: 1; }
+.subpop .sub-chip:hover, .subpop .sub-chip:focus-visible { outline: none; border-color: rgb(var(--tc-hi)); }
+.subpop .sub-chip-in { width: auto; min-width: 70px; background: transparent; border: 1px dashed rgba(var(--tc-edge), 0.55); }
+.subpop .sub-chip-in::placeholder { color: #e8e8f2; opacity: 0.6; }
+.subpop .sub-chip-in:hover, .subpop .sub-chip-in:focus { outline: none; border-color: rgb(var(--tc-hi)); }
+
+/* the note about an artist that is already listed */
+.subpop .sub-existing { margin: 14px 0 0; padding: 10px 14px; border: 1px solid rgba(var(--tc-edge), 0.5); border-radius: 0; background: var(--pf-dark); color: #e8e8f2; }
+
+/* recent tracks: the profile card's song plates with a box in them; the frame is neutral until a link is typed, then takes the site's colour */
+.sub-song { cursor: text; }
+.sub-song .mx-song-t { display: block; }
+.sub-song-in {
+  display: block; width: 100%; box-sizing: border-box; height: 26px; margin: 0; padding: 0; color: #fff; background: transparent; border: 0; border-radius: 0;
+  font: 600 15px/26px "Figtree", system-ui, sans-serif; letter-spacing: 0;
+}
+.sub-song-in::placeholder { color: #fff; opacity: 0.55; font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 21px; letter-spacing: 0.02em; }
+.sub-song-in:focus { outline: none; }
+.subpop .mx-prof-songs .sub-song.sub-song:not([data-p]) { --frame: rgba(var(--tc-edge), 0.6); }
+.subpop .mx-prof-songs .sub-song:focus-within::before { background: color-mix(in srgb, var(--frame) 48%, rgb(var(--tc-panel))); }
+@media (max-width: 520px) { .sub-song-in::placeholder { font-size: 22px; } }
+
+/* request form: a platform with no link yet is greyed out; it comes back to colour on hover or while its box is open */
+.sub-pb { transition: filter 0.15s, opacity 0.15s; }
+.sub-pb.empty:not(:hover):not(:focus-visible):not([aria-pressed="true"]) { filter: grayscale(1) brightness(0.9); opacity: 0.55; }
+
+/* request form picture: hovering darkens it and shows a plain-text refresh arrow, since a click looks for another picture */
+.sub-pic { position: relative; }
+.sub-pic::after {
+  content: "\21BB\FE0E"; color: #fff; font-family: system-ui, "Segoe UI Symbol", "DejaVu Sans", sans-serif; font-weight: 700; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
+  font-size: 56px; line-height: 1; background: rgba(0, 0, 0, 0.55); opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
+}
+@media (hover: hover) { .sub-pic:hover::after { opacity: 1; } }
+.sub-pic:focus-visible::after { opacity: 1; }
+.sub-pic.mx-loading::after { opacity: 0; }
+@media (max-width: 640px) { .sub-pic::after { font-size: 44px; } }
+@media (prefers-reduced-motion: reduce) { .sub-pic::after { transition: none; } }

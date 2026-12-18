@@ -5,6 +5,7 @@ import { loadMenus, applyMenus } from "./menus.js";
 import { loadTheme, applyTheme, changesPages } from "./theme.js";
 import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
+import { onPublicPicfind } from "./picfind.js";
 import { blacklistLookup } from "./blocklist.js";
 import { servePublicProfile } from "./profiles.js";
 import { embedRequest, addEmbed } from "./embed.js";
@@ -53,6 +54,7 @@ const handle = {
     if (url.pathname === "/api/submit") {
       return request.method === "POST" ? onSubmitPost({ request, env }) : onSubmitOther();
     }
+    if (url.pathname === "/api/picfind" && request.method === "POST") return onPublicPicfind({ request, env });
     if (url.pathname === "/api/artist" && request.method === "GET" && env.ASSET_STORE) return servePublicProfile(request, env);
     const admin = await handleAdmin(request, env);
     if (admin) return admin;

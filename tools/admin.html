@@ -3257,16 +3257,19 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     prevB.addEventListener("click", function () {
       var live = {}, loose = {}, seen = {}, g = { add: [], same: [], like: [], multi: [], black: [], rep: 0 };
       liveEntries().forEach(function (e) { live[lc(e.row[0])] = 1; var n = normName(e.row[0]); if (!loose[n]) loose[n] = e.row[0]; });
+      var keep = [];
       ta.value.split(/\r?\n/).forEach(function (line) {
         var name = line.replace(/\s+/g, " ").trim(); if (!name) return;
         var k = lc(name); if (seen[k]) { g.rep++; return; } seen[k] = 1;
         if (live[k]) { g.same.push(name); return; }
+        keep.push(line.trim());
         if (isBl(name)) { g.black.push(name + blWhy(isBl(name))); return; }
         var n = normName(name);
         if (loose[n]) { g.like.push({ label: name, note: "looks like " + loose[n] }); return; }
         if (MULTI.test(name)) { g.multi.push({ label: name, note: "may credit two artists" }); return; }
         g.add.push({ label: name, name: name });
       });
+      ta.value = keep.join("\n");
       g.like.forEach(function (x) { x.name = x.label; }); g.multi.forEach(function (x) { x.name = x.label; });
       out.innerHTML = "";
       out.appendChild(el("div", "meta", g.add.length + " new · " + g.same.length + " already on the index · " + g.like.length + " look-alikes · " + g.multi.length + " may credit two artists" + (g.black.length ? " · " + g.black.length + " blacklisted (skipped)" : "") + (g.rep ? " · " + g.rep + " repeated" : "")));

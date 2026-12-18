@@ -287,14 +287,16 @@ export const missingPlats = (row) => PLATS.filter((p) => !hasLink(row, p));
    A platform with no link gets it; a platform that already has a different link is replaced (the admin sees both before approving).
    A platform that gets a link is switched back on if it had been hidden.
    Returns { row, fresh: [platforms that changed], replaced: [the ones that had a link before] } or { error }. */
-export function mergeOffered(cur, offered) {
+export function mergeOffered(cur, offered, clearGenres) {
   const [name, genres0, plats, onRadio, sp0, links0, hidden0] = fullRow(cur);
   const o = fullRow(offered);
   // genres: a non-empty offered list that differs from the current one replaces it
   const norm = (g) => String(g || "").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
   const og = norm(o[1]), cg = norm(genres0);
-  const genresChanged = og.length > 0 && (og.length !== cg.length || og.some((g) => !cg.includes(g)));
-  const genres = genresChanged ? og.join(", ") : genres0;
+  // clearGenres: the artist asked for every genre to be taken off (an empty offered list otherwise means "no change")
+  const clearAll = !!clearGenres && !og.length && cg.length > 0;
+  const genresChanged = clearAll || (og.length > 0 && (og.length !== cg.length || og.some((g) => !cg.includes(g))));
+  const genres = clearAll ? "" : genresChanged ? og.join(", ") : genres0;
   let sp = sp0;
   const links = { ...links0 };
   const fresh = [];
@@ -333,7 +335,7 @@ export async function addArtist(env, url, row, ctx) {
 /* Approves a request to add links to an artist that is already in the index. `offered` is the queued row (links only);
    `edited` (optional) is the whole row as the admin changed it in the editor. Saved like any other edit of an artist:
    a shipped artist goes in "removed" with its new row in "added"; one that was added by hand is replaced in place. */
-export async function updateArtist(env, url, offered, edited, ctx) {
+export async function updateArtist(env, url, offered, edited, ctx, clearGenres) {
   const ed = await loadArtists(env, true);
   const cur = (await liveRows(env, url)).get(lc(offered[0]));
   if (!cur) return { error: `${offered[0]} isn't in the Music Index any more.`, status: 404 };
@@ -347,7 +349,7 @@ export async function updateArtist(env, url, offered, edited, ctx) {
     replaced = fresh.filter((p) => hasLink(cur, p));
     genresDone = fullRow(row)[1] !== (cur[1] || "");
   } else {
-    const m = mergeOffered(cur, offered);
+    const m = mergeOffered(cur, offered, clearGenres);
     if (m.error) return { error: m.error, status: 400 };
     if (!m.fresh.length && !m.genres) return { error: `${cur[0]} already has those changes.`, status: 409 };
     row = m.row;
