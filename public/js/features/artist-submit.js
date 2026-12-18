@@ -332,14 +332,14 @@
       });
     }
 
-    // music links: one button per platform; \u2713 = already in the index; a link typed in now just turns the button to colour
+    // music links: one button per platform; a link typed in now just turns the button to colour
     var plRow = mkrow(), plStrip = el("div", "sub-strip"), plItems = [], pin = {}, pbtn = {}, pvals = {};
     plStrip.hidden = true;
     function have(plat) { return cur ? linked(cur, plat) : ""; }
     function linkUI() {
       PLATS.forEach(function (p) {
         var q = p[0], h = have(q), t = !!pvals[q].trim();
-        pbtn[q].textContent = q + (h ? " \u2713" : "");
+        pbtn[q].textContent = q;
         pbtn[q].classList.toggle("typed", t);
         pbtn[q].classList.toggle("empty", !h && !t); // greyed out until the platform has a link
         pbtn[q].setAttribute("aria-label", q + (h ? ", already in the Music Index" : "") + (t ? ", new link added" : ""));
@@ -530,15 +530,14 @@
       WEB.concat(SOCS).forEach(function (p) {
         var i = links[p[0]],
           has = r ? linked(r, p[0]) : "";
-        i.placeholder = has ? p[0] + " \u2713 " + has : p[0]; // the platform, plus the link we have now
-        wraps[p[0]].lastChild.nodeValue = shown(p[0]) + (has ? " \u2713" : "");
+        i.placeholder = has ? p[0] + " " + has : p[0]; // the platform, plus the link we have now
+        wraps[p[0]].lastChild.nodeValue = shown(p[0]);
         wraps[p[0]].classList.toggle("empty", !has && !i.value.trim());
       });
       info.hidden = !r;
       info.textContent = "";
       if (!r) return;
       info.appendChild(el("b", null, r[0]));
-      info.appendChild(document.createTextNode(" is already in the Music Index. Add links for the platforms it is missing, or correct its genres. If a platform marked \u2713 has the wrong link, send the right one and we will check it."));
     }
 
     function say(t) {
