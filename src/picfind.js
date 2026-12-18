@@ -10,6 +10,7 @@ const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Geck
 const MAX_URL = 500; // the profile's picture link can't be longer (see profiles.js)
 const MAX_HTML = 400 * 1024;
 const HOSTS = {
+  Spotify: /(^|\.)spotify\.com$/i,
   SoundCloud: /(^|\.)soundcloud\.com$/i,
   YouTube: /(^|\.)(youtube\.com|youtu\.be)$/i,
   "Apple Music": /(^|\.)music\.apple\.com$/i,
@@ -98,7 +99,10 @@ export async function findPictures(links) {
     const raw = given[source];
     if (!raw || typeof raw !== "string") continue;
     let v = String(raw).trim().slice(0, 400);
-    v = source === "Website" ? cleanWebsite(v) || "" : userLink(source, v);
+    if (source === "Spotify") {
+      const m = /artist\/([A-Za-z0-9]{22})/.exec(v) || /^([A-Za-z0-9]{22})$/.exec(v);
+      v = m ? "https://open.spotify.com/artist/" + m[1] : "";
+    } else v = source === "Website" ? cleanWebsite(v) || "" : userLink(source, v);
     const u = publicUrl(v, HOSTS[source]);
     if (u) jobs.push([source, () => fromPage(source, u)]);
     else notes.push(source + ": that isn't a web address I can open");

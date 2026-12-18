@@ -406,7 +406,7 @@
     // the links to look at: what is typed in the form, or else the ones the index already has for this artist
     function picLinks() {
       var out = {};
-      ["Bandcamp", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"].forEach(function (q) { var v = (pvals[q] || "").trim() || have(q); if (v) out[q] = v; });
+      ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"].forEach(function (q) { var v = (pvals[q] || "").trim() || have(q); if (v) out[q] = v; });
       ["Bluesky", "Website"].forEach(function (q) { var v = links[q].value.trim() || (cur ? linked(cur, q) : ""); if (v) out[q] = v; });
       return out;
     }
