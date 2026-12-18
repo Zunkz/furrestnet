@@ -385,6 +385,20 @@
 .sub-f:hover { border-color: var(--lav); }
 .sub-f:focus { outline: none; border-color: var(--lav); }
 textarea.sub-f { resize: vertical; min-height: 64px; }
+.sub-tbox { position: relative; display: flex; align-items: stretch; }
+.sub-tbtn { flex: none; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: rgba(var(--tc-edge), 0.35); border: 3px solid rgba(var(--tc-edge), 0.55); border-right: 0; border-radius: 0; padding: 0 14px; cursor: pointer; white-space: nowrap; }
+.sub-tbtn:hover, .sub-tbtn:focus-visible, .sub-tbtn[aria-expanded="true"] { border-color: var(--lav); outline: none; }
+.sub-tin { flex: 1 1 auto; min-width: 0; }
+.sub-tmenu { position: absolute; left: 0; top: 100%; z-index: 3; display: flex; flex-direction: column; min-width: 90px; background: rgba(14, 10, 52, 0.98); border: 3px solid var(--lav); }
+.sub-tmenu[hidden] { display: none; }
+.sub-topt { font: inherit; font-size: 15px; text-align: left; color: var(--ink); background: none; border: 0; padding: 10px 14px; cursor: pointer; }
+.sub-topt:hover, .sub-topt:focus-visible { background: rgba(var(--tc-edge), 0.5); outline: none; }
+.sub-topt[aria-current="true"] { font-weight: 700; color: var(--cyan); }
+.sub-wide { grid-column: 1 / -1; }
+.sub-check { width: 72px; height: 72px; margin: 8px auto 14px; display: grid; place-items: center; font-size: 42px; font-weight: 800; line-height: 1; color: #fff; background: rgba(90, 220, 140, 0.22); border: 3px solid rgba(90, 220, 140, 0.75); clip-path: polygon(0 0, 100% 4px, calc(100% - 3px) 100%, 3px calc(100% - 5px)); }
+.sub-lmenu { min-width: 200px; }
+.sub-lopt { display: flex; justify-content: space-between; gap: 22px; white-space: nowrap; }
+.sub-lmark { color: var(--cyan); font-weight: 700; }
 .sub-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 .sub-link { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sub-lp { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: var(--soft); }
@@ -407,13 +421,6 @@ html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll
 .mx-share:hover, .mx-share:focus-visible { color: var(--cyan); transform: translateY(-1px); }
 .mx-share:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 .mx-share .i-ok { display: none; }
-/* the artist's own website: a globe after the copy-link icon on the profile pop-up */
-.mx-web { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 6px 0 0 2px; color: var(--mute); transition: color 0.2s, transform 0.2s; }
-.mx-web[hidden] { display: none; }
-.mx-web svg { width: 17px; height: 17px; }
-.mx-web:hover, .mx-web:focus-visible { color: var(--cyan); transform: translateY(-1px); }
-.mx-web:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-@media (max-width: 640px) { .mx-web { margin-top: 12px; } }
 .mx-copied { color: var(--cyan); }
 .mx-copied .i-link { display: none; }
 .mx-copied .i-ok { display: block; }
@@ -1045,3 +1052,18 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   .mx-prof-links.mx-menu a { padding: 5.5px 6px 6.5px; }
   .mx-prof-namerow { padding: 6px 8px 7px 12px; }
 }
+
+
+/* website button sits with the social links */
+.mx-prof-links.mx-menu a[data-s] { display: inline-flex; align-items: center; gap: 8px; }
+.mx-prof-links.mx-menu a[data-s] img { width: 18px; height: auto; flex: none; }
+.mx-prof-links.mx-menu a[data-s] svg { width: 18px; height: 18px; flex: none; }
+.mx-prof-links.mx-menu a[data-s][data-s="Website"] { --frame: var(--cyan); }
+.mx-prof-links.mx-menu a[data-s][data-s="Website"]:hover::after, .mx-prof-links.mx-menu a[data-s][data-s="Website"]:focus-visible::after { background: var(--cyan); }
+.mx-prof-links.mx-menu a[data-s][data-s="Bluesky"] { --frame: #1185fe; }
+.mx-prof-links.mx-menu a[data-s][data-s="Bluesky"]:hover::after, .mx-prof-links.mx-menu a[data-s][data-s="Bluesky"]:focus-visible::after { background: #1185fe; }
+.mx-prof-links.mx-menu a[data-s][data-s="Twitter"] { --frame: #1d9bf0; }
+.mx-prof-links.mx-menu a[data-s][data-s="Twitter"]:hover::after, .mx-prof-links.mx-menu a[data-s][data-s="Twitter"]:focus-visible::after { background: #1d9bf0; }
+.mx-prof-links.mx-menu a[data-s][data-s="Instagram"] { --frame: #d62976; }
+.mx-prof-links.mx-menu a[data-s][data-s="Instagram"]:hover::after, .mx-prof-links.mx-menu a[data-s][data-s="Instagram"]:focus-visible::after { background: #d62976; }
+.mx-prof-links.mx-menu a[data-s] { display: flex; justify-content: center; }

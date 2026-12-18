@@ -9,6 +9,9 @@
 // The queue is one small file in R2 (submissions.json). Writes are conditional on the file's etag, so two
 // submissions arriving at the same moment can't overwrite each other.
 import { blockChecker, blockMessage } from "./blocklist.js";
+import { songLink, getProfile, saveProfiles } from "./profiles.js";
+import { songTitle } from "./songtitle.js";
+import { spotifyItem } from "./lookup.js";
 import { cleanRow, PLATS, SOCIALS, cleanSocial, socialHint, cleanWebsite, userLink, USERNAME_PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, linkOf } from "./artists.js";
 const OFFERABLE = [...PLATS, "Website", ...SOCIALS]; // links a visitor can send: music platforms, their own website, then Bluesky / Twitter
 
@@ -23,6 +26,7 @@ function withHidden(row) {
   return r;
 }
 
+const MAX_TRACK_LINKS = 4; // the "Recent tracks" slots on the request form
 const KEY = "submissions.json";
 const MAX_PENDING = 100;
 const MAX_TRACKS = 200;
@@ -167,9 +171,23 @@ export async function onSubmitPost({ request, env }) {
   const web = cleanWebsite(clean(given.Website, 400));
   if (web === null || (web && !/^https:/i.test(web))) return fail("The Website box needs a web address starting with https://", 400);
   if (web) links.Website = web;
+  // recent tracks: up to 4 song or album links (any of the supported sites), shown on the artist's pop-up once approved
+  const tracks = [];
+  const gt = Array.isArray(body.tracks) ? body.tracks.slice(0, MAX_TRACK_LINKS) : [];
+  for (let n = 0; n < gt.length; n++) {
+    const raw = clean(gt[n], 300);
+    if (!raw) continue;
+    let u;
+    try { u = new URL(raw); } catch (_) {}
+    const m = u && u.protocol === "https:" && u.hostname.toLowerCase() === "open.spotify.com" && /\/(?:intl-[a-z-]+\/)?(track|album)\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/.exec(u.pathname);
+    const it = m ? null : songLink(raw);
+    if (!m && !it) return fail(`Track ${n + 1} needs to be a song or album link from Spotify, YouTube, Bandcamp, SoundCloud, Apple Music, Tidal or Mixcloud, starting with https://`, 400);
+    const t = m ? { p: "Spotify", t: m[1], id: m[2] } : { p: it.p, u: it.u };
+    if (!tracks.some((x) => (x.id || x.u) === (t.id || t.u))) tracks.push(t);
+  }
   const hasMusic = !!spotify || PLATS.some((p) => links[p]);
   // a new artist needs a link to their music; for one that is already listed, a website, Bluesky or Twitter link on its own is fine
-  if (!hasMusic && !(existing && (genresChanged || ["Website", ...SOCIALS].some((k) => links[k])))) return fail("Please add at least one link to your music.", 400);
+  if (!hasMusic && !(existing && (genresChanged || tracks.length || ["Website", ...SOCIALS].some((k) => links[k])))) return fail("Please add at least one link to your music.", 400);
 
   // same checks the admin panel uses when it adds an artist; onRadio is never set from here
   const hidden = existing ? [] : PLATS.filter((p) => (p === "Spotify" ? !spotify : !links[p]));
@@ -178,10 +196,11 @@ export async function onSubmitPost({ request, env }) {
 
   if (existing) {
     const f = fullRow(c.row);
-    if (!genresChanged && !OFFERABLE.some((p) => linkOf(f, p) && linkOf(f, p) !== linkOf(existing, p))) return fail(`${existing[0]} already has ${OFFERABLE.filter((p) => linkOf(f, p)).length > 1 ? "those links" : "that link"}.`, 409);
+    if (!genresChanged && !tracks.length && !OFFERABLE.some((p) => linkOf(f, p) && linkOf(f, p) !== linkOf(existing, p))) return fail(`${existing[0]} already has ${OFFERABLE.filter((p) => linkOf(f, p)).length > 1 ? "those links" : "that link"}.`, 409);
   }
   const entry = { id: crypto.randomUUID(), at: Date.now(), row: c.row, note };
   if (existing) entry.update = true;
+  if (tracks.length) entry.tracks = tracks;
   let r;
   try {
     r = await mutateQueue(env, (items) => {
@@ -189,7 +208,7 @@ export async function onSubmitPost({ request, env }) {
         // the same links may already be waiting from someone else
         const pairs = (row) => OFFERABLE.filter((p) => linkOf(fullRow(row), p)).map((p) => p + "|" + linkOf(fullRow(row), p)).concat(row[1] ? ["genres|" + row[1]] : []);
         const waiting = new Set(items.filter((s) => s.update && s.row && lc(s.row[0]) === lc(existing[0])).flatMap((s) => pairs(s.row)));
-        if (pairs(c.row).every((x) => waiting.has(x))) return { error: `Those changes for ${existing[0]} have already been sent and are waiting for review.`, status: 409 };
+        if (!tracks.length && pairs(c.row).every((x) => waiting.has(x))) return { error: `Those changes for ${existing[0]} have already been sent and are waiting for review.`, status: 409 };
       } else if (items.some((s) => s.row && !s.update && lc(s.row[0]) === lc(name))) return { error: `${name} has already been submitted and is waiting for review.`, status: 409 };
       if (items.filter((s) => s.row).length >= MAX_PENDING) return { error: "We have a lot of submissions waiting right now. Please try again later.", status: 503 };
       return { items: [...items, entry] };
@@ -229,7 +248,8 @@ export async function describeSubmissions(env, url) {
   } catch (_) {}
   const tracks = q.items.filter((s) => s.kind === "track").map((s) => ({ id: s.id, at: s.at, name: s.name || "", bluesky: s.bluesky || null, twitter: s.twitter || null, instagram: s.instagram || null, note: s.note || "", links: Array.isArray(s.links) ? s.links : [], more: s.more || 0 }));
   const submissions = q.items.filter((s) => s.row).map((s) => {
-    if (!s.update) return { id: s.id, at: s.at, row: withHidden(s.row), contact: s.contact || "", note: s.note || "", dup: rows.has(lc(s.row[0])) };
+    const tr = Array.isArray(s.tracks) ? s.tracks.map((x) => [x.p, x.id ? "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id : x.u]) : [];
+    if (!s.update) return { id: s.id, at: s.at, tracks: tr, row: withHidden(s.row), contact: s.contact || "", note: s.note || "", dup: rows.has(lc(s.row[0])) };
     // links for an artist that is already listed: show the artist as it would be after approving, and which links are the new ones
     const cur = rows.get(lc(s.row[0]));
     const o = fullRow(s.row);
@@ -238,9 +258,32 @@ export async function describeSubmissions(env, url) {
     // [platform, link, is it a change, the link it would replace ("" if none)]
     const offered = OFFERABLE.filter((p) => linkOf(o, p)).map((p) => [p, full(o, p), !!cur && !m.error && m.fresh.includes(p), cur && !m.error && (m.replaced || []).includes(p) ? full(cur, p) : ""]);
     const genresNew = !!cur && !m.error && !!m.genres;
-    return { id: s.id, at: s.at, update: true, gone: !cur, genresNew, oldGenres: genresNew ? cur[1] || "" : "", noop: !!cur && !m.error && !m.fresh.length && !genresNew, row: m.error || !cur ? o : m.row, offered, contact: s.contact || "", note: s.note || "", dup: false };
+    return { id: s.id, at: s.at, tracks: tr, update: true, gone: !cur, genresNew, oldGenres: genresNew ? cur[1] || "" : "", noop: !!cur && !m.error && !m.fresh.length && !genresNew && !tr.length, row: m.error || !cur ? o : m.row, offered, contact: s.contact || "", note: s.note || "", dup: false };
   });
   return { tracks, submissions, platforms: PLATS };
+}
+
+// Puts the recent tracks someone sent on the artist's pop-up (newest first). The title is read from the link; if it can't be, the link's last part is used.
+async function addTracks(env, name, tracks, from) {
+  if (!Array.isArray(tracks) || !tracks.length) return 0;
+  const fresh = [];
+  for (const x of tracks) {
+    let n = "";
+    try {
+      if (x.id) n = (await spotifyItem(env, x.id, x.t)).n || "";
+      else n = (await songTitle(x.u)).n || "";
+    } catch (_) {}
+    if (!n && x.u) {
+      try { n = decodeURIComponent(new URL(x.u).pathname.split("/").filter(Boolean).pop() || "").replace(/[-_+]+/g, " ").trim(); } catch (_) {}
+    }
+    fresh.push(x.id ? { n: n || "Recent track", id: x.id, t: x.t === "album" ? "album" : "track" } : { n: n || "Recent track", p: x.p, u: x.u });
+  }
+  const cur = await getProfile(env, name);
+  const have = new Set((cur.songs || []).map((s) => s.id || s.u));
+  const songs = fresh.filter((s) => !have.has(s.id || s.u)).concat(cur.songs || []);
+  if (songs.length === (cur.songs || []).length) return 0;
+  const r = await saveProfiles(env, { items: { [name]: { sp: cur.sp || "", img: cur.img || "", pic: cur.pic || "", songs } } }, from);
+  return r && r.ok ? fresh.length : 0;
 }
 
 // `edited` (optional) is the row as the admin changed it in the editor before adding; otherwise the submitted row is used.
@@ -248,11 +291,18 @@ export async function approveSubmission(env, url, id, edited, ctx) {
   const q = await readQueue(env);
   const s = q.items.find((i) => i.id === id && i.row);
   if (!s) return { error: "That submission is already gone.", status: 404 };
-  const r = s.update ? await updateArtist(env, url, s.row, edited, ctx) : await addArtist(env, url, edited ? edited : withHidden(s.row), ctx);
+  let r = s.update ? await updateArtist(env, url, s.row, edited, ctx) : await addArtist(env, url, edited ? edited : withHidden(s.row), ctx);
+  if (r.error && s.update && r.status === 409 && Array.isArray(s.tracks) && s.tracks.length) r = { ok: true }; // only tracks were sent
   if (r.error) return r;
+  let added = 0;
+  try {
+    added = await addTracks(env, edited && edited[0] ? edited[0] : s.row[0], s.tracks, ctx && ctx.from);
+  } catch (e) {
+    console.error("adding tracks failed: " + (e && e.message));
+  }
   const d = await mutateQueue(env, (items) => ({ items: items.filter((i) => i.id !== id) }));
   if (d.error) return d;
-  return { ok: true, name: s.row[0], update: !!s.update };
+  return { ok: true, name: s.row[0], update: !!s.update, tracks: added };
 }
 
 export async function rejectSubmission(env, id) {
