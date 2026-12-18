@@ -1007,3 +1007,41 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 /* no close X on the profile pop-up: clicking outside it or pressing Esc closes it */
 .mx-prof-x { display: none !important; }
 .mx-prof-top, .mx-prof-top:nth-child(n) { padding-right: 0; }
+
+/* same border as the card: picture, name plate and genre tags show the card's blurred picture as their frame */
+.mx-ringl { position: absolute; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; clip-path: var(--pf-q); }
+.mx-ringl img { position: absolute; display: block; max-width: none; object-fit: cover; transform: scale(1.6); filter: blur(26px) saturate(1.25); }
+.mx-prof.mx-ringed .mx-prof-namerow::before { display: none; }
+.mx-prof.mx-ringed .mx-prof-pic { position: relative; isolation: isolate; border: 0; padding: 3px; box-sizing: border-box; background: none; }
+.mx-prof.mx-ringed .mx-prof-pic .mx-ringl { clip-path: none; }
+.mx-prof.mx-ringed .mx-prof-pic > svg, .mx-prof.mx-ringed .mx-prof-pic > img { position: relative; z-index: 1; }
+.mx-prof.mx-ringed .mx-genres span { position: relative; isolation: isolate; background: none; border: 0; padding: 6px 13px; }
+.mx-prof.mx-ringed .mx-genres span .mx-ringl { clip-path: none; }
+.mx-prof.mx-ringed .mx-genres span::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: var(--pf-dark); }
+
+/* copy-link and website buttons: just the icons, no plate behind them */
+.mx-prof-namerow .mx-share::before, .mx-prof-namerow .mx-share::after, .mx-prof-namerow .mx-web::before, .mx-prof-namerow .mx-web::after { display: none; }
+.mx-prof-namerow .mx-share, .mx-prof-namerow .mx-web { width: 30px; height: 30px; background: none; border: 0; }
+.mx-prof-namerow .mx-share:hover, .mx-prof-namerow .mx-share:focus-visible, .mx-prof-namerow .mx-web:hover, .mx-prof-namerow .mx-web:focus-visible { color: rgb(var(--tc-ice)); }
+.mx-prof-namerow .mx-copied { color: var(--cyan, #2bc8d7); }
+.mx-prof:focus { outline: none; }
+
+/* text follows the frame: each box turns by its tilt plus the slant of its top edge (--slant, set in music.js), and its frame layers turn back by the slant so the frames look as before */
+.mx-prof-namerow { --tilt: -0.4deg; transform: rotate(calc(var(--tilt) + var(--slant, 0deg))); }
+.mx-prof-namerow::before, .mx-prof-namerow::after, .mx-prof-namerow .mx-ringl, .mx-prof-links.mx-menu a::before, .mx-prof-links.mx-menu a::after,
+.mx-prof .mx-prof-songs .mx-prof-song::before, .mx-prof .mx-prof-songs .mx-prof-song::after { transform: rotate(calc(var(--slant, 0deg) * -1)); }
+.mx-prof-links.mx-menu a { transform: rotate(calc(var(--tilt) + var(--slant, 0deg))); }
+.mx-prof-links.mx-menu a:hover, .mx-prof-links.mx-menu a:focus-visible { transform: translateY(-2px) rotate(calc(var(--tilt) + var(--slant, 0deg))); }
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n) { --tilt: -0.25deg; transform: rotate(calc(var(--tilt) + var(--slant, 0deg))); }
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(2n) { --tilt: 0.25deg; }
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n):hover, .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n):focus-visible { transform: translateY(-2px) rotate(calc(var(--tilt) + var(--slant, 0deg))); }
+@media (max-width: 640px) { .mx-prof-namerow { --tilt: 0deg; } }
+
+/* text centred in its plate: Digitalt sits low in its line box, so the top padding is trimmed and the bottom padding grown by the same amount */
+.mx-prof-links.mx-menu a { padding: 7.25px 10px 7.75px; }
+.mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n) { padding: 11.75px 16px 10.25px; }
+.mx-prof-namerow { padding: 8px 14px 8px 18px; }
+@media (max-width: 640px) {
+  .mx-prof-links.mx-menu a { padding: 5.5px 6px 6.5px; }
+  .mx-prof-namerow { padding: 6px 8px 7px 12px; }
+}
