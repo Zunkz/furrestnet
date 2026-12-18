@@ -223,15 +223,37 @@
     var shade = document.createElement("i"); // darkens everything except the 3px border ring
     pBg.innerHTML = ""; pBg.appendChild(bg); pBg.appendChild(shade); void pBg.offsetWidth; pBg.classList.add("on");
   }
+  // the picture, the name plate and the genre tags get the same border as the card: the same blurred picture, lined up with the card behind it
+  var ringUrl = "";
+  function paintRings() {
+    var on = !!ringUrl && prof.open;
+    prof.classList.toggle("mx-ringed", on);
+    if (!on) { [].forEach.call(prof.querySelectorAll(".mx-ringl"), function (e) { e.remove(); }); return; }
+    var pr = prof.getBoundingClientRect(), W = prof.clientWidth, H = prof.clientHeight;
+    [pPic, prof.querySelector(".mx-prof-namerow")].concat([].slice.call(pGen.children)).forEach(function (h) {
+      if (!h) return;
+      var l = h.querySelector(":scope > .mx-ringl"), im;
+      if (!l) {
+        l = document.createElement("i"); l.className = "mx-ringl"; l.setAttribute("aria-hidden", "true");
+        im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.decoding = "async"; im.draggable = false; l.appendChild(im);
+        h.insertBefore(l, h.firstChild);
+      }
+      im = l.firstChild;
+      if (im.getAttribute("src") !== ringUrl) im.src = ringUrl;
+      var r = h.getBoundingClientRect();
+      im.style.left = (pr.left + prof.clientLeft - r.left) + "px"; im.style.top = (pr.top + prof.clientTop - r.top) + "px";
+      im.style.width = W + "px"; im.style.height = H + "px";
+    });
+  }
   function profPic(url) {
     var my = profSeq;
     pPic.innerHTML = AVATAR;
-    pBg.classList.remove("on"); pBg.innerHTML = "";
+    pBg.classList.remove("on"); pBg.innerHTML = ""; ringUrl = ""; paintRings();
     if (!url) { picBusy(false); return; }
     picBusy(true);
     var im = new Image();
     im.alt = ""; im.referrerPolicy = "no-referrer"; im.decoding = "async";
-    im.onload = function () { if (my !== profSeq) return; pPic.innerHTML = ""; pPic.appendChild(im); picBusy(false); profBg(url); };
+    im.onload = function () { if (my !== profSeq) return; pPic.innerHTML = ""; pPic.appendChild(im); picBusy(false); profBg(url); ringUrl = url; paintRings(); };
     im.onerror = function () { if (my === profSeq) picBusy(false); };
     im.src = url;
   }
@@ -241,7 +263,43 @@
     if (over > 1) { a.style.setProperty("--mx-shift", "-" + over + "px"); a.style.setProperty("--mx-dur", Math.max(1.4, over / 55).toFixed(2) + "s"); a.classList.add("mx-over"); }
     else { a.style.removeProperty("--mx-shift"); a.classList.remove("mx-over"); }
   }
-  function measureSongs() { [].forEach.call(pSongs.querySelectorAll(".mx-prof-song"), measureSong); }
+  // the link buttons, song buttons and name plate are slanted boxes: turn each one's text by the slant of its top edge so the text follows the frame
+  function polyPts(str) {
+    var m = /polygon\((.*)\)\s*$/.exec(str || ""), out = [], d = 0, cur = "";
+    if (!m) return out;
+    for (var i = 0; i < m[1].length; i++) {
+      var ch = m[1][i];
+      if (ch === "(") d++; else if (ch === ")") d--;
+      if (ch === "," && !d) { out.push(cur.trim()); cur = ""; } else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+  function polyVal(expr, full) {
+    var e = expr.replace(/calc/g, "").replace(/(-?[\d.]+)%/g, function (_, n) { return "(" + n + "*" + full + "/100)"; }).replace(/px/g, "");
+    return /^[\d.\s+\-*\/()]+$/.test(e) ? Function("return " + e)() : 0;
+  }
+  function polyPair(pt, W, H) {
+    var parts = [], d = 0, cur = "";
+    for (var i = 0; i < pt.length; i++) {
+      var ch = pt[i];
+      if (ch === "(") d++; else if (ch === ")") d--;
+      if (ch === " " && !d) { if (cur) parts.push(cur); cur = ""; } else cur += ch;
+    }
+    if (cur) parts.push(cur);
+    return [polyVal(parts[0] || "0", W), polyVal(parts[1] || "0", H)];
+  }
+  function setSlants() {
+    if (!prof.open) return;
+    [].forEach.call(prof.querySelectorAll(".mx-prof-links a, .mx-prof-song, .mx-prof-namerow"), function (el) {
+      var W = el.offsetWidth, H = el.offsetHeight, cs = getComputedStyle(el),
+        pts = polyPts(cs.getPropertyValue("--q").trim() || cs.getPropertyValue("--pf-q").trim());
+      if (!W || !H || pts.length < 2) return;
+      var a = polyPair(pts[0], W, H), b = polyPair(pts[1], W, H);
+      el.style.setProperty("--slant", (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI).toFixed(2) + "deg");
+    });
+  }
+  function measureSongs() { [].forEach.call(pSongs.querySelectorAll(".mx-prof-song"), measureSong); setSlants(); }
   pSongs.addEventListener("mouseover", function (e) { var a = e.target.closest && e.target.closest(".mx-prof-song"); if (a && !a.contains(e.relatedTarget)) measureSong(a); });
   pSongs.addEventListener("focusin", function (e) { var a = e.target.closest && e.target.closest(".mx-prof-song"); if (a) measureSong(a); });
   // a song is a Spotify id (+ track or album) or a link from one of the other sites: [platform, link], or null
@@ -316,13 +374,13 @@
     profPic(""); profSongs(null);
     if (location.protocol !== "file:" && window.fetch) songsShell();
     picBusy(location.protocol !== "file:" && !!window.fetch);
-    if (!prof.open) prof.showModal();
+    if (!prof.open) { prof.showModal(); prof.setAttribute("tabindex", "-1"); prof.focus({ preventScroll: true }); setSlants(); } // focus starts on the card, not on the first button
     prof.scrollTop = 0;
     syncUrl();
     loadProfile(c).then(function (p) {
       if (seq !== profSeq) return;
       if (!prof.open || !p) { picBusy(false); profSongs(null); return; }
-      profPic(p.pic || p.img); profSongs(p);
+      profPic(p.pic || p.img); profSongs(p); paintRings();
     });
   }
   // the bar buttons are slanted boxes (clip-path); turn each button's text by the same angle as its top edge so the text follows the frame
@@ -343,6 +401,7 @@
     closePops(); openProfile(pool[Math.floor(Math.random() * pool.length)]);
   });
   prof.addEventListener("close", function () {
+    ringUrl = ""; paintRings();
     var c = profCard; profCard = null; profSeq++; focusParam = ""; closePops();
     cards.forEach(function (x) { x.classList.remove("mx-focus"); });
     syncUrl();
@@ -353,7 +412,7 @@
     if (sh && profCard) copyLink(pageUrl("artist=" + encodeURIComponent(profCard._n)), sh, T("js.mx.copied", "Link to {name} copied", { name: profCard._n }));
   });
   addEventListener("hashchange", function () { if (prof.open && !onMusic()) prof.close(); });
-  addEventListener("resize", function () { if (prof.open) measureSongs(); });
+  addEventListener("resize", function () { if (prof.open) { measureSongs(); paintRings(); } });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (prof.open) measureSongs(); });
   var epoch = 0;
   function fitCard(c) {
