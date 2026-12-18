@@ -296,7 +296,7 @@ export async function approveSubmission(env, url, id, edited, ctx) {
   if (r.error) return r;
   let added = 0;
   try {
-    added = await addTracks(env, s.row[0], s.tracks, ctx && ctx.from);
+    added = await addTracks(env, edited && edited[0] ? edited[0] : s.row[0], s.tracks, ctx && ctx.from);
   } catch (e) {
     console.error("adding tracks failed: " + (e && e.message));
   }

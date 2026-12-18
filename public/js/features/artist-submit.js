@@ -324,8 +324,11 @@
     function trackUI() {
       tbtn.textContent = "#" + (tcur + 1) + " \u25BE";
       topts.forEach(function (o, n) {
-        o.textContent = "#" + (n + 1) + (tvals[n].trim() ? " \u2713" : "");
+        var t = !!tvals[n].trim();
+        o.firstChild.textContent = "#" + (n + 1);
+        o.lastChild.textContent = t ? "+" : "";
         o.setAttribute("aria-current", n === tcur ? "true" : "false");
+        o.setAttribute("aria-label", "#" + (n + 1) + (t ? ", new track added" : ""));
       });
     }
     function trackMenu(on) { tmenu.hidden = !on; tbtn.setAttribute("aria-expanded", on ? "true" : "false"); }
@@ -339,8 +342,10 @@
     }
     for (i = 0; i < TRACK_SLOTS; i++) {
       (function (n) {
-        var o = el("button", "sub-topt");
+        var o = el("button", "sub-topt sub-lopt");
         o.type = "button";
+        o.appendChild(el("span"));
+        o.appendChild(el("span", "sub-lmark"));
         o.addEventListener("click", function () { trackPick(n); });
         topts.push(o);
         tmenu.appendChild(o);
@@ -410,11 +415,15 @@
       msg.hidden = !t;
       if (t) msg.scrollIntoView({ block: "nearest" });
     }
-    function done() {
+    function showSent() {
       scroll.innerHTML = "";
       btns.parentNode.removeChild(btns);
+      var ck = el("div", "sub-check", "\u2713");
+      ck.setAttribute("aria-hidden", "true");
+      scroll.appendChild(ck);
       var t = el("h3");
       t.id = "subT";
+      t.setAttribute("role", "status");
       t.appendChild(document.createTextNode(T("js.sub.done.a", "Request ")));
       t.appendChild(el("span", "grad", T("js.sub.done.b", "sent!")));
       scroll.appendChild(t);
@@ -474,7 +483,7 @@
                 try {
                   localStorage.setItem(KEY, String(Date.now()));
                 } catch (_) {}
-                done();
+                showSent();
               } else say(d.error || T("js.sub.e.later", "Couldn't send your submission. Try again later."));
             });
         })

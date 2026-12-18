@@ -2667,7 +2667,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     $("#aSongsBox").classList.remove("busy"); $("#aSongFind").disabled = false; fillSongs([]); songMsg("");
   }
   // editing an existing artist: fetch what is saved for them
-  function pfLoad(name) {
+  function pfLoad(name, after) {
     var seq = ++pf.seq; pf.ready = false; $("#aSongsBox").classList.add("busy"); songMsg("Loading songs\u2026");
     api("/api/admin/profile?name=" + encodeURIComponent(name)).then(function (p) {
       if (seq !== pf.seq) return;
@@ -2675,11 +2675,26 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       var songs = (Array.isArray(p.songs) ? p.songs : []).map(function (s) { return s && s.u ? { n: String(s.n || ""), p: String(s.p || ""), u: String(s.u) } : { n: String((s && s.n) || ""), id: String((s && s.id) || ""), t: s && s.t === "album" ? "album" : "track" }; }).filter(function (s) { return s.n && (s.id || s.u); });
       pf.sp = p.sp || ""; pf.img = p.img || ""; pf.pic = p.pic || ""; pf.songs = songs; pf.key = pfKey(pf.img, songs, pf.pic); pf.ready = true;
       $("#aPic").value = pf.pic; picPrev();
-      $("#aSongsBox").classList.remove("busy"); fillSongs(songs); songMsg("");
+      $("#aSongsBox").classList.remove("busy"); fillSongs(songs); songMsg(""); if (after) after();
     }, function (e) {
       if (seq !== pf.seq) return;
       songMsg("Couldn't load this artist's songs (" + e.message + "). Close and reopen the form to try again. Their songs won't be changed.", true);
     });
+  }
+  // a submission came with recent tracks: they go at the top of the Pop-up songs list, and each title is looked up
+  function pfAddSent(tracks) {
+    var box = $("#aSongs"), first = box.firstChild, add = [];
+    (tracks || []).forEach(function (t) {
+      var it = parseSong(t && t[1]);
+      if (!it) return;
+      var key = songKey(it);
+      if (add.some(function (r) { return r._k === key; }) || songRows().some(function (r) { var x = parseSong(r._u.value.trim()); return x && songKey(x) === key; })) return;
+      var row = songRow({}); row._u.value = t[1]; row._k = key; add.push(row);
+      box.insertBefore(row, first);
+    });
+    while (songRows().length > SONG_MAX) box.lastChild.remove();
+    songsUI();
+    add.forEach(function (r) { if (r.isConnected) songTitle(r); });
   }
   // the rows as clean songs, or { error, field } for the first row that isn't right
   function pfCollect() {
@@ -3996,6 +4011,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
       resetForm(); rowToForm(r); aSubEdit = s.id;
       if (s.update) { aSubUpd = r; $("#aName").readOnly = true; }
+      if (s.update) pfLoad(r[0], function () { pfAddSent(s.tracks); }); else pfAddSent(s.tracks);
       $("#aFormTitle").textContent = s.update ? "Review links for " + r[0] : "Review submission"; $("#aSubmit").textContent = s.update ? "Save links" : "Add to Music Index"; $("#aCancel").hidden = false;
       setTab("artists"); artView("index");
       $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();

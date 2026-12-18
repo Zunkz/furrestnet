@@ -126,7 +126,7 @@
             if (spot) spot.value = "";
             if (tid) tid.value = "";
             if (trap) trap.value = "";
-            say("", "");
+            say("ok", T("js.req.ok", "\u2713 Request sent!"));
             sent(true);
           } else say("err", d.error || T("js.req.e.later", "Couldn't send your request. Try again later."));
         });
@@ -140,5 +140,9 @@
         if (!showSent) btn.textContent = label;
       });
   }
+  // the "Request sent!" note stays until they start typing another request
+  [name, ytm, spot, tid].forEach(function (i) {
+    if (i) i.addEventListener("input", function () { if (msg.classList.contains("ok")) say("", ""); });
+  });
   btn.addEventListener("click", send);
 })();
