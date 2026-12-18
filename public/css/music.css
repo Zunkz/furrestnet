@@ -915,4 +915,4 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .mx-top { transition: none; } }
 
 /* the card's border is the artist's picture, undarkened (it shows through the transparent border; the darkened, blurred copy covers the inside) */
-.mx-prof.mx-hasbg { border-color: transparent; background: var(--mx-pbg) center / cover no-repeat; }
+.mx-prof.mx-hasbg { border-color: transparent; background: var(--mx-pbg) center / cover no-repeat border-box; }
