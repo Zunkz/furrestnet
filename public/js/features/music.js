@@ -220,13 +220,13 @@
   // the card background and border reuse the picture that is already loaded (same link, so the browser serves it from its cache)
   function profBg(url) {
     var bg = new Image(); bg.alt = ""; bg.referrerPolicy = "no-referrer"; bg.decoding = "async"; bg.draggable = false; bg.src = url;
-    pBg.innerHTML = ""; pBg.appendChild(bg); void pBg.offsetWidth; pBg.classList.add("on");
-    prof.style.setProperty("--mx-pbg", "url(" + JSON.stringify(url) + ")"); prof.classList.add("mx-hasbg"); // the border shows the picture itself, undarkened
+    var shade = document.createElement("i"); // darkens everything except the 3px border ring
+    pBg.innerHTML = ""; pBg.appendChild(bg); pBg.appendChild(shade); void pBg.offsetWidth; pBg.classList.add("on");
   }
   function profPic(url) {
     var my = profSeq;
     pPic.innerHTML = AVATAR;
-    pBg.classList.remove("on"); pBg.innerHTML = ""; prof.classList.remove("mx-hasbg"); prof.style.removeProperty("--mx-pbg");
+    pBg.classList.remove("on"); pBg.innerHTML = "";
     if (!url) { picBusy(false); return; }
     picBusy(true);
     var im = new Image();

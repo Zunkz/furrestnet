@@ -454,9 +454,12 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 /* card background: the artist's picture, zoomed in, blurred and darkened, behind everything else in the card */
 .mx-prof { isolation: isolate; }
 .mx-prof-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: rgba(var(--tc-panel), 0.98); }
-.mx-prof-bg img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.6); filter: blur(26px) brightness(0.38) saturate(1.25); opacity: 0; transition: opacity 0.35s ease; }
-.mx-prof-bg.on img { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .mx-prof-bg img { transition: none; } }
+.mx-prof-bg::after { content: ""; position: absolute; inset: 0; border: 3px solid rgba(var(--tc-edge), 0.35); transition: opacity 0.35s ease; }
+.mx-prof-bg.on::after { opacity: 0; }
+.mx-prof-bg img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.6); filter: blur(26px) saturate(1.25); opacity: 0; transition: opacity 0.35s ease; }
+.mx-prof-bg i { position: absolute; inset: 3px; background: rgba(0, 0, 0, 0.38); opacity: 0; transition: opacity 0.35s ease; }
+.mx-prof-bg.on img, .mx-prof-bg.on i { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .mx-prof-bg::after, .mx-prof-bg img, .mx-prof-bg i { transition: none; } }
 /* loading shell: the silhouette is hidden and the frame shimmers like the artist-list placeholder until the photo has arrived */
 .mx-prof-pic.mx-loading svg { visibility: hidden; }
 .mx-prof-pic.mx-loading::before {
@@ -914,5 +917,8 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 @media (max-width: 640px) { .mx-top { right: 12px; width: 42px; height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .mx-top { transition: none; } }
 
-/* the card's border is the artist's picture, undarkened (it shows through the transparent border; the darkened, blurred copy covers the inside) */
-.mx-prof.mx-hasbg { border-color: transparent; background: var(--mx-pbg) center / cover no-repeat border-box; }
+/* the border is drawn by the picture layer behind the card (blurred, not darkened), so the card itself has none; the padding grows by the 3px it replaces */
+.mx-prof { border: 0; padding: 31px 31px 29px; }
+.mx-prof-x { top: 15px; right: 15px; }
+@media (max-width: 640px) { .mx-prof { padding: 25px 21px 23px; } }
+@media (max-width: 520px) { .mx-prof { padding: 23px 19px 21px; } }
