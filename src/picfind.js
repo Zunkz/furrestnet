@@ -20,7 +20,7 @@ const HOSTS = {
 export const PIC_SOURCES = ["Bluesky", ...Object.keys(HOSTS)];
 
 /* An https link to a public web address (a name with a dot: no IP numbers, no localhost), or null. */
-function publicUrl(raw, hostRule) {
+export function publicUrl(raw, hostRule) {
   let u;
   try {
     u = new URL(String(raw || "").trim());
@@ -55,7 +55,7 @@ export function metaImage(html, base) {
   return "";
 }
 
-async function readCapped(res, max) {
+export async function readCapped(res, max) {
   const reader = res.body && res.body.getReader();
   if (!reader) return (await res.text()).slice(0, max);
   const dec = new TextDecoder();

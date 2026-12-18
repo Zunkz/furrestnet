@@ -6,6 +6,7 @@
 //   /api/admin/theme        which site theme is on (see theme.js)
 //   /api/admin/history      kept versions of artists.json / text.json (+ restore), and /api/admin/changelog
 // Needs: R2 bucket bound as ASSET_STORE, secret ADMIN_PASSWORD (optional ADMIN_SECRET). See docs/admin-setup.md.
+import { songTitle } from "./songtitle.js";
 import PAGE from "./admin-page.js";
 import { describeText, saveText, restoreText } from "./text.js";
 import { loadTheme, describeTheme, saveTheme, editTheme, putThemeImage, IMAGE_KINDS, IMAGE_MAX } from "./theme.js";
@@ -265,6 +266,14 @@ export async function handleAdmin(request, env) {
     return json(await getProfile(env, name));
   }
   // title of a pasted Spotify song / album link
+  if (route === "songtitle" && request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    const r = await songTitle(body && body.url);
+    return r.error ? json({ error: r.error }, r.status || 400) : json(r);
+  }
   if (route === "track" && request.method === "POST") {
     let body = {};
     try {

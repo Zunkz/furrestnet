@@ -267,7 +267,7 @@ export async function spotifyItem(env, id, type) {
 // Picture and a few songs for one Spotify artist (for the profile pop-up): { img, songs: [{ n, id, t: "track" | "album" }] }.
 // Spotify removed the artist top-tracks call in Feb 2026, so this searches the artist's tracks (most popular first) and
 // falls back to their latest releases when the search finds none.
-const TOP_N = 2;
+const TOP_N = 4;
 export async function spotifyProfile(env, id, name) {
   const token = await spotifyToken(env);
   const get = async (url) => {

@@ -1,5 +1,5 @@
 // Artist profile data (picture + a couple of songs) for the Music Index profile pop-up.
-// Stored in R2 as profiles.json: { "<lowercase artist name>": { sp, img, pic?, songs: [{ n, id, t }] } }.
+// Stored in R2 as profiles.json: { "<lowercase artist name>": { sp, img, pic?, songs: [{ n, id, t } | { n, p, u }] } }.
 //   img = the Spotify picture (tied to the artist's Spotify id); pic = a custom picture link set by hand (any https image), shown instead of img.
 //   GET /api/artist?name=...   public, used by the pop-up (one artist at a time)
 //   /api/admin/profiles        list what is stored (GET) / save fetched profiles (PUT), used by the Artists tab
@@ -7,8 +7,34 @@ import { logChange } from "./history.js";
 
 const KEY = "profiles.json";
 const MAX = 6000;
-const MAX_SONGS = 5; // the pop-up lists at most this many
+const MAX_SONGS = 6; // the pop-up lists at most this many
 const lc = (s) => String(s).toLowerCase();
+
+/* Songs on the pop-up come from Spotify ({ n, id, t }, an id + "track" or "album") or from any of these sites ({ n, p, u }, a plain https link). */
+const SONG_HOSTS = [
+  ["YouTube", /(^|\.)(youtube\.com|youtu\.be)$/i],
+  ["Bandcamp", /(^|\.)bandcamp\.com$/i],
+  ["SoundCloud", /(^|\.)soundcloud\.com$/i],
+  ["Apple Music", /^music\.apple\.com$/i],
+  ["Tidal", /(^|\.)tidal\.com$/i],
+  ["Mixcloud", /(^|\.)mixcloud\.com$/i],
+];
+/* A song link from one of those sites -> { p: platform, u: link }, or null. */
+export function songLink(raw) {
+  const v = String(raw == null ? "" : raw).trim();
+  if (!v || v.length > 300 || /[\s\u0000-\u001f\u007f]/.test(v)) return null;
+  let u;
+  try {
+    u = new URL(v);
+  } catch (_) {
+    return null;
+  }
+  if (u.protocol !== "https:" || u.username || u.password) return null;
+  const hit = SONG_HOSTS.find((x) => x[1].test(u.hostname));
+  if (!hit) return null;
+  u.hash = "";
+  return { p: hit[0], u: u.href };
+}
 const json = (obj, status = 200, headers = {}) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...headers } });
 
@@ -91,7 +117,12 @@ function cleanProfile(name, p) {
   for (const s of Array.isArray(p.songs) ? p.songs.slice(0, MAX_SONGS) : []) {
     const id = String((s && s.id) || "");
     const n = String((s && s.n) || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 150);
-    if (/^[A-Za-z0-9]{22}$/.test(id) && n) songs.push({ n, id, t: s.t === "album" ? "album" : "track" });
+    if (!n) continue;
+    if (/^[A-Za-z0-9]{22}$/.test(id)) songs.push({ n, id, t: s.t === "album" ? "album" : "track" });
+    else {
+      const it = songLink(s && s.u);
+      if (it) songs.push({ n, p: it.p, u: it.u });
+    }
   }
   // songs added by hand don't need a Spotify artist id; the picture is the only part tied to it
   if (!img && !pic && !songs.length) return null;
@@ -107,8 +138,12 @@ export async function saveProfiles(env, body, from) {
   for (const [name, p] of Object.entries(body.items && typeof body.items === "object" ? body.items : {})) {
     // a save that doesn't mention "pic" (the bulk picture fetch) keeps the custom picture already set
     const key = lc(String(name).trim());
-    const keepPic = p && typeof p === "object" && !("pic" in p) && map[key] && map[key].pic;
-    const c = cleanProfile(String(name).trim(), keepPic ? { ...p, pic: map[key].pic } : p);
+    const bulk = p && typeof p === "object" && !("pic" in p) && map[key];
+    let q = bulk && map[key].pic ? { ...p, pic: map[key].pic } : p;
+    // the same bulk fetch only brings Spotify songs: songs added from other sites stay, and the fetched ones fill the rest
+    const other = bulk ? (Array.isArray(map[key].songs) ? map[key].songs : []).filter((s) => s && s.u) : [];
+    if (other.length) q = { ...q, songs: (Array.isArray(p.songs) ? p.songs : []).slice(0, Math.max(0, MAX_SONGS - other.length)).concat(other) };
+    const c = cleanProfile(String(name).trim(), q);
     if (c) { map[lc(String(name).trim())] = c; kept.add(lc(String(name).trim())); n++; }
   }
   // (a name saved in this same request is never removed by it, so a rename can't delete the new profile)

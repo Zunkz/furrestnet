@@ -2322,9 +2322,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (nl || hidden.length) row.push(links);
     if (hidden.length) row.push(hidden);
     var had = (profile && profile.songs) || [], ids = {};
-    had.forEach(function (x) { ids[x.id] = 1; });
-    var fresh = songs.filter(function (x) { return !ids[x.id]; });
-    var room = Math.max(0, 5 - had.length), left = fresh.slice(room); fresh = fresh.slice(0, room); // the pop-up holds 5 songs
+    had.forEach(function (x) { ids[songKey(x)] = 1; });
+    var fresh = songs.filter(function (x) { return !ids[songKey(x)]; });
+    var room = Math.max(0, 6 - had.length), left = fresh.slice(room); fresh = fresh.slice(0, room); // the pop-up holds 6 songs
     if (fresh.length) note("Songs", had.length + " saved", "Adds " + fresh.map(function (x) { return x.n; }).join(", ") + (left.length ? " (no room for " + left.length + " more)" : ""));
     var oldPic = (profile && profile.pic) || "";
     if (pic) note("Custom picture", oldPic, pic);
@@ -2359,7 +2359,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var d = dupProfile(m.row[0]), newImg = pf.img, newSp = pf.sp, ready = pf.ready;
     d.wait.then(function () {
       var out = dupMerge(m.row, r, d.data, d.data ? ps.songs : [], ps.pic);
-      if (d.data && (d.data.songs || []).length >= 5 && ps.songs.length) toast("They already have 5 songs, so new ones weren't added. Use Edit to swap one out.", true);
+      if (d.data && (d.data.songs || []).length >= 6 && ps.songs.length) toast("They already have 6 songs, so new ones weren't added. Use Edit to swap one out.", true);
       if (!out.lines.length) { toast("Nothing to change for " + m.row[0] + "."); return; }
       var cur = entries().filter(function (e) { return e.state !== "removed" && lc(e.row[0]) === lc(m.row[0]); })[0];
       if (!cur) return;
@@ -2448,11 +2448,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     soc = soc ? '<div class="mx-menu mx-prof-links mx-prof-socials">' + soc + "</div>" : "";
     var web = /^https?:\/\/\S+$/i.test(L.Website || "") ? '<a class="mx-web" target="_blank" rel="noopener noreferrer" title="Website" href="' + pvEsc(L.Website) + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.800-9S9.500 5.500 12 3z"/></svg></a>' : "";
     var pic = /^https:\/\/\S+$/i.test(prof.pic || "") ? '<img alt="" referrerpolicy="no-referrer" src="' + pvEsc(prof.pic) + '">' : PV_AVATAR;
-    var songs = (prof.songs || []).filter(function (x) { return /^[A-Za-z0-9]{22}$/.test((x && x.id) || ""); }).slice(0, 5);
+    var songs = (prof.songs || []).filter(function (x) { return x && (/^[A-Za-z0-9]{22}$/.test(x.id || "") || (x.u && parseSong(x.u) && parseSong(x.u).u)); }).slice(0, 6);
     var sh = "";
     if (songs.length) {
       sh = "<h3>" + (songs.every(function (x) { return x.t === "album"; }) ? "Latest releases" : "Top Songs") + "</h3>" + songs.map(function (x) {
-        return '<a class="mx-prof-song" target="_blank" rel="noopener noreferrer" href="https://open.spotify.com/' + (x.t === "album" ? "album" : "track") + "/" + pvEsc(x.id) + '" title="' + pvEsc(x.n) + '"><span class="mx-song-t"><span>' + pvEsc(x.n) + '</span></span><small><img src="/assets/icons/logo-spotify.png" alt="" width="24" height="24"></small></a>';
+        var oth = x.id ? null : parseSong(x.u), logo = oth ? { YouTube: "logo-ytmusic", Bandcamp: "logo-bandcamp", SoundCloud: "logo-soundcloud", Tidal: "logo-tidal" }[oth.p] : "logo-spotify";
+        return '<a class="mx-prof-song" target="_blank" rel="noopener noreferrer" href="' + (oth ? pvEsc(oth.u) : "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + pvEsc(x.id)) + '" title="' + pvEsc(x.n) + '"><span class="mx-song-t"><span>' + pvEsc(x.n) + '</span></span><small' + (logo ? '><img src="/assets/icons/' + logo + '.png" alt="" width="24" height="24">' : ' class="mx-song-plat">' + pvEsc(oth.p)) + '</small></a>';
       }).join("");
     }
     var head = css.map(function (h) { return '<link rel="stylesheet" href="' + pvEsc(h) + '">'; }).join("");
@@ -2568,16 +2569,23 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   /* ---------- songs on the artist's profile pop-up: edit, add, remove, reorder, find ---------- */
   // pf = the saved profile as the form opened: { sp, img, songs, key, ready }. The rows in the Songs box are the working copy.
   // Like the profile picture, song edits are saved when the form is submitted; the artist list itself still needs Save changes.
-  var SONG_MAX = 5, pf = { sp: "", img: "", pic: "", songs: [], key: "", ready: true, seq: 0, sgSeq: 0 };
-  function pfKey(img, songs, pic) { return JSON.stringify([img || "", pic || "", songs.map(function (s) { return [s.n, s.t, s.id]; })]); }
-  function songUrl(s) { return s && s.id ? "https://open.spotify.com/" + (s.t === "album" ? "album" : "track") + "/" + s.id : ""; }
-  // a pasted Spotify song or album link (or spotify:track:ID, or just the 22-character ID) -> { t, id }, or null
+  var SONG_MAX = 6, pf = { sp: "", img: "", pic: "", songs: [], key: "", ready: true, seq: 0, sgSeq: 0 };
+  function pfKey(img, songs, pic) { return JSON.stringify([img || "", pic || "", songs.map(function (s) { return [s.n, s.t, s.id, s.u]; })]); }
+  function songUrl(s) { return s && s.u ? s.u : s && s.id ? "https://open.spotify.com/" + (s.t === "album" ? "album" : "track") + "/" + s.id : ""; }
+  var SONG_HOSTS = [["YouTube", /(^|\.)(youtube\.com|youtu\.be)$/i], ["Bandcamp", /(^|\.)bandcamp\.com$/i], ["SoundCloud", /(^|\.)soundcloud\.com$/i], ["Apple Music", /^music\.apple\.com$/i], ["Tidal", /(^|\.)tidal\.com$/i], ["Mixcloud", /(^|\.)mixcloud\.com$/i]];
+  // a pasted song link -> { t, id } for Spotify (a song or album link, spotify:track:ID, or just the 22-character ID), { p, u } for YouTube, Bandcamp, SoundCloud, Apple Music, Tidal or Mixcloud, or null
   function parseSong(v) {
     v = String(v || "").trim();
     var m = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album)\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/i.exec(v) || /^spotify:(track|album):([A-Za-z0-9]{22})$/i.exec(v);
     if (m) return { t: m[1].toLowerCase(), id: m[2] };
-    return /^[A-Za-z0-9]{22}$/.test(v) ? { t: "track", id: v } : null;
+    if (/^[A-Za-z0-9]{22}$/.test(v)) return { t: "track", id: v };
+    if (!v || v.length > 300 || /\s/.test(v)) return null;
+    var u; try { u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v.replace(/^http:/i, "https:") : "https://" + v); } catch (_) { return null; }
+    if (u.protocol !== "https:" || u.username || u.password) return null;
+    for (var i = 0; i < SONG_HOSTS.length; i++) if (SONG_HOSTS[i][1].test(u.hostname)) { u.hash = ""; return { p: SONG_HOSTS[i][0], u: u.href }; }
+    return null;
   }
+  function songKey(it) { return it.id || it.u; }
   function songMsg(t, bad) { var m = $("#aSongsMsg"); m.textContent = t || ""; m.style.color = bad ? "#ff9aa6" : ""; }
   function songRows() { return [].slice.call($("#aSongs").children); }
   function songsUI() {
@@ -2592,7 +2600,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function songRow(s) {
     var row = el("div", "srow"), i = el("span", "sn"), n = el("input", "field sf"), u = el("input", "field su"), bs = el("div", "sb");
     n.type = "text"; n.maxLength = 150; n.placeholder = "Song title"; n.setAttribute("aria-label", "Song title"); n.value = (s && s.n) || "";
-    u.type = "text"; u.placeholder = "Spotify song link (open.spotify.com/track/\u2026)"; u.setAttribute("aria-label", "Spotify song link");
+    u.type = "text"; u.placeholder = "Song link"; u.setAttribute("aria-label", "Song link");
     u.spellcheck = false; u.autocapitalize = "off"; u.autocomplete = "off"; u.value = songUrl(s);
     function b(t, cls, label, fn) { var x = el("button", "btn sm " + cls, t); x.type = "button"; x.setAttribute("aria-label", label); x.addEventListener("click", fn); bs.appendChild(x); return x; }
     row._i = i; row._n = n; row._u = u;
@@ -2607,12 +2615,13 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   // a link was pasted into a row with no title: ask Spotify for the song's name
   function songTitle(row) {
     var it = parseSong(row._u.value);
-    if (!it || row._n.value.trim() || row._got === it.id) return;
-    row._got = it.id; songMsg("Getting the title\u2026");
-    postJSON("/api/admin/track", { id: it.id, type: it.t }).then(function (j) {
+    if (!it || row._n.value.trim() || row._got === songKey(it)) return;
+    row._got = songKey(it); songMsg("Getting the title\u2026");
+    (it.u ? postJSON("/api/admin/songtitle", { url: it.u }) : postJSON("/api/admin/track", { id: it.id, type: it.t })).then(function (j) {
       if (!row.isConnected) return;
+      var site = it.p || "Spotify";
       if (j && j.n) { if (!row._n.value.trim()) row._n.value = j.n; songMsg("Title filled in" + (j.by ? " (" + j.by + ")" : "") + ". Check it's the right song."); }
-      else songMsg("Spotify doesn't know that link. Check it, or type the title in yourself.", true);
+      else songMsg(it.u ? "Couldn't read a title from that " + site + " page. Type it in yourself." : "Spotify doesn't know that link. Check it, or type the title in yourself.", true);
       songsUI();
     }, function (e) { if (row.isConnected) songMsg("Couldn't get the title (" + e.message + "). Type it in yourself.", true); });
   }
@@ -2663,7 +2672,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     api("/api/admin/profile?name=" + encodeURIComponent(name)).then(function (p) {
       if (seq !== pf.seq) return;
       p = p || {};
-      var songs = (Array.isArray(p.songs) ? p.songs : []).map(function (s) { return { n: String((s && s.n) || ""), id: String((s && s.id) || ""), t: s && s.t === "album" ? "album" : "track" }; }).filter(function (s) { return s.n && s.id; });
+      var songs = (Array.isArray(p.songs) ? p.songs : []).map(function (s) { return s && s.u ? { n: String(s.n || ""), p: String(s.p || ""), u: String(s.u) } : { n: String((s && s.n) || ""), id: String((s && s.id) || ""), t: s && s.t === "album" ? "album" : "track" }; }).filter(function (s) { return s.n && (s.id || s.u); });
       pf.sp = p.sp || ""; pf.img = p.img || ""; pf.pic = p.pic || ""; pf.songs = songs; pf.key = pfKey(pf.img, songs, pf.pic); pf.ready = true;
       $("#aPic").value = pf.pic; picPrev();
       $("#aSongsBox").classList.remove("busy"); fillSongs(songs); songMsg("");
@@ -2680,10 +2689,10 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       var r = rows[i], n = r._n.value.replace(/\s+/g, " ").trim(), v = r._u.value.trim();
       if (!n && !v) continue;
       var it = parseSong(v);
-      if (!it) return { error: v ? "Song " + (i + 1) + ": that isn't a Spotify song link (open.spotify.com/track/\u2026)." : "Song " + (i + 1) + " needs a Spotify link.", field: r._u };
+      if (!it) return { error: v ? "Song " + (i + 1) + ": that link isn't from Spotify, YouTube, Bandcamp, SoundCloud, Apple Music, Tidal or Mixcloud." : "Song " + (i + 1) + " needs a link.", field: r._u };
       if (!n) return { error: "Song " + (i + 1) + " needs a title.", field: r._n };
-      if (seen[it.id]) return { error: "Song " + (i + 1) + " is the same song as one above it.", field: r._u };
-      seen[it.id] = 1; out.push({ n: n, id: it.id, t: it.t });
+      if (seen[songKey(it)]) return { error: "Song " + (i + 1) + " is the same song as one above it.", field: r._u };
+      seen[songKey(it)] = 1; out.push(it.u ? { n: n, p: it.p, u: it.u } : { n: n, id: it.id, t: it.t });
     }
     return { songs: out, pic: pic };
   }
@@ -2738,7 +2747,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         if (!live()) return;
         var songs = (p && p.songs) || [];
         if (!songs.length) { songMsg("Spotify has no songs for this artist. You can add them by hand."); return; }
-        fillSongs(songs);
+        var keep = songRows().map(function (r) { var it = parseSong(r._u.value), n = r._n.value.replace(/\s+/g, " ").trim(); return it && it.u && n ? { n: n, p: it.p, u: it.u } : null; }).filter(Boolean); // songs from the other sites stay
+        fillSongs(songs.slice(0, Math.max(0, SONG_MAX - keep.length)).concat(keep));
         var pic = !pf.img && p.img; if (pic) { pf.img = p.img; pf.sp = aid; }
         songMsg("Found " + songs.length + (songs.length === 1 ? " song" : " songs") + (pic ? " and a picture" : "") + " on Spotify. Edit them if you like, then press " + $("#aSubmit").textContent + ".");
       });
@@ -3646,14 +3656,14 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   $("#aMbFill").addEventListener("click", mbBackfill);
 
-  /* ---------- Profile pictures & songs: for artists with a Spotify ID, fetch the picture and two songs shown on their profile pop-up ---------- */
+  /* ---------- Profile pictures & songs: for artists with a Spotify ID, fetch the picture and four songs shown on their profile pop-up ---------- */
   // These are saved straight away (not staged): they are looked up from the Spotify ID, and they live apart from the artist list.
   function profFill() {
     if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
     if (lookupBusy) { toast("A lookup is already running.", true); return; }
     var box = toolsOpen("Profile pictures & songs"), stop = false, failed = 0, saved = 0, have = {};
     var info = el("div", "meta", "Loading..."), acts = el("div", "acts"), startB = el("button", "btn pri sm", "Start"), stopB = el("button", "btn sm", "Stop"), closeB = el("button", "btn sm", "Close");
-    var lab = el("label"), ck = document.createElement("input"); ck.type = "checkbox"; lab.appendChild(ck); lab.appendChild(document.createTextNode(" Also redo artists that already have a picture and songs (replaces songs you edited by hand)"));
+    var lab = el("label"), ck = document.createElement("input"); ck.type = "checkbox"; lab.appendChild(ck); lab.appendChild(document.createTextNode(" Also redo artists that already have a picture and songs (replaces Spotify songs you edited by hand)"));
     startB.type = "button"; stopB.type = "button"; closeB.type = "button"; stopB.hidden = true; startB.disabled = true;
     acts.appendChild(startB); acts.appendChild(stopB); acts.appendChild(closeB);
     var bar = el("div", "bfbar"), fill = el("div"), status = el("div", "meta"), out = el("div");

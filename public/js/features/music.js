@@ -236,19 +236,30 @@
   function measureSongs() { [].forEach.call(pSongs.querySelectorAll(".mx-prof-song"), measureSong); }
   pSongs.addEventListener("mouseover", function (e) { var a = e.target.closest && e.target.closest(".mx-prof-song"); if (a && !a.contains(e.relatedTarget)) measureSong(a); });
   pSongs.addEventListener("focusin", function (e) { var a = e.target.closest && e.target.closest(".mx-prof-song"); if (a) measureSong(a); });
+  // a song is a Spotify id (+ track or album) or a link from one of the other sites: [platform, link], or null
+  var SONG_HOSTS = { YouTube: /(^|\.)(youtube\.com|youtu\.be)$/i, Bandcamp: /(^|\.)bandcamp\.com$/i, SoundCloud: /(^|\.)soundcloud\.com$/i, "Apple Music": /^music\.apple\.com$/i, Tidal: /(^|\.)tidal\.com$/i, Mixcloud: /(^|\.)mixcloud\.com$/i };
+  var SONG_LOGOS = { Spotify: "assets/icons/logo-spotify.png", YouTube: "assets/icons/logo-ytmusic.png", Bandcamp: "assets/icons/logo-bandcamp.png", SoundCloud: "assets/icons/logo-soundcloud.png", Tidal: "assets/icons/logo-tidal.png" }; // the other sites show their name instead
+  function songHref(x) {
+    if (/^[A-Za-z0-9]{22}$/.test(x.id || "")) return ["Spotify", "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id];
+    try { var u = new URL(x.u); if (u.protocol === "https:" && !u.username && SONG_HOSTS[x.p] && SONG_HOSTS[x.p].test(u.hostname)) return [x.p, u.href]; } catch (_) {}
+    return null;
+  }
   function profSongs(p) {
     pSongs.innerHTML = "";
     if (!p || !p.songs || !p.songs.length) return;
     var h = document.createElement("h3");
     h.textContent = p.songs.every(function (x) { return x.t === "album"; }) ? T("js.mx.releases", "Latest releases") : T("js.mx.songs", "Top Songs");
     pSongs.appendChild(h);
-    p.songs.slice(0, 5).forEach(function (x) {
-      if (!/^[A-Za-z0-9]{22}$/.test(x.id || "")) return;
+    p.songs.slice(0, 6).forEach(function (x) {
+      var h = songHref(x); if (!h) return;
       var a = document.createElement("a"), t = document.createElement("span"), ti = document.createElement("span"), sp = document.createElement("small");
-      a.className = "mx-prof-song"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-p", "Spotify"); a.setAttribute("data-artist", focusParam || "");
-      a.href = "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id;
-      a.setAttribute("aria-label", T("js.mx.open.spotify", "Open {name} on Spotify", { name: x.n })); a.title = x.n;
-      t.className = "mx-song-t"; ti.textContent = x.n; t.appendChild(ti); var lg = new Image(); lg.src = themed("assets/icons/logo-spotify.png"); lg.alt = ""; lg.width = 24; lg.height = 24; lg.draggable = false; sp.appendChild(lg); a.appendChild(t); a.appendChild(sp); pSongs.appendChild(a);
+      a.className = "mx-prof-song"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-p", h[0]); a.setAttribute("data-artist", focusParam || "");
+      a.href = h[1];
+      a.setAttribute("aria-label", T("js.mx.open.spotify", "Open {name} on Spotify", { name: x.n }).replace("Spotify", h[0])); a.title = x.n;
+      t.className = "mx-song-t"; ti.textContent = x.n; t.appendChild(ti);
+      if (SONG_LOGOS[h[0]]) { var lg = new Image(); lg.src = themed(SONG_LOGOS[h[0]]); lg.alt = ""; lg.width = 24; lg.height = 24; lg.draggable = false; sp.appendChild(lg); }
+      else { sp.className = "mx-song-plat"; sp.textContent = h[0]; }
+      a.appendChild(t); a.appendChild(sp); pSongs.appendChild(a);
     });
     measureSongs();
   }
