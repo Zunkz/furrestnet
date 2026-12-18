@@ -451,15 +451,19 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   clip-path: polygon(0 0, 100% 3%, 98% 100%, 0 97%);
 }
 .mx-prof-pic svg, .mx-prof-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* loading indicator: the placeholder is dimmed and a ring spins on top until the photo has arrived */
-.mx-prof-pic { position: relative; }
-.mx-prof-pic.mx-loading::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(26, 20, 92, 0.38); }
-.mx-prof-pic.mx-loading::after {
-  content: ""; position: absolute; z-index: 2; top: 50%; left: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; box-sizing: border-box;
-  border: 4px solid rgba(255, 255, 255, 0.3); border-top-color: #fff; border-radius: 50%; animation: mxspin 0.8s linear infinite;
+/* card background: the artist's picture, zoomed in, blurred and darkened, behind everything else in the card */
+.mx-prof { isolation: isolate; }
+.mx-prof-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: rgba(var(--tc-panel), 0.98); }
+.mx-prof-bg img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.6); filter: blur(26px) brightness(0.38) saturate(1.25); opacity: 0; transition: opacity 0.35s ease; }
+.mx-prof-bg.on img { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .mx-prof-bg img { transition: none; } }
+/* loading shell: the silhouette is hidden and the frame shimmers like the artist-list placeholder until the photo has arrived */
+.mx-prof-pic.mx-loading svg { visibility: hidden; }
+.mx-prof-pic.mx-loading::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; animation: mxshimmer 1.4s linear infinite;
+  background: linear-gradient(100deg, rgba(var(--tc-edge), 0.16) 30%, rgba(var(--tc-edge), 0.34) 50%, rgba(var(--tc-edge), 0.16) 70%) 0 0 / 250% 100%, rgb(var(--tc-panel));
 }
-@keyframes mxspin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .mx-prof-pic.mx-loading::after { animation: none; border-color: #fff; opacity: 0.8; } }
+@media (prefers-reduced-motion: reduce) { .mx-prof-pic.mx-loading::before { animation: none; } }
 
 /* loading placeholder for the artist list: card-shaped blocks with a soft shimmer, replaced by the real cards once the list has arrived */
 .mx-skel {
@@ -544,6 +548,15 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-song span { overflow-wrap: anywhere; min-width: 0; }
 .mx-prof-song small { flex: 0 0 auto; font-family: "Figtree", system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #1a8f45; text-transform: uppercase; }
 .mx-prof-song:hover, .mx-prof-song:focus-visible { background: var(--ice); transform: translateY(-2px); outline: none; }
+/* songs placeholder: same shimmer as the artist-list placeholder, shown after a short beat so a fast reply never flashes it */
+.mx-prof-sk-h, .mx-prof-sk {
+  display: block; animation: mxskin 0.2s ease 0.15s backwards, mxshimmer 1.4s linear infinite;
+  background: linear-gradient(100deg, rgba(var(--tc-edge), 0.16) 30%, rgba(var(--tc-edge), 0.34) 50%, rgba(var(--tc-edge), 0.16) 70%); background-size: 250% 100%;
+}
+.mx-prof-sk-h { height: 16px; width: 96px; }
+.mx-prof-sk { height: 52px; clip-path: polygon(0 0, 100% 2%, 100% 100%, 0 98%); }
+@keyframes mxskin { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mx-prof-sk-h, .mx-prof-sk { animation: none; } }
 @media (max-width: 520px) {
   .mx-prof { padding: 20px 16px 18px; }
   .mx-prof-top { gap: 14px; }
@@ -901,3 +914,5 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 @media (max-width: 640px) { .mx-top { right: 12px; width: 42px; height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .mx-top { transition: none; } }
 
+/* the card's border is the artist's picture, undarkened (it shows through the transparent border; the darkened, blurred copy covers the inside) */
+.mx-prof.mx-hasbg { border-color: transparent; background: var(--mx-pbg) center / cover no-repeat; }
