@@ -1125,10 +1125,10 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       .catch(function (e) { c.classList.remove("busy"); toast(e.message, true); });
   }
 
-  var BANNER_THEME = { bg: "#140f43", accent: "#7f1fea", cyan: "#2bc8d7", soft: "#c6ccf5" }, BN_LOGO = "/assets/icons/embed-logo.png"; // replaced by the active theme (see the Theme tab code)
+  var BANNER_THEME = { bg: "#140f43", accent: "#7f1fea", cyan: "#2bc8d7", soft: "#c6ccf5", edge: "#96a0ff", panel: "#1a145c" }, BN_LOGO = "/assets/icons/embed-logo.png"; // replaced by the active theme (see the Theme tab code)
   /* ---------- artist link banners (the picture shown when an artist link is shared) ---------- */
   /* BANNER-DRAW-START */
-  var BN = { W: 1200, H: 630, VER: 3, FONT: "FurrestBanner", TAGFONT: "FurrestBannerTag" };
+  var BN = { W: 1200, H: 630, VER: 4, FONT: "FurrestBanner", TAGFONT: "FurrestBannerTag" };
   function bnFit(ctx, text, maxW) { // cut the text (adding "..") until it fits
     if (ctx.measureText(text).width <= maxW) return text;
     while (text.length > 1 && ctx.measureText(text + "..").width > maxW) text = text.slice(0, -1);
@@ -1145,92 +1145,136 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   function bnAlpha(h, a) { var v = [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); return "rgba(" + v.join(",") + "," + a + ")"; }
   function bnSpacing(ctx, px) { try { ctx.letterSpacing = px + "px"; } catch (_) {} }
-  /* d = { name, genres[] (already cleaned) }; o = { pic (image or null), logo (image or null), bg, accent } */
+  /* d = { name, genres[] (already cleaned) }; o = { pic (image or null), logo (image or null), bg, accent, cyan, soft, edge, panel }
+     Same look as the artist pop-up: the picture zoomed in, blurred and darkened, a ring of the undarkened blur around everything, and dark cut-paper plates. */
+  function bnBlurred(o) { // the picture, cover-fitted, zoomed 1.6x, blurred and saturated (or the plain panel colour when there is no picture), on its own canvas
+    var cv = document.createElement("canvas"), W = BN.W, H = BN.H, c;
+    cv.width = W; cv.height = H; c = cv.getContext("2d");
+    c.fillStyle = o.panel; c.fillRect(0, 0, W, H);
+    if (!o.pic) return cv;
+    var k = Math.max(W / o.pic.width, H / o.pic.height) * 1.6, w = o.pic.width * k, h = o.pic.height * k, x = (W - w) / 2, y = (H - h) / 2;
+    if ("filter" in c) { c.filter = "blur(50px) saturate(1.25)"; c.drawImage(o.pic, x, y, w, h); c.filter = "none"; }
+    else { // no canvas filter (Safari): shrink the picture a long way and stretch it back, which blurs it
+      var s1 = document.createElement("canvas"), s2 = document.createElement("canvas");
+      s1.width = 48; s1.height = 25; s2.width = 12; s2.height = 7;
+      s1.getContext("2d").drawImage(o.pic, 0, 0, 48, 25); s2.getContext("2d").drawImage(s1, 0, 0, 12, 7);
+      c.imageSmoothingQuality = "high"; c.drawImage(s2, x, y, w, h);
+    }
+    return cv;
+  }
+  function bnQuad(ctx, x, y, w, h, sl, sr) { // the pop-up's slanted plate shape: the right edge sits sl px lower at the top, the corners lean in by sr
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y + sl); ctx.lineTo(x + w - sr, y + h); ctx.lineTo(x + sr, y + h - sl); ctx.closePath();
+  }
+  /* d = { name, genres[] }; see the comment above for o */
   function drawBanner(ctx, d, o) {
-    var W = BN.W, H = BN.H, F = BN.FONT + ", sans-serif", i;
-    var g = ctx.createLinearGradient(600 - 0.342 * 501, 315 - 0.94 * 501, 600 + 0.342 * 501, 315 + 0.94 * 501);
-    g.addColorStop(0, bnMix(o.bg, o.accent, 0.2)); g.addColorStop(0.55, o.bg); g.addColorStop(1, bnMix(o.bg, "#000000", 0.25));
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    var seed = 20240611, rnd = function () { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-    for (i = 0; i < 70; i++) {
-      var sz = rnd() < 0.15 ? 4 : rnd() < 0.5 ? 3 : 2;
-      ctx.fillStyle = "rgba(255,255,255," + (0.35 + rnd() * 0.5).toFixed(2) + ")";
-      ctx.fillRect(Math.round(rnd() * W), Math.round(rnd() * H), sz, sz);
-    }
-    ctx.fillStyle = "rgba(255,255,255,0.55)";
-    [[90, 380, 17], [700, 140, 14], [650, 520, 12], [1110, 70, 11], [330, 560, 11], [960, 300, 9]].forEach(function (s) {
-      ctx.fillRect(s[0] - s[2], s[1], s[2] * 2, 2); ctx.fillRect(s[0], s[1] - s[2], 2, s[2] * 2 + 2);
-    });
-    ctx.strokeStyle = "rgba(190,205,255,0.6)"; ctx.lineWidth = 2; ctx.strokeRect(19, 19, W - 38, H - 38);
+    var W = BN.W, H = BN.H, F = BN.FONT + ", sans-serif", i, RING = 8;
+    var edge = o.edge || "#96a0ff", panel = o.panel || "#1a145c", night = o.bg, has = !!o.pic;
+    var bgc = bnBlurred({ pic: o.pic, panel: panel });
+    var dark = bnAlpha(night, 0.62);
+    var ringed = function (x, y, w, h, sl, sr, r) { // a plate's frame: the blurred picture lined up with the card behind it (a flat edge colour when there is no picture)
+      ctx.save(); bnQuad(ctx, x, y, w, h, sl, sr); ctx.clip();
+      if (has) ctx.drawImage(bgc, 0, 0); else { ctx.fillStyle = bnMix(panel, edge, 0.55); ctx.fillRect(x - 4, y - 4, w + 8, h + 8); }
+      ctx.restore();
+      bnQuad(ctx, x + r, y + r, w - 2 * r, h - 2 * r, Math.max(0, sl - r * 0.2), sr); ctx.fillStyle = dark; ctx.fill();
+    };
 
-    // cover art, tilted
-    ctx.save(); ctx.translate(291, 321); ctx.rotate(-5 * Math.PI / 180);
-    ctx.shadowColor = "rgba(130,170,255,0.55)"; ctx.shadowBlur = 46; ctx.fillStyle = "#e6edff"; bnRound(ctx, -199, -199, 398, 398, 6); ctx.fill();
-    ctx.shadowColor = "rgba(0,0,20,0.55)"; ctx.shadowBlur = 36; ctx.shadowOffsetY = 20; ctx.fill();
-    ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    ctx.beginPath(); ctx.rect(-187, -187, 374, 374); ctx.clip();
-    if (o.pic) {
-      var pw = o.pic.width, ph = o.pic.height, k = Math.max(374 / pw, 374 / ph);
-      ctx.drawImage(o.pic, -187 + (374 - pw * k) / 2, -187 + (374 - ph * k) / 2, pw * k, ph * k);
-    } else {
-      var pg = ctx.createLinearGradient(-187, -187, 187, 187); pg.addColorStop(0, o.accent); pg.addColorStop(1, "#2bc8d7");
-      ctx.fillStyle = pg; ctx.fillRect(-187, -187, 374, 374);
-      ctx.fillStyle = "rgba(255,255,255,0.92)"; ctx.font = "230px " + F; ctx.textAlign = "center"; ctx.textBaseline = "middle"; bnSpacing(ctx, 0);
-      ctx.fillText(((d.name.replace(/[^A-Za-z0-9\u00c0-\u024f]/g, "")[0]) || (d.name[0] || "?")).toUpperCase(), 0, 12);
-    }
+    // card: the blurred picture, darkened inside a ring of the plain blur
+    ctx.drawImage(bgc, 0, 0);
+    if (has) { ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.fillRect(RING, RING, W - 2 * RING, H - 2 * RING); }
+    else { ctx.strokeStyle = bnAlpha(edge, 0.35); ctx.lineWidth = RING * 2; ctx.strokeRect(0, 0, W, H); }
+
+    // picture: tilted, framed by the blur
+    var PS = 392, PX = 64 + PS / 2, PY = H / 2;
+    ctx.save(); ctx.translate(PX, PY); ctx.rotate(-1 * Math.PI / 180);
+    ctx.save(); bnQuad(ctx, -PS / 2, -PS / 2, PS, PS, 12, 8); ctx.clip();
+    if (has) ctx.drawImage(bgc, -PX, -PY); else { ctx.fillStyle = bnMix(panel, edge, 0.55); ctx.fillRect(-PS / 2, -PS / 2, PS, PS); }
     ctx.restore();
+    var ins = 6, q = PS - 2 * ins;
+    ctx.save(); bnQuad(ctx, -q / 2, -q / 2, q, q, 10, 6); ctx.clip();
+    if (has) {
+      var pw = o.pic.width, ph = o.pic.height, k = Math.max(q / pw, q / ph);
+      ctx.drawImage(o.pic, -q / 2 + (q - pw * k) / 2, -q / 2 + (q - ph * k) / 2, pw * k, ph * k);
+    } else { // the pop-up's grey silhouette
+      var u = q / 100, ox = -q / 2, oy = -q / 2;
+      ctx.fillStyle = "#cbd5dc"; ctx.fillRect(ox, oy, q, q);
+      ctx.fillStyle = "#677686";
+      ctx.beginPath(); ctx.ellipse(ox + 50 * u, oy + 35 * u, 16 * u, 17 * u, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(ox + 20 * u, oy + 100 * u); ctx.bezierCurveTo(ox + 24 * u, oy + 83 * u, ox + 37 * u, oy + 72 * u, ox + 50 * u, oy + 72 * u);
+      ctx.bezierCurveTo(ox + 63 * u, oy + 72 * u, ox + 76 * u, oy + 83 * u, ox + 80 * u, oy + 100 * u); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore(); ctx.restore();
 
     // text column
-    var X = 560, CW = 590;
+    var X = 516, CW = 630, PADX = 30, PADT = 20, PADB = 12;
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-    var name = d.name.toUpperCase(), size = 128, lines;
-    ctx.font = size + "px " + F; bnSpacing(ctx, 1);
-    while (size > 60 && ctx.measureText(name).width > CW) { size -= 2; ctx.font = size + "px " + F; }
-    if (ctx.measureText(name).width <= CW) lines = [name];
+    var name = d.name.toUpperCase(), size = 118, lines, innerW = CW - 2 * PADX;
+    ctx.font = size + "px " + F; bnSpacing(ctx, 3);
+    while (size > 60 && ctx.measureText(name).width > innerW) { size -= 2; ctx.font = size + "px " + F; }
+    if (ctx.measureText(name).width <= innerW) lines = [name];
     else { // too long for one line: wrap onto two (cutting the end off as a last resort)
-      size = 68; ctx.font = size + "px " + F;
-      var words = name.split(" "), l1 = "", rest = words.slice();
-      while (rest.length) { var t = l1 ? l1 + " " + rest[0] : rest[0]; if (ctx.measureText(t).width > CW && l1) break; l1 = t; rest.shift(); }
-      lines = [bnFit(ctx, l1, CW)];
-      if (rest.length) lines.push(bnFit(ctx, rest.join(" "), CW));
+      var words = name.split(" "), best = null, bs = 0;
+      for (size = 84; size >= 48 && !best; size -= 2) { // the biggest size at which the best even split fits on two lines
+        ctx.font = size + "px " + F;
+        var cut, top = null;
+        for (cut = 1; cut < words.length; cut++) {
+          var a1 = words.slice(0, cut).join(" "), a2 = words.slice(cut).join(" "), mw = Math.max(ctx.measureText(a1).width, ctx.measureText(a2).width);
+          if (!top || mw < top.w) top = { w: mw, l: [a1, a2] };
+        }
+        if (top && top.w <= innerW) { best = top.l; bs = size; }
+      }
+      if (best) { lines = best; size = bs; ctx.font = size + "px " + F; }
+      else { // one huge word, or no fit even at the smallest size: cut it off
+        size = 52; ctx.font = size + "px " + F;
+        var l1 = "", rest = words.slice();
+        while (rest.length) { var t = l1 ? l1 + " " + rest[0] : rest[0]; if (ctx.measureText(t).width > innerW && l1) break; l1 = t; rest.shift(); }
+        lines = [bnFit(ctx, l1, innerW)];
+        if (rest.length) lines.push(bnFit(ctx, rest.join(" "), innerW));
+      }
     }
-    var chips = d.genres.map(function (t) { return t.toUpperCase(); }), chipW = [], used = 0, shown = [];
-    var TF = "600 22px " + BN.TAGFONT + ", " + F; // the genre tags on the site: Figtree 600, 11px, drawn here at twice the size
-    ctx.font = TF; bnSpacing(ctx, 1.32);
+    var nameW = 0; lines.forEach(function (ln) { nameW = Math.max(nameW, ctx.measureText(ln).width); });
+    var plateW = Math.ceil(nameW) + 2 * PADX, lineH = size * 1.02, plateH = Math.ceil(lines.length * lineH + PADT + PADB);
+
+    var TF = "600 26px " + BN.TAGFONT + ", " + F; // genre tags: Figtree 600, sentence case, twice the size of the pop-up's
+    ctx.font = TF; bnSpacing(ctx, 0.5);
+    var shown = [], chipW = [], used = 0, GH = 54, GAP = 14;
+    var sentence = function (t) { t = t.toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
+    var chips = d.genres.map(sentence);
     for (i = 0; i < chips.length && shown.length < 3; i++) {
-      var cw = Math.ceil(ctx.measureText(chips[i]).width) + 32 + 4;
-      if (used + cw > CW - 70 && shown.length) break;
+      var cw = Math.ceil(ctx.measureText(chips[i]).width) + 48 + 4;
+      if (used + cw > CW - 80 && shown.length) break;
       if (used + cw > CW) break;
-      shown.push(chips[i]); chipW.push(cw); used += cw + 12;
+      shown.push(chips[i]); chipW.push(cw); used += cw + GAP;
     }
-    if (chips.length > shown.length) { var more = "+" + (chips.length - shown.length); shown.push(more); chipW.push(Math.ceil(ctx.measureText(more).width) + 32 + 4); }
-    var nameH = lines.length * size * 0.98;
-    var total = 26 + 6 + nameH + 22 + (shown.length ? 46 + 14 : 0);
-    var y = 112 + (410 - total) / 2;
-    ctx.font = "26px " + F; bnSpacing(ctx, 3.5); ctx.fillStyle = "#4fd2ea"; ctx.fillText("FURRY MUSIC INDEX", X, y + 22); y += 32;
-    ctx.font = size + "px " + F; bnSpacing(ctx, 1); ctx.lineJoin = "round";
+    if (chips.length > shown.length) { var more = "+" + (chips.length - shown.length); shown.push(more); chipW.push(Math.ceil(ctx.measureText(more).width) + 48 + 4); }
+
+    var total = plateH + (shown.length ? 30 + GH : 0);
+    var y = (H - total) / 2;
+
+    // name plate: slightly tilted, text turns with it
+    ctx.save(); ctx.translate(X, y); ctx.rotate(-0.4 * Math.PI / 180);
+    ringed(0, 0, plateW, plateH, 12, 6, 6);
+    ctx.font = size + "px " + F; bnSpacing(ctx, 3); ctx.fillStyle = "#ffffff";
     lines.forEach(function (ln, j) {
-      var by = y + j * size * 0.98 + size * 0.83;
-      ctx.shadowColor = "rgba(120,160,255,0.45)"; ctx.shadowBlur = 22; ctx.fillStyle = "#ffffff"; ctx.fillText(ln, X, by);
-      ctx.shadowColor = "transparent"; ctx.shadowBlur = 0;
-      ctx.fillStyle = "#070c3a"; ctx.strokeStyle = "#070c3a"; ctx.lineWidth = 6; ctx.fillText(ln, X + 4, by + 4); ctx.strokeText(ln, X + 2, by + 2);
-      ctx.strokeText(ln, X, by); ctx.fillStyle = "#ffffff"; ctx.fillText(ln, X, by);
+      var by = PADT + j * lineH + size * 0.83;
+      ctx.shadowColor = "rgba(0,0,0,0.25)"; ctx.shadowOffsetY = 4; ctx.fillText(ln, PADX, by);
+      ctx.shadowColor = "transparent"; ctx.shadowOffsetY = 0;
     });
-    y += nameH + 22;
-    if (shown.length) {
-      var cx = X, cyan = o.cyan || "#2bc8d7", soft = o.soft || "#c6ccf5", ch = 46;
-      ctx.font = TF; bnSpacing(ctx, 1.32);
-      shown.forEach(function (t, j) { // same tag as the site: slightly tilted box, soft tint of the theme's cyan, thin cyan edge
+    ctx.restore();
+    y += plateH + 30;
+
+    if (shown.length) { // genre tags: dark square plates with the same blur frame
+      var cx = X + 4;
+      ctx.font = TF; bnSpacing(ctx, 0.5); ctx.textBaseline = "middle";
+      shown.forEach(function (t, j) {
         var w = chipW[j];
-        ctx.beginPath(); ctx.moveTo(cx, y); ctx.lineTo(cx + w, y + ch * 0.08); ctx.lineTo(cx + w * 0.99, y + ch); ctx.lineTo(cx + w * 0.01, y + ch * 0.92); ctx.closePath();
-        ctx.fillStyle = bnAlpha(cyan, 0.08); ctx.fill();
-        ctx.lineJoin = "miter"; ctx.lineWidth = 2; ctx.strokeStyle = bnAlpha(cyan, 0.3); ctx.stroke();
-        ctx.fillStyle = soft; ctx.textBaseline = "middle"; ctx.fillText(t, cx + 18, y + ch / 2 + 1); ctx.textBaseline = "alphabetic"; cx += w + 10;
+        ringed(cx, y, w, GH, 0, 0, 4);
+        ctx.fillStyle = "#e8e8f2"; ctx.fillText(t, cx + 26, y + GH / 2 + 1);
+        cx += w + GAP;
       });
-      y += ch + 14;
+      ctx.textBaseline = "alphabetic";
     }
     bnSpacing(ctx, 0);
-    if (o.logo) ctx.drawImage(o.logo, W - 46 - 262, H - 46 - 115, 262, 115); // 46 from the right and the bottom edge: the same gap to the frame on both sides
+    if (o.logo) ctx.drawImage(o.logo, W - 18 - 262, H - 26 - 115, 262, 115);
   }
   /* what goes on the banner for one artist: the genres, tidied (the admin panel and a hash of this decide when a banner is out of date) */
   function bnClean(a) {
@@ -1247,7 +1291,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function bnHex(buf) { return Array.prototype.slice.call(new Uint8Array(buf), 0, 8).map(function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
   function bnSrc(a) { // fingerprint of everything drawn on this artist's banner
     var d = bnClean(a);
-    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([BN.VER, d.name, d.genres, a.pics, BANNER_THEME.bg, BANNER_THEME.accent, BANNER_THEME.cyan, BANNER_THEME.soft]))).then(bnHex);
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([BN.VER, d.name, d.genres, a.pics, BANNER_THEME.bg, BANNER_THEME.accent, BANNER_THEME.cyan, BANNER_THEME.soft, BANNER_THEME.edge, BANNER_THEME.panel]))).then(bnHex);
   }
   function bnRefresh() {
     if (bnBusy) return Promise.resolve();
@@ -1295,7 +1339,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
             if (bnStopNow) return;
             $("#bnProg").textContent = "Drawing " + (done + fails + 1) + " of " + items.length + ": " + x.a.name;
             return bnPic(x.a.pics).then(function (pic) {
-              drawBanner(ctx, bnClean(x.a), { pic: pic, logo: logo, bg: BANNER_THEME.bg, accent: BANNER_THEME.accent, cyan: BANNER_THEME.cyan, soft: BANNER_THEME.soft });
+              drawBanner(ctx, bnClean(x.a), { pic: pic, logo: logo, bg: BANNER_THEME.bg, accent: BANNER_THEME.accent, cyan: BANNER_THEME.cyan, soft: BANNER_THEME.soft, edge: BANNER_THEME.edge, panel: BANNER_THEME.panel });
               if (pic && pic.close) pic.close();
               return new Promise(function (r) { cv.toBlob(r, "image/jpeg", 0.9); });
             }).then(function (blob) {
@@ -1418,7 +1462,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var t = themeById(d.current);
     document.documentElement.setAttribute("data-theme", t ? t.base : "standard");
     paint(document.documentElement, t ? t.colors : null);
-    if (t) { BANNER_THEME = { bg: t.banner.bg, accent: t.banner.accent, cyan: t.banner.cyan || "#2bc8d7", soft: t.banner.soft || "#c6ccf5" }; BN_LOGO = "/" + t.embedLogo; }
+    if (t) { BANNER_THEME = { bg: t.banner.bg, accent: t.banner.accent, cyan: t.banner.cyan || "#2bc8d7", soft: t.banner.soft || "#c6ccf5", edge: t.banner.edge || "#96a0ff", panel: t.banner.panel || "#1a145c" }; BN_LOGO = "/" + t.embedLogo; }
   }
   function loadTheme() {
     themeReady = api("/api/admin/theme").then(function (d) { useTheme(d); renderTheme(); })

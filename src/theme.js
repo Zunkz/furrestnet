@@ -210,7 +210,7 @@ export async function describeTheme(env) {
         swatch: [c.night, c.surface, c.accent, c.accent2, c.cyan],
         extras: style.extras,
         embedLogo: style.embedLogo,
-        banner: { bg: c.night, accent: c.accent, cyan: c.cyan, soft: c.soft },
+        banner: { bg: c.night, accent: c.accent, cyan: c.cyan, soft: c.soft, edge: c.edge, panel: c.panel },
       };
     }),
   };
