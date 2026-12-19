@@ -206,6 +206,11 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .fpic { margin-bottom: 16px; }
 .fpic .hint { color: var(--mute); font-size: 13px; line-height: 1.45; max-width: 72ch; margin-top: 4px; }
 .pvnote:empty { display: none; }
+.pvbox.cmp { width: min(1600px, 100%); overflow-y: auto; }
+.pvcmp { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; }
+.pvcol { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pvcol h4 { margin: 0; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mute); }
+@media (max-width: 900px) { .pvcmp { grid-template-columns: 1fr; } .pvbox.cmp .pvframe { height: min(520px, 60vh); } }
 .fpic .lkbtns { margin-top: 8px; }
 .pfgrid { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 .pfcard { display: grid; justify-items: center; gap: 6px; width: 112px; }
@@ -2655,6 +2660,31 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       mask.appendChild(box); document.body.appendChild(mask); bc.focus();
     });
   }
+  // two cards side by side: a = before, b = after, each { row, prof }
+  function openCompare(name, a, b) {
+    pvStyles().then(function (css) {
+      var mask = el("div", "pvmask"), box = el("div", "pvbox cmp"), bar = el("div", "pvbar"), grid = el("div", "pvcmp"), frames = [];
+      mask.setAttribute("role", "dialog"); mask.setAttribute("aria-modal", "true"); mask.setAttribute("aria-label", "Before and after");
+      bar.appendChild(el("h3", null, "Changes: " + name));
+      var bd = el("button", "btn sm pri", "Desktop"), bp = el("button", "btn sm", "Phone"), bc = el("button", "btn sm", "Close");
+      [bd, bp, bc].forEach(function (x) { x.type = "button"; });
+      function mode(ph) { frames.forEach(function (f) { f.classList.toggle("phone", ph); }); bd.classList.toggle("pri", !ph); bp.classList.toggle("pri", ph); }
+      bd.addEventListener("click", function () { mode(false); }); bp.addEventListener("click", function () { mode(true); });
+      function close() { document.removeEventListener("keydown", key, true); mask.remove(); }
+      function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+      bc.addEventListener("click", close); mask.addEventListener("click", function (e) { if (e.target === mask) close(); });
+      document.addEventListener("keydown", key, true);
+      [bd, bp, bc].forEach(function (x) { bar.appendChild(x); });
+      [["Before", a], ["After", b]].forEach(function (c) {
+        var col = el("div", "pvcol"), frame = document.createElement("iframe");
+        frame.className = "pvframe"; frame.title = c[0]; frame.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox");
+        frame.addEventListener("load", function () { pvEnhance(frame, c[1].prof); });
+        frame.srcdoc = pvHtml(c[1].row, c[1].prof, css);
+        frames.push(frame); col.appendChild(el("h4", null, c[0])); col.appendChild(frame); grid.appendChild(col);
+      });
+      box.appendChild(bar); box.appendChild(grid); mask.appendChild(box); document.body.appendChild(mask); bc.focus();
+    });
+  }
   // the preview button on the artist form: what is typed in the form right now, including the custom picture and songs
   $("#aPreview").addEventListener("click", function () {
     var fr = formRow(); if (fr.error) { toast(fr.error, true); return; }
@@ -2854,8 +2884,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     });
   }
   // a submission came with recent tracks: they go at the top of the Pop-up songs list, and each title is looked up
-  function pfAddSent(tracks, pic) {
+  function pfAddSent(tracks, pic, replace) {
     if (/^https:\/\/\S+$/i.test(pic || "")) { $("#aPic").value = pic; picPrev(); }
+    if (replace) songRows().forEach(function (r) { r.remove(); });
     var box = $("#aSongs"), first = box.firstChild, add = [];
     (tracks || []).forEach(function (t) {
       var it = parseSong(t && t[1]);
@@ -4167,7 +4198,10 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       return w;
     }
     if (/^https:\/\/\S+$/i.test(s.pic || "")) line("Picture", s.oldPic ? "rep" : "add", s.oldPic ? "Replaced" : "New", pic(s.oldPic), pic(s.pic));
-    if ((s.tracks || []).length) {
+    if (s.replaceTracks) {
+      var oldR = (s.oldSongs || []).map(function (t) { return [t[0], t[1], 0]; });
+      line("Songs", "rep", (s.tracks || []).length ? "Replaced" : "Removed", songs(oldR), songs((s.tracks || []).map(function (t) { return [t[0] && t[0] !== t[1] ? t[0] : "", t[1], 1]; })));
+    } else if ((s.tracks || []).length) {
       var oldS = (s.oldSongs || []).map(function (t) { return [t[0], t[1], 0]; });
       line("Songs", "add", "New", songs(oldS), songs(s.tracks.map(function (t) { return [t[0] && t[0] !== t[1] ? t[0] : "", t[1], 1]; }).concat(oldS)));
     }
@@ -4238,7 +4272,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
       resetForm(); rowToForm(r); aSubEdit = s.id;
       if (s.update) { aSubUpd = r; $("#aName").readOnly = true; }
-      if (s.update) pfLoad(r[0], function () { pfAddSent(s.tracks, s.pic); }); else pfAddSent(s.tracks, s.pic);
+      if (s.update) pfLoad(r[0], function () { pfAddSent(s.tracks, s.pic, s.replaceTracks); }); else pfAddSent(s.tracks, s.pic);
       $("#aFormTitle").textContent = s.update ? "Review links for " + r[0] : "Review submission"; $("#aSubmit").textContent = s.update ? "Save links" : "Add to Music Index"; $("#aCancel").hidden = false;
       setTab("artists"); artView("index");
       $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();
@@ -4268,7 +4302,26 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         openPreview(r, { pic: img, songs: p.songs || [] }, "");
       });
     });
-    ab.appendChild(pv); ab.appendChild(yes); ab.appendChild(ed); ab.appendChild(no); row.appendChild(ab); return row;
+    var cmp = null;
+    if (s.update && s.oldRow) {
+      cmp = el("button", "btn sm", "Compare"); cmp.type = "button";
+      cmp.addEventListener("click", function () {
+        cmp.disabled = true;
+        api("/api/admin/profile?name=" + encodeURIComponent(r[0])).then(function (p) { return p || {}; }, function () { return {}; }).then(function (p) {
+          var oldSongs = p.songs || [], newItems = (s.tracks || []).map(function (t) { return parseSong(t[1]); }).filter(Boolean);
+          var pic = function (sp) { return p.pic || (p.img && (!p.sp || p.sp === sp) ? p.img : ""); };
+          return Promise.all(newItems.map(function (it) {
+            return (it.u ? postJSON("/api/admin/songtitle", { url: it.u }) : postJSON("/api/admin/track", { id: it.id, type: it.t })).then(function (j) { return (j && j.n) || ""; }, function () { return ""; });
+          })).then(function (titles) {
+            var fresh = newItems.map(function (it, i) { var n = titles[i] || "Song/Album"; return it.id ? { n: n, id: it.id, t: it.t } : { n: n, p: it.p, u: it.u }; });
+            var keep = oldSongs.filter(function (o) { return !fresh.some(function (f) { return (f.id || f.u) === (o.id || o.u); }); });
+            var songs = s.replaceTracks ? fresh : fresh.length ? fresh.concat(keep).slice(0, 6) : oldSongs;
+            openCompare(r[0], { row: s.oldRow, prof: { pic: pic(s.oldRow[4]), songs: oldSongs } }, { row: r, prof: { pic: /^https:\/\/\S+$/i.test(s.pic || "") ? s.pic : pic(r[4]), songs: songs } });
+          });
+        }).then(function () { cmp.disabled = false; }, function () { cmp.disabled = false; toast("Couldn't build the comparison.", true); });
+      });
+    }
+    ab.appendChild(pv); if (cmp) ab.appendChild(cmp); ab.appendChild(yes); ab.appendChild(ed); ab.appendChild(no); row.appendChild(ab); return row;
   }
 
   /* ---------- review changes: summary + diff (unsaved changes, and "what would restoring do") ---------- */

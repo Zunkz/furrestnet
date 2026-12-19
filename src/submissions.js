@@ -187,12 +187,14 @@ export async function onSubmitPost({ request, env }) {
     const t = m ? { p: "Spotify", t: m[1], id: m[2] } : { p: it.p, u: it.u };
     if (!tracks.some((x) => (x.id || x.u) === (t.id || t.u))) tracks.push(t);
   }
+  // for an artist that is already listed, the four slots are the whole song list: when it changed, approving it replaces every song on the pop-up with exactly these (none = all removed)
+  const replace = !!existing && body.replaceTracks === true;
   // the picture picked on the card (found by /api/picfind): an https link; the admin sees it before approving
   let pic = clean(body.pic, 500);
   try { const pu = new URL(pic); if (pu.protocol !== "https:" || /\s/.test(pic)) pic = ""; } catch (_) { pic = ""; }
   const hasMusic = !!spotify || PLATS.some((p) => links[p]);
   // a new artist needs a link to their music; for one that is already listed, a website, Bluesky or Twitter link on its own is fine
-  if (!hasMusic && !(existing && (genresChanged || tracks.length || pic || ["Website", ...SOCIALS].some((k) => links[k])))) return fail("Please add at least one link to your music.", 400);
+  if (!hasMusic && !(existing && (genresChanged || tracks.length || replace || pic || ["Website", ...SOCIALS].some((k) => links[k])))) return fail("Please add at least one link to your music.", 400);
 
   // same checks the admin panel uses when it adds an artist; onRadio is never set from here
   const hidden = existing ? [] : PLATS.filter((p) => (p === "Spotify" ? !spotify : !links[p]));
@@ -201,12 +203,13 @@ export async function onSubmitPost({ request, env }) {
 
   if (existing) {
     const f = fullRow(c.row);
-    if (!genresChanged && !tracks.length && !pic && !OFFERABLE.some((p) => linkOf(f, p) && linkOf(f, p) !== linkOf(existing, p))) return fail(`${existing[0]} already has ${OFFERABLE.filter((p) => linkOf(f, p)).length > 1 ? "those links" : "that link"}.`, 409);
+    if (!genresChanged && !tracks.length && !replace && !pic && !OFFERABLE.some((p) => linkOf(f, p) && linkOf(f, p) !== linkOf(existing, p))) return fail(`${existing[0]} already has ${OFFERABLE.filter((p) => linkOf(f, p)).length > 1 ? "those links" : "that link"}.`, 409);
   }
   const entry = { id: crypto.randomUUID(), at: Date.now(), row: c.row, note };
   if (existing) entry.update = true;
   if (clearAll) entry.clearGenres = true;
-  if (tracks.length) entry.tracks = tracks;
+  if (replace) { entry.replaceTracks = true; entry.tracks = tracks; }
+  else if (tracks.length) entry.tracks = tracks;
   if (pic) entry.pic = pic;
   let r;
   try {
@@ -215,7 +218,7 @@ export async function onSubmitPost({ request, env }) {
         // the same links may already be waiting from someone else
         const pairs = (row, clr) => OFFERABLE.filter((p) => linkOf(fullRow(row), p)).map((p) => p + "|" + linkOf(fullRow(row), p)).concat(row[1] ? ["genres|" + row[1]] : clr ? ["genres|"] : []);
         const waiting = new Set(items.filter((s) => s.update && s.row && lc(s.row[0]) === lc(existing[0])).flatMap((s) => pairs(s.row, s.clearGenres)));
-        if (!tracks.length && !pic && pairs(c.row, clearAll).every((x) => waiting.has(x))) return { error: `Those changes for ${existing[0]} have already been sent and are waiting for review.`, status: 409 };
+        if (!tracks.length && !replace && !pic && pairs(c.row, clearAll).every((x) => waiting.has(x))) return { error: `Those changes for ${existing[0]} have already been sent and are waiting for review.`, status: 409 };
       } else if (items.some((s) => s.row && !s.update && lc(s.row[0]) === lc(name))) return { error: `${name} has already been submitted and is waiting for review.`, status: 409 };
       if (items.filter((s) => s.row).length >= MAX_PENDING) return { error: "We have a lot of submissions waiting right now. Please try again later.", status: 503 };
       return { items: [...items, entry] };
@@ -269,14 +272,14 @@ export async function describeSubmissions(env, url) {
     const genresNew = !!cur && !m.error && !!m.genres;
     const prof = profs[lc(s.row[0])] || {};
     const oldSongs = (Array.isArray(prof.songs) ? prof.songs : []).map((x) => [x.n || "", x.id ? "https://open.spotify.com/" + (x.t === "album" || x.t === "playlist" ? x.t : "track") + "/" + x.id : x.u || ""]).filter((x) => x[1]);
-    return { id: s.id, at: s.at, tracks: tr, pic: s.pic || "", oldPic: prof.pic || prof.img || "", oldSongs, update: true, gone: !cur, genresNew, oldGenres: genresNew ? cur[1] || "" : "", noop: !!cur && !m.error && !m.fresh.length && !genresNew && !tr.length && !s.pic, row: m.error || !cur ? o : m.row, offered, contact: s.contact || "", note: s.note || "", dup: false };
+    return { id: s.id, at: s.at, tracks: tr, replaceTracks: !!s.replaceTracks, oldRow: cur ? fullRow(cur) : null, pic: s.pic || "", oldPic: prof.pic || prof.img || "", oldSongs, update: true, gone: !cur, genresNew, oldGenres: genresNew ? cur[1] || "" : "", noop: !!cur && !m.error && !m.fresh.length && !genresNew && !tr.length && !s.replaceTracks && !s.pic, row: m.error || !cur ? o : m.row, offered, contact: s.contact || "", note: s.note || "", dup: false };
   });
   return { tracks, submissions, platforms: PLATS };
 }
 
 // Puts the recent tracks someone sent on the artist's pop-up (newest first). The title is read from the link; if it can't be, the link's last part is used.
-async function addTracks(env, name, tracks, from) {
-  if (!Array.isArray(tracks) || !tracks.length) return 0;
+async function addTracks(env, name, tracks, from, replace) {
+  if (!Array.isArray(tracks) || (!tracks.length && !replace)) return 0;
   const fresh = [];
   for (const x of tracks) {
     let n = "";
@@ -290,6 +293,12 @@ async function addTracks(env, name, tracks, from) {
     fresh.push(x.id ? { n: n || "Song/Album", id: x.id, t: (x.t === "album" || x.t === "playlist" ? x.t : "track") } : { n: n || "Song/Album", p: x.p, u: x.u });
   }
   const cur = await getProfile(env, name);
+  if (replace) {
+    // the request is the whole list: every song already on the pop-up (admin-added ones too) goes, and only these stay
+    if (!fresh.length && !cur.img && !cur.pic) { const g = await saveProfiles(env, { remove: [name] }, from); return 0; }
+    const w = await saveProfiles(env, { items: { [name]: { sp: cur.sp || "", img: cur.img || "", pic: cur.pic || "", songs: fresh } } }, from);
+    return w && w.ok ? fresh.length : 0;
+  }
   const have = new Set((cur.songs || []).map((s) => s.id || s.u));
   const songs = fresh.filter((s) => !have.has(s.id || s.u)).concat(cur.songs || []);
   if (songs.length === (cur.songs || []).length) return 0;
@@ -312,11 +321,11 @@ export async function approveSubmission(env, url, id, edited, ctx) {
   const s = q.items.find((i) => i.id === id && i.row);
   if (!s) return { error: "That submission is already gone.", status: 404 };
   let r = s.update ? await updateArtist(env, url, s.row, edited, ctx, s.clearGenres) : await addArtist(env, url, edited ? edited : withHidden(s.row), ctx);
-  if (r.error && s.update && r.status === 409 && ((Array.isArray(s.tracks) && s.tracks.length) || s.pic)) r = { ok: true }; // only tracks or a picture were sent
+  if (r.error && s.update && r.status === 409 && ((Array.isArray(s.tracks) && s.tracks.length) || s.replaceTracks || s.pic)) r = { ok: true }; // only tracks or a picture were sent
   if (r.error) return r;
   let added = 0;
   try {
-    added = await addTracks(env, edited && edited[0] ? edited[0] : s.row[0], s.tracks, ctx && ctx.from);
+    added = await addTracks(env, edited && edited[0] ? edited[0] : s.row[0], s.tracks, ctx && ctx.from, !!s.replaceTracks);
   } catch (e) {
     console.error("adding tracks failed: " + (e && e.message));
   }

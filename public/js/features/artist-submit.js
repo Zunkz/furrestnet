@@ -411,7 +411,7 @@
     pic.addEventListener("click", findPic);
     pic.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); findPic(); } });
 
-    var tvals = [], tins = [], tlabs = [], tsms = [], exist = [], i;
+    var tvals = [], tins = [], tlabs = [], tsms = [], exist = [], exLoaded = false, i;
     function plate(n, s) {
       var lab = tlabs[n], sm = tsms[n];
       if (s) lab.setAttribute("data-p", s); else lab.removeAttribute("data-p");
@@ -427,11 +427,14 @@
         sm.appendChild(lg);
       } else if (s) { sm.className = "mx-song-plat"; sm.textContent = s; }
     }
+    var pre = [];
+    function songUrl(x) { return x ? (x.id ? "https://open.spotify.com/" + (x.t === "album" || x.t === "playlist" ? x.t : "track") + "/" + x.id : x.u || "") : ""; }
     function showExisting() {
+      // the four slots start as the artist's current songs: what is in them when sending is the whole list
       tins.forEach(function (t, n) {
-        var x = exist[n];
-        t.placeholder = x && x.n ? x.n : T("js.sub.hint.track", "Song/Album");
-        if (!tvals[n].trim()) plate(n, x ? (x.id ? "Spotify" : x.p || "") : "");
+        var u = songUrl(exist[n]);
+        if (t.value === (pre[n] || "")) { t.value = u; tvals[n] = u; pre[n] = u; }
+        plate(n, siteOf(t.value.trim()));
       });
     }
     var songs = el("div", "mx-prof-songs sub-songs");
@@ -452,7 +455,6 @@
         t.addEventListener("input", function () {
           var s = siteOf(t.value.trim());
           tvals[n] = t.value;
-          if (!s && !t.value.trim() && exist[n]) s = exist[n].id ? "Spotify" : exist[n].p || "";
           plate(n, s);
         });
         tlabs.push(lab);
@@ -496,14 +498,14 @@
       var sq = ++picSeq;
       picked = ""; cands = []; candAt = -1; candKey = ""; finding = false; findSeq++; pic.classList.remove("mx-loading");
       showPic("");
-      exist = [];
+      exist = []; exLoaded = false;
       showExisting();
       if (r && location.protocol !== "file:" && window.fetch) {
         fetch("/api/artist?name=" + encodeURIComponent(r[0]), { cache: "no-cache" })
           .then(function (res) { return res.ok ? res.json() : null; })
           .then(function (d) {
             if (sq !== picSeq || !d) return;
-            exist = Array.isArray(d.songs) ? d.songs : [];
+            exist = Array.isArray(d.songs) ? d.songs : []; exLoaded = true;
             showExisting();
             showPic(d.pic || (!d.sp || d.sp === r[4] ? d.img : "") || "");
           })
@@ -572,7 +574,10 @@
           if (n < PLATS.length || cur) any = true;
         }
       });
-      var tr = tvals.map(function (v) { return v.trim(); }).filter(Boolean), anyTr = tr.length > 0;
+      var tr = tvals.map(function (v) { return v.trim(); }).filter(Boolean),
+        was = pre.map(function (v) { return String(v || "").trim(); }).filter(Boolean),
+        songsChanged = !!cur && exLoaded && (tr.length !== was.length || tr.some(function (v, k) { return v !== was[k]; })),
+        anyTr = songsChanged;
       if (!n) return say(T("js.sub.e.name", "Please add your artist name.")), name.focus();
       if (!cur && !g) return say(T("js.sub.e.genre", "Please add at least one genre.")), genres.focus();
       if (!any && !gChanged && !(cur && (anyTr || picked))) return say(cur ? T("js.sub.e.link.edit", "Please add a link or change the genres.") : T("js.sub.e.link", "Please add at least one link to your music.")), (firstOpen || name).focus();
@@ -586,7 +591,7 @@
       fetch(endpoint(), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: n, genres: g, clearGenres: clearAll, links: l, tracks: tr, pic: picked, note: "", website: ti.value })
+        body: JSON.stringify({ name: n, genres: g, clearGenres: clearAll, links: l, tracks: cur && exLoaded && !songsChanged ? [] : tr, replaceTracks: songsChanged, pic: picked, note: "", website: ti.value })
       })
         .then(function (r) {
           return r
