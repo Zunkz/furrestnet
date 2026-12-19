@@ -123,6 +123,22 @@ header.top #viewSite { margin-left: auto; }
 .pv .fontp { font-size: 44px; line-height: 1.1; text-align: center; color: var(--ink); }
 .pv small { position: absolute; left: 8px; top: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); background: rgba(10, 8, 40, 0.7); padding: 2px 6px; }
 .meta { color: var(--mute); font-size: 13px; line-height: 1.5; }
+.achart { margin-top: 14px; padding-left: 52px; }
+.aplot { position: relative; height: 190px; }
+.agrid { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--line); pointer-events: none; }
+.agrid span { position: absolute; right: 100%; margin-right: 10px; top: 0; transform: translateY(-50%); font-size: 12px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.abars { position: absolute; inset: 0; display: flex; align-items: stretch; }
+.acol { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; padding: 0 1px; outline: none; }
+.acol i { display: block; width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--coral); transition: filter 0.15s; }
+.acol.z i { background: var(--line); }
+.acol:hover, .acol:focus-visible { background: rgba(var(--tc-edge), 0.14); }
+.acol:hover i, .acol:focus-visible i { filter: brightness(1.3); }
+.atip { position: absolute; z-index: 5; pointer-events: none; padding: 8px 12px; background: rgb(var(--tc-night)); border: 2px solid var(--lav); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity 0.12s; }
+.atip.on { opacity: 1; visibility: visible; }
+.atip .atv { font-size: 20px; font-weight: 700; line-height: 1.3; }
+.aaxis { position: relative; height: 22px; margin-top: 8px; }
+.aaxis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .acol i, .atip { transition: none; } }
 .warn { color: #ffd28a; font-size: 13.5px; line-height: 1.45; background: rgba(255, 210, 138, 0.08); padding: 8px 10px; }
 .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; padding-top: 2px; }
 .acts input[type=file] { display: none; }
@@ -4421,9 +4437,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
 
   /* ---------- analytics ---------- */
   var aDays = 30;
+  function fmtN(n) { return Number(n).toLocaleString("en-US"); }
+  function fmtAvg(n) { return n >= 100 ? fmtN(Math.round(n)) : fmtN(Math.round(n * 10) / 10); }
+  function fmtDay(d, long) { return new Date(d + "T00:00:00Z").toLocaleDateString("en-US", long ? { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" } : { month: "short", day: "numeric", timeZone: "UTC" }); }
   function aCard(label, value) {
     var c = el("div", "fr"); c.style.cssText = "padding:14px 18px;min-width:130px;flex:1";
-    var v = el("div", null, String(value)); v.style.cssText = "font-size:28px;font-weight:700";
+    var v = el("div", null, typeof value === "number" ? fmtN(value) : String(value)); v.style.cssText = "font-size:28px;font-weight:700";
     c.appendChild(v); c.appendChild(el("div", "meta", label)); return c;
   }
   function aList(title, rows, total) {
@@ -4433,32 +4452,59 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     rows.forEach(function (r) {
       var line = el("div"); line.style.cssText = "display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:14px";
       var n = el("span", null, r.name); n.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-      line.appendChild(n); line.appendChild(el("span", "meta", r.count + (total ? " (" + Math.round(r.count / total * 100) + "%)" : "")));
+      line.appendChild(n); line.appendChild(el("span", "meta", fmtN(r.count) + (total ? " (" + Math.round(r.count / total * 100) + "%)" : "")));
       var bar = el("div"); bar.style.cssText = "height:3px;border-radius:2px;margin-top:3px;background:var(--coral);width:" + Math.max(2, Math.round(r.count / rows[0].count * 100)) + "%";
       box.appendChild(line); box.appendChild(bar);
     });
     return box;
   }
   function aChart(series) {
-    var W = 720, H = 160, max = Math.max.apply(null, series.map(function (p) { return p.views; }).concat([1]));
-    var bw = W / series.length, NS = "http://www.w3.org/2000/svg";
-    var svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("viewBox", "0 0 " + W + " " + (H + 4)); svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", "Page views per day"); svg.style.cssText = "width:100%;height:auto;display:block";
-    series.forEach(function (p, i) {
-      var h = Math.round(p.views / max * H), r = document.createElementNS(NS, "rect");
-      r.setAttribute("x", String(i * bw + bw * 0.12)); r.setAttribute("width", String(bw * 0.76));
-      r.setAttribute("y", String(H - h)); r.setAttribute("height", String(Math.max(h, 1))); r.setAttribute("rx", "2");
-      r.setAttribute("fill", p.views ? "var(--coral)" : "var(--line)");
-      var t = document.createElementNS(NS, "title"); t.textContent = p.date + ": " + p.views + " view" + (p.views === 1 ? "" : "s");
-      r.appendChild(t); svg.appendChild(r);
-    });
+    var n = series.length, total = series.reduce(function (t, p) { return t + p.views; }, 0), avg = total / n,
+      max = Math.max.apply(null, series.map(function (p) { return p.views; }).concat([1])), peak = series.filter(function (p) { return p.views === max; })[0];
+    // round axis: 4 steps of 1/2/2.5/5 x 10^k
+    var raw = max / 4, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), step = [1, 2, 2.5, 5, 10].map(function (m) { return m * mag; }).filter(function (v) { return v >= raw; })[0], top = Math.max(step * Math.ceil(max / step), step);
     var box = el("div", "fr"); box.style.cssText = "padding:14px 18px;margin:14px 0";
-    box.appendChild(el("b", null, "Page views per day"));
-    var wrap = el("div"); wrap.style.marginTop = "10px"; wrap.appendChild(svg); box.appendChild(wrap);
-    var ax = el("div", "meta"); ax.style.cssText = "display:flex;justify-content:space-between;margin-top:6px";
-    ax.appendChild(el("span", null, series[0].date)); ax.appendChild(el("span", null, "peak " + max)); ax.appendChild(el("span", null, series[series.length - 1].date));
-    box.appendChild(ax); return box;
+    var hd = el("div"); hd.style.cssText = "display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap";
+    hd.appendChild(el("b", null, "Page views per day"));
+    hd.appendChild(el("span", "meta", max > 0 && peak ? "Peak " + fmtN(max) + " on " + fmtDay(peak.date) : "No views yet"));
+    box.appendChild(hd);
+    var chart = el("div", "achart"), plot = el("div", "aplot"), bars = el("div", "abars"), tip = el("div", "atip");
+    chart.setAttribute("role", "group"); chart.setAttribute("aria-label", "Page views per day, " + fmtDay(series[0].date) + " to " + fmtDay(series[n - 1].date));
+    for (var k = 0; k <= top / step; k++) {
+      var g = el("div", "agrid"); g.style.bottom = (k * step / top * 100) + "%"; g.appendChild(el("span", null, fmtN(k * step))); plot.appendChild(g);
+    }
+    series.forEach(function (p, i) {
+      var col = el("div", "acol" + (p.views ? "" : " z")), bar = el("i");
+      bar.style.height = (p.views / top * 100) + "%";
+      col.tabIndex = 0; col.setAttribute("aria-label", fmtDay(p.date, true) + ": " + fmtN(p.views) + " view" + (p.views === 1 ? "" : "s"));
+      col.appendChild(bar);
+      function show() {
+        tip.innerHTML = "";
+        var d = el("div", "meta", fmtDay(p.date, true) + (i === n - 1 ? " (today)" : "")), v = el("div", "atv", fmtN(p.views) + " view" + (p.views === 1 ? "" : "s"));
+        tip.appendChild(d); tip.appendChild(v);
+        var bits = [];
+        if (total) bits.push((Math.round(p.views / total * 1000) / 10) + "% of period");
+        if (avg && n > 1) { var ratio = p.views / avg, diff = Math.round((ratio - 1) * 100); bits.push(ratio >= 2 ? (Math.round(ratio * 10) / 10) + "\u00d7 the average" : diff === 0 ? "about average" : Math.abs(diff) + "% " + (diff > 0 ? "above" : "below") + " average"); }
+        if (p.views === max && max > 0) bits.push("peak day");
+        if (bits.length) tip.appendChild(el("div", "meta", bits.join(" \u00b7 ")));
+        tip.className = "atip on";
+        var pw = plot.offsetWidth, tw = tip.offsetWidth, th = tip.offsetHeight, cx = (i + 0.5) / n * pw;
+        tip.style.left = Math.max(-40, Math.min(cx - tw / 2, pw - tw + 10)) + "px";
+        tip.style.top = (plot.offsetHeight * (1 - p.views / top) - th - 8) + "px";
+      }
+      function hide() { tip.className = "atip"; }
+      col.addEventListener("pointerenter", show); col.addEventListener("pointerleave", hide); col.addEventListener("focus", show); col.addEventListener("blur", hide);
+      bars.appendChild(col);
+    });
+    plot.appendChild(bars); plot.appendChild(tip); chart.appendChild(plot);
+    var ax = el("div", "aaxis"), idx = [];
+    if (n <= 7) for (var q = 0; q < n; q++) idx.push(q); else for (var j = 0; j < 5; j++) idx.push(Math.round(j * (n - 1) / 4));
+    idx.forEach(function (i, j) {
+      var l = el("span", "meta", fmtDay(series[i].date)); l.style.left = ((i + 0.5) / n * 100) + "%";
+      if (j === 0 && n > 7) l.style.transform = "none", l.style.left = "0"; else if (j === idx.length - 1 && n > 7) l.style.transform = "translateX(-100%)", l.style.left = "100%";
+      ax.appendChild(l);
+    });
+    chart.appendChild(ax); box.appendChild(chart); return box;
   }
   var aView = "overview", aData = null, aSort = "clicks", aQuery = "";
   function setAView(v) {
@@ -4546,7 +4592,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       var cards = row();
       cards.appendChild(aCard("Views, last " + d.days + " days", d.total));
       cards.appendChild(aCard("Views today", d.today));
-      cards.appendChild(aCard("Avg per day", Math.round(d.total / d.days * 10) / 10));
+      cards.appendChild(aCard("Avg per day", fmtAvg(d.total / d.days)));
       cards.appendChild(aCard("Artist submissions", d.events.submit || 0));
       body.appendChild(cards); body.appendChild(aChart(d.series));
 
