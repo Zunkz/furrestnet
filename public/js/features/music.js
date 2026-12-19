@@ -374,7 +374,7 @@
     plBox.style.left = mob ? (vw - width) / 2 + "px" : Math.max(8, Math.min(r.left + (r.width - width) / 2, vw - width - 8)) + "px";
     list.style.maxHeight = "none";
     var need = plBox.offsetHeight, below = vh - r.bottom - 16, above = r.top - 16, up = false;
-    var rows = list.querySelectorAll(".rmenu-item"), cap = Infinity;
+    var rows = list.querySelectorAll(".rmenu-item, .mx-pl-sk"), cap = Infinity;
     if (rows.length > 4) cap = rows[3].getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop + rows[3].offsetHeight / 2;
     list.style.maxHeight = Math.min(cap, mob ? vh - 64 : Math.max(96, up ? above : below) - 16) + "px";
     plBox.classList.toggle("up", up);
@@ -403,7 +403,7 @@
     var seq = ++plSeq, box = document.createElement("div"), list = document.createElement("div");
     box.className = "rmenu rmenu-pl"; box.id = "mxPlMenu"; box.setAttribute("role", "menu"); box.setAttribute("aria-label", name || "");
     list.className = "rmenu-list"; list.setAttribute("aria-busy", "true");
-    for (var k = 0; k < 4; k++) { var sk = document.createElement("i"); sk.className = "mx-pl-sk"; sk.setAttribute("aria-hidden", "true"); list.appendChild(sk); }
+    for (var k = 0; k < 5; k++) { var sk = document.createElement("i"); sk.className = "mx-pl-sk"; sk.setAttribute("aria-hidden", "true"); list.appendChild(sk); }
     box.appendChild(list);
     prof.appendChild(box); // inside the pop-up (the pop-up blocks everything outside it), then lifted into the top layer so the card can't clip it
     try { box.setAttribute("popover", "manual"); box.showPopover(); } catch (_) { box.removeAttribute("popover"); }
