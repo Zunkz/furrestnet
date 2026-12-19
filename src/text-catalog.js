@@ -703,6 +703,14 @@ export const TEXTS = [
     "js": true
   },
   {
+    "key": "js.mx.spot",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Spotlight badge",
+    "default": "Spotlight",
+    "js": true
+  },
+  {
     "key": "js.mx.share",
     "kind": "text",
     "group": "Music Index page",

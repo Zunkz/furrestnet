@@ -117,6 +117,57 @@
   frag.appendChild(empty);
   hideSkeleton();
   grid.appendChild(frag);
+  // The spotlighted artist's card (the Worker puts their name on the spotlight section) gets the pop-up's look:
+  // their picture blurred behind the card, and picture-coloured genre tags.
+  var spotCard = null;
+  (function () {
+    var sp = document.getElementById("spot"), want = sp ? (sp.getAttribute("data-artist") || "").toLowerCase() : "";
+    if (!want || location.protocol === "file:" || !window.fetch) return;
+    var c = cards.filter(function (x) { return x._n.toLowerCase() === want; })[0];
+    if (!c) return;
+    spotCard = c; c._pin = true; grid.insertBefore(c, grid.firstChild);
+    var sb = document.createElement("span");
+    sb.className = "mx-spotbadge"; sb.textContent = T("js.mx.spot", "Spotlight");
+    var h3 = c.querySelector("h3"); h3.insertBefore(sb, h3.querySelector(".mx-share"));
+    var url = "", bg = null;
+    function paint() {
+      if (!url || !c.clientWidth) return;
+      var cr = c.getBoundingClientRect();
+      [].forEach.call(c.querySelectorAll(".mx-genres > span, .mx-genres > .mx-more"), function (h) {
+        if (h.hidden) return;
+        var l = h.querySelector(":scope > .mx-ringl"), im;
+        if (!l) {
+          l = document.createElement("i"); l.className = "mx-ringl"; l.setAttribute("aria-hidden", "true");
+          im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.decoding = "async"; im.draggable = false; im.src = url; l.appendChild(im);
+          h.insertBefore(l, h.firstChild);
+        }
+        im = l.firstChild;
+        var r = h.getBoundingClientRect();
+        im.style.left = (cr.left + c.clientLeft - r.left) + "px"; im.style.top = (cr.top + c.clientTop - r.top) + "px";
+        im.style.width = c.clientWidth + "px"; im.style.height = c.clientHeight + "px";
+      });
+    }
+    // quiet=1: this lookup is not an artist "open" in the analytics
+    fetch("/api/artist?name=" + encodeURIComponent(c._n) + "&quiet=1", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
+      if (!p) return;
+      var u = p.sp && p.sp !== c._sp ? p.pic : (p.pic || p.img);
+      if (!u) return;
+      var im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.decoding = "async"; im.draggable = false;
+      im.onload = function () {
+        url = u;
+        bg = document.createElement("div"); bg.className = "mx-card-bg"; bg.setAttribute("aria-hidden", "true");
+        bg.appendChild(im); bg.appendChild(document.createElement("i"));
+        c.insertBefore(bg, c.firstChild); c.classList.add("mx-themed", "mx-ringed");
+        void bg.offsetWidth; bg.classList.add("on");
+        paint();
+        if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(paint); }).observe(c);
+        // the tags are re-laid-out (and the +N button rebuilt) when the card changes size: paint again after that
+        if (window.MutationObserver) new MutationObserver(function () { requestAnimationFrame(paint); }).observe(c.querySelector(".mx-genres"), { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+        addEventListener("resize", function () { requestAnimationFrame(paint); });
+      };
+      im.src = u;
+    }, function () {});
+  })();
   var genPop = document.createElement("dialog"), genList = document.createElement("div"), genT = 0,
     radPop = document.createElement("dialog");
   genPop.className = "mx-pop mx-genpop"; genPop.setAttribute("aria-label", T("js.mx.moregenres", "More genres"));
@@ -593,7 +644,12 @@
   };
   function applySort() {
     var f = document.createDocumentFragment();
-    cards.slice().sort(CMP[sortBy]).forEach(function (c) { f.appendChild(c); });
+    var list = cards.slice().sort(CMP[sortBy]);
+    if (spotCard) {
+      spotCard._pin = sortBy === "az" && unfiltered();
+      if (spotCard._pin) list = [spotCard].concat(list.filter(function (x) { return x !== spotCard; }));
+    }
+    list.forEach(function (c) { f.appendChild(c); });
     grid.insertBefore(f, empty);
     epoch++; fitAll();
   }
@@ -611,6 +667,7 @@
     syncUrl();
   });
   var selG = {}, selP = {}, selR = {}, selN = {}, mode = "any", t;
+  function unfiltered() { return !q.value.trim() && !Object.keys(selG).length && !Object.keys(selP).length && !Object.keys(selR).length && !Object.keys(selN).length; }
   function passes(c) {
     var g = Object.keys(selG), p = Object.keys(selP), fn = mode === "all" ? "every" : "some";
     if (Object.keys(selR).length && !c._r) return false;
@@ -621,6 +678,7 @@
   }
   function run() {
     var terms = q.value.toLowerCase().split(/\s+/).filter(Boolean), n = 0, na = Object.keys(selG).length + Object.keys(selP).length + Object.keys(selR).length + Object.keys(selN).length;
+    if (spotCard && spotCard._pin !== (sortBy === "az" && unfiltered())) applySort();
     cards.forEach(function (c) {
       var ok = terms.every(function (w) { return c._q.indexOf(w) > -1; }) && passes(c);
       c.hidden = !ok; if (ok) n++;

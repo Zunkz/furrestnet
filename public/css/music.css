@@ -1145,3 +1145,28 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .rmenu-pl.mx-themed .rmenu-item:focus-visible { --frame: #fff; }
 .rmenu-pl.mx-themed .rmenu-note { color: #e8e8f2; }
 .rmenu-pl.mx-themed .mx-pl-sk { background-image: linear-gradient(100deg, rgba(255, 255, 255, 0.08) 30%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0.08) 70%); background-size: 250% 100%; }
+
+/* the spotlighted artist's card: same look as the artist pop-up */
+.mx-card.mx-themed { isolation: isolate; border: 0; padding: 21px 23px; }
+.mx-card.mx-themed.mx-focus, .mx-card.mx-themed:not(.mx-focus):hover { border: 0; }
+.mx-card.mx-themed::after { display: none; }
+.mx-card-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.mx-card-bg img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.6); filter: blur(26px) saturate(1.25); opacity: 0; transition: opacity 0.35s ease; }
+.mx-card-bg { background: rgba(var(--tc-panel), 0.98); }
+.mx-card-bg::after { content: ""; position: absolute; inset: 0; border: 3px solid rgba(var(--tc-edge), 0.35); transition: opacity 0.35s ease; }
+.mx-card-bg.on::after { opacity: 0; }
+.mx-card-bg i { position: absolute; inset: 3px; background: rgba(0, 0, 0, 0.38); opacity: 0; transition: opacity 0.35s ease; }
+.mx-card-bg.on img, .mx-card-bg.on i { opacity: 1; }
+.mx-card .mx-ringl { clip-path: none; }
+.mx-card.mx-ringed .mx-genres span { position: relative; isolation: isolate; background: none; border: 0; padding: 4px 10px; }
+.mx-card.mx-ringed .mx-genres span::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: rgba(var(--tc-night), 0.62); }
+@media (prefers-reduced-motion: reduce) { .mx-card-bg::after, .mx-card-bg img, .mx-card-bg i { transition: none; } }
+.mx-card.mx-ringed .mx-more { --fill: rgba(var(--tc-night), 0.62); }
+.mx-card.mx-ringed .mx-more::after { background: transparent; }
+.mx-card.mx-ringed .mx-more:hover::after, .mx-card.mx-ringed .mx-more:focus-visible::after { background: rgb(var(--tc-hi)); }
+.mx-card.mx-ringed .mx-more .mx-ringl { clip-path: var(--q); transform: rotate(calc(var(--tilt) * -1)); }
+.mx-spotbadge {
+  display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; margin-left: 8px; white-space: nowrap;
+  padding: 3px 8px 2px calc(8px + 0.08em); font-size: 12px; line-height: 1.2; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #fff; background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); clip-path: polygon(0 0, 100% 8%, 98% 100%, 2% 92%); transform: rotate(-3deg) translateY(-2px);
+}

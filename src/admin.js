@@ -3,6 +3,7 @@
 //   /api/admin/*            JSON API used by the panel
 //   /assets/*               served from R2 when an override exists, otherwise from the static files
 //   /api/admin/menus        dropdowns on the Radio page buttons (see menus.js)
+//   /api/admin/spotlight    the artist spotlight queue (see spotlight.js)
 //   /api/admin/theme        which site theme is on (see theme.js)
 //   /api/admin/history      kept versions of artists.json / text.json (+ restore), and /api/admin/changelog
 // Needs: R2 bucket bound as ASSET_STORE, secret ADMIN_PASSWORD (optional ADMIN_SECRET). See docs/admin-setup.md.
@@ -11,6 +12,7 @@ import PAGE from "./admin-page.js";
 import { describeText, saveText, restoreText } from "./text.js";
 import { loadTheme, describeTheme, saveTheme, editTheme, putThemeImage, IMAGE_KINDS, IMAGE_MAX } from "./theme.js";
 import { describeMenus, saveMenus } from "./menus.js";
+import { describeSpotlight, saveSpotlight, putSpotlightImage, IMAGE_KINDS as SPOT_KINDS, IMAGE_MAX as SPOT_MAX } from "./spotlight.js";
 import { describeBlacklist, saveBlacklist } from "./blocklist.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
@@ -404,6 +406,36 @@ export async function handleAdmin(request, env) {
     const r = await saveMenus(env, body, { from: whoFrom(request) });
     if (r.error) return json({ error: r.error }, r.status || 400);
     return json(await describeMenus(env));
+  }
+
+  // Artist spotlight queue (the "Spotlight" tab), see spotlight.js.
+  if (route === "spotlight" && request.method === "GET") return json(await describeSpotlight(env, url));
+  if (route === "spotlight" && request.method === "POST") {
+    if (Number(request.headers.get("content-length") || 0) > 16 * 1024) return json({ error: "That's too much at once." }, 413);
+    let body;
+    try {
+      body = await request.json();
+    } catch (_) {
+      return json({ error: "Bad request" }, 400);
+    }
+    const r = await saveSpotlight(env, body, { from: whoFrom(request), url });
+    if (r.error) return json({ error: r.error }, r.status || 400);
+    return json(await describeSpotlight(env, url));
+  }
+  // an artist's picture, uploaded before the entry is saved; the entry refers to it by the path returned here
+  if (route === "spotlight/image" && request.method === "PUT") {
+    if (Number(request.headers.get("content-length") || 0) > SPOT_MAX) return json({ error: `File is too big (limit ${Math.round(SPOT_MAX / MB)} MB).` }, 413);
+    const buf = await request.arrayBuffer();
+    if (!buf.byteLength) return json({ error: "Empty file." }, 400);
+    if (buf.byteLength > SPOT_MAX) return json({ error: `File is too big (limit ${Math.round(SPOT_MAX / MB)} MB).` }, 413);
+    const bytes = new Uint8Array(buf);
+    const kind = sniff(bytes);
+    if (!kind || !SPOT_KINDS.includes(kind)) return json({ error: "That isn't a picture file (PNG, JPG, WEBP, GIF or SVG)." }, 415);
+    if (kind === "svg" && BAD_SVG.test(new TextDecoder().decode(bytes))) return json({ error: "That SVG contains scripts or embedded objects, which aren't allowed." }, 415);
+    const name = (request.headers.get("x-filename") || "").replace(/[^\w .()-]/g, "").slice(0, 80);
+    const r = await putSpotlightImage(env, buf, kind, MIME[kind], name);
+    await overrides(env, true);
+    return json({ ok: true, path: r.path });
   }
 
   // Site theme (the "Theme" tab): which look the site has. Stored in R2, applied to every page by the Worker (see theme.js).

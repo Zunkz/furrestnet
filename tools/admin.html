@@ -513,6 +513,23 @@ header.top #viewSite { margin-left: 0; }
 @media (max-width: 560px) { #menusPane .two { grid-template-columns: 1fr; } }
 #menusPane .tlist { display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px; }
 #menusPane .row { display: flex; flex-wrap: wrap; gap: 10px; }
+#spotlightPane .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#spotlightPane label.l { display: block; font-size: 13.5px; font-weight: 700; margin: 0 0 5px; }
+#spotlightPane .field { width: 100%; box-sizing: border-box; margin-bottom: 0; }
+#spotlightPane input[type="date"] { color-scheme: dark; }
+#spotlightPane .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+#spotlightPane .fsec { margin-bottom: 16px; }
+#spotlightPane .fsec h2 { font-size: 21px; margin: 0; }
+#spotlightPane .sppic { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+#spotlightPane .sppic img, #spotlightPane .sppic .none { width: 72px; height: 72px; object-fit: cover; background: rgba(0, 0, 0, 0.28); border: 2px solid var(--line); flex: none; }
+#spotlightPane .splist { display: flex; flex-direction: column; gap: 12px; }
+#spotlightPane .sprow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 14px; flex-direction: row; }
+#spotlightPane .sprow > img { width: 56px; height: 56px; object-fit: cover; flex: none; }
+#spotlightPane .sprow .spi { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+#spotlightPane .sprow .spn { font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+#spotlightPane .sprow.live { --frame: var(--cyan); }
+#spotlightPane .sprow.past { opacity: 0.6; }
+@media (max-width: 560px) { #spotlightPane .two { grid-template-columns: 1fr; } }
 /* ---- artists page layout ---- */
 /* form: one boxed section per topic */
 .aform { gap: 14px; }
@@ -677,6 +694,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       <button class="btn sm" id="tabText" type="button" role="tab" aria-selected="false">Text</button>
       <button class="btn sm" id="tabImages" type="button" role="tab" aria-selected="false">Images &amp; fonts</button>
       <button class="btn sm" id="tabMenus" type="button" role="tab" aria-selected="false">Radio menus</button>
+      <button class="btn sm" id="tabSpotlight" type="button" role="tab" aria-selected="false">Spotlight</button>
       <button class="btn sm" id="tabTheme" type="button" role="tab" aria-selected="false">Theme</button>
       <button class="btn sm" id="tabAnalytics" type="button" role="tab" aria-selected="false">Analytics</button>
       <button class="btn sm" id="tabHistory" type="button" role="tab" aria-selected="false">History</button>
@@ -697,6 +715,43 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         <span class="meta">Unsaved menu changes</span>
         <button class="btn sm" id="menuDiscard" type="button">Discard</button>
         <button class="btn pri" id="menuSave" type="button">Save changes</button>
+      </div>
+    </section>
+    <section id="spotlightPane" hidden>
+      <div class="fsec fr">
+        <h2 class="dig" id="spTitle">Queue an artist</h2>
+        <div class="two">
+          <div><label class="l" for="spName">Artist name</label><input class="field" id="spName" type="text" maxlength="80" autocomplete="off" /></div>
+          <div><label class="l" for="spStart">Goes live</label><input class="field" id="spStart" type="date" /></div>
+        </div>
+        <div class="two">
+          <div><label class="l" for="spListen">Listen link</label><input class="field" id="spListen" type="url" maxlength="600" placeholder="https://" autocapitalize="off" spellcheck="false" /></div>
+          <div><label class="l" for="spFollow">Follow link (optional)</label><input class="field" id="spFollow" type="url" maxlength="600" placeholder="https://" autocapitalize="off" spellcheck="false" /></div>
+        </div>
+        <div>
+          <label class="l" for="spArtist">Artist card (optional)</label>
+          <input class="field" id="spArtist" type="text" list="spArtistList" maxlength="80" autocomplete="off" spellcheck="false" />
+          <datalist id="spArtistList"></datalist>
+        </div>
+        <div class="sppic">
+          <div class="none" id="spNone"></div>
+          <img id="spPrev" alt="" hidden />
+          <button class="btn sm" id="spPick" type="button">Choose picture</button>
+          <input type="file" id="spFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden />
+        </div>
+        <div class="row">
+          <button class="btn pri" id="spSave" type="button">Add to queue</button>
+          <button class="btn sm" id="spCancel" type="button" hidden>Cancel</button>
+        </div>
+      </div>
+      <div class="fsec fr">
+        <h2 class="dig">Queue</h2>
+        <div class="splist" id="spList"></div>
+      </div>
+      <div class="fsec fr">
+        <label class="l" for="spTz">Time zone</label>
+        <input class="field" id="spTz" type="text" list="spTzList" maxlength="60" autocomplete="off" spellcheck="false" />
+        <datalist id="spTzList"></datalist>
       </div>
     </section>
     <section id="artistsPane">
@@ -999,10 +1054,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     loadSubs();
     loadTheme();
     if (!mdata || !menuDirtyIds().length) loadMenus();
+    loadSpot();
     return api("/api/admin/assets").then(function (d) {
       show("main"); render(d.assets, d.groups);
       var h = location.hash.slice(1);
-      setTab(["text", "images", "artists", "menus", "theme", "history", "analytics"].indexOf(h) >= 0 ? h : "artists");
+      setTab(["text", "images", "artists", "menus", "spotlight", "theme", "history", "analytics"].indexOf(h) >= 0 ? h : "artists");
       if (h === "submissions") artView("artreq");
       if (h === "history") loadHistory();
       if (h === "analytics") loadAnalytics();
@@ -1386,7 +1442,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {}, textReady = null;
   function setTab(which) {
-    ["text", "artists", "images", "menus", "theme", "history", "analytics"].forEach(function (n) {
+    ["text", "artists", "images", "menus", "spotlight", "theme", "history", "analytics"].forEach(function (n) {
       var on = n === which;
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
@@ -1470,6 +1526,106 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#menuDiscard").addEventListener("click", function () { if (confirm("Throw away the changes you haven't saved?")) useMenus(mdata); });
   // unsaved edits are kept when you switch tabs and come back
   $("#tabMenus").addEventListener("click", function () { setTab("menus"); if (!mdata || !menuDirtyIds().length) loadMenus(); });
+
+  /* ---------- spotlight ---------- */
+  var spdata = null, spEdit = null, spPic = "", spFile = null, spBlob = "";
+  function spDay(d) { var m = /^(\d+)-(\d+)-(\d+)$/.exec(d); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : d; }
+  function useSpot(d) {
+    spdata = d; renderSpot();
+    var al = $("#spArtistList"); al.innerHTML = "";
+    d.artists.forEach(function (n) { var o = el("option"); o.value = n; al.appendChild(o); });
+    var dl = $("#spTzList");
+    if (!dl.children.length && Intl.supportedValuesOf) Intl.supportedValuesOf("timeZone").concat(["UTC"]).forEach(function (z) { var o = el("option"); o.value = z; dl.appendChild(o); });
+    // first use: take the time zone of the browser the panel is open in, so "goes live" means midnight where you are
+    var bz = ""; try { bz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) {}
+    if (!d.entries.length && d.tz === "UTC" && bz && bz !== "UTC") spPost({ action: "tz", tz: bz }, true).catch(function () {});
+  }
+  function loadSpot() {
+    return api("/api/admin/spotlight").then(useSpot).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
+  }
+  function spPost(body, quiet) {
+    return api("/api/admin/spotlight", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (d) { useSpot(d); if (!quiet) toast("Saved! It's live."); return d; });
+  }
+  function spShowPic() {
+    var src = spBlob || (spPic ? "/" + spPic + "?t=" + stamp : "");
+    $("#spPrev").hidden = !src; $("#spNone").hidden = !!src;
+    if (src) $("#spPrev").src = src;
+    $("#spPick").textContent = src ? "Change picture" : "Choose picture";
+  }
+  function spReset() {
+    spEdit = null; spPic = ""; spFile = null;
+    if (spBlob) { URL.revokeObjectURL(spBlob); spBlob = ""; }
+    ["#spName", "#spArtist", "#spListen", "#spFollow"].forEach(function (s) { $(s).value = ""; });
+    $("#spStart").value = spdata ? spdata.today : "";
+    $("#spFile").value = "";
+    $("#spTitle").textContent = "Queue an artist"; $("#spSave").textContent = "Add to queue"; $("#spCancel").hidden = true;
+    spShowPic();
+  }
+  function renderSpot() {
+    var list = $("#spList"); list.innerHTML = "";
+    $("#spTz").value = spdata.tz;
+    if (!spEdit && !$("#spStart").value) $("#spStart").value = spdata.today;
+    var by = { live: [], queued: [], past: [] };
+    spdata.entries.forEach(function (e) { by[e.status].push(e); });
+    by.past.reverse();
+    var all = by.live.concat(by.queued, by.past);
+    if (!all.length) { list.appendChild(el("div", "meta", "Nothing queued.")); return; }
+    all.forEach(function (e) {
+      var row = el("div", "card fr sprow " + e.status);
+      var img = el("img"); img.alt = ""; img.src = "/" + e.picture; row.appendChild(img);
+      var info = el("div", "spi");
+      info.appendChild(el("div", "spn", e.name));
+      info.appendChild(el("div", "meta", spDay(e.start) + (e.artist ? " · Card: " + e.artist : "")));
+      row.appendChild(info);
+      if (e.artistMissing) row.appendChild(el("span", "chip", "Not in index"));
+      row.appendChild(el("span", "chip" + (e.status === "live" ? " on" : ""), e.status === "live" ? "Live" : e.status === "queued" ? "Queued" : "Past"));
+      var acts = el("div", "row");
+      var ed = el("button", "btn sm", "Edit"); ed.type = "button";
+      ed.addEventListener("click", function () {
+        spEdit = e.id; spPic = e.picture; spFile = null;
+        if (spBlob) { URL.revokeObjectURL(spBlob); spBlob = ""; }
+        $("#spName").value = e.name; $("#spArtist").value = e.artist || ""; $("#spStart").value = e.start; $("#spListen").value = e.listen; $("#spFollow").value = e.follow || ""; $("#spFile").value = "";
+        $("#spTitle").textContent = "Edit " + e.name; $("#spSave").textContent = "Save changes"; $("#spCancel").hidden = false;
+        spShowPic(); $("#spName").scrollIntoView({ behavior: "smooth", block: "center" }); $("#spName").focus();
+      });
+      var rm = el("button", "btn sm danger", "Remove"); rm.type = "button";
+      rm.addEventListener("click", function () {
+        if (!confirm("Remove " + e.name + " from the queue?")) return;
+        rm.disabled = true;
+        spPost({ action: "delete", id: e.id }).then(function () { if (spEdit === e.id) spReset(); })
+          .catch(function (er) { toast(er.message, true); rm.disabled = false; });
+      });
+      acts.appendChild(ed); acts.appendChild(rm); row.appendChild(acts);
+      list.appendChild(row);
+    });
+  }
+  $("#spPick").addEventListener("click", function () { $("#spFile").click(); });
+  $("#spFile").addEventListener("change", function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) { toast("That isn't a picture file.", true); this.value = ""; return; }
+    if (f.size > 4 * 1048576) { toast("File is too big (limit 4 MB).", true); this.value = ""; return; }
+    spFile = f; if (spBlob) URL.revokeObjectURL(spBlob); spBlob = URL.createObjectURL(f); spShowPic();
+  });
+  $("#spArtist").addEventListener("change", function () { if (this.value.trim() && !$("#spName").value.trim()) $("#spName").value = this.value.trim(); });
+  $("#spCancel").addEventListener("click", spReset);
+  $("#spSave").addEventListener("click", function () {
+    var entry = { id: spEdit || undefined, name: $("#spName").value.trim(), start: $("#spStart").value, listen: $("#spListen").value.trim(), follow: $("#spFollow").value.trim(), artist: $("#spArtist").value.trim(), picture: spPic };
+    if (!spFile && !spPic) { toast("Add a picture.", true); return; }
+    var b = $("#spSave"); b.disabled = true;
+    var up = spFile
+      ? api("/api/admin/spotlight/image", { method: "PUT", headers: { "Content-Type": spFile.type, "X-Filename": spFile.name }, body: spFile }).then(function (r) { entry.picture = r.path; })
+      : Promise.resolve();
+    up.then(function () { return spPost({ action: "save", entry: entry }); })
+      .then(spReset)
+      .catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); })
+      .then(function () { b.disabled = false; });
+  });
+  $("#spTz").addEventListener("change", function () {
+    var v = this.value.trim(); if (!v || v === spdata.tz) return;
+    spPost({ action: "tz", tz: v }).catch(function (e) { toast(e.message, true); $("#spTz").value = spdata.tz; });
+  });
+  $("#tabSpotlight").addEventListener("click", function () { setTab("spotlight"); loadSpot(); });
 
   /* ---------- theme ---------- */
   var themeData = null, themeReady = null, themeBusy = false;
@@ -4603,7 +4759,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     }).catch(function (e) { if (e.status === 401) show("login"); else { toast(e.message, true); if (e.status === 404) loadHistory(); } })
       .then(function () { btn.disabled = false; });
   }
-  var KIND_LABEL = { artists: "Artists", text: "Text", image: "Images", restore: "Restore", submission: "Submission", theme: "Theme", menus: "Radio menus", blacklist: "Blacklist" };
+  var KIND_LABEL = { artists: "Artists", text: "Text", image: "Images", restore: "Restore", submission: "Submission", theme: "Theme", menus: "Radio menus", spotlight: "Spotlight", blacklist: "Blacklist" };
   function renderLog(entries) {
     var list = $("#hList"); list.innerHTML = "";
     $("#hCount").textContent = entries.length ? entries.length + " changes" : "";

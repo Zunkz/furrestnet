@@ -2,6 +2,7 @@ import { onRequestPost, onRequest } from "./request.js";
 import { handleAdmin, handleAsset } from "./admin.js";
 import { loadText, applyText } from "./text.js";
 import { loadMenus, applyMenus } from "./menus.js";
+import { loadSpotlight, liveEntry, applySpotlight } from "./spotlight.js";
 import { loadTheme, applyTheme, changesPages } from "./theme.js";
 import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
@@ -76,7 +77,8 @@ const handle = {
     const hasText = Object.keys(edits).length > 0;
     const menus = await loadMenus(env);
     const hasMenus = Object.keys(menus).length > 0;
-    if (res.status === 304 && (hasText || hasMenus || changesPages(theme)) && /text\/html/i.test(request.headers.get("accept") || "")) {
+    const spot = env.ASSET_STORE ? liveEntry(await loadSpotlight(env)) : null;
+    if (res.status === 304 && (hasText || hasMenus || spot || changesPages(theme)) && /text\/html/i.test(request.headers.get("accept") || "")) {
       // The browser's cached copy may be from before a theme, text or menu change, so ask for the page again without the "unchanged?" headers.
       const h = new Headers(request.headers);
       h.delete("if-none-match");
@@ -87,6 +89,7 @@ const handle = {
       res = applyTheme(res, theme);
       if (hasText) res = applyText(res, edits);
       if (hasMenus) res = applyMenus(res, menus);
+      if (spot) res = applySpotlight(res, spot);
     }
     // Link previews (Discord, Bluesky, X, Telegram...): the shared artist's picture, name and genres, or the site's own image (see embed.js).
     if (res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) res = await addEmbed(res, request, env);
@@ -117,7 +120,7 @@ export default {
       if (request.method === "POST" && url.pathname === "/api/request") kind = "request";
       else if (request.method === "POST" && url.pathname === "/api/submit") kind = "submit";
       else if (isPageView(request, url, res)) kind = "view";
-      if (request.method === "GET" && url.pathname === "/api/artist" && res.status < 400) {
+      if (request.method === "GET" && url.pathname === "/api/artist" && res.status < 400 && !url.searchParams.has("quiet")) {
         const n = (url.searchParams.get("name") || "").trim();
         if (n) ctx.waitUntil(track(request, env, "artist", res.status, n));
       }
