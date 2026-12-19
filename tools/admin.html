@@ -652,15 +652,15 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
 
   <main id="main" hidden>
     <div class="tabs" role="tablist" aria-label="Admin sections">
-      <button class="btn sm" id="tabText" type="button" role="tab" aria-selected="true">Text</button>
-      <button class="btn sm" id="tabArtists" type="button" role="tab" aria-selected="false">Artists</button>
+      <button class="btn sm" id="tabArtists" type="button" role="tab" aria-selected="true">Artists</button>
+      <button class="btn sm" id="tabText" type="button" role="tab" aria-selected="false">Text</button>
       <button class="btn sm" id="tabImages" type="button" role="tab" aria-selected="false">Images &amp; fonts</button>
       <button class="btn sm" id="tabMenus" type="button" role="tab" aria-selected="false">Radio menus</button>
       <button class="btn sm" id="tabTheme" type="button" role="tab" aria-selected="false">Theme</button>
-      <button class="btn sm" id="tabHistory" type="button" role="tab" aria-selected="false">History</button>
       <button class="btn sm" id="tabAnalytics" type="button" role="tab" aria-selected="false">Analytics</button>
+      <button class="btn sm" id="tabHistory" type="button" role="tab" aria-selected="false">History</button>
     </div>
-    <section id="textPane">
+    <section id="textPane" hidden>
       <div id="textGroups"></div>
       <div class="dpanel fr" id="textDiff" hidden></div>
       <div class="savebar fr" id="saveBar" hidden>
@@ -678,12 +678,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         <button class="btn pri" id="menuSave" type="button">Save changes</button>
       </div>
     </section>
-    <section id="artistsPane" hidden>
+    <section id="artistsPane">
       <div class="tabs" role="tablist" aria-label="Artists section" style="margin-bottom:14px">
         <button class="btn sm" id="aViewIndex" type="button" role="tab" aria-selected="true">Index</button>
-        <button class="btn sm" id="aViewBlacklist" type="button" role="tab" aria-selected="false">Blacklist</button>
         <button class="btn sm" id="sKindArtists" type="button" role="tab" aria-selected="false">Artist Requests</button>
         <button class="btn sm" id="sKindMusic" type="button" role="tab" aria-selected="false">Music Requests</button>
+        <button class="btn sm" id="aViewBlacklist" type="button" role="tab" aria-selected="false">Blacklist</button>
         <button class="btn sm" id="aViewEmbed" type="button" role="tab" aria-selected="false">Embed Cards</button>
       </div>
       <div id="aRequestsView" hidden>
@@ -980,7 +980,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return api("/api/admin/assets").then(function (d) {
       show("main"); render(d.assets, d.groups);
       var h = location.hash.slice(1);
-      setTab(["images", "artists", "menus", "theme", "history", "analytics"].indexOf(h) >= 0 ? h : h === "submissions" ? "artists" : "text");
+      setTab(["text", "images", "artists", "menus", "theme", "history", "analytics"].indexOf(h) >= 0 ? h : "artists");
       if (h === "submissions") artView("artreq");
       if (h === "history") loadHistory();
       if (h === "analytics") loadAnalytics();

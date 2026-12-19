@@ -18,7 +18,7 @@
     var g = document.getElementById("mxGrid");
     if (!g || g.querySelector(".mx-skel")) return;
     var h = "";
-    for (var i = 0; i < 12; i++) h += '<div class="mx-skel" aria-hidden="true"><i class="mx-skel-t"></i><span class="mx-skel-g"><i></i><i></i></span></div>';
+    for (var i = 0; i < 24; i++) h += '<div class="mx-skel" aria-hidden="true"><i class="mx-skel-t"></i><span class="mx-skel-g"><i></i><i></i></span></div>';
     g.setAttribute("aria-busy", "true"); g.innerHTML = h;
   }
   function hideSkeleton() {
@@ -667,8 +667,9 @@
     topBtn.hidden = false; topBtn.classList.toggle("show", show); topBtn.tabIndex = show ? 0 : -1;
   }
   if (topBtn) topBtn.addEventListener("click", function () { scrollTo({ top: 0, behavior: pageYOffset > innerHeight * 3 || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); });
-  addEventListener("scroll", topVis, { passive: true }); addEventListener("hashchange", topVis); topVis();
-  addEventListener("scroll", stuck, { passive: true }); stuck();
+  var scrollRaf = 0;
+  addEventListener("scroll", function () { if (scrollRaf) return; scrollRaf = requestAnimationFrame(function () { scrollRaf = 0; topVis(); stuck(); }); }, { passive: true });
+  addEventListener("hashchange", topVis); topVis(); stuck();
   var focusName = readParams();
   run();
   booting = false;

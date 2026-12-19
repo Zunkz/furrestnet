@@ -430,6 +430,7 @@ a.card:hover .sico {
   color: var(--ice);
   font-weight: 600;
   text-decoration: none;
+  transition: color 0.2s;
 }
 .foot a:hover {
   color: #fff;

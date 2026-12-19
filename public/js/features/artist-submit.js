@@ -399,7 +399,14 @@
           showPic(picked);
         })
         .catch(function () { if (sq === findSeq) say(T("js.sub.pic.fail", "Couldn't look for a picture. Try again later.")); })
-        .then(function () { finding = false; pic.classList.remove("mx-loading"); });
+        .then(function () {
+          if (sq !== findSeq) return;
+          finding = false;
+          if (!pimg.hidden && pimg.getAttribute("src") && !pimg.complete) {
+            var done = function () { pimg.removeEventListener("load", done); pimg.removeEventListener("error", done); if (sq === findSeq) pic.classList.remove("mx-loading"); };
+            pimg.addEventListener("load", done); pimg.addEventListener("error", done);
+          } else pic.classList.remove("mx-loading");
+        });
     }
     pic.addEventListener("click", findPic);
     pic.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); findPic(); } });

@@ -465,10 +465,12 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 
 .mx-prof-pic.mx-loading svg { visibility: hidden; }
 .mx-prof-pic.mx-loading::before {
-  content: ""; position: absolute; inset: 0; z-index: 1; animation: mxshimmer 1.4s linear infinite;
-  background: linear-gradient(100deg, rgba(var(--tc-edge), 0.16) 30%, rgba(var(--tc-edge), 0.34) 50%, rgba(var(--tc-edge), 0.16) 70%) 0 0 / 250% 100%, rgb(var(--tc-panel));
+  content: ""; position: absolute; inset: 0; z-index: 1; animation: mxpicshimmer 1.5s linear infinite;
+  background: linear-gradient(100deg, rgba(var(--tc-edge), 0.16) 35%, rgba(var(--tc-edge), 0.36) 50%, rgba(var(--tc-edge), 0.16) 65%) 0 0 / 200% 100% repeat-x, rgb(var(--tc-panel));
 }
-@media (prefers-reduced-motion: reduce) { .mx-prof-pic.mx-loading::before { animation: none; } }
+@keyframes mxpicshimmer { from { background-position: 0 0, 0 0; } to { background-position: -200% 0, 0 0; } }
+.sub-pic img:not([hidden]) { animation: mxskin 0.25s ease; }
+@media (prefers-reduced-motion: reduce) { .mx-prof-pic.mx-loading::before { animation: none; } .sub-pic img:not([hidden]) { animation: none; } }
 
 .mx-skel {
   display: flex; flex-direction: column; gap: 14px; padding: 22px; min-height: 114px; background: rgba(var(--tc-panel), 0.9); border: 3px solid rgba(var(--tc-edge), 0.35); pointer-events: none;
@@ -1107,7 +1109,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .subpop .mx-prof-songs .sub-song:focus-within::before { background: color-mix(in srgb, var(--frame) 48%, rgb(var(--tc-panel))); }
 @media (max-width: 520px) { .sub-song-in::placeholder { font-size: 22px; } }
 
-.sub-pb { transition: filter 0.15s, opacity 0.15s; }
+.mx-menu a.sub-pb { transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), color 0.2s, filter 0.15s, opacity 0.15s; backface-visibility: hidden; -webkit-font-smoothing: antialiased; }
 .sub-pb.empty:not(:hover):not(:focus-visible):not([aria-pressed="true"]) { filter: grayscale(1) brightness(0.9); opacity: 0.55; }
 
 .sub-pic { position: relative; }
