@@ -573,7 +573,7 @@
       t.appendChild(document.createTextNode(T("js.sub.done.a", "Request ")));
       t.appendChild(el("span", "grad", T("js.sub.done.b", "sent!")));
       scroll.appendChild(t);
-      scroll.appendChild(el("p", "sub-intro", cur ? T("js.sub.done.edit", "Thanks! We will have a look, and if everything checks out the changes will show up on {name}'s card in the Music Index.", { name: cur[0] }) : T("js.sub.done.new", "Thanks! We will have a look, and if everything checks out you will show up in the Music Index.")));
+      scroll.appendChild(el("p", "sub-intro", cur ? T("js.sub.done.edit", "Thanks, if everything checks out the changes will show up on {name}'s card!", { name: cur[0] }) : T("js.sub.done.new", "Thanks, if everything checks out you'll be added to the index!")));
       var b = el("div", "reqpop-btns sub-btns");
       var c = el("button", "btn btn-primary qbtn qbtn-lit", T("js.close", "Close"));
       c.type = "button";

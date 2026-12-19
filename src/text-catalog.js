@@ -1091,7 +1091,7 @@ export const TEXTS = [
     "kind": "text",
     "group": "Music Index page",
     "label": "Request sent message, edit ({name})",
-    "default": "Thanks! We will have a look, and if everything checks out the changes will show up on {name}'s card in the Music Index.",
+    "default": "Thanks, if everything checks out the changes will show up on {name}'s card!",
     "js": true,
     "long": true
   },
@@ -1100,9 +1100,8 @@ export const TEXTS = [
     "kind": "text",
     "group": "Music Index page",
     "label": "Request sent message, new artist",
-    "default": "Thanks! We will have a look, and if everything checks out you will show up in the Music Index.",
-    "js": true,
-    "long": true
+    "default": "Thanks, if everything checks out you'll be added to the index!",
+    "js": true
   },
   {
     "key": "js.sub.e.name",

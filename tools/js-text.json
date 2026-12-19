@@ -321,13 +321,13 @@
     "js.sub.done.edit",
     "Music Index page",
     "Request sent message, edit ({name})",
-    "Thanks! We will have a look, and if everything checks out the changes will show up on {name}'s card in the Music Index."
+    "Thanks, if everything checks out the changes will show up on {name}'s card!"
   ],
   [
     "js.sub.done.new",
     "Music Index page",
     "Request sent message, new artist",
-    "Thanks! We will have a look, and if everything checks out you will show up in the Music Index."
+    "Thanks, if everything checks out you'll be added to the index!"
   ],
   [
     "js.sub.e.name",
