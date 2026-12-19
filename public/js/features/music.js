@@ -517,7 +517,8 @@
     syncUrl();
   });
   prof.addEventListener("click", function (e) {
-    if (e.target === prof || e.target.closest(".mx-prof-x")) { prof.close(); return; }
+    var pr = prof.getBoundingClientRect(), outside = e.clientX < pr.left || e.clientX > pr.right || e.clientY < pr.top || e.clientY > pr.bottom;
+    if ((e.target === prof && outside) || e.target.closest(".mx-prof-x")) { prof.close(); return; }
     var sh = e.target.closest(".mx-prof-share");
     if (sh && profCard) copyLink(pageUrl("artist=" + encodeURIComponent(profCard._n)), sh, T("js.mx.copied", "Link to {name} copied", { name: profCard._n }));
   });
