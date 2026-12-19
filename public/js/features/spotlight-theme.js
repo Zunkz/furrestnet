@@ -2,7 +2,7 @@
   var spot = document.getElementById("spot");
   var pic = spot && spot.querySelector(".spai img");
   if (!pic || !window.Image) return;
-  var url = "", bg = null, spai = spot.querySelector(".spai"), btn = spot.querySelector(".qbtn");
+  var url = "", bg = null, spai = spot.querySelector(".spai"), btn = spot.querySelector(".qbtn"), nm = spot.querySelector(".spn");
 
   function ringHost(host) {
     var l = host.querySelector(":scope > .mx-ringl"), im;
@@ -20,7 +20,7 @@
   }
   function paint() {
     if (!url || !spot.clientWidth) return;
-    [spai, btn].forEach(function (h) {
+    [spot, spai, nm, btn].forEach(function (h) {
       if (!h) return;
       var l = ringHost(h), im = l.firstChild, o = offsetIn(l);
       im.style.left = -o.x + "px"; im.style.top = -o.y + "px";

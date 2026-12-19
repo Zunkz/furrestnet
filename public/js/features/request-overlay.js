@@ -5,16 +5,13 @@
   if (!ov || !openBtn || !box) return;
 
   var home = openBtn.parentNode,
-    row = document.querySelector("#listen .rrow2"),
-    phone = window.matchMedia("(max-width: 640px), (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4)");
+    row = document.querySelector("#listen .rrow2");
   function place() {
     if (!row) return;
-    if (phone.matches) { if (openBtn.parentNode !== row) row.appendChild(openBtn); }
-    else if (openBtn.parentNode !== home) home.appendChild(openBtn);
-    home.hidden = phone.matches;
+    if (openBtn.parentNode !== row) row.appendChild(openBtn);
+    home.hidden = true;
   }
   place();
-  if (phone.addEventListener) phone.addEventListener("change", place); else if (phone.addListener) phone.addListener(place);
   var isOpen = false,
     prev = null,
     hideT = 0;

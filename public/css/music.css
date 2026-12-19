@@ -1182,11 +1182,17 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 #spot.sp-themed .spai::before { background: transparent; }
 #spot .spai > .mx-ringl { inset: -6px; clip-path: polygon(0 0, 100% 3%, 98% 100%, 2% 97%); }
 #spot .qbtn > .mx-ringl { clip-path: var(--q); }
-#spot.sp-themed .qbtn::after { background: transparent; }
+#spot.sp-themed .qbtn::after { background: var(--frame); }
 #spot.sp-themed .qbtn:hover::after, #spot.sp-themed .qbtn:focus-visible::after { background: rgb(var(--tc-hi)); }
 #spot.sp-themed .qbtn:focus-visible::after { background: #fff; }
 @media (prefers-reduced-motion: reduce) { #spot .sp-bg img, #spot .sp-bg i { transition: none; } }
 #spot.sp-themed .spl { color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
 #spot.sp-themed .spn .grad { background: none; -webkit-text-fill-color: #fff; color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); }
-#spot.sp-themed .qbtn { --fill: rgba(var(--tc-night), 0.62); }
-#spot.sp-themed .qbtn::before { inset: 3px; }
+#spot.sp-themed .qbtn { --fill: rgba(var(--tc-panel), 0.96); }
+#spot.sp-themed .qbtn::before { inset: 4px; }
+#spot.sp-themed .spn { --pf-q: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px)); position: relative; isolation: isolate; box-sizing: border-box; max-width: 100%; padding: 12px 26px 8px; transform: rotate(-0.4deg); }
+#spot .spn > .mx-ringl { clip-path: var(--pf-q); }
+#spot.sp-themed .spn::after { content: ""; position: absolute; inset: 3px; z-index: -1; background: rgba(var(--tc-night), 0.62); clip-path: var(--pf-q); pointer-events: none; }
+#spot.sp-themed { --bw: 3px; }
+#spot .spai > .mx-ringl { inset: -3px; }
+#spot.sp-themed .spai::before { inset: -3px; }

@@ -1894,7 +1894,7 @@ html body #radio #reqOv.in #request { transform: none; }
 @media (min-width: 861px) and (not ((pointer: coarse) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4))) {
   html body #radio .hero {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
     grid-template-rows: auto auto;
     justify-content: center;
     align-content: center;
@@ -1919,3 +1919,50 @@ html body #radio #reqOv.in #request { transform: none; }
 }
 
 #npHistList button span { transition: color 0.2s; }
+
+/* stacked layout: the spotlight takes the place of the FURRY MUSIC wordmark, with a bigger picture; the request button stays at the bottom */
+@media (max-width: 860px) {
+  html #radio #listen .rlogo { display: none; }
+  html #radio .hero > #rside { display: contents; }
+  html #radio .hero > #rside .stage { order: -1; width: min(410px, 100%); }
+  html #radio .hero > #listen { order: 0; }
+  html #radio .hero > #rside .rreq { order: 1; }
+  html #radio #spot .row { display: none; }
+  html #radio #spot .spav { flex: none; height: clamp(150px, min(52vw, 30dvh), 300px); }
+}
+
+/* desktop: the Artist card button sits below the spotlight panel */
+@media (min-width: 861px) {
+  html #radio #rside #spot { overflow: visible; clip-path: none; background: none; }
+  html #radio #rside #spot::after { display: block; content: ""; position: absolute; inset: 0; width: auto; height: auto; opacity: 1; border-radius: 0; z-index: -2; background: var(--frame); clip-path: var(--q); pointer-events: none; }
+  html #radio #rside #spot .row { position: absolute; top: 100%; left: 0; right: 0; margin-top: 18px; }
+  html #radio #rside #spot .row .qbtn { flex: 1 1 100%; justify-content: center; }
+  html #radio .hero > #rside .rreq { margin-top: 82px; }
+}
+
+/* Follow Artists and Request a track take the same column width as the other link buttons */
+html #radio #listen .rlinks .rrow2 { display: contents; }
+html #radio #listen .rlinks .rrow2 .rbtn { width: 100%; max-width: none; box-sizing: border-box; }
+html #radio #listen .rlinks .rrow2 .rbtn-req { justify-content: center; padding: 0 12px; }
+html #radio #listen .rlinks .rrow2 .rbtn-req .rlab { flex: 0 1 auto; text-align: center; }
+
+/* spotlight panel: the outline is the blurred picture colours, same as the artist's picture border */
+html #radio #spot .sp-bg { inset: 0; }
+html #radio #spot .sp-bg i { inset: var(--bw); }
+html #radio #rside #spot.sp-themed { --bw: 3px; }
+
+/* Artist card button: exactly the outline of the other link buttons (no picture-tinted ring) */
+html #radio #spot .qbtn > .mx-ringl { display: none; }
+html #radio #spot .qbtn { --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%); --tilt: 0.7deg; --frame: rgba(var(--tc-edge), 0.6); }
+
+/* spotlight panel border: the same picture-derived colour as the artist picture's border */
+html #radio #spot > .mx-ringl { inset: 0; clip-path: var(--q); }
+html #radio #spot.sp-themed { background: none; }
+html #radio #rside #spot.sp-themed::after { background: transparent; }
+
+/* spotlight panel border: thicker and lighter than the blurred inside, like the picture and name borders */
+html #radio #spot { --bw: 6px; }
+html #radio #spot > .mx-ringl img { filter: blur(26px) saturate(1.25) brightness(1.4); }
+
+/* spotlight panel: inner shape offset by an even 5px from the tilted outer shape, so the border is uniform all round */
+html #radio #spot .sp-bg { inset: 0; clip-path: polygon(5px 5px, calc(100% - 5px) 13px, calc(100% - 10px) calc(100% - 5px), 10px calc(100% - 14px)); }
