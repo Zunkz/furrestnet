@@ -9,7 +9,7 @@
 // The queue is one small file in R2 (submissions.json). Writes are conditional on the file's etag, so two
 // submissions arriving at the same moment can't overwrite each other.
 import { blockChecker, blockMessage } from "./blocklist.js";
-import { songLink, getProfile, saveProfiles, loadProfiles } from "./profiles.js";
+import { songLink, ytmLink, getProfile, saveProfiles, loadProfiles } from "./profiles.js";
 import { songTitle } from "./songtitle.js";
 import { spotifyItem } from "./lookup.js";
 import { cleanRow, PLATS, SOCIALS, cleanSocial, socialHint, cleanWebsite, userLink, USERNAME_PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, linkOf } from "./artists.js";
@@ -161,7 +161,7 @@ export async function onSubmitPost({ request, env }) {
     if (!parsed || parsed.protocol !== "https:" || /\s/.test(u)) return fail(USERNAME_PLATS.includes(p) ? `The ${p} box needs a username or a full web address starting with https://` : `The ${p} link needs to be a full web address starting with https://`, 400);
     if (HOSTS[p] && !HOSTS[p].test(parsed.hostname.toLowerCase())) return fail(`That doesn't look like a ${p} link.`, 400);
     if (p === "Spotify") spotify = u;
-    else links[p] = u;
+    else links[p] = p === "YouTube" ? ytmLink(u) : u;
   }
   // Bluesky / Twitter / Instagram: a handle or a link
   for (const k of SOCIALS) {

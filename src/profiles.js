@@ -20,6 +20,23 @@ const SONG_HOSTS = [
   ["Tidal", /(^|\.)tidal\.com$/i],
   ["Mixcloud", /(^|\.)mixcloud\.com$/i],
 ];
+/* A YouTube watch / youtu.be / playlist / channel-id link -> the same thing on YouTube Music. Anything else (a @handle, say) comes back as it was. */
+export function ytmLink(raw) {
+  try {
+    const u = new URL(raw), h = u.hostname.replace(/^(www|m)\./i, "").toLowerCase(), list = u.searchParams.get("list"), path = u.pathname;
+    let id = "", m;
+    if (h === "youtu.be") id = path.split("/")[1] || "";
+    else if (h === "youtube.com") {
+      if (path === "/watch") id = u.searchParams.get("v") || "";
+      else if (path === "/playlist" && list) return "https://music.youtube.com/playlist?list=" + encodeURIComponent(list);
+      else if ((m = path.match(/^\/(?:shorts|live)\/([\w-]{6,})/))) id = m[1];
+      else if ((m = path.match(/^\/channel\/(UC[\w-]{10,})/))) return "https://music.youtube.com/channel/" + m[1];
+    }
+    return id ? "https://music.youtube.com/watch?v=" + encodeURIComponent(id) + (list ? "&list=" + encodeURIComponent(list) : "") : raw;
+  } catch (_) {
+    return raw;
+  }
+}
 /* A song link from one of those sites -> { p: platform, u: link }, or null. */
 export function songLink(raw) {
   const v = String(raw == null ? "" : raw).trim();
@@ -34,7 +51,7 @@ export function songLink(raw) {
   const hit = SONG_HOSTS.find((x) => x[1].test(u.hostname));
   if (!hit) return null;
   u.hash = "";
-  return { p: hit[0], u: u.href };
+  return { p: hit[0], u: hit[0] === "YouTube" ? ytmLink(u.href) : u.href };
 }
 const json = (obj, status = 200, headers = {}) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...headers } });

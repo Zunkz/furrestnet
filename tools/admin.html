@@ -843,6 +843,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           <button class="btn sm" id="bRadioOn" type="button">Put on Furry Radio ★</button>
           <button class="btn sm" id="bRadioOff" type="button">Take off Furry Radio</button>
           <button class="btn sm" id="bHideNoLink" type="button">Hide platforms with no link</button>
+          <button class="btn sm" id="bYtm" type="button">Convert YouTube links to YouTube Music</button>
           <button class="btn sm" id="bSuggest" type="button">Suggest genres &amp; links</button>
           <button class="btn sm" id="bSpotify" type="button">Find Spotify IDs</button>
           <button class="btn sm danger" id="bRemove" type="button">Remove selected</button>
@@ -3269,7 +3270,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function applyToEntries(list, tf) {
     var plan = [], skipped = 0, need = 0;
     list.forEach(function (e) {
-      var o = rowToObj(e.row), snap = function () { return JSON.stringify([o.genres.map(gNorm), o.radio, (o.hidden || []).slice().sort()]); }, before = snap();
+      var o = rowToObj(e.row), snap = function () { return JSON.stringify([o.genres.map(gNorm), o.radio, (o.hidden || []).slice().sort(), o.links || {}]); }, before = snap();
       tf(o);
       if (snap() === before) return;
       var c = objToRow(o);
@@ -3950,6 +3951,35 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (r.error) { toast(r.error, true); return; }
     if (!r.changed) { toast((r.skipped ? "Nothing changed" + skipNote(r.skipped) : "They already hide every platform without a link") + ".", !!r.skipped); return; }
     bulkDone("Hid platforms with no link on " + plural(r.changed, "artist") + skipNote(r.skipped) + ".");
+  });
+  // YouTube links on the selected artists -> YouTube Music (watch, youtu.be, playlist and channel-id links; @handle links can't be converted)
+  function ytmConv(v) {
+    try {
+      var u = new URL(v), h = u.hostname.replace(/^(www|m)\./i, "").toLowerCase(), list = u.searchParams.get("list"), id = "", m;
+      if (h === "youtu.be") id = u.pathname.split("/")[1] || "";
+      else if (h === "youtube.com") {
+        if (u.pathname === "/watch") id = u.searchParams.get("v") || "";
+        else if (u.pathname === "/playlist" && list) return "https://music.youtube.com/playlist?list=" + encodeURIComponent(list);
+        else if ((m = u.pathname.match(/^\/(?:shorts|live)\/([\w-]{6,})/))) id = m[1];
+        else if ((m = u.pathname.match(/^\/channel\/(UC[\w-]{10,})/))) return "https://music.youtube.com/channel/" + m[1];
+      }
+      return id ? "https://music.youtube.com/watch?v=" + encodeURIComponent(id) + (list ? "&list=" + encodeURIComponent(list) : "") : v;
+    } catch (_) { return v; }
+  }
+  $("#bYtm").addEventListener("click", function () {
+    var sel = selEntries(); if (!sel.length) return;
+    var left = 0;
+    var r = applyToEntries(sel, function (o) {
+      var l = o.links && o.links.YouTube; if (!l) return;
+      o.links = JSON.parse(JSON.stringify(o.links));
+      var c = ytmConv(l);
+      if (c === l && !/^https?:\/\/music\.youtube\.com\//i.test(l)) left++;
+      o.links.YouTube = c;
+    });
+    if (r.error) { toast(r.error, true); return; }
+    var note = left ? " · " + left + " left as they were" : "";
+    if (!r.changed) { toast((r.skipped ? "Nothing changed" + skipNote(r.skipped) : "Nothing to convert") + note + ".", !!r.skipped); return; }
+    bulkDone("Converted YouTube links on " + plural(r.changed, "artist") + skipNote(r.skipped) + note + ".");
   });
   // in the add / edit form: untick every platform whose link box is empty
   $("#aUncheckEmpty").addEventListener("click", function () {

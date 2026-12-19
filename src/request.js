@@ -1,27 +1,16 @@
 const MAX = { name: 64, text: 1800, links: 8, title: 80 };
-// YouTube watch / youtu.be links become YouTube Music links
-function toYtm(u) {
-  const h = u.hostname.replace(/^(www|m)\./i, "").toLowerCase();
-  const list = u.searchParams.get("list");
-  let id = "";
-  if (h === "youtu.be") id = u.pathname.split("/")[1] || "";
-  else if (h === "youtube.com") {
-    if (u.pathname === "/watch") id = u.searchParams.get("v") || "";
-    else if (u.pathname === "/playlist" && list) return "https://music.youtube.com/playlist?list=" + encodeURIComponent(list);
-  }
-  return id ? "https://music.youtube.com/watch?v=" + encodeURIComponent(id) + (list ? "&list=" + encodeURIComponent(list) : "") : u.href;
-}
 // "Song on YouTube Music" / "Song on Spotify" boxes: a full link on the right site, or an error message.
 function songLink(v, ok, name) {
   v = clean(v, 400);
   if (!v) return { url: "" };
   try {
     const u = new URL(/^https?:\/\//i.test(v) ? v : "https://" + v);
-    if (u.protocol === "https:" && !/\s/.test(v) && ok.test(u.hostname.replace(/^www\./i, "").toLowerCase())) return { url: toYtm(u) };
+    if (u.protocol === "https:" && !/\s/.test(v) && ok.test(u.hostname.replace(/^www\./i, "").toLowerCase())) return { url: ytmLink(u.href) };
   } catch (_) {}
   return { error: "That doesn't look like a " + name + " link." };
 }
 import { queueTrack } from "./submissions.js";
+import { ytmLink } from "./profiles.js";
 import { blockChecker, blockMessage } from "./blocklist.js";
 
 const json = (obj, status = 200) =>
@@ -159,7 +148,7 @@ export async function parseTrack(text) {
     links: shown.map((u, i) => ({
       label: infos[i].label,
       title: clean(found[i].title || infos[i].fallback, MAX.title) || infos[i].fallback,
-      url: toYtm(u),
+      url: ytmLink(u.href),
     })),
   };
 }
