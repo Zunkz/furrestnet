@@ -1172,3 +1172,21 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   padding: 3px 8px 2px calc(8px + 0.08em); font-size: 12px; line-height: 1.2; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase;
   color: #fff; background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); clip-path: polygon(0 0, 100% 8%, 98% 100%, 2% 92%); transform: rotate(-3deg) translateY(-2px);
 }
+
+/* radio page spotlight card: the artist popup's look, from the spotlight picture */
+#spot .sp-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; clip-path: var(--q); }
+#spot .sp-bg img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.6); filter: blur(26px) saturate(1.25); opacity: 0; transition: opacity 0.35s ease; }
+#spot .sp-bg i { position: absolute; inset: var(--bw); background: rgba(0, 0, 0, 0.38); opacity: 0; transition: opacity 0.35s ease; }
+#spot .sp-bg.on img, #spot .sp-bg.on i { opacity: 1; }
+#spot.sp-themed::before { background: transparent; }
+#spot.sp-themed .spai::before { background: transparent; }
+#spot .spai > .mx-ringl { inset: -6px; clip-path: polygon(0 0, 100% 3%, 98% 100%, 2% 97%); }
+#spot .qbtn > .mx-ringl { clip-path: var(--q); }
+#spot.sp-themed .qbtn::after { background: transparent; }
+#spot.sp-themed .qbtn:hover::after, #spot.sp-themed .qbtn:focus-visible::after { background: rgb(var(--tc-hi)); }
+#spot.sp-themed .qbtn:focus-visible::after { background: #fff; }
+@media (prefers-reduced-motion: reduce) { #spot .sp-bg img, #spot .sp-bg i { transition: none; } }
+#spot.sp-themed .spl { color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+#spot.sp-themed .spn .grad { background: none; -webkit-text-fill-color: #fff; color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); }
+#spot.sp-themed .qbtn { --fill: rgba(var(--tc-night), 0.62); }
+#spot.sp-themed .qbtn::before { inset: 3px; }
