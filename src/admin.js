@@ -22,6 +22,7 @@ import { describeAnalytics } from "./analytics.js";
 import { describeProfiles, getProfile, saveProfiles, putArtistPicture, PIC_KINDS, PIC_MAX } from "./profiles.js";
 import { describeBanners, bannerData, putBanner, proxyPic } from "./banners.js";
 import { findPictures } from "./picfind.js";
+import { listFiles, serveFile, deleteFiles } from "./files.js";
 
 const COOKIE = "furrest_admin";
 const SESSION_SECONDS = 12 * 3600;
@@ -450,6 +451,20 @@ export async function handleAdmin(request, env) {
     const r = await putArtistPicture(env, buf, kind, MIME[kind], name);
     await overrides(env, true);
     return json({ ok: true, path: r.path });
+  }
+
+  // the Files tab: everything in the R2 bucket (see files.js)
+  if (route === "files" && request.method === "GET") return json(await listFiles(env));
+  if (route === "file" && request.method === "GET") return serveFile(request, env);
+  if (route === "files/delete" && request.method === "POST") {
+    let body = null;
+    try {
+      body = await request.json();
+    } catch (_) {}
+    const r = await deleteFiles(env, body, whoFrom(request));
+    if (r.error) return json({ error: r.error }, r.status || 400);
+    await overrides(env, true);
+    return json(r);
   }
 
   // Site theme (the "Theme" tab): which look the site has. Stored in R2, applied to every page by the Worker (see theme.js).

@@ -698,6 +698,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       <button class="btn sm" id="tabTheme" type="button" role="tab" aria-selected="false">Theme</button>
       <button class="btn sm" id="tabAnalytics" type="button" role="tab" aria-selected="false">Analytics</button>
       <button class="btn sm" id="tabHistory" type="button" role="tab" aria-selected="false">History</button>
+      <button class="btn sm" id="tabFiles" type="button" role="tab" aria-selected="false">Files</button>
     </div>
     <section id="textPane" hidden>
       <div id="textGroups"></div>
@@ -960,6 +961,17 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       <div class="meta" id="aNote"></div>
       <div id="aBody"></div>
     </section>
+    <section id="filesPane" hidden>
+      <div class="atools">
+        <input class="field" id="fSearch" type="search" placeholder="Search files" aria-label="Search files" />
+        <select class="field" id="fGroup" aria-label="Type of file"></select>
+        <button class="btn sm" id="fPick" type="button">Select shown</button>
+        <button class="btn sm danger" id="fDel" type="button" disabled>Delete selected</button>
+        <div class="meta" id="fCount"></div>
+      </div>
+      <div class="alist" id="fList"></div>
+      <button class="btn sm" id="fMore" type="button" hidden>Show more</button>
+    </section>
     <section id="historyPane" hidden>
       <div class="tabs" role="tablist" aria-label="History type" style="margin-bottom:14px">
         <button class="btn sm" id="hKindArtists" type="button" role="tab" aria-selected="true">Artist versions</button>
@@ -1052,10 +1064,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return api("/api/admin/assets").then(function (d) {
       show("main"); render(d.assets, d.groups);
       var h = location.hash.slice(1);
-      setTab(["text", "images", "artists", "menus", "spotlight", "theme", "history", "analytics"].indexOf(h) >= 0 ? h : "artists");
+      setTab(["text", "images", "artists", "menus", "spotlight", "theme", "history", "analytics", "files"].indexOf(h) >= 0 ? h : "artists");
       if (h === "submissions") artView("artreq");
       if (h === "history") loadHistory();
       if (h === "analytics") loadAnalytics();
+      if (h === "files") loadFiles();
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
   function render(assets, groups) {
@@ -1436,7 +1449,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {}, textReady = null;
   function setTab(which) {
-    ["text", "artists", "images", "menus", "spotlight", "theme", "history", "analytics"].forEach(function (n) {
+    ["text", "artists", "images", "menus", "spotlight", "theme", "history", "analytics", "files"].forEach(function (n) {
       var on = n === which;
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
@@ -4772,6 +4785,82 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#hKindText").addEventListener("click", function () { hKind = "text"; loadHistory(); });
   $("#hKindLog").addEventListener("click", function () { hKind = "log"; loadHistory(); });
   $("#tabHistory").addEventListener("click", function () { setTab("history"); loadHistory(); });
+  /* ---------- Files: everything stored in the R2 bucket ---------- */
+  var fData = null, fSel = {}, fShown = 100, fVis = [];
+  function fKey(f) { return "/api/admin/file?key=" + encodeURIComponent(f.key); }
+  function fIsImg(f) { return /^image\/(png|jpeg|webp|gif)/.test(f.type) || /\.(png|jpe?g|webp|gif)$/i.test(f.key); }
+  function loadFiles() {
+    $("#fCount").textContent = "Loading...";
+    return api("/api/admin/files").then(function (d) {
+      fData = d; fSel = {}; fShown = 100;
+      var sel = $("#fGroup"), cur = sel.value || "all"; sel.innerHTML = "";
+      var all = el("option", null, "All files (" + d.files.length + ")"); all.value = "all"; sel.appendChild(all);
+      d.groups.forEach(function (g) {
+        var n = d.files.filter(function (f) { return f.group === g.id; }).length;
+        if (!n) return;
+        var o = el("option", null, g.label + " (" + n + ")"); o.value = g.id; sel.appendChild(o);
+      });
+      sel.value = Array.prototype.some.call(sel.options, function (o) { return o.value === cur; }) ? cur : "all";
+      renderFiles();
+    }).catch(function (e) { if (e.status === 401) show("login"); else { $("#fCount").textContent = ""; toast(e.message, true); } });
+  }
+  function renderFiles() {
+    if (!fData) return;
+    var q = $("#fSearch").value.trim().toLowerCase(), g = $("#fGroup").value, list = $("#fList"); list.innerHTML = "";
+    fVis = fData.files.filter(function (f) {
+      return (g === "all" || f.group === g) && (!q || (f.key + " " + f.name + " " + (f.use || "")).toLowerCase().indexOf(q) >= 0);
+    }).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+    var total = fVis.reduce(function (n, f) { return n + f.size; }, 0);
+    $("#fCount").textContent = fVis.length + (fVis.length === 1 ? " file, " : " files, ") + fmt(total) + (fData.truncated ? " (list cut off at 20,000 files)" : "");
+    fVis.slice(0, fShown).forEach(function (f) {
+      var row = el("div", "arow fr"), info = el("div", "ai"), thumb = null;
+      if (f.del) { var cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "pick"; cb.checked = !!fSel[f.key]; cb.setAttribute("aria-label", "Select " + f.key); cb.disabled = !!f.use;
+        cb.addEventListener("change", function () { if (cb.checked) fSel[f.key] = 1; else delete fSel[f.key]; fSelUI(); }); row.appendChild(cb); }
+      if (fIsImg(f)) { thumb = new Image(); thumb.alt = ""; thumb.loading = "lazy"; thumb.src = fKey(f); thumb.style.cssText = "width:48px;height:48px;object-fit:cover;border:1px solid var(--line);flex:none"; row.appendChild(thumb); }
+      info.appendChild(el("div", "an", f.key));
+      info.appendChild(el("div", "ag", fmt(f.size) + " \u00b7 " + new Date(f.at).toLocaleString() + (f.name ? " \u00b7 " + f.name : "")));
+      if (f.use) { var ap = el("div", "ap"); ap.appendChild(el("span", "chip", "In use by " + f.use)); info.appendChild(ap); }
+      row.appendChild(info);
+      var ab = el("div", "ab"), open = el("a", "btn sm", "Open"), dl = el("a", "btn sm", "Download");
+      open.href = fKey(f); open.target = "_blank"; open.rel = "noopener";
+      dl.href = fKey(f) + "&download=1";
+      ab.appendChild(open); ab.appendChild(dl);
+      if (f.del) {
+        var rm = el("button", "btn sm danger", "Delete"); rm.type = "button"; rm.disabled = !!f.use;
+        rm.addEventListener("click", function () { fDelete([f.key]); });
+        ab.appendChild(rm);
+      }
+      row.appendChild(ab); list.appendChild(row);
+    });
+    $("#fMore").hidden = fVis.length <= fShown;
+    fSelUI();
+  }
+  function fSelUI() {
+    var n = Object.keys(fSel).length, b = $("#fDel");
+    b.disabled = !n; b.textContent = n ? "Delete selected (" + n + ")" : "Delete selected";
+  }
+  function fDelete(keys) {
+    var hist = keys.some(function (k) { return /^(history|analytics)\//.test(k); });
+    var msg = keys.length === 1 ? "Delete " + keys[0] + "?" : "Delete " + keys.length + " files?";
+    if (hist) msg += " This includes saved versions or analytics, which can't be brought back.";
+    if (!confirm(msg)) return;
+    return api("/api/admin/files/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keys: keys }) }).then(function (r) {
+      toast(r.deleted.length + (r.deleted.length === 1 ? " file" : " files") + " deleted" + (r.skipped.length ? ", " + r.skipped.length + " skipped (" + r.skipped[0].why + ")" : ""), !r.deleted.length);
+      return loadFiles();
+    }).catch(function (e) { toast(e.message, true); });
+  }
+  $("#fSearch").addEventListener("input", function () { fShown = 100; renderFiles(); });
+  $("#fGroup").addEventListener("change", function () { fShown = 100; renderFiles(); });
+  $("#fMore").addEventListener("click", function () { fShown += 100; renderFiles(); });
+  $("#fPick").addEventListener("click", function () {
+    var shown = fVis.slice(0, fShown).filter(function (f) { return f.del && !f.use; });
+    var all = shown.length && shown.every(function (f) { return fSel[f.key]; });
+    shown.forEach(function (f) { if (all) delete fSel[f.key]; else fSel[f.key] = 1; });
+    renderFiles();
+  });
+  $("#fDel").addEventListener("click", function () { fDelete(Object.keys(fSel)); });
+  $("#tabFiles").addEventListener("click", function () { setTab("files"); loadFiles(); });
+
 
   /* ---------- analytics ---------- */
   var aDays = 30;
