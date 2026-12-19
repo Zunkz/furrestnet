@@ -233,6 +233,27 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .atools .field { margin: 0; flex: 1 1 240px; }
 .atools select.field { flex: 0 0 auto; width: auto; max-width: min(100%, 260px); }
 .atools .meta { flex: 1 1 100%; }
+.fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--fs, 180px), 1fr)); gap: 12px; }
+.fcard { position: relative; padding: 8px 8px 6px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; min-width: 0; }
+.fcard .th { aspect-ratio: 1; display: grid; place-items: center; background: rgba(0, 0, 0, 0.28); overflow: hidden; }
+.fcard .th img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fcard .th .ext { font-size: 26px; font-weight: 700; letter-spacing: 0.08em; color: var(--mute); text-transform: uppercase; }
+.fcard .nm { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fcard .mt { font-size: 12px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fcard .pick { position: absolute; top: 14px; left: 14px; z-index: 2; }
+.fcard .chip { position: absolute; top: 14px; right: 14px; z-index: 2; font-size: 10px; background: rgba(10, 8, 40, 0.85); }
+.fcard.sel { --frame: var(--cyan); }
+#fLb { position: fixed; inset: 0; z-index: 50; background: rgba(6, 4, 24, 0.94); display: grid; grid-template-columns: 64px 1fr 64px; grid-template-rows: auto 1fr auto; gap: 8px; padding: 12px; }
+#fLb[hidden] { display: none; }
+#fLb #fLbX { grid-column: 3; grid-row: 1; justify-self: end; }
+#fLb .fstage { grid-column: 2; grid-row: 2; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+#fLb .fstage img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+#fLb .fstage .ext { font-size: 64px; font-weight: 700; color: var(--mute); text-transform: uppercase; }
+#fLb .fnav { grid-row: 2; align-self: center; background: none; border: 0; color: #fff; font-size: 56px; line-height: 1; cursor: pointer; padding: 12px; }
+#fLb .fnav:disabled { opacity: 0.2; cursor: default; }
+#fLbP { grid-column: 1; } #fLbN { grid-column: 3; }
+#fLb .fcap { grid-column: 1 / 4; grid-row: 3; display: flex; gap: 12px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+@media (max-width: 640px) { #fLb { grid-template-columns: 40px 1fr 40px; } #fLb .fnav { font-size: 40px; padding: 4px; } }
 .alist { display: grid; gap: 10px; }
 .arow { padding: 10px 14px 8px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .arow.added { --frame: var(--cyan); }
@@ -961,10 +982,19 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       <div class="meta" id="aNote"></div>
       <div id="aBody"></div>
     </section>
+    <div id="fLb" hidden role="dialog" aria-modal="true" aria-label="File viewer">
+      <button class="btn sm" id="fLbX" type="button" aria-label="Close">Close</button>
+      <button class="fnav" id="fLbP" type="button" aria-label="Previous">&#8249;</button>
+      <div class="fstage" id="fLbStage"></div>
+      <button class="fnav" id="fLbN" type="button" aria-label="Next">&#8250;</button>
+      <div class="fcap"><div><div class="an" id="fLbName"></div><div class="ag" id="fLbMeta"></div></div><div class="ab" id="fLbAct"></div></div>
+    </div>
     <section id="filesPane" hidden>
       <div class="atools">
         <input class="field" id="fSearch" type="search" placeholder="Search files" aria-label="Search files" />
         <select class="field" id="fGroup" aria-label="Type of file"></select>
+        <select class="field" id="fView" aria-label="View"><option value="grid">Grid</option><option value="list">List</option></select>
+        <select class="field" id="fSize" aria-label="Picture size"><option value="120">Small</option><option value="180" selected>Medium</option><option value="280">Large</option></select>
         <button class="btn sm" id="fPick" type="button">Select shown</button>
         <button class="btn sm danger" id="fDel" type="button" disabled>Delete selected</button>
         <div class="meta" id="fCount"></div>
@@ -4804,37 +4834,79 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       renderFiles();
     }).catch(function (e) { if (e.status === 401) show("login"); else { $("#fCount").textContent = ""; toast(e.message, true); } });
   }
+  function fExt(f) { var m = /\.([a-z0-9]+)$/i.exec(f.key); return m ? m[1] : "file"; }
+  function fInfo(f) { return fmt(f.size) + " \u00b7 " + new Date(f.at).toLocaleString() + (f.name ? " \u00b7 " + f.name : ""); }
+  function fTick(f, row) {
+    var cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "pick"; cb.checked = !!fSel[f.key]; cb.setAttribute("aria-label", "Select " + f.key); cb.disabled = !!f.use;
+    cb.addEventListener("click", function (e) { e.stopPropagation(); });
+    cb.addEventListener("change", function () { if (cb.checked) fSel[f.key] = 1; else delete fSel[f.key]; row.classList.toggle("sel", cb.checked); fSelUI(); });
+    return cb;
+  }
   function renderFiles() {
     if (!fData) return;
-    var q = $("#fSearch").value.trim().toLowerCase(), g = $("#fGroup").value, list = $("#fList"); list.innerHTML = "";
+    var q = $("#fSearch").value.trim().toLowerCase(), g = $("#fGroup").value, list = $("#fList"), grid = $("#fView").value === "grid"; list.innerHTML = "";
+    list.className = grid ? "fgrid" : "alist"; list.style.setProperty("--fs", $("#fSize").value + "px"); $("#fSize").hidden = !grid;
     fVis = fData.files.filter(function (f) {
       return (g === "all" || f.group === g) && (!q || (f.key + " " + f.name + " " + (f.use || "")).toLowerCase().indexOf(q) >= 0);
     }).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
     var total = fVis.reduce(function (n, f) { return n + f.size; }, 0);
     $("#fCount").textContent = fVis.length + (fVis.length === 1 ? " file, " : " files, ") + fmt(total) + (fData.truncated ? " (list cut off at 20,000 files)" : "");
-    fVis.slice(0, fShown).forEach(function (f) {
-      var row = el("div", "arow fr"), info = el("div", "ai"), thumb = null;
-      if (f.del) { var cb = document.createElement("input"); cb.type = "checkbox"; cb.className = "pick"; cb.checked = !!fSel[f.key]; cb.setAttribute("aria-label", "Select " + f.key); cb.disabled = !!f.use;
-        cb.addEventListener("change", function () { if (cb.checked) fSel[f.key] = 1; else delete fSel[f.key]; fSelUI(); }); row.appendChild(cb); }
-      if (fIsImg(f)) { thumb = new Image(); thumb.alt = ""; thumb.loading = "lazy"; thumb.src = fKey(f); thumb.style.cssText = "width:48px;height:48px;object-fit:cover;border:1px solid var(--line);flex:none"; row.appendChild(thumb); }
-      info.appendChild(el("div", "an", f.key));
-      info.appendChild(el("div", "ag", fmt(f.size) + " \u00b7 " + new Date(f.at).toLocaleString() + (f.name ? " \u00b7 " + f.name : "")));
-      if (f.use) { var ap = el("div", "ap"); ap.appendChild(el("span", "chip", "In use by " + f.use)); info.appendChild(ap); }
-      row.appendChild(info);
-      var ab = el("div", "ab"), open = el("a", "btn sm", "Open"), dl = el("a", "btn sm", "Download");
-      open.href = fKey(f); open.target = "_blank"; open.rel = "noopener";
-      dl.href = fKey(f) + "&download=1";
-      ab.appendChild(open); ab.appendChild(dl);
-      if (f.del) {
-        var rm = el("button", "btn sm danger", "Delete"); rm.type = "button"; rm.disabled = !!f.use;
-        rm.addEventListener("click", function () { fDelete([f.key]); });
-        ab.appendChild(rm);
+    fVis.slice(0, fShown).forEach(function (f, i) {
+      var row = el("div", (grid ? "fcard" : "arow") + " fr" + (fSel[f.key] ? " sel" : ""));
+      if (grid) {
+        var th = el("div", "th");
+        if (fIsImg(f)) { var im = new Image(); im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.src = fKey(f); th.appendChild(im); } else th.appendChild(el("span", "ext", fExt(f)));
+        row.appendChild(th);
+        if (f.del) row.appendChild(fTick(f, row));
+        if (f.use) row.appendChild(el("span", "chip", "In use"));
+        var nm = el("div", "nm", f.key.split("/").pop()); nm.title = f.key; row.appendChild(nm);
+        row.appendChild(el("div", "mt", fmt(f.size) + " \u00b7 " + new Date(f.at).toLocaleDateString()));
+        row.addEventListener("click", function () { fOpen(i); });
+      } else {
+        var info = el("div", "ai");
+        if (f.del) row.appendChild(fTick(f, row));
+        if (fIsImg(f)) { var t2 = new Image(); t2.alt = ""; t2.loading = "lazy"; t2.src = fKey(f); t2.style.cssText = "width:48px;height:48px;object-fit:cover;border:1px solid var(--line);flex:none;cursor:pointer"; t2.addEventListener("click", function () { fOpen(i); }); row.appendChild(t2); }
+        var n2 = el("div", "an", f.key); n2.style.cursor = "pointer"; n2.addEventListener("click", function () { fOpen(i); });
+        info.appendChild(n2); info.appendChild(el("div", "ag", fInfo(f)));
+        if (f.use) { var ap = el("div", "ap"); ap.appendChild(el("span", "chip", "In use by " + f.use)); info.appendChild(ap); }
+        row.appendChild(info);
+        var ab = el("div", "ab"), open = el("button", "btn sm", "View"), dl = el("a", "btn sm", "Download");
+        open.type = "button"; open.addEventListener("click", function () { fOpen(i); });
+        dl.href = fKey(f) + "&download=1"; ab.appendChild(open); ab.appendChild(dl);
+        if (f.del) { var rm = el("button", "btn sm danger", "Delete"); rm.type = "button"; rm.disabled = !!f.use; rm.addEventListener("click", function () { fDelete([f.key]); }); ab.appendChild(rm); }
+        row.appendChild(ab);
       }
-      row.appendChild(ab); list.appendChild(row);
+      list.appendChild(row);
     });
     $("#fMore").hidden = fVis.length <= fShown;
     fSelUI();
   }
+  /* full-screen viewer: arrows / left and right keys step through what is shown, Esc closes */
+  var fAt = -1;
+  function fOpen(i) {
+    var f = fVis[i]; if (!f) return;
+    fAt = i; var st = $("#fLbStage"); st.innerHTML = "";
+    if (fIsImg(f)) { var im = new Image(); im.alt = f.key; im.src = fKey(f); st.appendChild(im); } else st.appendChild(el("span", "ext", fExt(f)));
+    $("#fLbName").textContent = f.key; $("#fLbMeta").textContent = fInfo(f) + (f.use ? " \u00b7 In use by " + f.use : "");
+    var act = $("#fLbAct"); act.innerHTML = "";
+    var dl = el("a", "btn sm", "Download"); dl.href = fKey(f) + "&download=1"; act.appendChild(dl);
+    var op = el("a", "btn sm", "Open in tab"); op.href = fKey(f); op.target = "_blank"; op.rel = "noopener"; act.appendChild(op);
+    if (f.del) { var rm = el("button", "btn sm danger", "Delete"); rm.type = "button"; rm.disabled = !!f.use; rm.addEventListener("click", function () { fCloseLb(); fDelete([f.key]); }); act.appendChild(rm); }
+    $("#fLbP").disabled = i <= 0; $("#fLbN").disabled = i >= Math.min(fVis.length, fShown) - 1;
+    $("#fLb").hidden = false;
+  }
+  function fCloseLb() { $("#fLb").hidden = true; $("#fLbStage").innerHTML = ""; fAt = -1; }
+  $("#fLbX").addEventListener("click", fCloseLb);
+  $("#fLbP").addEventListener("click", function () { fOpen(fAt - 1); });
+  $("#fLbN").addEventListener("click", function () { fOpen(fAt + 1); });
+  $("#fLbStage").addEventListener("click", function (e) { if (e.target === this) fCloseLb(); });
+  document.addEventListener("keydown", function (e) {
+    if ($("#fLb").hidden) return;
+    if (e.key === "Escape") fCloseLb(); else if (e.key === "ArrowLeft") { if (fAt > 0) fOpen(fAt - 1); } else if (e.key === "ArrowRight") { if (fAt < Math.min(fVis.length, fShown) - 1) fOpen(fAt + 1); }
+  });
+  try { var fv = localStorage.getItem("fView"), fz = localStorage.getItem("fSize"); if (fv === "list" || fv === "grid") $("#fView").value = fv; if (fz && $("#fSize").querySelector('option[value="' + fz + '"]')) $("#fSize").value = fz; } catch (_) {}
+  $("#fView").addEventListener("change", function () { try { localStorage.setItem("fView", this.value); } catch (_) {} renderFiles(); });
+  $("#fSize").addEventListener("change", function () { try { localStorage.setItem("fSize", this.value); } catch (_) {} renderFiles(); });
   function fSelUI() {
     var n = Object.keys(fSel).length, b = $("#fDel");
     b.disabled = !n; b.textContent = n ? "Delete selected (" + n + ")" : "Delete selected";
