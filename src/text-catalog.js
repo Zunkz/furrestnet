@@ -200,32 +200,18 @@ export const TEXTS = [
     "default": "alottadogs"
   },
   {
-    "key": "radio.spot.listen",
+    "key": "radio.spot.card",
     "kind": "text",
     "group": "Radio page",
-    "label": "Spotlight: Listen button text",
-    "default": "Listen"
+    "label": "Spotlight: Artist card button text",
+    "default": "Artist card"
   },
   {
-    "key": "radio.spot.listen.url",
+    "key": "radio.spot.card.url",
     "kind": "link",
     "group": "Radio page",
-    "label": "Spotlight: Listen button link",
-    "default": "https://open.spotify.com/artist/1vuMbz8SdGeSE8UaOQiXuN"
-  },
-  {
-    "key": "radio.spot.follow",
-    "kind": "text",
-    "group": "Radio page",
-    "label": "Spotlight: Follow button text",
-    "default": "Follow"
-  },
-  {
-    "key": "radio.spot.follow.url",
-    "kind": "link",
-    "group": "Radio page",
-    "label": "Spotlight: Follow button link",
-    "default": "https://x.com/pawcum"
+    "label": "Spotlight: Artist card button link",
+    "default": "music/index/?artist=alottadogs"
   },
   {
     "key": "radio.seg.req",

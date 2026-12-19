@@ -724,9 +724,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           <div><label class="l" for="spName">Artist name</label><input class="field" id="spName" type="text" maxlength="80" autocomplete="off" /></div>
           <div><label class="l" for="spStart">Goes live</label><input class="field" id="spStart" type="date" /></div>
         </div>
-        <div class="two">
-          <div><label class="l" for="spListen">Listen link</label><input class="field" id="spListen" type="url" maxlength="600" placeholder="https://" autocapitalize="off" spellcheck="false" /></div>
-          <div><label class="l" for="spFollow">Follow link (optional)</label><input class="field" id="spFollow" type="url" maxlength="600" placeholder="https://" autocapitalize="off" spellcheck="false" /></div>
+        <div>
+          <label class="l" for="spLabel">Text after "Artist spotlight"</label>
+          <input class="field" id="spLabel" type="text" maxlength="40" autocomplete="off" />
         </div>
         <div>
           <label class="l" for="spArtist">Artist card (optional)</label>
@@ -1556,8 +1556,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function spReset() {
     spEdit = null; spPic = ""; spFile = null;
     if (spBlob) { URL.revokeObjectURL(spBlob); spBlob = ""; }
-    ["#spName", "#spArtist", "#spListen", "#spFollow"].forEach(function (s) { $(s).value = ""; });
-    $("#spStart").value = spdata ? spdata.today : "";
+    ["#spName", "#spArtist", "#spLabel"].forEach(function (s) { $(s).value = ""; });
+    $("#spStart").value = spdata ? spdata.today : ""; spHint();
     $("#spFile").value = "";
     $("#spTitle").textContent = "Queue an artist"; $("#spSave").textContent = "Add to queue"; $("#spCancel").hidden = true;
     spShowPic();
@@ -1585,7 +1585,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       ed.addEventListener("click", function () {
         spEdit = e.id; spPic = e.picture; spFile = null;
         if (spBlob) { URL.revokeObjectURL(spBlob); spBlob = ""; }
-        $("#spName").value = e.name; $("#spArtist").value = e.artist || ""; $("#spStart").value = e.start; $("#spListen").value = e.listen; $("#spFollow").value = e.follow || ""; $("#spFile").value = "";
+        $("#spName").value = e.name; $("#spArtist").value = e.artist || ""; $("#spStart").value = e.start; $("#spLabel").value = e.label || ""; $("#spFile").value = "";
         $("#spTitle").textContent = "Edit " + e.name; $("#spSave").textContent = "Save changes"; $("#spCancel").hidden = false;
         spShowPic(); $("#spName").scrollIntoView({ behavior: "smooth", block: "center" }); $("#spName").focus();
       });
@@ -1600,6 +1600,10 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       list.appendChild(row);
     });
   }
+  function spHint() { var m = /^(\d+)-(\d+)-/.exec($("#spStart").value); $("#spLabel").placeholder = m ? new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : ""; }
+  $("#spStart").addEventListener("input", spHint);
+  $("#tabSpotlight").addEventListener("click", function () { setTimeout(spHint, 300); });
+  $("#spList").addEventListener("click", function () { setTimeout(spHint, 0); });
   $("#spPick").addEventListener("click", function () { $("#spFile").click(); });
   $("#spFile").addEventListener("change", function () {
     var f = this.files && this.files[0]; if (!f) return;
@@ -1610,7 +1614,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#spArtist").addEventListener("change", function () { if (this.value.trim() && !$("#spName").value.trim()) $("#spName").value = this.value.trim(); });
   $("#spCancel").addEventListener("click", spReset);
   $("#spSave").addEventListener("click", function () {
-    var entry = { id: spEdit || undefined, name: $("#spName").value.trim(), start: $("#spStart").value, listen: $("#spListen").value.trim(), follow: $("#spFollow").value.trim(), artist: $("#spArtist").value.trim(), picture: spPic };
+    var entry = { id: spEdit || undefined, name: $("#spName").value.trim(), start: $("#spStart").value, label: $("#spLabel").value.trim(), artist: $("#spArtist").value.trim(), picture: spPic };
     if (!spFile && !spPic) { toast("Add a picture.", true); return; }
     var b = $("#spSave"); b.disabled = true;
     var up = spFile
