@@ -733,12 +733,6 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           <input class="field" id="spArtist" type="text" list="spArtistList" maxlength="80" autocomplete="off" spellcheck="false" />
           <datalist id="spArtistList"></datalist>
         </div>
-        <div class="sppic">
-          <div class="none" id="spNone"></div>
-          <img id="spPrev" alt="" hidden />
-          <button class="btn sm" id="spPick" type="button">Choose picture</button>
-          <input type="file" id="spFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden />
-        </div>
         <div class="row">
           <button class="btn pri" id="spSave" type="button">Add to queue</button>
           <button class="btn sm" id="spCancel" type="button" hidden>Cancel</button>
@@ -1528,7 +1522,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#tabMenus").addEventListener("click", function () { setTab("menus"); if (!mdata || !menuDirtyIds().length) loadMenus(); });
 
   /* ---------- spotlight ---------- */
-  var spdata = null, spEdit = null, spPic = "", spFile = null, spBlob = "";
+  var spdata = null, spEdit = null, spPic = "";
   function spDay(d) { var m = /^(\d+)-(\d+)-(\d+)$/.exec(d); return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : d; }
   function useSpot(d) {
     spdata = d; renderSpot();
@@ -1547,20 +1541,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return api("/api/admin/spotlight", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
       .then(function (d) { useSpot(d); if (!quiet) toast("Saved! It's live."); return d; });
   }
-  function spShowPic() {
-    var src = spBlob || (spPic ? "/" + spPic + "?t=" + stamp : "");
-    $("#spPrev").hidden = !src; $("#spNone").hidden = !!src;
-    if (src) $("#spPrev").src = src;
-    $("#spPick").textContent = src ? "Change picture" : "Choose picture";
-  }
   function spReset() {
-    spEdit = null; spPic = ""; spFile = null;
-    if (spBlob) { URL.revokeObjectURL(spBlob); spBlob = ""; }
+    spEdit = null; spPic = "";
     ["#spName", "#spArtist", "#spLabel"].forEach(function (s) { $(s).value = ""; });
     $("#spStart").value = spdata ? spdata.today : ""; spHint();
-    $("#spFile").value = "";
     $("#spTitle").textContent = "Queue an artist"; $("#spSave").textContent = "Add to queue"; $("#spCancel").hidden = true;
-    spShowPic();
   }
   function renderSpot() {
     var list = $("#spList"); list.innerHTML = "";
@@ -1573,7 +1558,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (!all.length) { list.appendChild(el("div", "meta", "Nothing queued.")); return; }
     all.forEach(function (e) {
       var row = el("div", "card fr sprow " + e.status);
-      var img = el("img"); img.alt = ""; img.src = "/" + e.picture; row.appendChild(img);
+      var img = el("img"); img.alt = ""; img.referrerPolicy = "no-referrer"; var ps = e.cardPic || (e.picture ? "/" + e.picture : ""); if (ps) { img.src = ps; row.appendChild(img); }
       var info = el("div", "spi");
       info.appendChild(el("div", "spn", e.name));
       info.appendChild(el("div", "meta", spDay(e.start) + (e.artist ? " · Card: " + e.artist : "")));
@@ -1583,11 +1568,10 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       var acts = el("div", "row");
       var ed = el("button", "btn sm", "Edit"); ed.type = "button";
       ed.addEventListener("click", function () {
-        spEdit = e.id; spPic = e.picture; spFile = null;
-        if (spBlob) { URL.revokeObjectURL(spBlob); spBlob = ""; }
-        $("#spName").value = e.name; $("#spArtist").value = e.artist || ""; $("#spStart").value = e.start; $("#spLabel").value = e.label || ""; $("#spFile").value = "";
+        spEdit = e.id; spPic = e.picture || "";
+        $("#spName").value = e.name; $("#spArtist").value = e.artist || ""; $("#spStart").value = e.start; $("#spLabel").value = e.label || "";
         $("#spTitle").textContent = "Edit " + e.name; $("#spSave").textContent = "Save changes"; $("#spCancel").hidden = false;
-        spShowPic(); $("#spName").scrollIntoView({ behavior: "smooth", block: "center" }); $("#spName").focus();
+        $("#spName").scrollIntoView({ behavior: "smooth", block: "center" }); $("#spName").focus();
       });
       var rm = el("button", "btn sm danger", "Remove"); rm.type = "button";
       rm.addEventListener("click", function () {
@@ -1604,23 +1588,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#spStart").addEventListener("input", spHint);
   $("#tabSpotlight").addEventListener("click", function () { setTimeout(spHint, 300); });
   $("#spList").addEventListener("click", function () { setTimeout(spHint, 0); });
-  $("#spPick").addEventListener("click", function () { $("#spFile").click(); });
-  $("#spFile").addEventListener("change", function () {
-    var f = this.files && this.files[0]; if (!f) return;
-    if (!/^image\//.test(f.type)) { toast("That isn't a picture file.", true); this.value = ""; return; }
-    if (f.size > 4 * 1048576) { toast("File is too big (limit 4 MB).", true); this.value = ""; return; }
-    spFile = f; if (spBlob) URL.revokeObjectURL(spBlob); spBlob = URL.createObjectURL(f); spShowPic();
-  });
   $("#spArtist").addEventListener("change", function () { if (this.value.trim() && !$("#spName").value.trim()) $("#spName").value = this.value.trim(); });
   $("#spCancel").addEventListener("click", spReset);
   $("#spSave").addEventListener("click", function () {
     var entry = { id: spEdit || undefined, name: $("#spName").value.trim(), start: $("#spStart").value, label: $("#spLabel").value.trim(), artist: $("#spArtist").value.trim(), picture: spPic };
-    if (!spFile && !spPic) { toast("Add a picture.", true); return; }
     var b = $("#spSave"); b.disabled = true;
-    var up = spFile
-      ? api("/api/admin/spotlight/image", { method: "PUT", headers: { "Content-Type": spFile.type, "X-Filename": spFile.name }, body: spFile }).then(function (r) { entry.picture = r.path; })
-      : Promise.resolve();
-    up.then(function () { return spPost({ action: "save", entry: entry }); })
+    spPost({ action: "save", entry: entry })
       .then(spReset)
       .catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); })
       .then(function () { b.disabled = false; });

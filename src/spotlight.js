@@ -3,10 +3,12 @@
 //   start    the day (YYYY-MM-DD, in tz) the artist goes live; it stays live until the next entry's day
 //   label    optional: the text after "Artist spotlight ·" (blank = the month of start, e.g. "December 2026")
 //   artist   optional: the Music Index artist whose card the spotlight's button opens (the index's own spelling; blank = the name)
-//   picture  a file kept in R2 at o/assets/spotlight/<name> (served by admin.js like any swapped file)
+//   picture  (legacy, no longer chosen in the admin panel) a file kept in R2 at o/assets/spotlight/<name> (served by admin.js like any swapped file)
+// The picture shown is the artist card's own picture (its custom picture link, else its Spotify picture), looked up by `artist` (or the name).
 // With no entry live yet (nothing queued, or every entry starts in the future) the page shows the Spotlight texts from the Text tab.
 import { logChange } from "./history.js";
 import { liveRows } from "./artists.js";
+import { loadProfiles } from "./profiles.js";
 
 const KEY = "spotlight.json";
 const ASSET_PREFIX = "o/"; // same prefix admin.js uses for swapped files
@@ -94,14 +96,25 @@ export function liveEntry(data, now) {
   return live;
 }
 
+/* The artist card's picture for an entry: custom picture link, else the Spotify picture. "" if the artist has none. */
+function cardPicture(map, e) {
+  const p = map[String(e.artist || e.name).trim().slice(0, 120).toLowerCase()];
+  return (p && (p.pic || p.img)) || "";
+}
+
 /* Puts the live entry on the Radio page's spotlight card. Runs after the Text tab edits, so it wins over them. */
-export function applySpotlight(res, e) {
+export async function applySpotlight(res, e, env) {
+  let pic = "";
+  try {
+    pic = cardPicture(await loadProfiles(env), e);
+  } catch (_) {}
   const rw = new HTMLRewriter()
     .on('[data-t="radio.spot.name"]', { element(el) { el.setInnerContent(esc(e.name), { html: true }); } })
     .on('[data-t="radio.spot.month"]', { element(el) { el.setInnerContent(esc(e.label || monthLabel(e.start)), { html: true }); } })
     .on("#spot", { element(el) { if (e.artist) el.setAttribute("data-artist", e.artist); } })
     .on('[data-l="radio.spot.card.url"]', { element(el) { el.setAttribute("href", "music/index/?artist=" + encodeURIComponent(e.artist || e.name)); } });
-  if (e.picture) rw.on("#spot .spai img", { element(el) { el.setAttribute("src", "/" + e.picture); } });
+  const src = pic || (e.picture ? "/" + e.picture : "");
+  if (src) rw.on("#spot .spai img", { element(el) { el.setAttribute("src", src); el.setAttribute("referrerpolicy", "no-referrer"); } });
   const out = rw.transform(res);
   const headers = new Headers(out.headers);
   headers.delete("etag"); // the static file's etag no longer describes this body
@@ -117,6 +130,10 @@ export async function describeSpotlight(env, url) {
   try {
     rows = await liveRows(env, url);
   } catch (_) {}
+  let profiles = {};
+  try {
+    profiles = await loadProfiles(env, true);
+  } catch (_) {}
   const now = new Date();
   const today = todayIn(data.tz, now);
   const live = liveEntry(data, now);
@@ -125,7 +142,7 @@ export async function describeSpotlight(env, url) {
     today,
     max: MAX_ENTRIES,
     artists: [...rows.values()].map((r) => r[0]).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })),
-    entries: data.queue.map((e) => ({ ...e, status: live && e.id === live.id ? "live" : e.start > today ? "queued" : "past", artistMissing: !!e.artist && rows.size > 0 && !rows.has(e.artist.toLowerCase()) })),
+    entries: data.queue.map((e) => ({ ...e, cardPic: cardPicture(profiles, e), status: live && e.id === live.id ? "live" : e.start > today ? "queued" : "past", artistMissing: !!e.artist && rows.size > 0 && !rows.has(e.artist.toLowerCase()) })),
   };
 }
 
@@ -178,14 +195,13 @@ export async function saveSpotlight(env, body, ctx) {
     if (name.length > MAX_NAME) return { error: "The name is too long.", status: 400 };
     if (!validDay(raw.start)) return { error: "Pick the day it goes live.", status: 400 };
     if (label.length > MAX_LABEL) return { error: "The text is too long.", status: 400 };
-    if (!PIC_PATH.test(picture)) return { error: "Add a picture.", status: 400 };
     const id = typeof raw.id === "string" ? raw.id : "";
     const at = id ? next.queue.findIndex((e) => e.id === id) : -1;
     if (id && at < 0) return { error: "That entry no longer exists. Reload the tab.", status: 404 };
     if (next.queue.some((e, i) => i !== at && e.start === raw.start)) return { error: "Another artist already starts on that day.", status: 400 };
-    // a picture must already be uploaded, or be the one this entry has
-    if (!(at >= 0 && next.queue[at].picture === picture) && !(await env.ASSET_STORE.head(ASSET_PREFIX + picture))) return { error: "That picture wasn't uploaded. Add it again.", status: 400 };
-    const entry = { id: at >= 0 ? id : crypto.randomUUID().slice(0, 8), name, start: raw.start, label, artist, picture };
+    // the picture comes from the artist card; only a legacy upload this entry already has is kept
+    const keep = at >= 0 && PIC_PATH.test(picture) && next.queue[at].picture === picture ? picture : "";
+    const entry = { id: at >= 0 ? id : crypto.randomUUID().slice(0, 8), name, start: raw.start, label, artist, picture: keep };
     if (at >= 0) next.queue[at] = entry;
     else {
       if (next.queue.length >= MAX_ENTRIES) return { error: "The queue is full. Remove some past artists.", status: 400 };

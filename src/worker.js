@@ -88,7 +88,7 @@ const handle = {
       res = applyTheme(res, theme);
       if (hasText) res = applyText(res, edits);
       if (hasMenus) res = applyMenus(res, menus);
-      if (spot) res = applySpotlight(res, spot);
+      if (spot) res = await applySpotlight(res, spot, env);
     }
     // Link previews (Discord, Bluesky, X, Telegram...): the shared artist's picture, name and genres, or the site's own image (see embed.js).
     if (res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) res = await addEmbed(res, request, env);
