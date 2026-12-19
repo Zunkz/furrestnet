@@ -96,6 +96,14 @@ export function liveEntry(data, now) {
   return live;
 }
 
+/* The entry typed into the admin panel's form, for the Preview button (?spprev=1&spname=&spstart=&splabel=&spartist=). null = no name typed. */
+export function previewEntry(q) {
+  const name = oneLine(q.get("spname"), MAX_NAME);
+  if (!name) return null;
+  const start = q.get("spstart");
+  return { id: "preview", name, start: validDay(start) ? start : todayIn(DEFAULT_TZ), label: oneLine(q.get("splabel"), MAX_LABEL), artist: oneLine(q.get("spartist"), MAX_NAME), picture: "" };
+}
+
 /* The artist card's picture for an entry: custom picture link, else the Spotify picture. "" if the artist has none. */
 function cardPicture(map, e) {
   const p = map[String(e.artist || e.name).trim().slice(0, 120).toLowerCase()];

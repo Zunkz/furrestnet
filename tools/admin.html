@@ -202,6 +202,8 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .pvbar h3 { margin: 0 auto 0 0; font-size: 16px; }
 .pvframe { display: block; width: 100%; height: min(600px, 70vh); border: 0; background: #0d0a2e; margin: 0 auto; }
 .pvframe.phone { width: 390px; max-width: 100%; }
+.pvbox.wide { width: min(1240px, 100%); }
+.pvbox.wide .pvframe { height: min(720px, 78vh); }
 .pvnote { font-size: 13px; color: var(--mute); line-height: 1.45; }
 .fpic { margin-bottom: 16px; }
 .fpic .hint { color: var(--mute); font-size: 13px; line-height: 1.45; max-width: 72ch; margin-top: 4px; }
@@ -757,6 +759,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         </div>
         <div class="row">
           <button class="btn pri" id="spSave" type="button">Add to queue</button>
+          <button class="btn" id="spPreview" type="button">Preview</button>
           <button class="btn sm" id="spCancel" type="button" hidden>Cancel</button>
         </div>
       </div>
@@ -1632,6 +1635,25 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#tabSpotlight").addEventListener("click", function () { setTimeout(spHint, 300); });
   $("#spList").addEventListener("click", function () { setTimeout(spHint, 0); });
   $("#spArtist").addEventListener("change", function () { if (this.value.trim() && !$("#spName").value.trim()) $("#spName").value = this.value.trim(); });
+  $("#spPreview").addEventListener("click", function () {
+    var name = $("#spName").value.trim();
+    if (!name) { toast("The artist needs a name.", true); return; }
+    var q = "?vedit=1&spprev=1&spname=" + encodeURIComponent(name) + "&spstart=" + encodeURIComponent($("#spStart").value) + "&splabel=" + encodeURIComponent($("#spLabel").value.trim()) + "&spartist=" + encodeURIComponent($("#spArtist").value.trim());
+    var mask = el("div", "pvmask"), box = el("div", "pvbox wide"), bar = el("div", "pvbar"), frame = document.createElement("iframe");
+    mask.setAttribute("role", "dialog"); mask.setAttribute("aria-modal", "true"); mask.setAttribute("aria-label", "Spotlight preview");
+    bar.appendChild(el("h3", null, "Preview: " + name));
+    var bd = el("button", "btn sm pri", "Desktop"), bp = el("button", "btn sm", "Phone"), bc = el("button", "btn sm", "Close");
+    [bd, bp, bc].forEach(function (b) { b.type = "button"; bar.appendChild(b); });
+    function mode(ph) { frame.classList.toggle("phone", ph); bd.classList.toggle("pri", !ph); bp.classList.toggle("pri", ph); }
+    bd.addEventListener("click", function () { mode(false); }); bp.addEventListener("click", function () { mode(true); });
+    function close() { document.removeEventListener("keydown", key, true); mask.remove(); }
+    function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+    bc.addEventListener("click", close); mask.addEventListener("click", function (e) { if (e.target === mask) close(); });
+    document.addEventListener("keydown", key, true);
+    frame.className = "pvframe"; frame.title = "Spotlight preview"; frame.setAttribute("sandbox", "allow-same-origin allow-scripts");
+    frame.src = "/music" + q;
+    box.appendChild(bar); box.appendChild(frame); mask.appendChild(box); document.body.appendChild(mask); bc.focus();
+  });
   $("#spCancel").addEventListener("click", spReset);
   $("#spSave").addEventListener("click", function () {
     var entry = { id: spEdit || undefined, name: $("#spName").value.trim(), start: $("#spStart").value, label: $("#spLabel").value.trim(), artist: $("#spArtist").value.trim(), picture: spPic };

@@ -89,7 +89,7 @@ async function makeToken(env) {
   const exp = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
   return exp + "." + (await sign(env, "admin:" + exp));
 }
-async function authed(request, env) {
+export async function authed(request, env) {
   if (!env.ADMIN_PASSWORD) return false;
   const m = new RegExp("(?:^|;\\s*)" + COOKIE + "=([^;]+)").exec(request.headers.get("cookie") || "");
   if (!m) return false;
