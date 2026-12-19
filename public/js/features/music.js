@@ -358,7 +358,7 @@
     plBox.style.width = width + "px";
     plBox.style.left = Math.max(8, Math.min(r.left + (r.width - width) / 2, vw - width - 8)) + "px";
     list.style.maxHeight = "none";
-    var need = plBox.offsetHeight, below = vh - r.bottom - 16, above = r.top - 16, up = need > below && above > below;
+    var need = plBox.offsetHeight, below = vh - r.bottom - 16, above = r.top - 16, up = false;
     var rows = list.querySelectorAll(".rmenu-item"), cap = Infinity;
     if (rows.length > 4) cap = rows[3].getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop + rows[3].offsetHeight / 2;
     list.style.maxHeight = Math.min(cap, Math.max(96, up ? above : below) - 16) + "px";
@@ -393,6 +393,8 @@
     prof.appendChild(box); // inside the pop-up (the pop-up blocks everything outside it), then lifted into the top layer so the card can't clip it
     try { box.setAttribute("popover", "manual"); box.showPopover(); } catch (_) { box.removeAttribute("popover"); }
     plBox = box; plFor = from;
+    var room = window.innerHeight - from.getBoundingClientRect().bottom - 16;
+    if (room < 260) prof.scrollTop += 260 - room;
     from.setAttribute("aria-expanded", "true"); from.setAttribute("aria-controls", "mxPlMenu");
     plPlace();
     var done = function (d) {
