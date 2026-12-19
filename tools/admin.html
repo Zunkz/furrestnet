@@ -236,6 +236,9 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .tgroup { display: grid; gap: 8px; padding: 12px 0 4px; border-top: 1px solid rgba(150, 160, 255, 0.2); }
 .tgroup .ttl { font-weight: 700; }
 .trow2 { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.chg a.pv img { width: 56px; height: 56px; object-fit: cover; display: block; border: 1px solid var(--line); }
+.chg .sl { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.arow .al.sp img { width: 44px; height: 44px; object-fit: cover; vertical-align: middle; margin-right: 8px; border: 1px solid var(--line); }
 .arow .al { margin-top: 5px; display: flex; gap: 4px 14px; flex-wrap: wrap; font-size: 13px; }
 .arow .al a { color: var(--lav); word-break: break-all; }
 .arow .aw { margin-top: 5px; color: var(--soft); font-size: 13px; line-height: 1.45; word-break: break-word; }
@@ -2726,7 +2729,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     });
   }
   // a submission came with recent tracks: they go at the top of the Pop-up songs list, and each title is looked up
-  function pfAddSent(tracks) {
+  function pfAddSent(tracks, pic) {
+    if (/^https:\/\/\S+$/i.test(pic || "")) { $("#aPic").value = pic; picPrev(); }
     var box = $("#aSongs"), first = box.firstChild, add = [];
     (tracks || []).forEach(function (t) {
       var it = parseSong(t && t[1]);
@@ -3997,6 +4001,22 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       var a = el("a", null, t); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; return a;
     }
     function none() { return el("span", "nil", "Nothing"); }
+    function pic(u) {
+      if (!/^https:\/\/\S+$/i.test(u || "")) return none();
+      var a = el("a", "pv"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer";
+      var im = new Image(); im.alt = "Picture"; im.referrerPolicy = "no-referrer"; im.src = u; a.appendChild(im); return a;
+    }
+    function songs(list) {
+      if (!list.length) return none();
+      var w = el("div", "sl");
+      list.forEach(function (t) { var a = el("a", t[2] ? "gt in" : null, t[0] || url(t[1]).textContent); a.href = t[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; w.appendChild(a); });
+      return w;
+    }
+    if (/^https:\/\/\S+$/i.test(s.pic || "")) line("Picture", s.oldPic ? "rep" : "add", s.oldPic ? "Replaced" : "New", pic(s.oldPic), pic(s.pic));
+    if ((s.tracks || []).length) {
+      var oldS = (s.oldSongs || []).map(function (t) { return [t[0], t[1], 0]; });
+      line("Songs", "add", "New", songs(oldS), songs(s.tracks.map(function (t) { return [t[0] && t[0] !== t[1] ? t[0] : "", t[1], 1]; }).concat(oldS)));
+    }
     if (s.genresNew) {
       var split = function (v) { return String(v || "").split(",").map(function (g) { return g.trim(); }).filter(Boolean); };
       var old = split(s.oldGenres), nw = split(s.row[1]);
@@ -4030,10 +4050,16 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       var a = el("a", null, l[0] + ": " + host); a.href = l[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; al.appendChild(a);
     });
     ai.appendChild(al);
-    if ((s.tracks || []).length) { // recent tracks they sent: they go on the artist's pop-up when approved
+    if (!s.update && (s.tracks || []).length) { // recent tracks they sent: they go on the artist's pop-up when approved
       var tk = el("div", "al");
       s.tracks.forEach(function (t) { var a = el("a", null, "Recent track: " + t[0]); a.href = t[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; tk.appendChild(a); });
       ai.appendChild(tk);
+    }
+    if (!s.update && /^https:\/\/\S+$/i.test(s.pic || "")) { // the picture they picked for the card
+      var pc = el("div", "al sp"), pa = el("a", null, "Requested picture");
+      pa.href = s.pic; pa.target = "_blank"; pa.rel = "noopener noreferrer";
+      var pi = new Image(); pi.alt = ""; pi.referrerPolicy = "no-referrer"; pi.src = s.pic; pa.insertBefore(pi, pa.firstChild);
+      pc.appendChild(pa); ai.appendChild(pc);
     }
     if (s.update) ai.appendChild(subChanges(s));
     ai.appendChild(el("div", "aw", "Submitted " + new Date(s.at).toLocaleString()));
@@ -4058,7 +4084,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
       resetForm(); rowToForm(r); aSubEdit = s.id;
       if (s.update) { aSubUpd = r; $("#aName").readOnly = true; }
-      if (s.update) pfLoad(r[0], function () { pfAddSent(s.tracks); }); else pfAddSent(s.tracks);
+      if (s.update) pfLoad(r[0], function () { pfAddSent(s.tracks, s.pic); }); else pfAddSent(s.tracks, s.pic);
       $("#aFormTitle").textContent = s.update ? "Review links for " + r[0] : "Review submission"; $("#aSubmit").textContent = s.update ? "Save links" : "Add to Music Index"; $("#aCancel").hidden = false;
       setTab("artists"); artView("index");
       $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();

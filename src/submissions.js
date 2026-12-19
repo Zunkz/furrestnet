@@ -9,7 +9,7 @@
 // The queue is one small file in R2 (submissions.json). Writes are conditional on the file's etag, so two
 // submissions arriving at the same moment can't overwrite each other.
 import { blockChecker, blockMessage } from "./blocklist.js";
-import { songLink, getProfile, saveProfiles } from "./profiles.js";
+import { songLink, getProfile, saveProfiles, loadProfiles } from "./profiles.js";
 import { songTitle } from "./songtitle.js";
 import { spotifyItem } from "./lookup.js";
 import { cleanRow, PLATS, SOCIALS, cleanSocial, socialHint, cleanWebsite, userLink, USERNAME_PLATS, liveRows, addArtist, updateArtist, mergeOffered, fullRow, linkOf } from "./artists.js";
@@ -253,6 +253,8 @@ export async function describeSubmissions(env, url) {
   try {
     rows = await liveRows(env, url);
   } catch (_) {}
+  let profs = {};
+  try { profs = await loadProfiles(env, true); } catch (_) {}
   const tracks = q.items.filter((s) => s.kind === "track").map((s) => ({ id: s.id, at: s.at, name: s.name || "", bluesky: s.bluesky || null, twitter: s.twitter || null, instagram: s.instagram || null, note: s.note || "", links: Array.isArray(s.links) ? s.links : [], more: s.more || 0 }));
   const submissions = q.items.filter((s) => s.row).map((s) => {
     const tr = Array.isArray(s.tracks) ? s.tracks.map((x) => [x.p, x.id ? "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id : x.u]) : [];
@@ -265,7 +267,9 @@ export async function describeSubmissions(env, url) {
     // [platform, link, is it a change, the link it would replace ("" if none)]
     const offered = OFFERABLE.filter((p) => linkOf(o, p)).map((p) => [p, full(o, p), !!cur && !m.error && m.fresh.includes(p), cur && !m.error && (m.replaced || []).includes(p) ? full(cur, p) : ""]);
     const genresNew = !!cur && !m.error && !!m.genres;
-    return { id: s.id, at: s.at, tracks: tr, pic: s.pic || "", update: true, gone: !cur, genresNew, oldGenres: genresNew ? cur[1] || "" : "", noop: !!cur && !m.error && !m.fresh.length && !genresNew && !tr.length && !s.pic, row: m.error || !cur ? o : m.row, offered, contact: s.contact || "", note: s.note || "", dup: false };
+    const prof = profs[lc(s.row[0])] || {};
+    const oldSongs = (Array.isArray(prof.songs) ? prof.songs : []).map((x) => [x.n || "", x.id ? "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id : x.u || ""]).filter((x) => x[1]);
+    return { id: s.id, at: s.at, tracks: tr, pic: s.pic || "", oldPic: prof.pic || prof.img || "", oldSongs, update: true, gone: !cur, genresNew, oldGenres: genresNew ? cur[1] || "" : "", noop: !!cur && !m.error && !m.fresh.length && !genresNew && !tr.length && !s.pic, row: m.error || !cur ? o : m.row, offered, contact: s.contact || "", note: s.note || "", dup: false };
   });
   return { tracks, submissions, platforms: PLATS };
 }
@@ -293,11 +297,11 @@ async function addTracks(env, name, tracks, from) {
   return r && r.ok ? fresh.length : 0;
 }
 
-// Puts the picture someone picked on the artist's card, unless the artist already has a custom picture.
-async function addPic(env, name, pic, from) {
+// Puts the picture someone picked on the artist's card. A new artist's request never replaces a custom picture; an update request does.
+async function addPic(env, name, pic, from, update) {
   if (!pic) return false;
   const cur = await getProfile(env, name);
-  if (cur.pic) return false;
+  if (cur.pic && !update) return false;
   const r = await saveProfiles(env, { items: { [name]: { sp: cur.sp || "", img: cur.img || "", pic, songs: cur.songs || [] } } }, from);
   return !!(r && r.ok);
 }
@@ -319,7 +323,7 @@ export async function approveSubmission(env, url, id, edited, ctx) {
   // approved without the editor: the picture goes on as sent (in the editor the admin sees it in the picture box and saves it from there)
   if (!edited) {
     try {
-      await addPic(env, s.row[0], s.pic, ctx && ctx.from);
+      await addPic(env, s.row[0], s.pic, ctx && ctx.from, !!s.update);
     } catch (e) {
       console.error("adding the picture failed: " + (e && e.message));
     }
