@@ -354,16 +354,17 @@
     if (!plBox || !plFor) return;
     var r = plFor.getBoundingClientRect(), list = plBox.firstChild;
     if (!r.width) return plClose();
-    var vw = document.documentElement.clientWidth, vh = window.innerHeight, width = Math.min(Math.max(r.width, 308), vw - 16);
+    var vw = document.documentElement.clientWidth, vh = window.innerHeight, mob = vw <= 640, width = mob ? Math.min(vw - 32, 420) : Math.min(Math.max(r.width, 308), vw - 16);
+    plBox.classList.toggle("mob", mob);
     plBox.style.width = width + "px";
-    plBox.style.left = Math.max(8, Math.min(r.left + (r.width - width) / 2, vw - width - 8)) + "px";
+    plBox.style.left = mob ? (vw - width) / 2 + "px" : Math.max(8, Math.min(r.left + (r.width - width) / 2, vw - width - 8)) + "px";
     list.style.maxHeight = "none";
     var need = plBox.offsetHeight, below = vh - r.bottom - 16, above = r.top - 16, up = false;
     var rows = list.querySelectorAll(".rmenu-item"), cap = Infinity;
     if (rows.length > 4) cap = rows[3].getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop + rows[3].offsetHeight / 2;
-    list.style.maxHeight = Math.min(cap, Math.max(96, up ? above : below) - 16) + "px";
+    list.style.maxHeight = Math.min(cap, mob ? vh - 64 : Math.max(96, up ? above : below) - 16) + "px";
     plBox.classList.toggle("up", up);
-    plBox.style.top = (up ? r.top - 8 - plBox.offsetHeight : r.bottom + 8) + "px";
+    plBox.style.top = mob ? Math.max(16, (vh - plBox.offsetHeight) / 2) + "px" : (up ? r.top - 8 - plBox.offsetHeight : r.bottom + 8) + "px";
   }
   function plClose(refocus) {
     if (!plBox) return;
@@ -394,7 +395,7 @@
     try { box.setAttribute("popover", "manual"); box.showPopover(); } catch (_) { box.removeAttribute("popover"); }
     plBox = box; plFor = from;
     var room = window.innerHeight - from.getBoundingClientRect().bottom - 16;
-    if (room < 260) prof.scrollTop += 260 - room;
+    if (room < 260 && document.documentElement.clientWidth > 640) prof.scrollTop += 260 - room;
     from.setAttribute("aria-expanded", "true"); from.setAttribute("aria-controls", "mxPlMenu");
     plPlace();
     var done = function (d) {
@@ -413,7 +414,11 @@
     e.preventDefault();
     openPlaylist(a.getAttribute("data-pl"), a.getAttribute("data-pln"), a, e.detail === 0, a.getAttribute("data-plt"));
   });
-  document.addEventListener("pointerdown", function (e) { if (plBox && !plBox.contains(e.target) && !(plFor && plFor.contains(e.target))) plClose(); }, true);
+  document.addEventListener("pointerdown", function (e) {
+    if (!plBox) return;
+    var br = plBox.getBoundingClientRect(), onBackdrop = e.target === plBox && (e.clientX < br.left || e.clientX > br.right || e.clientY < br.top || e.clientY > br.bottom);
+    if (onBackdrop || (!plBox.contains(e.target) && !(plFor && plFor.contains(e.target)))) plClose();
+  }, true);
   document.addEventListener("keydown", function (e) {
     if (!plBox) return;
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); plClose(true); return; }

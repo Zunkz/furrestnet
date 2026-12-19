@@ -1128,8 +1128,11 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .rmenu-pl[popover] { inset: auto; margin: 0; border: 0; background: none; color: inherit; overflow: visible; height: auto; max-height: none; }
 .rmenu-pl, .rmenu-pl[popover] { padding: 0; filter: none; color: #fff; background: rgba(var(--tc-panel), 0.98); border: 3px solid rgba(var(--tc-edge), 0.35); border-radius: 0; clip-path: none; box-shadow: 0 10px 16px rgba(var(--tc-void), 0.65); overflow: hidden; }
 .rmenu-pl::before, .rmenu-pl::after { content: none; }
+.rmenu-pl.mob::backdrop { background: rgba(var(--tc-c23), 0.72); backdrop-filter: blur(3px); }
 .rmenu-pl .rmenu-note { overflow-wrap: anywhere; }
 .rmenu-pl .rmenu-list { box-sizing: border-box; padding: 16px 22px; overflow-x: hidden; }
+.rmenu-pl .rmenu-list { scrollbar-width: none; -ms-overflow-style: none; }
+.rmenu-pl .rmenu-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .mx-pl-sk { display: block; flex: none; height: 52px; background-image: linear-gradient(100deg, rgba(var(--tc-edge), 0.16) 30%, rgba(var(--tc-edge), 0.34) 50%, rgba(var(--tc-edge), 0.16) 70%); background-size: 250% 100%; animation: mxshimmer 1.4s linear infinite; }
 .mx-pl-msg { margin: 0; padding: 4px 2px; color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .mx-pl-sk { animation: none; } }
