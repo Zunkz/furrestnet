@@ -1125,6 +1125,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 
 /* playlist dropdown: the Radio page menu look (.rmenu), opened under the playlist plate */
 .rmenu-pl { z-index: 60; }
+.rmenu-pl[popover] { inset: auto; margin: 0; border: 0; background: none; color: inherit; overflow: visible; height: auto; max-height: none; }
 .rmenu-pl .rmenu-note { overflow-wrap: anywhere; }
 .mx-pl-sk { display: block; flex: none; height: 52px; background-image: linear-gradient(100deg, rgba(var(--tc-edge), 0.16) 30%, rgba(var(--tc-edge), 0.34) 50%, rgba(var(--tc-edge), 0.16) 70%); background-size: 250% 100%; animation: mxshimmer 1.4s linear infinite; }
 .mx-pl-msg { margin: 0; padding: 4px 2px; color: var(--ink); }

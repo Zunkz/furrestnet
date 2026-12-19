@@ -264,28 +264,29 @@ export async function spotifyItem(env, id, type) {
   return { n: String(j.name || ""), t: kind, by: String(kind === "playlist" ? (j.owner || {}).display_name || "" : ((j.artists || [])[0] || {}).name || "") };
 }
 
-// The songs in one public Spotify playlist, for the artist pop-up: { n, tracks: [{ n, by, id }], total }. Kept for 10 minutes.
+// The songs in one public Spotify playlist or album, for the artist pop-up: { tracks: [{ n, by, id }], total }. Kept for 10 minutes.
 const plCache = new Map();
-export async function playlistTracks(env, id) {
-  const hit = plCache.get(id);
+export async function playlistTracks(env, id, type) {
+  const album = type === "album", key = (album ? "a:" : "p:") + id;
+  const hit = plCache.get(key);
   if (hit && Date.now() - hit.at < 600000) return hit.v;
   const token = await spotifyToken(env);
-  const get = (path) => fetch("https://api.spotify.com/v1/playlists/" + id + path, { headers: { authorization: "Bearer " + token } });
-  let r = await get("/items?limit=100");
-  if (r.status === 404 || r.status === 400) r = await get("/tracks?limit=100"); // older name of the same call
+  const get = (path) => fetch("https://api.spotify.com/v1/" + (album ? "albums/" : "playlists/") + id + path, { headers: { authorization: "Bearer " + token } });
+  let r = await get(album ? "/tracks?limit=50" : "/items?limit=100");
+  if (!album && (r.status === 404 || r.status === 400)) r = await get("/tracks?limit=100"); // older name of the same call
   if (r.status === 429) throw Object.assign(new Error("Spotify is rate-limiting. Try again in a minute."), { status: 429 });
-  if (r.status === 404 || r.status === 403) throw Object.assign(new Error("Spotify couldn't read that playlist (is it public?)."), { status: 404 });
+  if (r.status === 404 || r.status === 403) throw Object.assign(new Error("Spotify couldn't read that " + (album ? "album" : "playlist") + " (is it public?)."), { status: 404 });
   if (!r.ok) throw Object.assign(new Error("Spotify answered " + r.status), { status: 502 });
   const j = await r.json();
   const tracks = [];
   for (const it of j.items || []) {
-    const t = it && (it.item || it.track);
+    const t = it && (album ? it : it.item || it.track);
     if (!t || !t.id || !/^[A-Za-z0-9]{22}$/.test(t.id) || !t.name || t.type === "episode") continue;
     tracks.push({ n: String(t.name).slice(0, 150), by: String(((t.artists || [])[0] || {}).name || "").slice(0, 80), id: t.id });
   }
   const v = { tracks, total: Number(j.total) || tracks.length };
   if (plCache.size > 200) plCache.clear();
-  plCache.set(id, { at: Date.now(), v });
+  plCache.set(key, { at: Date.now(), v });
   return v;
 }
 

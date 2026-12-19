@@ -320,7 +320,7 @@
       var a = document.createElement("a"), t = document.createElement("span"), ti = document.createElement("span"), sp = document.createElement("small");
       a.className = "mx-prof-song"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-p", h[0]); a.setAttribute("data-artist", focusParam || "");
       a.href = h[1];
-      if (x.t === "playlist" && /^[A-Za-z0-9]{22}$/.test(x.id || "")) { a.setAttribute("data-pl", x.id); a.setAttribute("data-pln", x.n); }
+      if ((x.t === "playlist" || x.t === "album") && /^[A-Za-z0-9]{22}$/.test(x.id || "")) { a.setAttribute("data-pl", x.id); a.setAttribute("data-plt", x.t); a.setAttribute("data-pln", x.n); }
       a.setAttribute("aria-label", T("js.mx.open.spotify", "Open {name} on Spotify", { name: x.n }).replace("Spotify", h[0])); a.title = x.n;
       t.className = "mx-song-t"; ti.textContent = x.n; t.appendChild(ti);
       if (SONG_LOGOS[h[0]]) { var lg = new Image(); lg.src = themed(SONG_LOGOS[h[0]]); lg.alt = ""; lg.width = 24; lg.height = 24; lg.draggable = false; sp.appendChild(lg); }
@@ -357,43 +357,45 @@
     plBox.remove(); plBox = null; plFor = null; plSeq++;
     if (a) { a.removeAttribute("aria-expanded"); a.removeAttribute("aria-controls"); if (refocus) a.focus({ preventScroll: true }); }
   }
-  function plRows(d, id) {
+  function plRows(d, id, type) {
     var list = plBox.firstChild;
     list.removeAttribute("aria-busy"); list.innerHTML = "";
     var tr = d && Array.isArray(d.tracks) ? d.tracks : [];
-    if (!tr.length) { var e = document.createElement("p"); e.className = "mx-pl-msg"; e.textContent = T("js.mx.pl.fail", "Couldn't load this playlist."); list.appendChild(e); }
+    if (!tr.length) { var e = document.createElement("p"); e.className = "mx-pl-msg"; e.textContent = T("js.mx.pl.fail", type === "album" ? "Couldn't load this album." : "Couldn't load this playlist."); list.appendChild(e); }
     tr.forEach(function (t) { if (/^[A-Za-z0-9]{22}$/.test(t.id || "")) list.appendChild(plItem("https://open.spotify.com/track/" + t.id, t.n, t.by)); });
-    list.appendChild(plItem("https://open.spotify.com/playlist/" + id, T("js.mx.pl.open", "Open on Spotify"), ""));
+    list.appendChild(plItem("https://open.spotify.com/" + type + "/" + id, T("js.mx.pl.open", "Open on Spotify"), ""));
     plPlace();
   }
-  function openPlaylist(id, name, from, focusFirst) {
+  function openPlaylist(id, name, from, focusFirst, type) {
     var same = plFor === from;
     plClose();
     if (same) return;
+    type = type === "album" ? "album" : "playlist";
     var seq = ++plSeq, box = document.createElement("div"), list = document.createElement("div");
     box.className = "rmenu rmenu-pl"; box.id = "mxPlMenu"; box.setAttribute("role", "menu"); box.setAttribute("aria-label", name || "");
     list.className = "rmenu-list"; list.setAttribute("aria-busy", "true");
     for (var k = 0; k < 4; k++) { var sk = document.createElement("i"); sk.className = "mx-pl-sk"; sk.setAttribute("aria-hidden", "true"); list.appendChild(sk); }
     box.appendChild(list);
-    prof.appendChild(box); // inside the pop-up so it shows above it
+    prof.appendChild(box); // inside the pop-up (the pop-up blocks everything outside it), then lifted into the top layer so the card can't clip it
+    try { box.setAttribute("popover", "manual"); box.showPopover(); } catch (_) { box.removeAttribute("popover"); }
     plBox = box; plFor = from;
     from.setAttribute("aria-expanded", "true"); from.setAttribute("aria-controls", "mxPlMenu");
     plPlace();
     var done = function (d) {
-      if (d && Array.isArray(d.tracks) && d.tracks.length) plCache[id] = d;
+      if (d && Array.isArray(d.tracks) && d.tracks.length) plCache[type + id] = d;
       if (seq !== plSeq || !plBox) return;
-      plRows(d, id);
+      plRows(d, id, type);
       if (focusFirst) { var f = plBox.querySelector("a"); if (f) f.focus({ preventScroll: true }); }
     };
-    if (plCache[id]) done(plCache[id]);
+    if (plCache[type + id]) done(plCache[type + id]);
     else if (location.protocol === "file:" || !window.fetch) done(null);
-    else fetch("/api/playlist?id=" + id).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(done);
+    else fetch("/api/playlist?id=" + id + (type === "album" ? "&type=album" : "")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(done);
   }
   pSongs.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest(".mx-prof-song[data-pl]");
     if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    openPlaylist(a.getAttribute("data-pl"), a.getAttribute("data-pln"), a, e.detail === 0);
+    openPlaylist(a.getAttribute("data-pl"), a.getAttribute("data-pln"), a, e.detail === 0, a.getAttribute("data-plt"));
   });
   document.addEventListener("pointerdown", function (e) { if (plBox && !plBox.contains(e.target) && !(plFor && plFor.contains(e.target))) plClose(); }, true);
   document.addEventListener("keydown", function (e) {

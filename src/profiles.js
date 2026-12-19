@@ -158,16 +158,16 @@ export async function saveProfiles(env, body, from) {
   return { ok: true, saved: n, count: Object.keys(map).length };
 }
 
-/* GET /api/playlist?id=... (public): the songs in a Spotify playlist that is on an artist's pop-up. Other playlists are refused. */
+/* GET /api/playlist?id=...&type=album (public): the songs in a Spotify playlist or album that is on an artist's pop-up. Others are refused. */
 export async function servePlaylist(request, env) {
-  const id = (new URL(request.url).searchParams.get("id") || "").trim();
+  const q = new URL(request.url).searchParams, id = (q.get("id") || "").trim(), type = q.get("type") === "album" ? "album" : "playlist";
   const res = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", "cache-control": status === 200 ? "public, max-age=300" : "no-store" } });
   if (!/^[A-Za-z0-9]{22}$/.test(id)) return res({ error: "Bad request" }, 400);
   const map = await loadProfiles(env);
-  const listed = Object.values(map).some((p) => p && Array.isArray(p.songs) && p.songs.some((s) => s && s.id === id && s.t === "playlist"));
+  const listed = Object.values(map).some((p) => p && Array.isArray(p.songs) && p.songs.some((s) => s && s.id === id && s.t === type));
   if (!listed) return res({ error: "Not found" }, 404);
   try {
-    return res(await playlistTracks(env, id));
+    return res(await playlistTracks(env, id, type));
   } catch (e) {
     return res({ error: (e && e.message) || "Lookup failed" }, (e && e.status) || 502);
   }

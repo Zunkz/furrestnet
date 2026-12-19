@@ -2516,7 +2516,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (songs.length) {
       sh = "<h3>" + (songs.every(function (x) { return x.t === "album"; }) ? "Latest releases" : "Top Songs") + "</h3>" + songs.map(function (x) {
         var oth = x.id ? null : parseSong(x.u), logo = oth ? { YouTube: "logo-ytmusic", Bandcamp: "logo-bandcamp", SoundCloud: "logo-soundcloud", Tidal: "logo-tidal", "Apple Music": "logo-apple-music" }[oth.p] : "logo-spotify";
-        return '<a class="mx-prof-song" target="_blank" rel="noopener noreferrer"' + (!oth && x.t === "playlist" ? ' data-pl="' + pvEsc(x.id) + '" data-pln="' + pvEsc(x.n) + '"' : "") + ' href="' + (oth ? pvEsc(oth.u) : "https://open.spotify.com/" + (x.t === "album" || x.t === "playlist" ? x.t : "track") + "/" + pvEsc(x.id)) + '" title="' + pvEsc(x.n) + '"><span class="mx-song-t"><span>' + pvEsc(x.n) + '</span></span><small' + (logo ? '><img src="/assets/icons/' + logo + '.png" alt="" width="24" height="24">' : ' class="mx-song-plat">' + pvEsc(oth.p)) + '</small></a>';
+        return '<a class="mx-prof-song" target="_blank" rel="noopener noreferrer"' + (!oth && (x.t === "playlist" || x.t === "album") ? ' data-pl="' + pvEsc(x.id) + '" data-plt="' + x.t + '" data-pln="' + pvEsc(x.n) + '"' : "") + ' href="' + (oth ? pvEsc(oth.u) : "https://open.spotify.com/" + (x.t === "album" || x.t === "playlist" ? x.t : "track") + "/" + pvEsc(x.id)) + '" title="' + pvEsc(x.n) + '"><span class="mx-song-t"><span>' + pvEsc(x.n) + '</span></span><small' + (logo ? '><img src="/assets/icons/' + logo + '.png" alt="" width="24" height="24">' : ' class="mx-song-plat">' + pvEsc(oth.p)) + '</small></a>';
       }).join("");
     }
     var head = css.map(function (h) { return '<link rel="stylesheet" href="' + pvEsc(h) + '">'; }).join("");
@@ -2605,18 +2605,18 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     function closeMenu() { if (box) { box.remove(); box = null; plate = null; seq++; } }
     function openMenu(a) {
       var same = plate === a; closeMenu(); if (same) return;
-      var id = a.getAttribute("data-pl"), my = ++seq, list = doc.createElement("div");
+      var id = a.getAttribute("data-pl"), type = a.getAttribute("data-plt") === "album" ? "album" : "playlist", my = ++seq, list = doc.createElement("div");
       box = doc.createElement("div"); box.className = "rmenu rmenu-pl"; box.setAttribute("role", "menu");
       list.className = "rmenu-list";
       for (var k = 0; k < 4; k++) { var sk = doc.createElement("i"); sk.className = "mx-pl-sk"; list.appendChild(sk); }
-      box.appendChild(list); pop.appendChild(box); plate = a; place();
-      fetch("/api/playlist?id=" + encodeURIComponent(id)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (d) {
+      box.appendChild(list); pop.appendChild(box); try { box.setAttribute("popover", "manual"); box.showPopover(); } catch (_) { box.removeAttribute("popover"); } plate = a; place();
+      fetch("/api/playlist?id=" + encodeURIComponent(id) + (type === "album" ? "&type=album" : "")).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (d) {
         if (my !== seq || !box) return;
         list.innerHTML = "";
         var tr = d && Array.isArray(d.tracks) ? d.tracks : [];
-        if (!tr.length) { var e = doc.createElement("p"); e.className = "mx-pl-msg"; e.textContent = "Couldn't load this playlist."; list.appendChild(e); }
+        if (!tr.length) { var e = doc.createElement("p"); e.className = "mx-pl-msg"; e.textContent = "Couldn't load this " + type + "."; list.appendChild(e); }
         tr.forEach(function (t) { if (/^[A-Za-z0-9]{22}$/.test(t.id || "")) list.appendChild(item("https://open.spotify.com/track/" + t.id, t.n, t.by)); });
-        list.appendChild(item("https://open.spotify.com/playlist/" + id, "Open on Spotify", ""));
+        list.appendChild(item("https://open.spotify.com/" + type + "/" + id, "Open on Spotify", ""));
         place();
       });
     }
