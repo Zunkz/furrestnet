@@ -200,17 +200,10 @@ export const TEXTS = [
     "default": "alottadogs"
   },
   {
-    "key": "radio.spot.card",
-    "kind": "text",
-    "group": "Radio page",
-    "label": "Spotlight: Artist card button text",
-    "default": "Artist card"
-  },
-  {
     "key": "radio.spot.card.url",
     "kind": "link",
     "group": "Radio page",
-    "label": "Spotlight: Artist card button link",
+    "label": "Spotlight: artist name link",
     "default": "music/index/?artist=alottadogs"
   },
   {

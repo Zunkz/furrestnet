@@ -127,13 +127,9 @@
     "Radio page",
     "Spotlight: artist name"
   ],
-  "radio.spot.card": [
-    "Radio page",
-    "Spotlight: Artist card button text"
-  ],
   "radio.spot.card.url": [
     "Radio page",
-    "Spotlight: Artist card button link"
+    "Spotlight: artist name link"
   ],
   "radio.seg.req": [
     "Radio page",

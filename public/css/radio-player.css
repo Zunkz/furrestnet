@@ -1937,7 +1937,6 @@ html body #radio #reqOv.in #request { transform: none; }
   html #radio #rside #spot::after { display: block; content: ""; position: absolute; inset: 0; width: auto; height: auto; opacity: 1; border-radius: 0; z-index: -2; background: var(--frame); clip-path: var(--q); pointer-events: none; }
   html #radio #rside #spot .row { position: absolute; top: 100%; left: 0; right: 0; margin-top: 18px; }
   html #radio #rside #spot .row .qbtn { flex: 1 1 100%; justify-content: center; }
-  html #radio .hero > #rside .rreq { margin-top: 82px; }
 }
 
 /* Follow Artists and Request a track take the same column width as the other link buttons */
@@ -1952,7 +1951,6 @@ html #radio #spot .sp-bg i { inset: var(--bw); }
 html #radio #rside #spot.sp-themed { --bw: 3px; }
 
 /* Artist card button: exactly the outline of the other link buttons (no picture-tinted ring) */
-html #radio #spot .qbtn > .mx-ringl { display: none; }
 html #radio #spot .qbtn { --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%); --tilt: 0.7deg; --frame: rgba(var(--tc-edge), 0.6); }
 
 /* spotlight panel border: the same picture-derived colour as the artist picture's border */
@@ -1966,3 +1964,18 @@ html #radio #spot > .mx-ringl img { filter: blur(26px) saturate(1.25) brightness
 
 /* spotlight panel: inner shape offset by an even 5px from the tilted outer shape, so the border is uniform all round */
 html #radio #spot .sp-bg { inset: 0; clip-path: polygon(5px 5px, calc(100% - 5px) 13px, calc(100% - 10px) calc(100% - 5px), 10px calc(100% - 14px)); }
+
+/* Artist card button: themed like the spotlight panel (light blurred picture border, dark inside) */
+html #radio #spot .qbtn > .mx-ringl { inset: 0; clip-path: var(--q); }
+html #radio #spot .qbtn > .mx-ringl img { filter: blur(26px) saturate(1.25) brightness(1.4); }
+html #radio #spot.sp-themed .qbtn { --fill: rgba(var(--tc-night), 0.62); }
+html #radio #spot.sp-themed .qbtn::after { background: transparent; }
+html #radio #spot.sp-themed .qbtn::before { inset: 4px; }
+html #radio #spot.sp-themed .qbtn:hover::after, html #radio #spot.sp-themed .qbtn:focus-visible::after { background: rgb(var(--tc-hi)); }
+html #radio #spot.sp-themed .qbtn:focus-visible::after { background: #fff; }
+
+/* clicking the artist name opens their artist card */
+#spot .spn .spa { color: inherit; text-decoration: none; cursor: pointer; }
+#spot .spn .spa::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+#spot .spn:has(.spa:hover), #spot .spn:has(.spa:focus-visible) { filter: brightness(1.18); }
+#spot .spn .spa:focus-visible { outline: none; }

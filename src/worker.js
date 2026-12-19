@@ -18,7 +18,7 @@ const RADIO_LINKS = {
   "radio.btn.spotify.url": "Spotify playlist",
   "radio.btn.ytm.url": "YouTube Music playlist",
   "radio.btn.bsky.url": "Follow artists (Bluesky)",
-  "radio.spot.card.url": "Spotlight: Artist card",
+  "radio.spot.card.url": "Spotlight: artist name",
 };
 
 // Dropdown items report themselves as "menu:<button>:<option name>".
