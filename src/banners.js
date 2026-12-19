@@ -97,7 +97,7 @@ export async function putBanner(request, env) {
 }
 
 /* GET /api/admin/pic?url=https://...  -> the picture's bytes, from this site, so the panel can draw it on a canvas (other sites' pictures can't be read cross-origin) */
-export async function proxyPic(request) {
+export async function proxyPic(request, env) {
   const raw = new URL(request.url).searchParams.get("url") || "";
   let u;
   try {
@@ -106,6 +106,13 @@ export async function proxyPic(request) {
     return json({ error: "Bad link" }, 400);
   }
   if (u.protocol !== "https:") return json({ error: "Only https pictures" }, 400);
+  // a picture uploaded in the admin panel is read straight from R2 (a Worker can't reliably fetch its own site)
+  const own = u.host === new URL(request.url).host && /^\/assets\/artists\/[a-z0-9]{8}\.(png|jpg|webp|gif)$/.exec(u.pathname);
+  if (own && env && env.ASSET_STORE) {
+    const o = await env.ASSET_STORE.get("o" + u.pathname);
+    if (!o) return json({ error: "Not a picture" }, 502);
+    return new Response(o.body, { headers: { "content-type": (o.httpMetadata && o.httpMetadata.contentType) || "image/png", "cache-control": "private, max-age=600" } });
+  }
   try {
     const r = await fetch(u.href, { signal: AbortSignal.timeout(8000), headers: { accept: "image/*" } });
     const type = r.headers.get("content-type") || "";

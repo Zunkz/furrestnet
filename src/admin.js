@@ -19,7 +19,7 @@ import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKin
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
 import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile, spotifyItem } from "./lookup.js";
 import { describeAnalytics } from "./analytics.js";
-import { describeProfiles, getProfile, saveProfiles } from "./profiles.js";
+import { describeProfiles, getProfile, saveProfiles, putArtistPicture, PIC_KINDS, PIC_MAX } from "./profiles.js";
 import { describeBanners, bannerData, putBanner, proxyPic } from "./banners.js";
 import { findPictures } from "./picfind.js";
 
@@ -307,7 +307,7 @@ export async function handleAdmin(request, env) {
   if (route === "banners" && request.method === "GET") return json(await describeBanners(env));
   if (route === "banner-data" && request.method === "GET") return json(await bannerData(env, request.url));
   if (route === "banner" && request.method === "PUT") return putBanner(request, env);
-  if (route === "pic" && request.method === "GET") return proxyPic(request);
+  if (route === "pic" && request.method === "GET") return proxyPic(request, env);
   // the artist form's "Find on their other sites": picture candidates from the links typed in the form (see picfind.js)
   if (route === "picfind" && request.method === "POST") {
     let body = {};
@@ -434,6 +434,20 @@ export async function handleAdmin(request, env) {
     if (kind === "svg" && BAD_SVG.test(new TextDecoder().decode(bytes))) return json({ error: "That SVG contains scripts or embedded objects, which aren't allowed." }, 415);
     const name = (request.headers.get("x-filename") || "").replace(/[^\w .()-]/g, "").slice(0, 80);
     const r = await putSpotlightImage(env, buf, kind, MIME[kind], name);
+    await overrides(env, true);
+    return json({ ok: true, path: r.path });
+  }
+
+  // a custom picture for an artist, uploaded from the artist form; the form puts this site's address for it in the "Custom picture link" box
+  if (route === "artist/image" && request.method === "PUT") {
+    if (Number(request.headers.get("content-length") || 0) > PIC_MAX) return json({ error: `File is too big (limit ${Math.round(PIC_MAX / MB)} MB).` }, 413);
+    const buf = await request.arrayBuffer();
+    if (!buf.byteLength) return json({ error: "Empty file." }, 400);
+    if (buf.byteLength > PIC_MAX) return json({ error: `File is too big (limit ${Math.round(PIC_MAX / MB)} MB).` }, 413);
+    const kind = sniff(new Uint8Array(buf));
+    if (!kind || !PIC_KINDS.includes(kind)) return json({ error: "That isn't a picture file (PNG, JPG, WEBP or GIF)." }, 415);
+    const name = (request.headers.get("x-filename") || "").replace(/[^\w .()-]/g, "").slice(0, 80);
+    const r = await putArtistPicture(env, buf, kind, MIME[kind], name);
     await overrides(env, true);
     return json({ ok: true, path: r.path });
   }

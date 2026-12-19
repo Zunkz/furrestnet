@@ -826,7 +826,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           <label class="l" for="aPic">Custom picture link</label>
           <input class="field" id="aPic" type="url" maxlength="500" placeholder="https://... (optional)" />
           <div id="aPicPrev" aria-live="polite"></div>
-          <div class="lkbtns"><button class="btn sm" id="aPicFind" type="button">Find on their other sites</button></div>
+          <div class="lkbtns"><button class="btn sm" id="aPicUp" type="button">Upload picture</button><button class="btn sm" id="aPicFind" type="button">Find on their other sites</button><input id="aPicFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden /></div>
           <div class="meta" id="aPicMsg" aria-live="polite"></div>
           <div class="pfgrid" id="aPicOut"></div>
         </div>
@@ -2971,6 +2971,20 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     im.src = v; box.appendChild(im);
   }
   $("#aPic").addEventListener("input", picPrev);
+  // upload a picture file: it is kept on this site and its address goes into the box above
+  $("#aPicUp").addEventListener("click", function () { $("#aPicFile").click(); });
+  $("#aPicFile").addEventListener("change", function () {
+    var f = this.files && this.files[0], inp = this, btn = $("#aPicUp"), msg = $("#aPicMsg");
+    inp.value = "";
+    if (!f) return;
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type)) { msg.textContent = "That isn't a PNG, JPG, WEBP or GIF picture."; return; }
+    if (f.size > 4 * 1024 * 1024) { msg.textContent = "That picture is too big (limit 4 MB)."; return; }
+    msg.textContent = "Uploading..."; btn.disabled = true;
+    api("/api/admin/artist/image", { method: "PUT", headers: { "Content-Type": f.type, "X-Filename": f.name }, body: f }).then(function (r) {
+      $("#aPic").value = location.origin + "/" + r.path; picPrev(); msg.textContent = "Uploaded.";
+    }).then(null, function (e) { msg.textContent = e.message || "Upload failed"; })
+      .then(function () { btn.disabled = false; });
+  });
   // look for the artist's picture on the sites whose links are typed in the form (the server reads them, see src/picfind.js)
   var picSeq = 0;
   function picFindReset() { picSeq++; $("#aPicMsg").textContent = ""; $("#aPicOut").innerHTML = ""; $("#aPicFind").disabled = false; }

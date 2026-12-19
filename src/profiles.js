@@ -53,6 +53,16 @@ export function songLink(raw) {
   u.hash = "";
   return { p: hit[0], u: hit[0] === "YouTube" ? ytmLink(u.href) : u.href };
 }
+/* Uploaded artist pictures live in R2 at o/assets/artists/<id>.<ext> (served by admin.js like any swapped file); the profile's "pic" is the
+   full https address of that file on this site, so every place that shows a custom picture treats it like any other link. */
+export const PIC_KINDS = ["png", "jpg", "webp", "gif"];
+export const PIC_MAX = 4 * 1024 * 1024;
+const OWN_PIC = /^https:\/\/[^/\s]+\/assets\/artists\/([a-z0-9]{8}\.(?:png|jpg|webp|gif))$/;
+export async function putArtistPicture(env, buf, kind, mime, name) {
+  const path = "assets/artists/" + crypto.randomUUID().replace(/-/g, "").slice(0, 8) + "." + kind;
+  await env.ASSET_STORE.put("o/" + path, buf, { httpMetadata: { contentType: mime }, customMetadata: { type: mime, name: name || "" } });
+  return { path };
+}
 const json = (obj, status = 200, headers = {}) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...headers } });
 
@@ -150,7 +160,8 @@ function cleanProfile(name, p) {
 /* PUT /api/admin/profiles  body: { items: { "<name>": { sp, img, songs } }, remove?: ["<name>"], log?: <count>, logName?: "<name>" } */
 export async function saveProfiles(env, body, from) {
   if (!body || typeof body !== "object") return { error: "Nothing to save.", status: 400 };
-  const map = { ...(await loadProfiles(env, true)) };
+  const before = await loadProfiles(env, true);
+  const map = { ...before };
   let n = 0;
   const kept = new Set();
   for (const [name, p] of Object.entries(body.items && typeof body.items === "object" ? body.items : {})) {
@@ -169,6 +180,14 @@ export async function saveProfiles(env, body, from) {
   if (Object.keys(map).length > MAX) return { error: "That's too many profiles.", status: 400 };
   await env.ASSET_STORE.put(KEY, JSON.stringify(map), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), map };
+  // an uploaded picture nobody uses any more (replaced or removed) is deleted from R2
+  try {
+    const used = new Set(Object.values(map).map((q) => q && q.pic).filter(Boolean));
+    for (const q of Object.values(before)) {
+      const m = q && q.pic && OWN_PIC.exec(q.pic);
+      if (m && !used.has(q.pic)) await env.ASSET_STORE.delete("o/assets/artists/" + m[1]);
+    }
+  } catch (_) {}
   const one = typeof body.logName === "string" ? body.logName.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) : "";
   if (one) await logChange(env, { kind: "profiles", summary: "Edited the profile of " + one, from });
   else if (n && body.log) await logChange(env, { kind: "profiles", summary: "Fetched artist pictures and songs for " + body.log + (Number(body.log) === 1 ? " artist" : " artists"), from });
