@@ -2954,7 +2954,6 @@ html.lowfx #logo img {
   -webkit-user-select: none;
   user-select: none;
 }
-
 </style>
     <style>#npBox .npl,
 #npHistBtn {
@@ -4444,7 +4443,6 @@ html.lowfx .form {
   background: linear-gradient(160deg, rgba(40, 84, 172, 0.93), rgba(12, 30, 90, 0.95));
 }
 
-/* navbar: no animation. The active highlight jumps straight to the chosen link; no sliding, squash/stretch, hover lift or fades. */
 .bubble,
 .bubble.nt0,
 .pill.drag .bubble,
@@ -5011,7 +5009,7 @@ html.lowfx .form {
   }
   window.addEventListener("fxlow", bubCalm);
   function bubKick() {
-    return; // navbar animation removed
+    return;
     if (window.__lowfx()) return;
     if (!bRaf) {
       bX = null;

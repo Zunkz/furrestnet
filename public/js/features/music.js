@@ -1,7 +1,7 @@
 (function () {
   var root = document.getElementById("music");
   if (!root) return;
-  function themed(p) { return (window.FURREST_ICONS && window.FURREST_ICONS[p]) || p; } // a picture the live theme replaces
+  function themed(p) { return (window.FURREST_ICONS && window.FURREST_ICONS[p]) || p; }
   var me = document.currentScript && document.currentScript.src,
     vq = me && me.indexOf("?") > -1 ? me.slice(me.indexOf("?")) : "",
     started = false;
@@ -57,7 +57,7 @@
     ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="],
   ];
   var ICON_LINK = '<svg class="i-link" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"/></svg><svg class="i-ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  var np = rp, NEW_DAYS = 14, tn = 0; // np: the New filter pill sits in the same group as Furry Radio. NEW_DAYS: an artist counts as new for this many days after they were added
+  var np = rp, NEW_DAYS = 14, tn = 0;
   function isNew(name) {
     var d = window.FM_NEW && window.FM_NEW[String(name).toLowerCase()], age = d ? (Date.now() - Date.parse(d + "T00:00:00Z")) / 864e5 : NaN;
     return age >= -2 && age <= NEW_DAYS;
@@ -90,15 +90,15 @@
       var u = r[5][p];
       if (typeof u === "string" && /^https?:\/\//i.test(u)) { el._l[p] = u; if (el._p.indexOf(p) < 0) el._p.push(p); }
     });
-    el._w = r[5] && typeof r[5].Website === "string" && /^https?:\/\/[^\s]+$/i.test(r[5].Website) ? r[5].Website : ""; // own website: the globe on the profile pop-up
-    el._s = {}; // social accounts, shown on the profile pop-up
+    el._w = r[5] && typeof r[5].Website === "string" && /^https?:\/\/[^\s]+$/i.test(r[5].Website) ? r[5].Website : "";
+    el._s = {};
     if (r[5] && typeof r[5] === "object") {
       if (typeof r[5].Bluesky === "string" && /^https:\/\/bsky\.app\/profile\/[^\s]+$/i.test(r[5].Bluesky)) el._s.Bluesky = r[5].Bluesky;
       if (typeof r[5].Twitter === "string" && /^https:\/\/(x|twitter)\.com\/[A-Za-z0-9_]{1,15}$/i.test(r[5].Twitter)) el._s.Twitter = r[5].Twitter;
       if (typeof r[5].Instagram === "string" && /^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._]{1,30}$/i.test(r[5].Instagram)) el._s.Instagram = r[5].Instagram;
     }
     el._q = (r[0] + " " + r[1]).toLowerCase();
-    el._u = (window.FM_UPDATED && window.FM_UPDATED[String(r[0]).toLowerCase()]) || (window.FM_NEW && window.FM_NEW[String(r[0]).toLowerCase()]) || ""; // YYYY-MM-DD of the last change ("" = unchanged since the shipped list)
+    el._u = (window.FM_UPDATED && window.FM_UPDATED[String(r[0]).toLowerCase()]) || (window.FM_NEW && window.FM_NEW[String(r[0]).toLowerCase()]) || "";
     el._n = r[0]; el._gc = el._g.length; el._pc = el._p.length;
     el._g.forEach(function (g) { var s = document.createElement("span"); s.textContent = g; gb.appendChild(s); tg[g] = (tg[g] || 0) + 1; allG[g.toLowerCase()] = g; });
     el._p.forEach(function (p) { tp[p] = (tp[p] || 0) + 1; });
@@ -152,7 +152,6 @@
       into.appendChild(a);
     });
   }
-  // The genres popup lists only the genres the card could not fit (the ones still hidden behind the +N button).
   function openGenres(more) {
     clearTimeout(genT);
     if (genPop.open && genPop._for === more) return;
@@ -161,7 +160,7 @@
     [].slice.call(c.querySelectorAll(".mx-genres > span[hidden]")).forEach(function (h) { var s = document.createElement("span"); s.textContent = h.textContent; genList.appendChild(s); });
     openAt(genPop, more); genPop._for = more;
   }
-  function closeGenresSoon() { clearTimeout(genT); genT = setTimeout(function () { if (genPop.open) genPop.close(); }, 140); } // short grace so the pointer can travel from the button into the popup
+  function closeGenresSoon() { clearTimeout(genT); genT = setTimeout(function () { if (genPop.open) genPop.close(); }, 140); }
   genPop.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") clearTimeout(genT); });
   genPop.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") closeGenresSoon(); });
   grid.addEventListener("click", function (e) {
@@ -172,7 +171,6 @@
     } else if (star) {
       openAt(radPop, star); e.stopPropagation();
     } else if (more) {
-      // a mouse already opened it by hovering, so a click keeps it open; a tap toggles it
       if (genPop.open && genPop._for === more) { if (e.pointerType !== "mouse") closePops(); }
       else openGenres(more);
       e.stopPropagation();
@@ -208,7 +206,7 @@
   addEventListener("blur", closePops);
   addEventListener("hashchange", closePops);
   
-  var prof = document.createElement("dialog"), profCard = null, profSeq = 0, profCache = {}, profAt = {}; // profAt: when each cached profile was fetched
+  var prof = document.createElement("dialog"), profCard = null, profSeq = 0, profCache = {}, profAt = {};
   var AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   var ICON_GLOBE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.800-9S9.500 5.500 12 3z"/></svg>';
   prof.className = "mx-prof"; prof.setAttribute("aria-labelledby", "mxProfName");
@@ -217,13 +215,11 @@
   document.body.appendChild(prof);
   var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links"), pSocials = prof.querySelector(".mx-prof-socials"), pShare = prof.querySelector(".mx-prof-share"), pWeb = prof.querySelector(".mx-web");
   function picBusy(on) { pPic.classList.toggle("mx-loading", !!on); pPic.setAttribute("aria-busy", on ? "true" : "false"); }
-  // the card background and border reuse the picture that is already loaded (same link, so the browser serves it from its cache)
   function profBg(url) {
     var bg = new Image(); bg.alt = ""; bg.referrerPolicy = "no-referrer"; bg.decoding = "async"; bg.draggable = false; bg.src = url;
-    var shade = document.createElement("i"); // darkens everything except the 3px border ring
+    var shade = document.createElement("i");
     pBg.innerHTML = ""; pBg.appendChild(bg); pBg.appendChild(shade); void pBg.offsetWidth; pBg.classList.add("on");
   }
-  // the picture, the name plate and the genre tags get the same border as the card: the same blurred picture, lined up with the card behind it
   var ringUrl = "";
   function paintRings() {
     var on = !!ringUrl && prof.open;
@@ -263,7 +259,6 @@
     if (over > 1) { a.style.setProperty("--mx-shift", "-" + over + "px"); a.style.setProperty("--mx-dur", Math.max(1.4, over / 55).toFixed(2) + "s"); a.classList.add("mx-over"); }
     else { a.style.removeProperty("--mx-shift"); a.classList.remove("mx-over"); }
   }
-  // the link buttons, song buttons and name plate are slanted boxes: turn each one's text by the slant of its top edge so the text follows the frame
   function polyPts(str) {
     var m = /polygon\((.*)\)\s*$/.exec(str || ""), out = [], d = 0, cur = "";
     if (!m) return out;
@@ -302,15 +297,13 @@
   function measureSongs() { [].forEach.call(pSongs.querySelectorAll(".mx-prof-song"), measureSong); setSlants(); }
   pSongs.addEventListener("mouseover", function (e) { var a = e.target.closest && e.target.closest(".mx-prof-song"); if (a && !a.contains(e.relatedTarget)) measureSong(a); });
   pSongs.addEventListener("focusin", function (e) { var a = e.target.closest && e.target.closest(".mx-prof-song"); if (a) measureSong(a); });
-  // a song is a Spotify id (+ track or album) or a link from one of the other sites: [platform, link], or null
   var SONG_HOSTS = { YouTube: /(^|\.)(youtube\.com|youtu\.be)$/i, Bandcamp: /(^|\.)bandcamp\.com$/i, SoundCloud: /(^|\.)soundcloud\.com$/i, "Apple Music": /^music\.apple\.com$/i, Tidal: /(^|\.)tidal\.com$/i, Mixcloud: /(^|\.)mixcloud\.com$/i };
-  var SONG_LOGOS = { Spotify: "assets/icons/logo-spotify.png", YouTube: "assets/icons/logo-ytmusic.png", Bandcamp: "assets/icons/logo-bandcamp.png", SoundCloud: "assets/icons/logo-soundcloud.png", Tidal: "assets/icons/logo-tidal.png", "Apple Music": "assets/icons/logo-apple-music.png" }; // the other sites show their name instead
+  var SONG_LOGOS = { Spotify: "assets/icons/logo-spotify.png", YouTube: "assets/icons/logo-ytmusic.png", Bandcamp: "assets/icons/logo-bandcamp.png", SoundCloud: "assets/icons/logo-soundcloud.png", Tidal: "assets/icons/logo-tidal.png", "Apple Music": "assets/icons/logo-apple-music.png" };
   function songHref(x) {
     if (/^[A-Za-z0-9]{22}$/.test(x.id || "")) return ["Spotify", "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id];
     try { var u = new URL(x.u); if (u.protocol === "https:" && !u.username && SONG_HOSTS[x.p] && SONG_HOSTS[x.p].test(u.hostname)) return [x.p, u.href]; } catch (_) {}
     return null;
   }
-  // placeholder for the songs while the profile is on its way: a heading bar and four song-shaped blocks
   function songsShell() {
     pSongs.setAttribute("aria-busy", "true");
     pSongs.innerHTML = '<h3 class="mx-prof-sk-h" aria-hidden="true"></h3>' + '<i class="mx-prof-sk" aria-hidden="true"></i>'.repeat(4);
@@ -337,14 +330,10 @@
   }
   function loadProfile(c) {
     var k = c._n.toLowerCase();
-    // a profile fetched in the last minute is reused; older than that (e.g. a tab left open) is asked for again, so admin edits show up
     if (profCache[k] && Date.now() - (profAt[k] || 0) < 60000) return Promise.resolve(profCache[k]);
     if (location.protocol === "file:" || !window.fetch) return Promise.resolve(null);
-    // cache: "no-cache" = always check with the server first (cheap 304 if unchanged), even if this browser saved an older copy under the old 5-minute rule
     return fetch("/api/artist?name=" + encodeURIComponent(c._n), { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
       if (p && !p.img && !p.pic && !(p.songs && p.songs.length)) p = null;
-      // a picture belongs to one Spotify artist: if the artist's Spotify ID has changed since, don't show it (the songs stay, they are edited by hand)
-      // (a custom picture link is not tied to Spotify, so it stays)
       if (p && p.sp && p.sp !== c._sp) p = { sp: p.sp, img: "", pic: p.pic, songs: p.songs };
       profCache[k] = p; profAt[k] = Date.now(); return p;
     }, function () { return null; });
@@ -366,7 +355,7 @@
       im.src = x[1]; im.alt = ""; im.width = 18; im.height = 16; im.draggable = false;
       a.appendChild(im); a.appendChild(document.createTextNode(x[0] === "Instagram" ? "Insta" : x[0])); pLinks.appendChild(a);
     });
-    if (c._w) { // the artist's own website: small globe icon next to the copy-link icon
+    if (c._w) {
       pWeb.href = c._w; pWeb.setAttribute("data-artist", c._n);
       pWeb.setAttribute("aria-label", T("js.mx.web.aria", "{name}'s website", { name: c._n }));
       pWeb.hidden = false;
@@ -376,7 +365,7 @@
     profPic(""); profSongs(null);
     if (location.protocol !== "file:" && window.fetch) songsShell();
     picBusy(location.protocol !== "file:" && !!window.fetch);
-    if (!prof.open) { prof.showModal(); prof.setAttribute("tabindex", "-1"); prof.focus({ preventScroll: true }); setSlants(); } // focus starts on the card, not on the first button
+    if (!prof.open) { prof.showModal(); prof.setAttribute("tabindex", "-1"); prof.focus({ preventScroll: true }); setSlants(); }
     prof.scrollTop = 0;
     syncUrl();
     loadProfile(c).then(function (p) {
@@ -385,7 +374,6 @@
       profPic(p.pic || p.img); profSongs(p); paintRings();
     });
   }
-  // the bar buttons are slanted boxes (clip-path); turn each button's text by the same angle as its top edge so the text follows the frame
   var tiltEls = [].slice.call(document.querySelectorAll("#mxBar .mx-fbtn, #mxBar .mx-count, #mxBar .mx-submit"));
   function setTilt(el) {
     var w = el.offsetWidth, h = el.offsetHeight, m = /polygon\(\s*([\d.]+)%?\s+([\d.]+)%?\s*,\s*([\d.]+)%?\s+([\d.]+)%?/.exec(getComputedStyle(el).getPropertyValue("--q"));
@@ -639,7 +627,7 @@
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(ok, fallback); else fallback();
   }
   function readParams() {
-    var sp = new URLSearchParams(), focus = ""; // names don't care about capitals (?Artist= works like ?artist=)
+    var sp = new URLSearchParams(), focus = "";
     new URLSearchParams(location.search).forEach(function (v, k) { sp.append(k.toLowerCase(), v); });
     function list(k) { return (sp.get(k) || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean); }
     function mark(box, name) { [].forEach.call(box.children, function (b) { if (b.dataset.n === name) b.setAttribute("aria-pressed", "true"); }); }

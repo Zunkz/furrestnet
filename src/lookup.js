@@ -267,6 +267,17 @@ export async function spotifyItem(env, id, type) {
 // Picture and a few songs for one Spotify artist (for the profile pop-up): { img, songs: [{ n, id, t: "track" | "album" }] }.
 // Spotify removed the artist top-tracks call in Feb 2026, so this searches the artist's tracks (most popular first) and
 // falls back to their latest releases when the search finds none.
+// The artist's picture from the Spotify app (the largest-but-reasonable one), or "".
+export async function spotifyArtistImage(env, id) {
+  const token = await spotifyToken(env);
+  const r = await fetch("https://api.spotify.com/v1/artists/" + id, { headers: { authorization: "Bearer " + token } });
+  if (r.status === 404) return "";
+  if (!r.ok) throw new Error("Spotify answered " + r.status);
+  const a = await r.json();
+  const imgs = ((a && a.images) || []).filter((i) => i && i.url).sort((x, y) => (x.width || 0) - (y.width || 0));
+  const pic = imgs.find((i) => (i.width || 0) >= 300) || imgs[imgs.length - 1];
+  return pic ? pic.url : "";
+}
 const TOP_N = 4;
 export async function spotifyProfile(env, id, name) {
   const token = await spotifyToken(env);

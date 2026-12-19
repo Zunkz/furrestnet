@@ -312,7 +312,7 @@ export async function handleAdmin(request, env) {
     try {
       body = await request.json();
     } catch (_) {}
-    return json(await findPictures(body.links));
+    return json(await findPictures(body.links, env));
   }
 
   if (route === "assets" && request.method === "GET") {

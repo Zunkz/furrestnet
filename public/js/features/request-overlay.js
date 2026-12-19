@@ -1,13 +1,9 @@
-// The Request button on /music opens the request form in an overlay (the form itself is in request-form.js).
-// The panel has its own shareable link, /music/request: the address bar shows it while the panel is open (and /music when it closes),
-// opening that link opens the panel, and Back / Forward open and close it.
 (function () {
   var ov = document.getElementById("reqOv"),
     openBtn = document.getElementById("reqOpen"),
     box = document.getElementById("request");
   if (!ov || !openBtn || !box) return;
 
-  // On phones the Request a track button sits to the right of Follow Artists (same row); elsewhere it stays under the spotlight card.
   var home = openBtn.parentNode,
     row = document.querySelector("#listen .rrow2"),
     phone = window.matchMedia("(max-width: 640px), (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4)");
@@ -23,7 +19,6 @@
     prev = null,
     hideT = 0;
 
-  // other scripts pause their effects while a pop-up is open (see request-form.js)
   var prevOpen = window.__reqPopOpen;
   window.__reqPopOpen = function () {
     return isOpen || (typeof prevOpen === "function" && prevOpen());
@@ -56,7 +51,6 @@
     }
   }
 
-  // hides the panel (what Back does); close() is for the buttons, Escape and a click outside: it also takes the history entry away
   function hide() {
     if (!isOpen) return;
     isOpen = false;
@@ -106,7 +100,6 @@
   ov.addEventListener("mousedown", function (e) {
     if (e.target === ov) close();
   });
-  // the address was changed from outside (Forward, another link): follow it. (Back is handled by the layer.)
   function follow(adopt) {
     var want = REQ_RE.test(location.pathname);
     if (want && !isOpen && (!window.__route || window.__route() === "radio")) show(adopt);
@@ -114,5 +107,5 @@
   }
   window.addEventListener("popstate", function () { follow(true); });
   window.addEventListener("hashchange", function () { follow(true); });
-  follow(false); // /music/request opened directly
+  follow(false);
 })();

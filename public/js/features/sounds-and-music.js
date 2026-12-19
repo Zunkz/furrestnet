@@ -150,7 +150,6 @@
     repo: "Zunkz/furrest-songs",
     branch: "main",
     folders: [""],
-    // the track that plays first, per theme (the Worker sets data-theme on <html>)
     first: document.documentElement.getAttribute("data-theme") === "snow" ? "the rack.mp3" : "RUDOLPH REINDEER BOY.mp3",
     vol: 0.06,
     fadeIn: 0.25,
@@ -538,7 +537,7 @@
   })();
   function spPaused(v) {
     sp.paused = v;
-    stSet("furrest-paused", v ? 1 : 0); // remembered, so a reload keeps the music paused
+    stSet("furrest-paused", v ? 1 : 0);
     var b = document.getElementById("npPause");
     if (b) {
       b.classList.toggle("isp", v);
@@ -814,7 +813,7 @@
     });
     sp.i = -1;
     sp.timer = setInterval(spTick, 100);
-    var wasPaused = stGet("furrest-paused") === "1"; // read before spNext() resets it
+    var wasPaused = stGet("furrest-paused") === "1";
     spNext();
     if (wasPaused) {
       spPaused(true);

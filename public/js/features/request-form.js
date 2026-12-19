@@ -16,7 +16,6 @@
     KEY = "furrest-req-last";
 
 
-  // tells a blacklisted name so under the name box (GET /api/blacklist), small red text
   function blNote(input) {
     var note = document.createElement("div"), t = 0, seq = 0;
     note.className = "bl-note";
@@ -35,7 +34,6 @@
         note.hidden = !(d && d.blocked);
         if (!(d && d.blocked)) return;
         note.appendChild(document.createTextNode(d.reason ? T("js.blocked.reason", "Artist Blacklisted - Reason: ") : T("js.blocked", "Artist Blacklisted")));
-        // links in the reason are clickable (http(s) and www. only)
         String(d.reason || "").split(/((?:https?:\/\/|www\.)[^\s<>"']+)/gi).forEach(function (part, k) {
           if (k % 2 === 0) { if (part) note.appendChild(document.createTextNode(part)); return; }
           var tail = (/[.,;:!?)\]}]+$/.exec(part) || [""])[0], url = part.slice(0, part.length - tail.length);
@@ -74,14 +72,12 @@
     }
   }
 
-  // other scripts check this to pause their effects while a pop-up is open; this form no longer has one
   window.__reqPopOpen = function () {
     return false;
   };
 
   var okTimer = null,
     showSent = false;
-  // the button itself says "Sent \u2713" for a few seconds (no message above the form)
   function sent() {
     clearTimeout(okTimer);
     showSent = true;
@@ -140,7 +136,6 @@
         if (!showSent) btn.textContent = label;
       });
   }
-  // the "Request sent!" note stays until they start typing another request
   [name, ytm, spot, tid].forEach(function (i) {
     if (i) i.addEventListener("input", function () { if (msg.classList.contains("ok")) say("", ""); });
   });

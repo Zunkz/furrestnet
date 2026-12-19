@@ -5,12 +5,13 @@
 // Nothing is saved here: the admin picks one and it goes in the "custom profile picture link" box, which is saved with the profile as before.
 // The Music Index request form has a public version: POST /api/picfind { links }  ->  { pictures: [ { source, url } ] }  (clicking the picture on the card).
 import { userLink, cleanSocial, cleanWebsite } from "./artists.js";
+import { spotifyArtistImage } from "./lookup.js";
 
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const MAX_URL = 500; // the profile's picture link can't be longer (see profiles.js)
 const MAX_HTML = 400 * 1024;
 const HOSTS = {
-  Spotify: /(^|\.)spotify\.com$/i,
+  Spotify: null, // asked through the Spotify app, not the page
   SoundCloud: /(^|\.)soundcloud\.com$/i,
   YouTube: /(^|\.)(youtube\.com|youtu\.be)$/i,
   "Apple Music": /(^|\.)music\.apple\.com$/i,
@@ -89,7 +90,7 @@ async function fromBluesky(link) {
   return /^https:\/\//.test(a) && a.length <= MAX_URL ? a : "";
 }
 
-export async function findPictures(links) {
+export async function findPictures(links, env) {
   const jobs = [];
   const notes = [];
   const given = links && typeof links === "object" ? links : {};
@@ -101,8 +102,11 @@ export async function findPictures(links) {
     let v = String(raw).trim().slice(0, 400);
     if (source === "Spotify") {
       const m = /artist\/([A-Za-z0-9]{22})/.exec(v) || /^([A-Za-z0-9]{22})$/.exec(v);
-      v = m ? "https://open.spotify.com/artist/" + m[1] : "";
-    } else v = source === "Website" ? cleanWebsite(v) || "" : userLink(source, v);
+      if (m) jobs.push([source, () => spotifyArtistImage(env, m[1])]);
+      else notes.push(source + ": that isn't a Spotify artist link");
+      continue;
+    }
+    v = source === "Website" ? cleanWebsite(v) || "" : userLink(source, v);
     const u = publicUrl(v, HOSTS[source]);
     if (u) jobs.push([source, () => fromPage(source, u)]);
     else notes.push(source + ": that isn't a web address I can open");
@@ -162,6 +166,6 @@ export async function onPublicPicfind({ request, env }) {
   if (await tooSoon(request)) return json({ error: "Please wait a moment and try again." }, 429);
   const links = {};
   for (const k of PIC_SOURCES) if (body.links && typeof body.links[k] === "string") links[k] = body.links[k].slice(0, 400);
-  const r = await findPictures(links);
+  const r = await findPictures(links, env);
   return json({ pictures: r.pictures });
 }

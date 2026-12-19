@@ -1,4 +1,3 @@
-// Texts that scripts put on the page: T("key", "original", { name: value }) gives the text edited in the admin panel (window.FURREST_TEXT, put on the page by the Worker) or the original; TA() is the same for use inside HTML attributes.
 window.T = function (k, d, v) {
   var o = window.FURREST_TEXT, s = o && Object.prototype.hasOwnProperty.call(o, k) ? String(o[k]) : d;
   if (v) for (var n in v) s = s.split("{" + n + "}").join(v[n]);
@@ -9,9 +8,6 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
   var views = ["home", "radio", "rules", "music"];
   var fileMode = location.protocol === "file:";
   var parts = location.pathname.replace(/\/[^\/]*\.html?$/i, "").replace(/\/+$/, "").split("/");
-  // The Radio page lives at /music and the Music Index at /music/index (the views are still called "radio" and "music" inside the code).
-  // /music/index/request is the Music Index page with its request form open
-  // /music/request is the Radio page with its request panel open
   if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "music") parts.pop();
   if (parts.length > 2 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "index" && parts[parts.length - 3].toLowerCase() === "music") parts.pop();
   if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "index" && parts[parts.length - 2].toLowerCase() === "music") parts.pop();
@@ -42,7 +38,7 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
       if (route() !== v) location.href = base + pathOf(v) + "/index.html";
       return;
     }
-    dropLayers(); // popups closed by a page switch keep no history entry of their own
+    dropLayers();
     try {
       history.pushState(null, "", base + pathOf(v) + location.search);
     } catch (_) {
@@ -52,11 +48,6 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
     window.dispatchEvent(new Event("hashchange"));
     hit(v);
   }
-  // Popups and panels are history layers: opening one adds a history entry, so the browser's Back button closes it,
-  // and closing it by hand takes the entry away again.  var done = __layer(close, { base, open, adopt }); ... call done() when the popup closed by itself.
-  //   close()  hides the popup (nothing else: no address or history work).
-  //   base / open  the page address while it is closed / open (leave out when the popup has no address of its own).
-  //   adopt  the history entry is already there (the popup was opened by Back / Forward).
   var layers = [], pendingBack = 0, backTimer = 0, ignorePop = 0, popUsed = false;
   var canPush = !fileMode && !!(window.history && history.pushState);
   function flushBack() {
@@ -72,7 +63,7 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
     layers.push(L);
     if (canPush && !opts.adopt) {
       try {
-        if (pendingBack > 0) { pendingBack--; if (opts.open) history.replaceState(history.state, "", opts.open); } // takes over the entry of a popup closed a moment ago
+        if (pendingBack > 0) { pendingBack--; if (opts.open) history.replaceState(history.state, "", opts.open); }
         else {
           if (opts.base) history.replaceState(history.state, "", opts.base);
           history.pushState({ layer: 1 }, "", opts.open || location.href);
@@ -94,14 +85,12 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
     var L = layers.pop();
     if (L) { L.gone = true; popUsed = true; try { L.close(); } catch (_) {} }
   });
-  // the artist profile pop-up is a <dialog>: every time one opens it becomes a layer
   try {
     new MutationObserver(function (list) {
       list.forEach(function (m) {
         var d = m.target;
         if (!d || d.tagName !== "DIALOG" || !d.classList.contains("mx-prof")) return;
         if (d.open && !d._lyr) {
-          // the page address already names the artist; the entry before the pop-up should be the list without it
           var sp = new URLSearchParams(location.search), keep = new URLSearchParams();
           sp.forEach(function (v, k) { if (k.toLowerCase() !== "artist") keep.append(k, v); });
           var tail = keep.toString(), o = { base: location.pathname + (tail ? "?" + tail : "") + location.hash, open: location.pathname + location.search + location.hash };
@@ -111,7 +100,6 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
       });
     }).observe(document.documentElement, { attributes: true, attributeFilter: ["open"], subtree: true });
   } catch (_) {}
-  // In-app page switches never reload the page, so tell the Worker (for the admin Analytics tab). Full loads are counted there already.
   function hit(v) {
     try { if (!fileMode && navigator.sendBeacon) navigator.sendBeacon("/api/hit?v=" + v); } catch (_) {}
   }
@@ -130,10 +118,9 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
   }
   window.addEventListener("popstate", function () {
     if (fileMode) return;
-    if (popUsed) { popUsed = false; return; } // Back only closed a popup
+    if (popUsed) { popUsed = false; return; }
     window.dispatchEvent(new Event("hashchange")); hit(route());
   });
-  // Mobile menu: the nav links sit in a dropdown opened by #menuBtn (see css/mobile-menu.css). The button is hidden on wider screens.
   function menuEls() { return { mb: document.getElementById("menuBtn"), pl: document.getElementById("pill") }; }
   var menuDone = null;
   function setMenu(on) {
@@ -157,19 +144,16 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
   });
   window.addEventListener("hashchange", function () { setMenu(false); });
   window.addEventListener("resize", function () { var m = menuEls(); if (m.mb && getComputedStyle(m.mb).display === "none") setMenu(false); });
-  // In the dropdown the links are stacked, so the sideways "drag the highlight" gesture of the old bottom bar is switched off.
   document.addEventListener("pointerdown", function (e) {
     var m = menuEls();
     if (m.mb && m.pl && m.pl.contains(e.target) && getComputedStyle(m.mb).display !== "none") e.stopPropagation();
   }, true);
 
-  // Outbound link clicks for the admin Analytics tab: artist links in the Music Index, and the buttons on the Radio page.
   function linkHit(e) {
     try {
       if (fileMode || !navigator.sendBeacon || (e.type === "auxclick" && e.button !== 1)) return;
       var a = e.target.closest && e.target.closest("a[href]");
       if (!a || !/^https?:/i.test(a.href) || a.hostname === location.hostname) return;
-      // a plain click on a button with a dropdown only opens the menu; the option picked there is what gets counted
       if (a.hasAttribute("aria-haspopup") && e.type === "click" && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
       var artist = a.getAttribute("data-artist");
       if (artist) { navigator.sendBeacon("/api/hit?c=artist&n=" + encodeURIComponent(artist) + "&p=" + encodeURIComponent(a.getAttribute("data-p") || a.hostname)); return; }

@@ -1,9 +1,3 @@
-// "Submit your music" on the Music Index page: a form in a pop-up. It posts to /api/submit, and the entry
-// waits in the approval queue in the admin panel (see src/submissions.js).
-// If the name typed in is an artist that is already in the index, the form switches to "add missing links":
-// genres are hidden and platforms that already have a link are marked (they can still be filled in, to send a different link).
-// Clicking the picture on the card looks for the artist's picture on the sites they gave links for (POST /api/picfind, see src/picfind.js);
-// each further click shows the next one found. The picture on show goes in with the request.
 (function () {
   var btn = document.getElementById("mxSubmit");
   if (!btn) return;
@@ -16,16 +10,13 @@
       ["Tidal", T("js.sub.hint.artist", "Artist link")],
       ["Mixcloud", T("js.sub.hint.user", "Username or link"), 1]
     ],
-    // the artist's own website: sits after the music platforms (it isn't one, so it doesn't count as a link to their music)
     WEB = [["Website", T("js.sub.hint.web", "yoursite.com")]],
     SOCS = [
       ["Bluesky", T("js.sub.hint.bsky", "name.bsky.social or link")],
       ["Twitter", T("js.sub.hint.handle", "@handle or link")],
       ["Instagram", T("js.sub.hint.handle", "@handle or link")]
     ],
-    // recent tracks: four slots sharing one box; the button on the box switches slots and each slot keeps its own link
     TRACK_SLOTS = 4,
-    // the sites a recent track can come from (same list as the songs on the artist's card), and the logos the card shows for them
     SONG_SITES = [["Spotify", /(^|\.)spotify\.com$/i], ["YouTube", /(^|\.)(youtube\.com|youtu\.be)$/i], ["Bandcamp", /(^|\.)bandcamp\.com$/i], ["SoundCloud", /(^|\.)soundcloud\.com$/i], ["Apple Music", /^music\.apple\.com$/i], ["Tidal", /(^|\.)tidal\.com$/i], ["Mixcloud", /(^|\.)mixcloud\.com$/i]],
     SONG_LOGOS = { Spotify: "assets/icons/logo-spotify.png", YouTube: "assets/icons/logo-ytmusic.png", Bandcamp: "assets/icons/logo-bandcamp.png", SoundCloud: "assets/icons/logo-soundcloud.png", Tidal: "assets/icons/logo-tidal.png", "Apple Music": "assets/icons/logo-apple-music.png" },
     AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>',
@@ -36,7 +27,6 @@
     busy = false;
 
 
-  // tells a blacklisted name so under the name box (GET /api/blacklist), small red text
   function blNote(input, anchor) {
     var note = document.createElement("div"), t = 0, seq = 0;
     note.className = "bl-note";
@@ -55,7 +45,6 @@
         note.hidden = !(d && d.blocked);
         if (!(d && d.blocked)) return;
         note.appendChild(document.createTextNode(d.reason ? T("js.blocked.reason", "Artist Blacklisted - Reason: ") : T("js.blocked", "Artist Blacklisted")));
-        // links in the reason are clickable (http(s) and www. only)
         String(d.reason || "").split(/((?:https?:\/\/|www\.)[^\s<>"']+)/gi).forEach(function (part, k) {
           if (k % 2 === 0) { if (part) note.appendChild(document.createTextNode(part)); return; }
           var tail = (/[.,;:!?)\]}]+$/.exec(part) || [""])[0], url = part.slice(0, part.length - tail.length);
@@ -94,14 +83,11 @@
     return Math.max(0, COOLDOWN - (Date.now() - last));
   }
 
-  // other scripts pause their effects while a pop-up is open (see request-form.js)
   var prevOpen = window.__reqPopOpen;
   window.__reqPopOpen = function () {
     return !!pop || (typeof prevOpen === "function" && prevOpen());
   };
 
-  // The form has its own shareable link: /music/index/request. It opens the Music Index with the form already open,
-  // and the address bar shows that link while the form is open (and goes back to /music/index/ when it closes).
   var REQ_RE = /\/music\/index\/request\/?$/i;
   var done = null;
   function urls() {
@@ -109,7 +95,6 @@
     return { base: new URL("music/index/", document.baseURI).pathname + tail, open: new URL("music/index/request/", document.baseURI).pathname + tail };
   }
 
-  // close() is for the buttons, Escape and a click outside: it also takes the history entry away. hide() is what Back does.
   function close() {
     var d = done;
     done = null;
@@ -153,7 +138,6 @@
     }
   }
 
-  // The artist list is the one the Music Index shows (window.FM_ARTISTS). Looked up by name, ignoring case and extra spaces.
   var byName = null,
     byLen = -1;
   function norm(n) {
@@ -171,7 +155,6 @@
     }
     return byName[norm(n)] || null;
   }
-  // the link this artist already has for the platform ("" if none)
   function linked(r, plat) {
     if (plat === "Spotify") return r[4] ? "https://open.spotify.com/artist/" + r[4] : "";
     return (r[5] && typeof r[5] === "object" && r[5][plat]) || "";
@@ -203,7 +186,6 @@
     if (pop) return;
     popPrev = document.activeElement;
     pop = el("div", "reqpop subpop");
-    // the card is the artist profile card (.mx-prof): same frame, picture, name plate, link buttons, genre tags and song plates; "open" keeps the profile styles from hiding it
     var card = el("div", "reqpop-card mx-prof");
     card.setAttribute("open", "");
     card.setAttribute("role", "dialog");
@@ -211,7 +193,6 @@
     card.setAttribute("aria-labelledby", "subT");
     card.tabIndex = -1;
     var scroll = el("div", "sub-scroll");
-    // "Request" sits above the window and Send / Cancel below it, both outside the card
     var h = el("h3", "sub-title");
     h.id = "subT";
     h.appendChild(el("span", "grad", T("js.sub.title", "Request")));
@@ -221,13 +202,11 @@
     msg.hidden = true;
     scroll.appendChild(msg);
 
-    // The form is drawn as the artist's card: picture, name plate, link buttons, genre tags, songs. Each part is clicked to fill it in.
-    var links = {}, wraps = {}, cur = null; // links: social/website inputs; wraps: their buttons; cur: the existing artist the name matches, if any
+    var links = {}, wraps = {}, cur = null;
     var top = el("div", "mx-prof-top"), pic = el("div", "mx-prof-pic sub-pic"), main = el("div", "mx-prof-main");
     pic.setAttribute("role", "button");
     pic.tabIndex = 0;
     pic.setAttribute("aria-label", T("js.sub.pic.find", "Find a picture from your links"));
-    // the picture shows the same silhouette as the profile card; for an artist that is already listed it shows their picture, and the card gets the same blurred picture background as the artist profile card
     var pimg = el("img"), bg = el("div", "mx-prof-bg"), bgi = new Image(), picSeq = 0, psvg;
     pimg.alt = "";
     pimg.hidden = true;
@@ -248,7 +227,6 @@
       bg.classList.toggle("on", !!u);
     }
     pimg.addEventListener("error", function () { showPic(""); picked = ""; });
-    // the name is typed straight into the name plate
     var namerow = el("div", "mx-prof-namerow");
     var name = input("text", 120, T("js.sub.name", "Artist name"));
     name.className = "sub-name";
@@ -256,9 +234,7 @@
     name.setAttribute("aria-label", T("js.sub.name", "Artist name"));
     namerow.appendChild(name);
     main.appendChild(namerow);
-    // shown under the name plate (not above it) so the plate doesn't jump while the name is being typed
     blNote(name, namerow);
-    // genres: tags on the card. The comma separated text lives in `genres` (hidden store); the tags are drawn from it.
     var genres = input("text", 200);
     var chips = el("div", "sub-chips"), gAdd = input("text", 60, T("js.sub.genre.add", "+ Genre"));
     gAdd.className = "sub-chip-in";
@@ -296,7 +272,6 @@
     scroll.appendChild(top);
     scroll.appendChild(chips);
 
-    // The buttons are the same elements and classes as the link buttons on the artist profile card (.mx-menu.mx-prof-links a), so they look exactly like them
     function mkb(text) {
       var a = el("a", "sub-pb", text);
       a.href = "#";
@@ -304,8 +279,6 @@
       return a;
     }
     function mkrow() { return el("div", "sub-row mx-menu mx-prof-links"); }
-    // A row of buttons with one shared strip under it: a click on a button shows that button's box in the strip (a second click closes it).
-    // `rows` holds every row's close function, so opening a box in one row closes the other row's box (both rows share the one spot under the music links)
     var rows = [];
     function bindRow(items, strip) {
       var active = null;
@@ -327,7 +300,6 @@
       });
     }
 
-    // music links: one button per platform; a link typed in now just turns the button to colour
     var plRow = mkrow(), plStrip = el("div", "sub-strip"), plItems = [], pin = {}, pbtn = {}, pvals = {};
     plStrip.hidden = true;
     function have(plat) { return cur ? linked(cur, plat) : ""; }
@@ -336,7 +308,7 @@
         var q = p[0], h = have(q), t = !!pvals[q].trim();
         pbtn[q].textContent = q;
         pbtn[q].classList.toggle("typed", t);
-        pbtn[q].classList.toggle("empty", !h && !t); // greyed out until the platform has a link
+        pbtn[q].classList.toggle("empty", !h && !t);
         pbtn[q].setAttribute("aria-label", q + (h ? ", already in the Music Index" : "") + (t ? ", new link added" : ""));
         pin[q].placeholder = h || p[1];
       });
@@ -357,11 +329,10 @@
     main.appendChild(plRow);
     main.appendChild(plStrip);
 
-    // social accounts and the website
     var scRow = mkrow(), scStrip = el("div", "sub-strip"), scItems = [];
     scStrip.hidden = true;
     var GLOBE = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>';
-    function shown(n) { return n === "Instagram" ? "Insta" : n; } // the label on the button; the platform stays "Instagram" everywhere else
+    function shown(n) { return n === "Instagram" ? "Insta" : n; }
     function themed(path) { return (window.FURREST_ICONS && window.FURREST_ICONS[path]) || path; }
     SOCS.concat(WEB).forEach(function (p) {
       var b = mkb(), i = input("text", p[0] === "Website" ? 400 : 300, p[0]);
@@ -382,7 +353,6 @@
       }
       b.appendChild(document.createTextNode(shown(p[0])));
       i.className = "sub-f";
-      // socials and website: grey until there is a link, typed in now or already in the index
       b.classList.add("empty");
       i.addEventListener("input", function () {
         var t = !!i.value.trim();
@@ -398,7 +368,6 @@
     main.insertBefore(scStrip, plStrip.nextSibling);
     main.appendChild(scRow);
 
-    // the links to look at: what is typed in the form, or else the ones the index already has for this artist
     function picLinks() {
       var out = {};
       ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"].forEach(function (q) { var v = (pvals[q] || "").trim() || have(q); if (v) out[q] = v; });
@@ -409,7 +378,7 @@
       if (finding) return;
       var l = picLinks(), key = JSON.stringify(l);
       if (!Object.keys(l).length) return say(T("js.sub.pic.none", "Add a link first.")), (pic.focus && pic.focus({ preventScroll: true }));
-      if (key === candKey && cands.length) { // same links as the last search: the next picture found
+      if (key === candKey && cands.length) {
         candAt = (candAt + 1) % cands.length;
         picked = cands[candAt];
         showPic(picked);
@@ -435,7 +404,6 @@
     pic.addEventListener("click", findPic);
     pic.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); findPic(); } });
 
-    // recent tracks: four song plates like the songs on the artist's card; a plate takes the colour and logo of the site its link is from
     var tvals = [], tins = [], tlabs = [], tsms = [], exist = [], i;
     function plate(n, s) {
       var lab = tlabs[n], sm = tsms[n];
@@ -452,7 +420,6 @@
         sm.appendChild(lg);
       } else if (s) { sm.className = "mx-song-plat"; sm.textContent = s; }
     }
-    // the songs the index already has for this artist show in the plates (grey, replaced by typing a link in)
     function showExisting() {
       tins.forEach(function (t, n) {
         var x = exist[n];
@@ -515,7 +482,6 @@
     wrap.appendChild(btns);
     pop.appendChild(wrap);
 
-    // Match the typed name against the index and switch between "new artist" and "add missing links".
     function sync() {
       var r = findArtist(name.value);
       if (r === cur) return;
@@ -532,19 +498,17 @@
             if (sq !== picSeq || !d) return;
             exist = Array.isArray(d.songs) ? d.songs : [];
             showExisting();
-            // like the profile card: a Spotify picture only counts while the artist's Spotify ID is still the same one
             showPic(d.pic || (!d.sp || d.sp === r[4] ? d.img : "") || "");
           })
           .catch(function () {});
       }
-      // an artist that is already listed shows its current genres, which can be corrected
       if (r) { genres.value = r[1] || ""; genres.dataset.orig = r[1] || ""; renderChips(); }
       else if (genres.dataset.orig !== undefined) { if (genres.value === genres.dataset.orig) genres.value = ""; delete genres.dataset.orig; renderChips(); }
       linkUI();
       WEB.concat(SOCS).forEach(function (p) {
         var i = links[p[0]],
           has = r ? linked(r, p[0]) : "";
-        i.placeholder = has ? p[0] + " " + has : p[0]; // the platform, plus the link we have now
+        i.placeholder = has ? p[0] + " " + has : p[0];
         wraps[p[0]].lastChild.nodeValue = shown(p[0]);
         wraps[p[0]].classList.toggle("empty", !has && !i.value.trim());
       });
@@ -555,7 +519,6 @@
       msg.hidden = !t;
       if (t) msg.scrollIntoView({ block: "nearest" });
     }
-    // any button pressed in the form (platforms, picture, Send, Cancel...) clears the message first; if that press has something to say, it says it again right after
     pop.addEventListener("click", function (e) {
       if (!msg.hidden && e.target.closest && e.target.closest('a, button, [role="button"]')) say("");
     }, true);
@@ -589,7 +552,7 @@
       var n = name.value.trim(),
         g = genres.value.trim(),
         gChanged = !!cur && !!g && g.toUpperCase().split(",").map(function (x) { return x.trim(); }).filter(Boolean).sort().join() !== String(cur[1] || "").toUpperCase().split(",").map(function (x) { return x.trim(); }).filter(Boolean).sort().join(),
-        clearAll = !!cur && !g && !!String(cur[1] || "").trim(), // an artist that has genres, with every one taken off
+        clearAll = !!cur && !g && !!String(cur[1] || "").trim(),
         l = {},
         any = false,
         firstOpen = null;
@@ -599,7 +562,6 @@
           v = n < PLATS.length ? pvals[p[0]].trim() : i.disabled ? "" : i.value.trim();
         if (v) {
           l[p[0]] = v;
-          // a new artist needs a link to their music; for an artist that is already listed, a website, Bluesky or Twitter link on its own is fine
           if (n < PLATS.length || cur) any = true;
         }
       });
@@ -658,10 +620,8 @@
     name.focus({ preventScroll: true });
   }
   btn.addEventListener("click", function () { open(false); });
-  // Forward to the form's address opens it again
   window.addEventListener("popstate", function () { if (REQ_RE.test(location.pathname) && !pop) open(true); });
   if (REQ_RE.test(location.pathname)) {
-    // opened from the shared link: wait until the page has loaded so the pop-up animates in over the Music Index
     if (document.readyState === "complete") setTimeout(function () { open(false); }, 0);
     else window.addEventListener("load", function () { setTimeout(function () { open(false); }, 0); });
   }

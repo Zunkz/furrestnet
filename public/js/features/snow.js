@@ -1,5 +1,4 @@
 (function () {
-  // Snow theme only: the Worker puts data-theme="snow" on <html> (admin panel > Theme). Any other theme: do nothing.
   if (document.documentElement.getAttribute("data-theme") !== "snow") return;
   var cv = document.createElement("canvas"),
     cx = cv.getContext && cv.getContext("2d");
@@ -10,9 +9,6 @@
   cv.setAttribute("aria-hidden", "true");
   document.body.appendChild(cv);
 
-  // The radio page's album mosaic + veil live inside #radio's own stacking context, so a canvas on <body>
-  // would sit behind them. While radio is shown, move the canvas into #radio, right after the veil:
-  // above the gradient/albums, below every button, heading and panel (.up / .wrap are z-index 1).
   function place() {
     var r = document.getElementById("radio"),
       veil = r && r.querySelector(".veil");

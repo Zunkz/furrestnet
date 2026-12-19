@@ -172,7 +172,7 @@
       var lb = P.el.getAttribute && P.el.getAttribute("aria-label");
       P.lg = lb === "Bluesky" || lb === "Twitter";
     }
-    P.vy += (P.lg ? 800 : 2400) * dt; /* Bluesky and Twitter logos get a third of the gravity */
+    P.vy += (P.lg ? 800 : 2400) * dt;
     P.cx += P.vx * dt;
     P.cy += P.vy * dt;
     P.th += P.om * dt;
@@ -903,7 +903,7 @@
   }
   function down(e) {
     var el = e.currentTarget;
-    if (e.pointerType === "touch" && el.classList.contains("rule")) return; // touch can't grab a rule
+    if (e.pointerType === "touch" && el.classList.contains("rule")) return;
 
     if (window.__lowfx() || e.button > 0 || drag || (window.__reqPopOpen && window.__reqPopOpen())) return;
     if (window.__logoHeld && window.__logoHeld()) return;
@@ -1118,7 +1118,6 @@
   document
     .querySelectorAll("#socials a.card,.rule,.chips .nt")
     .forEach(function (el) {
-      // the rules can't be grabbed on phones and tablets (they stay put, and the page scrolls normally when you touch them)
       if (el.classList.contains("rule") && matchMedia("(hover: none) and (pointer: coarse)").matches) return;
       targets.push(el);
       el.classList.add("thr-t");

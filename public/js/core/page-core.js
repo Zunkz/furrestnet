@@ -224,7 +224,7 @@ window.FURREST_MOBILE_MQ =
   }
   window.addEventListener("fxlow", bubCalm);
   function bubKick() {
-    return; // navbar animation removed
+    return;
     if (window.__lowfx()) return;
     if (!bRaf) {
       bX = null;
@@ -868,7 +868,6 @@ window.FURREST_MOBILE_MQ =
   window.addEventListener(
     "pointerdown",
     function (e) {
-      // taps on the nav / mobile menu button never grab the logo, even where the open dropdown sits over it
       if (e.target && e.target.closest && e.target.closest("#pill, #menuBtn")) return;
       if (window.__lowfx()) {
         if (e.button <= 0 && !held && hitLogo(e.clientX, e.clientY)) {

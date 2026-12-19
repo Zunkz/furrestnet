@@ -325,8 +325,6 @@
 .mx-radpop { width: 140px; padding: 10px 0 7px; text-align: center; }
 .mx-radpop span { display: inline-block; transform: rotate(2.4deg); }
 
-/* "Find on" popup entries: same framed, tilted look as the Find on button; the text tilts together with its box.
-   A Spotify entry that opens the artist's page directly gets a Spotify-green frame. */
 .mx-menu a {
   --tilt: -0.7deg; --bw: 3px; --frame: rgba(var(--tc-edge), 0.6); --fill: rgba(var(--tc-panel), 0.96);
   position: relative; isolation: isolate; clip-path: none; background: none; text-align: center;
@@ -341,7 +339,7 @@
 .mx-menu a:hover, .mx-menu a:focus-visible { background: none; color: #fff; outline: none; transform: translateY(-2px) rotate(var(--tilt)); }
 .mx-menu a:hover::after, .mx-menu a:focus-visible::after { background: rgb(var(--tc-hi)); }
 .mx-menu a.mx-direct { --frame: #1ed760; }
-.mx-menu a.mx-direct:hover::after, .mx-menu a.mx-direct:focus-visible::after { background: #1ed760; } /* stays Spotify green; fill unchanged on hover */
+.mx-menu a.mx-direct:hover::after, .mx-menu a.mx-direct:focus-visible::after { background: #1ed760; }
 .mx-menu a.mx-direct[data-p="Bandcamp"] { --frame: #1da0c3; }
 .mx-menu a.mx-direct[data-p="Bandcamp"]:hover::after, .mx-menu a.mx-direct[data-p="Bandcamp"]:focus-visible::after { background: #1da0c3; }
 .mx-menu a.mx-direct[data-p="YouTube"] { --frame: #ff3b3b; }
@@ -355,7 +353,6 @@
 .mx-menu a.mx-direct[data-p="Mixcloud"] { --frame: #7a5cff; }
 .mx-menu a.mx-direct[data-p="Mixcloud"]:hover::after, .mx-menu a.mx-direct[data-p="Mixcloud"]:focus-visible::after { background: #7a5cff; }
 
-/* "+N" more-genres button: same framed, tilted look as Find on */
 .mx-more {
   --q: polygon(0 0, 100% 8%, 99% 100%, 1% 92%); --tilt: 0.8deg; --bw: 2px; --frame: rgba(var(--tc-edge), 0.6); --fill: rgba(var(--tc-panel), 0.96);
   position: relative; isolation: isolate; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
@@ -368,7 +365,6 @@
 .mx-more:hover, .mx-more:focus-visible { color: #fff; background: none !important; box-shadow: none !important; transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); outline: none; }
 .mx-more:hover::after, .mx-more:focus-visible::after { background: rgb(var(--tc-hi)); }
 
-/* artist submissions: the "Submit your music" button and its pop-up */
 .mx-submit { flex: none; min-height: 52px; padding: 0 24px; cursor: pointer; }
 @media (max-width: 640px) {
   .mx-row { gap: 8px; }
@@ -408,13 +404,11 @@ textarea.sub-f { resize: vertical; min-height: 64px; }
 .sub-btns { margin-top: 16px; }
 @media (max-width: 560px) { .sub-links { grid-template-columns: 1fr; } }
 
-/* filter panel: always scrolls on its own (size is set in music.js to fit under the sticky bar) */
 .mx-filters { overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable; }
 #mxSecS { margin-bottom: 18px; }
-/* page behind the open filter panel stays where it is */
+
 html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll-behavior: none; }
 
-/* ---- share links: small icon next to the artist name, and a "Copy link" button for the current search + filters ---- */
 .mx-share {
   display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; width: 24px; height: 24px; margin: -3px 0 0 6px; padding: 0;
   color: var(--mute); background: none; border: 0; border-radius: 0; box-shadow: none; cursor: pointer; transition: color 0.2s, transform 0.2s;
@@ -433,13 +427,12 @@ html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll
   opacity: 0; transform: translate(-50%, 14px); transition: opacity 0.2s, transform 0.2s;
 }
 .mx-toast.on { opacity: 1; transform: translate(-50%, 0); }
-/* the artist a shared link points at: its existing border, in the secondary colour */
+
 .mx-card.mx-focus { border-color: var(--cyan); }
 @media (prefers-reduced-motion: reduce) {
   .mx-toast { transition: none; }
 }
 
-/* ---- artist profile pop-up ---- */
 .mx-card { cursor: pointer; }
 .mx-prof {
   position: fixed; inset: 0; margin: auto; z-index: 40; width: min(560px, calc(100vw - 24px)); max-height: min(88dvh, 760px); overflow-y: auto; overscroll-behavior: contain;
@@ -460,7 +453,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   clip-path: polygon(0 0, 100% 3%, 98% 100%, 0 97%);
 }
 .mx-prof-pic svg, .mx-prof-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* card background: the artist's picture, zoomed in, blurred and darkened, behind everything else in the card */
+
 .mx-prof { isolation: isolate; }
 .mx-prof-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: rgba(var(--tc-panel), 0.98); }
 .mx-prof-bg::after { content: ""; position: absolute; inset: 0; border: 3px solid rgba(var(--tc-edge), 0.35); transition: opacity 0.35s ease; }
@@ -469,7 +462,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-bg i { position: absolute; inset: 3px; background: rgba(0, 0, 0, 0.38); opacity: 0; transition: opacity 0.35s ease; }
 .mx-prof-bg.on img, .mx-prof-bg.on i { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .mx-prof-bg::after, .mx-prof-bg img, .mx-prof-bg i { transition: none; } }
-/* loading shell: the silhouette is hidden and the frame shimmers like the artist-list placeholder until the photo has arrived */
+
 .mx-prof-pic.mx-loading svg { visibility: hidden; }
 .mx-prof-pic.mx-loading::before {
   content: ""; position: absolute; inset: 0; z-index: 1; animation: mxshimmer 1.4s linear infinite;
@@ -477,7 +470,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .mx-prof-pic.mx-loading::before { animation: none; } }
 
-/* loading placeholder for the artist list: card-shaped blocks with a soft shimmer, replaced by the real cards once the list has arrived */
 .mx-skel {
   display: flex; flex-direction: column; gap: 14px; padding: 22px; min-height: 114px; background: rgba(var(--tc-panel), 0.9); border: 3px solid rgba(var(--tc-edge), 0.35); pointer-events: none;
 }
@@ -499,14 +491,14 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-namerow { display: flex; align-items: flex-start; gap: 2px; min-width: 0; }
 .mx-prof-namerow h2 { min-width: 0; }
 .mx-prof-namerow .mx-share { flex: none; margin: 12px 0 0 8px; }
-/* genres sit under the picture and name row, above the songs */
+
 .mx-prof > .mx-genres { margin-top: 20px; }
 .mx-prof-links.mx-menu[hidden] { display: none; }
-/* the platform links sit right on the profile: same framed, tilted entries as before, laid out in a wrapping row instead of a dropdown box */
+
 .mx-prof-links.mx-menu { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px 10px; min-width: 0; padding: 2px 0 0; background: none; clip-path: none; isolation: auto; }
 .mx-prof-links.mx-menu::after { display: none; }
 .mx-prof-links.mx-menu a { padding: 8px 14px 4px; font-size: 16px; }
-/* every platform link in the profile keeps its own brand color: frame always, and it stays that color on hover */
+
 .mx-prof-links.mx-menu a[data-p="Spotify"] { --frame: #1ed760; }
 .mx-prof-links.mx-menu a[data-p="Spotify"]:hover::after, .mx-prof-links.mx-menu a[data-p="Spotify"]:focus-visible::after { background: #1ed760; }
 .mx-prof-links.mx-menu a[data-s] { display: inline-flex; align-items: center; gap: 8px; }
@@ -529,13 +521,13 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-links.mx-menu a[data-p="Bandcamp"]:hover::after, .mx-prof-links.mx-menu a[data-p="Bandcamp"]:focus-visible::after { background: #1da0c3; }
 .mx-prof-links.mx-menu a[data-p="Mixcloud"] { --frame: #7a5cff; }
 .mx-prof-links.mx-menu a[data-p="Mixcloud"]:hover::after, .mx-prof-links.mx-menu a[data-p="Mixcloud"]:focus-visible::after { background: #7a5cff; }
-/* desktop: wider pop-up and slightly smaller link buttons, so the links fit in two rows beside the picture */
+
 @media (min-width: 641px) {
   .mx-prof { width: min(700px, calc(100vw - 24px)); }
   .mx-prof-links.mx-menu { gap: 8px; }
   .mx-prof-links.mx-menu a { padding: 8px 14px 4px; font-size: 16px; }
 }
-/* phone: smaller picture next to the name, links below as a full-width wrapping row */
+
 @media (max-width: 640px) {
   .mx-prof { padding: 22px 18px 20px; }
   .mx-prof-top { flex-wrap: wrap; align-items: center; gap: 16px 14px; padding-right: 34px; }
@@ -560,7 +552,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-song span { overflow-wrap: anywhere; min-width: 0; }
 .mx-prof-song small { flex: 0 0 auto; font-family: "Figtree", system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #1a8f45; text-transform: uppercase; }
 .mx-prof-song:hover, .mx-prof-song:focus-visible { background: var(--ice); transform: translateY(-2px); outline: none; }
-/* songs placeholder: same shimmer as the artist-list placeholder, shown after a short beat so a fast reply never flashes it */
+
 .mx-prof-sk-h, .mx-prof-sk {
   display: block; animation: mxskin 0.2s ease 0.15s backwards, mxshimmer 1.4s linear infinite;
   background: linear-gradient(100deg, rgba(var(--tc-edge), 0.16) 30%, rgba(var(--tc-edge), 0.34) 50%, rgba(var(--tc-edge), 0.16) 70%); background-size: 250% 100%;
@@ -578,11 +570,9 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .mx-prof[open] { animation: none; } }
 
-/* artist cards: border brightens on hover, like the Find on button */
 .mx-card { transition: border-color 0.25s; }
 .mx-card:not(.mx-focus):hover { border-color: var(--lav); }
 
-/* themed buttons in the profile pop-up (colours come from each site's --coral / --coral2 / --lav / --ice) */
 .mx-prof-song { color: #fff; background: linear-gradient(135deg, var(--coral), var(--coral2)); }
 .mx-prof-song small { color: var(--ice); }
 .mx-prof-song:hover, .mx-prof-song:focus-visible { color: #fff; background: linear-gradient(135deg, var(--coral), var(--coral2)); }
@@ -593,22 +583,18 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-song small { display: flex; align-items: center; align-self: center; }
 .mx-prof-song small img { display: block; width: 24px; height: 24px; }
 
-/* popup card + song links: same plain border as the artist cards */
 .mx-prof { border: 3px solid rgba(var(--tc-edge), 0.35); clip-path: none; }
 .mx-prof-song, .mx-prof-song:nth-of-type(2n) { border: 3px solid rgba(var(--tc-edge), 0.35); background-clip: padding-box; clip-path: none; transform: none; }
 .mx-prof-song:hover, .mx-prof-song:focus-visible { transform: translateY(-2px); }
 
-/* profile pop-up, its picture and song links use the same border as the artist cards */
 .mx-prof { border: 3px solid rgba(var(--tc-edge), 0.35); border-radius: 0; clip-path: none; }
 .mx-prof-pic { border: 3px solid rgba(var(--tc-edge), 0.35); border-radius: 0; clip-path: none; }
 .mx-prof-song, .mx-prof-song:nth-of-type(2n) { border: 3px solid rgba(var(--tc-edge), 0.35); border-radius: 0; clip-path: none; }
 
-/* close button: same themed look as the Find on button */
 .mx-prof-x { top: 12px; right: 12px; width: 40px; height: 40px; padding: 0 0 3px; font-size: 28px; color: #fff; background: linear-gradient(135deg, var(--coral), var(--coral2)); border: 3px solid var(--lav); border-radius: 0; transform: rotate(1.5deg); transition: border-color 0.2s, transform 0.2s; }
 .mx-prof-x:hover, .mx-prof-x:focus-visible { color: #fff; border-color: var(--ice); transform: translateY(-2px) rotate(0.5deg); outline: none; }
 .mx-prof-top { padding-right: 48px; }
 
-/* song buttons never grow past the pop-up; names stay on one line, fade out when too long and slide sideways on hover / focus */
 .mx-prof-songs { grid-template-columns: minmax(0, 1fr); }
 .mx-prof-song { min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; }
 .mx-prof-song .mx-song-t { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; overflow-wrap: normal; text-overflow: clip; }
@@ -618,9 +604,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-song.mx-over:hover .mx-song-t > span, .mx-prof-song.mx-over:focus-visible .mx-song-t > span { transform: translateX(var(--mx-shift, 0px)); transition: transform var(--mx-dur, 3s) linear 0.35s; }
 @media (prefers-reduced-motion: reduce) { .mx-prof-song.mx-over:hover .mx-song-t > span, .mx-prof-song.mx-over:focus-visible .mx-song-t > span { transform: none; transition: none; } .mx-prof-song.mx-over:hover .mx-song-t, .mx-prof-song.mx-over:focus-visible .mx-song-t { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); } }
 
-/* ---- Short phone screens (in-app browsers such as X/Twitter, landscape-ish or small phones) ----
-   The layout above is tuned for a tall viewport. When the visible height is limited, everything scales down
-   with the height so the Radio page fits between the logo and the bottom nav instead of sliding under it. */
 @media (max-width: 640px) and (max-height: 700px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) and (max-height: 700px) {
   :root {
@@ -800,20 +783,18 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   }
 }
 
-/* Phone layout: spotlight panel first, link buttons below it */
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   html #radio #rside {
     order: -1;
   }
 }
-/* "Request" form: the name matches an artist that is already listed, so only its missing links can be added */
+
 .subpop [hidden] { display: none; }
 .sub-existing { margin: 14px 0 12px; padding: 10px 14px; border: 2px solid var(--cyan); background: var(--card); color: var(--ice); font-size: 14px; line-height: 1.5; text-align: left; }
 .sub-existing b { color: #fff; }
 .sub-link.has input { border-color: var(--cyan); }
 
-/* ---- cleaner artist cards: no corner glow, calmer name/share/genre styling (the tilted frames stay) ---- */
 .mx-grid { gap: 14px; }
 .mx-card { gap: 10px; padding: 18px 20px; min-height: 104px; }
 .mx-card::after { display: none; }
@@ -832,7 +813,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 }
 .mx-more { padding: 2px 8px; }
 
-/* ---- cleaner artist profile pop-up: link buttons in a tidy grid (frames keep their tilt), no mid-word name breaks, calmer spacing ---- */
 .mx-prof { padding: 28px 28px 26px; }
 .mx-prof-links.mx-menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding-top: 4px; }
 .mx-prof-links.mx-menu a { display: block; text-align: center; white-space: nowrap; padding: 8px 10px 4px; font-size: 15px; }
@@ -852,14 +832,12 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   .mx-prof-namerow .mx-share { margin-left: 4px; }
 }
 
-/* Top songs: two buttons per row, half and half (phones keep one per row) */
 @media (min-width: 641px) {
   .mx-prof-songs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mx-prof-songs h3 { grid-column: 1 / -1; }
   .mx-prof-song { font-size: 21px; padding: 12px 14px 8px; gap: 10px; }
 }
 
-/* profile pop-up (desktop): the name and links are centred vertically against the picture, however many rows of links there are */
 @media (min-width: 641px) {
   .mx-prof-top { align-items: center; }
   .mx-prof h2 { padding-top: 0; }
@@ -867,19 +845,16 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   .mx-prof-namerow .mx-share { margin-top: 6px; }
 }
 
-/* top songs (two columns): the left column's gradient is mirrored, so the colour at the middle edge matches the right column's */
 @media (min-width: 641px) {
   .mx-prof-song:nth-of-type(odd),
   .mx-prof-song:nth-of-type(odd):hover,
   .mx-prof-song:nth-of-type(odd):focus-visible { background: linear-gradient(225deg, var(--coral), var(--coral2)); background-clip: padding-box; }
 }
 
-/* messages in the request pop-up: same sharp, slanted boxes as the fields and buttons */
 .subpop .reqnote.reqmsg { border-radius: 0; border-width: 3px; padding: 11px 16px; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); }
 .subpop .reqnote.reqmsg.err { border-color: rgba(255, 120, 120, 0.6); }
 .subpop .reqnote.reqmsg.ok { border-color: rgba(90, 220, 140, 0.65); }
 
-/* Music Index bar buttons: slimmer, text centred in the box and tilted with the frame (the tilt is set from the frame's slant in music.js) */
 .mx-row .mx-fbtn, .mx-row .mx-count, .mx-row .mx-submit {
   box-sizing: border-box; height: 42px; min-height: 0; padding: 0 18px; line-height: 1; font-size: 19px; letter-spacing: 0.04em;
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
@@ -926,14 +901,11 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 @media (max-width: 640px) { .mx-top { right: 12px; width: 42px; height: 42px; } }
 @media (prefers-reduced-motion: reduce) { .mx-top { transition: none; } }
 
-/* the border is drawn by the picture layer behind the card (blurred, not darkened), so the card itself has none; the padding grows by the 3px it replaces */
 .mx-prof { border: 0; padding: 31px 31px 29px; }
 .mx-prof-x { top: 15px; right: 15px; }
 @media (max-width: 640px) { .mx-prof { padding: 25px 21px 23px; } }
 @media (max-width: 520px) { .mx-prof { padding: 23px 19px 21px; } }
 
-/* ---- artist profile pop-up, v2: dark cut-paper plates on the picture background ----
-   Every plate is a tilted frame (::after) with a darker fill (::before); link and song fills are the frame colour mixed into the panel colour. */
 .mx-prof {
   --pf-q: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
   --pf-dark: rgba(var(--tc-night), 0.62);
@@ -941,7 +913,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 }
 .mx-prof-pic { border: 3px solid rgba(240, 214, 110, 0.6); transform: rotate(-1deg); }
 
-/* name plate: the name and the copy-link / website buttons sit on one dark slanted plate */
 .mx-prof-namerow { position: relative; isolation: isolate; justify-self: start; max-width: 100%; box-sizing: border-box; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 14px 6px 18px; transform: rotate(-0.4deg); }
 .mx-prof-namerow::before, .mx-prof-namerow::after { content: ""; position: absolute; z-index: -1; clip-path: var(--pf-q); pointer-events: none; }
 .mx-prof-namerow::before { inset: 0; z-index: -2; background: var(--pf-line); }
@@ -963,18 +934,15 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-namerow .mx-share:hover::after, .mx-prof-namerow .mx-share:focus-visible::after, .mx-prof-namerow .mx-web:hover::after, .mx-prof-namerow .mx-web:focus-visible::after { background: rgb(var(--tc-hi)); }
 .mx-prof-namerow .mx-copied::after { background: var(--cyan, #2bc8d7); }
 
-/* platform and social buttons: brand-coloured frame, fill = brand colour sunk into the panel colour */
 .mx-prof-links.mx-menu a { --fill: color-mix(in srgb, var(--frame) 35%, rgb(var(--tc-panel))); color: #fff; padding: 10px 10px 5px; font-size: 17px; }
 .mx-prof-links.mx-menu a:hover::before, .mx-prof-links.mx-menu a:focus-visible::before { background: color-mix(in srgb, var(--frame) 48%, rgb(var(--tc-panel))); }
 
-/* genre tags: small dark square labels, sentence case */
 .mx-prof .mx-genres span {
   padding: 5px 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; line-height: 1.3; color: #e8e8f2; clip-path: none; border-radius: 0;
   background: var(--pf-dark); border: 1px solid rgba(var(--tc-edge), 0.5); text-transform: lowercase;
 }
 .mx-prof .mx-genres span::first-letter { text-transform: uppercase; }
 
-/* songs: same framed plates as the links, tinted by the site they open on; the heading stays for screen readers only */
 .mx-prof-songs h3 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mx-prof-songs h3.mx-prof-sk-h { position: static; width: 0; height: 0; animation: none; }
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n) {
@@ -996,7 +964,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof .mx-prof-songs .mx-prof-song[data-p="Mixcloud"] { --frame: #7a5cff; }
 .mx-prof .mx-prof-songs .mx-prof-song small { color: #fff; }
 
-/* close button: dark slanted square */
 .mx-prof-x {
   background: rgba(var(--tc-night), 0.75); border: 2px solid rgba(var(--tc-edge), 0.55); transform: rotate(2deg); font-family: "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 32px;
   clip-path: polygon(0 0, 100% 5%, 96% 100%, 3% 95%);
@@ -1013,11 +980,9 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .mx-prof .mx-prof-songs .mx-prof-song, .mx-prof-namerow .mx-share, .mx-prof-namerow .mx-web { transition: none; } }
 
-/* no close X on the profile pop-up: clicking outside it or pressing Esc closes it */
 .mx-prof-x { display: none !important; }
 .mx-prof-top, .mx-prof-top:nth-child(n) { padding-right: 0; }
 
-/* same border as the card: picture, name plate and genre tags show the card's blurred picture as their frame */
 .mx-ringl { position: absolute; inset: 0; z-index: -2; overflow: hidden; pointer-events: none; clip-path: var(--pf-q); }
 .mx-ringl img { position: absolute; display: block; max-width: none; object-fit: cover; transform: scale(1.6); filter: blur(26px) saturate(1.25); }
 .mx-prof.mx-ringed .mx-prof-namerow::before { display: none; }
@@ -1028,14 +993,12 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof.mx-ringed .mx-genres span .mx-ringl { clip-path: none; }
 .mx-prof.mx-ringed .mx-genres span::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: var(--pf-dark); }
 
-/* copy-link and website buttons: just the icons, no plate behind them */
 .mx-prof-namerow .mx-share::before, .mx-prof-namerow .mx-share::after, .mx-prof-namerow .mx-web::before, .mx-prof-namerow .mx-web::after { display: none; }
 .mx-prof-namerow .mx-share, .mx-prof-namerow .mx-web { width: 30px; height: 30px; background: none; border: 0; }
 .mx-prof-namerow .mx-share:hover, .mx-prof-namerow .mx-share:focus-visible, .mx-prof-namerow .mx-web:hover, .mx-prof-namerow .mx-web:focus-visible { color: rgb(var(--tc-ice)); }
 .mx-prof-namerow .mx-copied { color: var(--cyan, #2bc8d7); }
 .mx-prof:focus { outline: none; }
 
-/* text follows the frame: each box turns by its tilt plus the slant of its top edge (--slant, set in music.js), and its frame layers turn back by the slant so the frames look as before */
 .mx-prof-namerow { --tilt: -0.4deg; transform: rotate(calc(var(--tilt) + var(--slant, 0deg))); }
 .mx-prof-namerow::before, .mx-prof-namerow::after, .mx-prof-namerow .mx-ringl, .mx-prof-links.mx-menu a::before, .mx-prof-links.mx-menu a::after,
 .mx-prof .mx-prof-songs .mx-prof-song::before, .mx-prof .mx-prof-songs .mx-prof-song::after { transform: rotate(calc(var(--slant, 0deg) * -1)); }
@@ -1046,7 +1009,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n):hover, .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n):focus-visible { transform: translateY(-2px) rotate(calc(var(--tilt) + var(--slant, 0deg))); }
 @media (max-width: 640px) { .mx-prof-namerow { --tilt: 0deg; } }
 
-/* text centred in its plate: Digitalt sits low in its line box, so the top padding is trimmed and the bottom padding grown by the same amount */
 .mx-prof-links.mx-menu a { padding: 7.25px 10px 7.75px; }
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n) { padding: 11.75px 16px 10.25px; }
 .mx-prof-namerow { padding: 8px 14px 8px 18px; }
@@ -1055,8 +1017,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   .mx-prof-namerow { padding: 6px 8px 7px 12px; }
 }
 
-
-/* website button sits with the social links */
 .mx-prof-links.mx-menu a[data-s] { display: inline-flex; align-items: center; gap: 4px; }
 .mx-prof-links.mx-menu a[data-s] img { width: 18px; height: auto; flex: none; }
 .mx-prof-links.mx-menu a[data-s] svg { width: 18px; height: 18px; flex: none; }
@@ -1068,23 +1028,19 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-prof-links.mx-menu a[data-s][data-s="Instagram"]:hover::after, .mx-prof-links.mx-menu a[data-s][data-s="Instagram"]:focus-visible::after { background: #d62976; }
 .mx-prof-links.mx-menu a[data-s] { display: flex; justify-content: center; }
 
-/* the Instagram icon is square (the others are wider than tall): size it down so its button is no taller than the other social buttons */
 .mx-prof-links.mx-menu a[data-s="Instagram"] img { width: 15px; height: 15px; }
 
-/* icon buttons: icon sits close to its text, and the content keeps clear of the frame on both sides */
 .mx-prof-links.mx-menu a[data-s] { gap: 4px; padding-left: 16px; padding-right: 16px; }
 @media (max-width: 640px) {
   .mx-prof-links.mx-menu a[data-s] { gap: 4px; padding-left: 12px; padding-right: 12px; }
 }
 
-/* songs: five frame shapes and tilts that repeat down the list, so the buttons do not all look the same */
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n+1) { --pf-q: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px)); --tilt: -0.5deg; }
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n+2) { --pf-q: polygon(0 6px, 100% 0, 100% calc(100% - 6px), 4px 100%); --tilt: 0.45deg; }
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n+3) { --pf-q: polygon(3px 0, 100% 3px, calc(100% - 5px) 100%, 0 calc(100% - 4px)); --tilt: -0.2deg; }
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n+4) { --pf-q: polygon(0 4px, calc(100% - 2px) 0, 100% 100%, 5px calc(100% - 3px)); --tilt: 0.65deg; }
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(5n) { --pf-q: polygon(4px 2px, 100% 0, calc(100% - 3px) calc(100% - 2px), 0 100%); --tilt: -0.4deg; }
 
-/* Request form drawn as the artist popup: the card, picture, name plate, link buttons, genre tags and songs use the profile card's own classes (.mx-prof ...), so they look the same; only the fields are new */
 .sub-wrap { width: min(700px, 100%); display: flex; flex-direction: column; gap: 14px; }
 .sub-wrap.sub-sent { width: min(460px, 100%); }
 .sub-wrap .sub-btns { margin-top: 0; }
@@ -1103,7 +1059,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .sub-pic { cursor: pointer; }
 .sub-pic:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
-/* name plate: the name is typed straight into it */
 .subpop .mx-prof-namerow { justify-self: stretch; flex-wrap: nowrap; }
 .subpop .mx-prof-namerow::before { transition: background 0.2s; }
 .subpop .mx-prof-namerow:hover::before, .subpop .mx-prof-namerow:focus-within::before { background: rgba(var(--tc-edge), 0.85); }
@@ -1114,7 +1069,7 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .sub-name::placeholder { color: #fff; opacity: 0.38; }
 .sub-name:focus { outline: none; }
 @media (max-width: 640px) { .sub-name { font-size: 24px; } }
-/* the box that opens under a row of buttons */
+
 .subpop .sub-strip { margin-top: 0; }
 .subpop .sub-strip .sub-f { padding: 9px 12px; font-size: 15px; color: #fff; background: var(--pf-dark); border: 2px solid rgba(var(--tc-edge), 0.55); }
 .subpop .sub-strip .sub-f:hover, .subpop .sub-strip .sub-f:focus { border-color: rgb(var(--tc-hi)); }
@@ -1127,7 +1082,6 @@ html:has(.mx-prof[open]) { overflow: hidden; }
   .subpop .bl-note { order: 2; margin: 0; }
 }
 
-/* genre tags: the profile card's dark square labels; click one to remove it */
 .subpop .sub-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 18px; }
 .subpop .sub-chip, .subpop .sub-chip-in { font-family: inherit; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; line-height: 1.3; padding: 5px 12px; color: #e8e8f2; border-radius: 0; clip-path: none; }
 .subpop .sub-chip { cursor: pointer; background: var(--pf-dark); border: 1px solid rgba(var(--tc-edge), 0.5); text-transform: lowercase; }
@@ -1139,10 +1093,8 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .subpop .sub-chip-in::placeholder { color: #e8e8f2; opacity: 0.6; }
 .subpop .sub-chip-in:hover, .subpop .sub-chip-in:focus { outline: none; border-color: rgb(var(--tc-hi)); }
 
-/* the note about an artist that is already listed */
 .subpop .sub-existing { margin: 14px 0 0; padding: 10px 14px; border: 1px solid rgba(var(--tc-edge), 0.5); border-radius: 0; background: var(--pf-dark); color: #e8e8f2; }
 
-/* recent tracks: the profile card's song plates with a box in them; the frame is neutral until a link is typed, then takes the site's colour */
 .sub-song { cursor: text; }
 .sub-song .mx-song-t { display: block; }
 .sub-song-in {
@@ -1155,11 +1107,9 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .subpop .mx-prof-songs .sub-song:focus-within::before { background: color-mix(in srgb, var(--frame) 48%, rgb(var(--tc-panel))); }
 @media (max-width: 520px) { .sub-song-in::placeholder { font-size: 22px; } }
 
-/* request form: a platform with no link yet is greyed out; it comes back to colour on hover or while its box is open */
 .sub-pb { transition: filter 0.15s, opacity 0.15s; }
 .sub-pb.empty:not(:hover):not(:focus-visible):not([aria-pressed="true"]) { filter: grayscale(1) brightness(0.9); opacity: 0.55; }
 
-/* request form picture: hovering darkens it and shows a plain-text refresh arrow, since a click looks for another picture */
 .sub-pic { position: relative; }
 .sub-pic::after {
   content: "\21BB\FE0E"; color: #fff; font-family: system-ui, "Segoe UI Symbol", "DejaVu Sans", sans-serif; font-weight: 700; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center;
