@@ -2506,25 +2506,132 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       return '<a target="_blank" rel="noopener noreferrer" data-p="' + pvEsc(p[0]) + '"' + (u ? ' class="mx-direct" href="' + pvEsc(u) + '"' : ' href="' + pvEsc(p[1] + encodeURIComponent(r[0])) + '"') + ">" + pvEsc(p[0]) + "</a>";
     }).join("");
     var soc = [["Bluesky", "/assets/icons/social-bluesky.png"], ["Twitter", "/assets/icons/social-twitter.png"], ["Instagram", "/assets/icons/social-instagram.png"]].filter(function (x) { return typeof L[x[0]] === "string" && /^https:\/\//i.test(L[x[0]]); }).map(function (x) {
-      return '<a target="_blank" rel="noopener noreferrer" data-s="' + x[0] + '" href="' + pvEsc(L[x[0]]) + '"><img alt="" width="18" height="16" src="' + x[1] + '">' + x[0] + "</a>";
+      return '<a target="_blank" rel="noopener noreferrer" data-s="' + x[0] + '" href="' + pvEsc(L[x[0]]) + '"><img alt="" width="18" height="16" src="' + x[1] + '">' + (x[0] === "Instagram" ? "Insta" : x[0]) + "</a>";
     }).join("");
-    if (/^https?:\/\/\S+$/i.test(L.Website || "")) soc += '<a target="_blank" rel="noopener noreferrer" data-s="Website" data-p="Website" href="' + pvEsc(L.Website) + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg><span>Website</span></a>';
-    soc = soc ? '<div class="mx-menu mx-prof-links mx-prof-socials">' + soc + "</div>" : "";
+    var web = /^https?:\/\/\S+$/i.test(L.Website || "") ? '<a class="mx-web" target="_blank" rel="noopener noreferrer" data-p="Website" title="Website" aria-label="Website" href="' + pvEsc(L.Website) + '"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></svg></a>' : "";
+    var share = '<button type="button" class="mx-share mx-prof-share" title="Copy link to this artist" aria-label="Copy link to this artist"><svg class="i-link" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"/></svg></button>';
     var pic = /^https:\/\/\S+$/i.test(prof.pic || "") ? '<img alt="" referrerpolicy="no-referrer" src="' + pvEsc(prof.pic) + '">' : PV_AVATAR;
     var songs = (prof.songs || []).filter(function (x) { return x && (/^[A-Za-z0-9]{22}$/.test(x.id || "") || (x.u && parseSong(x.u) && parseSong(x.u).u)); }).slice(0, 6);
     var sh = "";
     if (songs.length) {
       sh = "<h3>" + (songs.every(function (x) { return x.t === "album"; }) ? "Latest releases" : "Top Songs") + "</h3>" + songs.map(function (x) {
         var oth = x.id ? null : parseSong(x.u), logo = oth ? { YouTube: "logo-ytmusic", Bandcamp: "logo-bandcamp", SoundCloud: "logo-soundcloud", Tidal: "logo-tidal", "Apple Music": "logo-apple-music" }[oth.p] : "logo-spotify";
-        return '<a class="mx-prof-song" target="_blank" rel="noopener noreferrer" href="' + (oth ? pvEsc(oth.u) : "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + pvEsc(x.id)) + '" title="' + pvEsc(x.n) + '"><span class="mx-song-t"><span>' + pvEsc(x.n) + '</span></span><small' + (logo ? '><img src="/assets/icons/' + logo + '.png" alt="" width="24" height="24">' : ' class="mx-song-plat">' + pvEsc(oth.p)) + '</small></a>';
+        return '<a class="mx-prof-song" target="_blank" rel="noopener noreferrer"' + (!oth && x.t === "playlist" ? ' data-pl="' + pvEsc(x.id) + '" data-pln="' + pvEsc(x.n) + '"' : "") + ' href="' + (oth ? pvEsc(oth.u) : "https://open.spotify.com/" + (x.t === "album" || x.t === "playlist" ? x.t : "track") + "/" + pvEsc(x.id)) + '" title="' + pvEsc(x.n) + '"><span class="mx-song-t"><span>' + pvEsc(x.n) + '</span></span><small' + (logo ? '><img src="/assets/icons/' + logo + '.png" alt="" width="24" height="24">' : ' class="mx-song-plat">' + pvEsc(oth.p)) + '</small></a>';
       }).join("");
     }
     var head = css.map(function (h) { return '<link rel="stylesheet" href="' + pvEsc(h) + '">'; }).join("");
     return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' + head +
-      '<style>.mx-prof[open]{animation:none}</style></head><body><dialog class="mx-prof" open><button type="button" class="mx-prof-x" aria-label="Close">\u00d7</button>' +
-      '<div class="mx-prof-top"><div class="mx-prof-pic">' + pic + '</div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2>' + pvEsc(r[0]) + '</h2></div>' +
-      '<div class="mx-menu mx-prof-links"' + (H.length >= PV_FIND.length ? " hidden" : "") + ">" + links + "</div>" + soc + "</div></div>" +
+      '<style>.mx-prof[open]{animation:none}</style></head><body><dialog class="mx-prof" open>' + (/^https:\/\/\S+$/i.test(prof.pic || "") ? '<div class="mx-prof-bg on" aria-hidden="true"><img alt="" referrerpolicy="no-referrer" src="' + pvEsc(prof.pic) + '"><i></i></div>' : '<div class="mx-prof-bg" aria-hidden="true"></div>') + '<button type="button" class="mx-prof-x" aria-label="Close">\u00d7</button>' +
+      '<div class="mx-prof-top"><div class="mx-prof-pic">' + pic + '</div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2>' + pvEsc(r[0]) + '</h2>' + share + web + '</div>' +
+      '<div class="mx-menu mx-prof-links"' + (!links && !soc ? " hidden" : "") + ">" + links + soc + '</div><div class="mx-menu mx-prof-links mx-prof-socials" hidden></div></div></div>' +
       '<div class="mx-genres"' + (gen.length ? "" : " hidden") + ">" + gen.map(function (g) { return "<span>" + pvEsc(g) + "</span>"; }).join("") + '</div><div class="mx-prof-songs">' + sh + "</div></dialog></body></html>";
+  }
+  // The frame has no scripts, so what music.js does with script on the real pop-up (picture-coloured frames, tilt of the plates, long titles that
+  // slide, the playlist drop-down) is done from here, on the frame's own page, once it has loaded.
+  function pvEnhance(frame, prof) {
+    var win = frame.contentWindow, doc = frame.contentDocument; if (!win || !doc) return;
+    var pop = doc.querySelector(".mx-prof"); if (!pop) return;
+    var url = /^https:\/\/\S+$/i.test((prof && prof.pic) || "") ? prof.pic : "";
+    function polyPts(str) {
+      var m = /polygon\((.*)\)\s*$/.exec(str || ""), out = [], d = 0, cur = "";
+      if (!m) return out;
+      for (var i = 0; i < m[1].length; i++) { var ch = m[1][i]; if (ch === "(") d++; else if (ch === ")") d--; if (ch === "," && !d) { out.push(cur.trim()); cur = ""; } else cur += ch; }
+      out.push(cur.trim()); return out;
+    }
+    function polyVal(expr, full) {
+      var e = expr.replace(/calc/g, "").replace(/(-?[\d.]+)%/g, function (_, n) { return "(" + n + "*" + full + "/100)"; }).replace(/px/g, "");
+      return /^[\d.\s+\-*\/()]+$/.test(e) ? Function("return " + e)() : 0;
+    }
+    function polyPair(pt, W, H) {
+      var parts = [], d = 0, cur = "";
+      for (var i = 0; i < pt.length; i++) { var ch = pt[i]; if (ch === "(") d++; else if (ch === ")") d--; if (ch === " " && !d) { if (cur) parts.push(cur); cur = ""; } else cur += ch; }
+      if (cur) parts.push(cur);
+      return [polyVal(parts[0] || "0", W), polyVal(parts[1] || "0", H)];
+    }
+    function slants() {
+      [].forEach.call(pop.querySelectorAll(".mx-prof-links a, .mx-prof-song, .mx-prof-namerow"), function (e) {
+        var W = e.offsetWidth, H = e.offsetHeight, cs = win.getComputedStyle(e), pts = polyPts(cs.getPropertyValue("--q").trim() || cs.getPropertyValue("--pf-q").trim());
+        if (!W || !H || pts.length < 2) return;
+        var a = polyPair(pts[0], W, H), b = polyPair(pts[1], W, H);
+        e.style.setProperty("--slant", (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI).toFixed(2) + "deg");
+      });
+    }
+    function overflow() {
+      [].forEach.call(pop.querySelectorAll(".mx-prof-song"), function (a) {
+        var box = a.querySelector(".mx-song-t"), inn = box && box.firstChild; if (!inn) return;
+        var over = Math.ceil(inn.scrollWidth - box.clientWidth);
+        if (over > 1) { a.style.setProperty("--mx-shift", "-" + over + "px"); a.style.setProperty("--mx-dur", Math.max(1.4, over / 55).toFixed(2) + "s"); a.classList.add("mx-over"); }
+        else { a.style.removeProperty("--mx-shift"); a.classList.remove("mx-over"); }
+      });
+    }
+    function rings() {
+      pop.classList.toggle("mx-ringed", !!url);
+      if (!url) return;
+      var pr = pop.getBoundingClientRect(), W = pop.clientWidth, H = pop.clientHeight;
+      [pop.querySelector(".mx-prof-pic"), pop.querySelector(".mx-prof-namerow")].concat([].slice.call(pop.querySelectorAll(".mx-genres > span"))).forEach(function (h) {
+        if (!h) return;
+        var l = h.querySelector(":scope > .mx-ringl"), im;
+        if (!l) {
+          l = doc.createElement("i"); l.className = "mx-ringl"; l.setAttribute("aria-hidden", "true");
+          im = doc.createElement("img"); im.alt = ""; im.referrerPolicy = "no-referrer"; l.appendChild(im); h.insertBefore(l, h.firstChild);
+        }
+        im = l.firstChild;
+        if (im.getAttribute("src") !== url) im.src = url;
+        var r = h.getBoundingClientRect();
+        im.style.left = (pr.left + pop.clientLeft - r.left) + "px"; im.style.top = (pr.top + pop.clientTop - r.top) + "px";
+        im.style.width = W + "px"; im.style.height = H + "px";
+      });
+    }
+    // playlist drop-down under the plate, as on the site (the songs come from the live site, so the playlist has to be saved on the artist already)
+    var box = null, plate = null, seq = 0, ARROW = '<svg class="rmenu-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
+    function item(u, label, note) {
+      var a = doc.createElement("a"), l = doc.createElement("span");
+      a.className = "rmenu-item"; a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer";
+      l.className = "rmenu-label"; l.textContent = label; a.appendChild(l);
+      if (note) { var n = doc.createElement("span"); n.className = "rmenu-note"; n.textContent = note; a.appendChild(n); }
+      a.insertAdjacentHTML("beforeend", ARROW); return a;
+    }
+    function place() {
+      if (!box || !plate) return;
+      var r = plate.getBoundingClientRect(), list = box.firstChild, vw = doc.documentElement.clientWidth, vh = win.innerHeight, width = Math.min(Math.max(r.width, 308), vw - 16);
+      box.style.width = width + "px";
+      box.style.left = Math.max(8, Math.min(r.left + (r.width - width) / 2, vw - width - 8)) + "px";
+      list.style.maxHeight = "none";
+      var need = box.offsetHeight, below = vh - r.bottom - 16, above = r.top - 16, up = need > below && above > below;
+      list.style.maxHeight = Math.max(96, up ? above : below) - 16 + "px";
+      box.classList.toggle("up", up);
+      box.style.top = (up ? r.top - 8 - box.offsetHeight : r.bottom + 8) + "px";
+    }
+    function closeMenu() { if (box) { box.remove(); box = null; plate = null; seq++; } }
+    function openMenu(a) {
+      var same = plate === a; closeMenu(); if (same) return;
+      var id = a.getAttribute("data-pl"), my = ++seq, list = doc.createElement("div");
+      box = doc.createElement("div"); box.className = "rmenu rmenu-pl"; box.setAttribute("role", "menu");
+      list.className = "rmenu-list";
+      for (var k = 0; k < 4; k++) { var sk = doc.createElement("i"); sk.className = "mx-pl-sk"; list.appendChild(sk); }
+      box.appendChild(list); pop.appendChild(box); plate = a; place();
+      fetch("/api/playlist?id=" + encodeURIComponent(id)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (d) {
+        if (my !== seq || !box) return;
+        list.innerHTML = "";
+        var tr = d && Array.isArray(d.tracks) ? d.tracks : [];
+        if (!tr.length) { var e = doc.createElement("p"); e.className = "mx-pl-msg"; e.textContent = "Couldn't load this playlist."; list.appendChild(e); }
+        tr.forEach(function (t) { if (/^[A-Za-z0-9]{22}$/.test(t.id || "")) list.appendChild(item("https://open.spotify.com/track/" + t.id, t.n, t.by)); });
+        list.appendChild(item("https://open.spotify.com/playlist/" + id, "Open on Spotify", ""));
+        place();
+      });
+    }
+    pop.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest(".mx-prof-song[data-pl]");
+      if (!a || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault(); openMenu(a);
+    });
+    doc.addEventListener("pointerdown", function (e) { if (box && !box.contains(e.target) && !(plate && plate.contains(e.target))) closeMenu(); }, true);
+    doc.addEventListener("keydown", function (e) { if (box && e.key === "Escape") { e.preventDefault(); closeMenu(); } }, true);
+    pop.addEventListener("scroll", place);
+    function all() { overflow(); slants(); rings(); place(); }
+    win.addEventListener("resize", all);
+    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(all);
+    all();
   }
   function openPreview(r, prof, note) {
     pvStyles().then(function (css) {
@@ -2540,7 +2647,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       bc.addEventListener("click", close); mask.addEventListener("click", function (e) { if (e.target === mask) close(); });
       document.addEventListener("keydown", key, true);
       [bd, bp, bc].forEach(function (b) { bar.appendChild(b); });
-      frame.className = "pvframe"; frame.title = "Pop-up preview"; frame.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox"); // no allow-scripts: nothing can run in it; same-origin only lets the site fonts load
+      frame.className = "pvframe"; frame.title = "Pop-up preview"; frame.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox"); // no allow-scripts: nothing can run inside it; same-origin lets the site fonts load and lets pvEnhance (below) draw the effects from outside
+      frame.addEventListener("load", function () { pvEnhance(frame, prof); });
       frame.srcdoc = pvHtml(r, prof, css);
       box.appendChild(bar); box.appendChild(frame); box.appendChild(el("div", "pvnote", note || ""));
       mask.appendChild(box); document.body.appendChild(mask); bc.focus();
@@ -2634,12 +2742,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   // Like the profile picture, song edits are saved when the form is submitted; the artist list itself still needs Save changes.
   var SONG_MAX = 6, pf = { sp: "", img: "", pic: "", songs: [], key: "", ready: true, seq: 0, sgSeq: 0 };
   function pfKey(img, songs, pic) { return JSON.stringify([img || "", pic || "", songs.map(function (s) { return [s.n, s.t, s.id, s.u]; })]); }
-  function songUrl(s) { return s && s.u ? s.u : s && s.id ? "https://open.spotify.com/" + (s.t === "album" ? "album" : "track") + "/" + s.id : ""; }
+  function songUrl(s) { return s && s.u ? s.u : s && s.id ? "https://open.spotify.com/" + (s.t === "album" || s.t === "playlist" ? s.t : "track") + "/" + s.id : ""; }
   var SONG_HOSTS = [["YouTube", /(^|\.)(youtube\.com|youtu\.be)$/i], ["Bandcamp", /(^|\.)bandcamp\.com$/i], ["SoundCloud", /(^|\.)soundcloud\.com$/i], ["Apple Music", /^music\.apple\.com$/i], ["Tidal", /(^|\.)tidal\.com$/i], ["Mixcloud", /(^|\.)mixcloud\.com$/i]];
-  // a pasted song link -> { t, id } for Spotify (a song or album link, spotify:track:ID, or just the 22-character ID), { p, u } for YouTube, Bandcamp, SoundCloud, Apple Music, Tidal or Mixcloud, or null
+  // a pasted song link -> { t, id } for Spotify (a song, album or playlist link, spotify:track:ID, or just the 22-character ID), { p, u } for YouTube, Bandcamp, SoundCloud, Apple Music, Tidal or Mixcloud, or null
   function parseSong(v) {
     v = String(v || "").trim();
-    var m = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album)\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/i.exec(v) || /^spotify:(track|album):([A-Za-z0-9]{22})$/i.exec(v);
+    var m = /open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist)\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/i.exec(v) || /^spotify:(track|album|playlist):([A-Za-z0-9]{22})$/i.exec(v);
     if (m) return { t: m[1].toLowerCase(), id: m[2] };
     if (/^[A-Za-z0-9]{22}$/.test(v)) return { t: "track", id: v };
     if (!v || v.length > 300 || /\s/.test(v)) return null;
@@ -2735,7 +2843,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     api("/api/admin/profile?name=" + encodeURIComponent(name)).then(function (p) {
       if (seq !== pf.seq) return;
       p = p || {};
-      var songs = (Array.isArray(p.songs) ? p.songs : []).map(function (s) { return s && s.u ? { n: String(s.n || ""), p: String(s.p || ""), u: String(s.u) } : { n: String((s && s.n) || ""), id: String((s && s.id) || ""), t: s && s.t === "album" ? "album" : "track" }; }).filter(function (s) { return s.n && (s.id || s.u); });
+      var songs = (Array.isArray(p.songs) ? p.songs : []).map(function (s) { return s && s.u ? { n: String(s.n || ""), p: String(s.p || ""), u: String(s.u) } : { n: String((s && s.n) || ""), id: String((s && s.id) || ""), t: s && (s.t === "album" || s.t === "playlist") ? s.t : "track" }; }).filter(function (s) { return s.n && (s.id || s.u); });
       pf.sp = p.sp || ""; pf.img = p.img || ""; pf.pic = p.pic || ""; pf.songs = songs; pf.key = pfKey(pf.img, songs, pf.pic); pf.ready = true;
       $("#aPic").value = pf.pic; picPrev();
       $("#aSongsBox").classList.remove("busy"); fillSongs(songs); songMsg(""); if (after) after();
@@ -4068,7 +4176,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     ai.appendChild(al);
     if (!s.update && (s.tracks || []).length) { // recent tracks they sent: they go on the artist's pop-up when approved
       var tk = el("div", "al");
-      s.tracks.forEach(function (t) { var a = el("a", null, "Recent track: " + t[0]); a.href = t[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; tk.appendChild(a); });
+      s.tracks.forEach(function (t) { var a = el("a", null, "Song/Album: " + t[0]); a.href = t[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; tk.appendChild(a); });
       ai.appendChild(tk);
     }
     if (!s.update && /^https:\/\/\S+$/i.test(s.pic || "")) { // the picture they picked for the card

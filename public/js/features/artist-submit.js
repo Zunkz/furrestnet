@@ -430,7 +430,7 @@
     function showExisting() {
       tins.forEach(function (t, n) {
         var x = exist[n];
-        t.placeholder = x && x.n ? x.n : T("js.sub.hint.track", "Recent track");
+        t.placeholder = x && x.n ? x.n : T("js.sub.hint.track", "Song/Album");
         if (!tvals[n].trim()) plate(n, x ? (x.id ? "Spotify" : x.p || "") : "");
       });
     }
@@ -444,11 +444,11 @@
     }
     for (i = 0; i < TRACK_SLOTS; i++) {
       (function (n) {
-        var lab = el("label", "mx-prof-song sub-song"), tw = el("span", "mx-song-t"), sm = el("small"), t = input("url", 300, T("js.sub.hint.track", "Recent track"));
+        var lab = el("label", "mx-prof-song sub-song"), tw = el("span", "mx-song-t"), sm = el("small"), t = input("url", 300, T("js.sub.hint.track", "Song/Album"));
         tvals.push("");
         t.className = "sub-song-in";
         if (n === 0) t.id = "subTrack";
-        t.setAttribute("aria-label", T("js.sub.tracks", "Recent tracks (optional)") + " #" + (n + 1));
+        t.setAttribute("aria-label", T("js.sub.tracks", "Song/Album (optional)") + " #" + (n + 1));
         t.addEventListener("input", function () {
           var s = siteOf(t.value.trim());
           tvals[n] = t.value;

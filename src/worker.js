@@ -7,7 +7,7 @@ import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
 import { onPublicPicfind } from "./picfind.js";
 import { blacklistLookup } from "./blocklist.js";
-import { servePublicProfile } from "./profiles.js";
+import { servePublicProfile, servePlaylist } from "./profiles.js";
 import { embedRequest, addEmbed } from "./embed.js";
 import { serveBanner, BANNER_PATH } from "./banners.js";
 import { track, isPageView } from "./analytics.js";
@@ -56,6 +56,7 @@ const handle = {
     }
     if (url.pathname === "/api/picfind" && request.method === "POST") return onPublicPicfind({ request, env });
     if (url.pathname === "/api/artist" && request.method === "GET" && env.ASSET_STORE) return servePublicProfile(request, env);
+    if (url.pathname === "/api/playlist" && request.method === "GET" && env.ASSET_STORE) return servePlaylist(request, env);
     const admin = await handleAdmin(request, env);
     if (admin) return admin;
     // Swapped files (admin panel) are served from R2; everything else comes from the static files.

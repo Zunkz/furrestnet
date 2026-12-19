@@ -4,13 +4,14 @@
 //   GET /api/artist?name=...   public, used by the pop-up (one artist at a time)
 //   /api/admin/profiles        list what is stored (GET) / save fetched profiles (PUT), used by the Artists tab
 import { logChange } from "./history.js";
+import { playlistTracks } from "./lookup.js";
 
 const KEY = "profiles.json";
 const MAX = 6000;
 const MAX_SONGS = 6; // the pop-up lists at most this many
 const lc = (s) => String(s).toLowerCase();
 
-/* Songs on the pop-up come from Spotify ({ n, id, t }, an id + "track" or "album") or from any of these sites ({ n, p, u }, a plain https link). */
+/* Songs on the pop-up come from Spotify ({ n, id, t }, an id + "track", "album" or "playlist") or from any of these sites ({ n, p, u }, a plain https link). */
 const SONG_HOSTS = [
   ["YouTube", /(^|\.)(youtube\.com|youtu\.be)$/i],
   ["Bandcamp", /(^|\.)bandcamp\.com$/i],
@@ -118,7 +119,7 @@ function cleanProfile(name, p) {
     const id = String((s && s.id) || "");
     const n = String((s && s.n) || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 150);
     if (!n) continue;
-    if (/^[A-Za-z0-9]{22}$/.test(id)) songs.push({ n, id, t: s.t === "album" ? "album" : "track" });
+    if (/^[A-Za-z0-9]{22}$/.test(id)) songs.push({ n, id, t: (s.t === "album" || s.t === "playlist" ? s.t : "track") });
     else {
       const it = songLink(s && s.u);
       if (it) songs.push({ n, p: it.p, u: it.u });
@@ -155,4 +156,19 @@ export async function saveProfiles(env, body, from) {
   if (one) await logChange(env, { kind: "profiles", summary: "Edited the profile of " + one, from });
   else if (n && body.log) await logChange(env, { kind: "profiles", summary: "Fetched artist pictures and songs for " + body.log + (Number(body.log) === 1 ? " artist" : " artists"), from });
   return { ok: true, saved: n, count: Object.keys(map).length };
+}
+
+/* GET /api/playlist?id=... (public): the songs in a Spotify playlist that is on an artist's pop-up. Other playlists are refused. */
+export async function servePlaylist(request, env) {
+  const id = (new URL(request.url).searchParams.get("id") || "").trim();
+  const res = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", "cache-control": status === 200 ? "public, max-age=300" : "no-store" } });
+  if (!/^[A-Za-z0-9]{22}$/.test(id)) return res({ error: "Bad request" }, 400);
+  const map = await loadProfiles(env);
+  const listed = Object.values(map).some((p) => p && Array.isArray(p.songs) && p.songs.some((s) => s && s.id === id && s.t === "playlist"));
+  if (!listed) return res({ error: "Not found" }, 404);
+  try {
+    return res(await playlistTracks(env, id));
+  } catch (e) {
+    return res({ error: (e && e.message) || "Lookup failed" }, (e && e.status) || 502);
+  }
 }

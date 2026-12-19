@@ -26,7 +26,7 @@ function withHidden(row) {
   return r;
 }
 
-const MAX_TRACK_LINKS = 4; // the "Recent tracks" slots on the request form
+const MAX_TRACK_LINKS = 4; // the "Song/Album" slots on the request form
 const KEY = "submissions.json";
 const MAX_PENDING = 100;
 const MAX_TRACKS = 200;
@@ -181,9 +181,9 @@ export async function onSubmitPost({ request, env }) {
     if (!raw) continue;
     let u;
     try { u = new URL(raw); } catch (_) {}
-    const m = u && u.protocol === "https:" && u.hostname.toLowerCase() === "open.spotify.com" && /\/(?:intl-[a-z-]+\/)?(track|album)\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/.exec(u.pathname);
+    const m = u && u.protocol === "https:" && u.hostname.toLowerCase() === "open.spotify.com" && /\/(?:intl-[a-z-]+\/)?(track|album|playlist)\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/.exec(u.pathname);
     const it = m ? null : songLink(raw);
-    if (!m && !it) return fail(`Track ${n + 1} needs to be a song or album link from Spotify, YouTube, Bandcamp, SoundCloud, Apple Music, Tidal or Mixcloud, starting with https://`, 400);
+    if (!m && !it) return fail(`Track ${n + 1} needs to be a song, album or playlist link from Spotify, YouTube, Bandcamp, SoundCloud, Apple Music, Tidal or Mixcloud, starting with https://`, 400);
     const t = m ? { p: "Spotify", t: m[1], id: m[2] } : { p: it.p, u: it.u };
     if (!tracks.some((x) => (x.id || x.u) === (t.id || t.u))) tracks.push(t);
   }
@@ -257,7 +257,7 @@ export async function describeSubmissions(env, url) {
   try { profs = await loadProfiles(env, true); } catch (_) {}
   const tracks = q.items.filter((s) => s.kind === "track").map((s) => ({ id: s.id, at: s.at, name: s.name || "", bluesky: s.bluesky || null, twitter: s.twitter || null, instagram: s.instagram || null, note: s.note || "", links: Array.isArray(s.links) ? s.links : [], more: s.more || 0 }));
   const submissions = q.items.filter((s) => s.row).map((s) => {
-    const tr = Array.isArray(s.tracks) ? s.tracks.map((x) => [x.p, x.id ? "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id : x.u]) : [];
+    const tr = Array.isArray(s.tracks) ? s.tracks.map((x) => [x.p, x.id ? "https://open.spotify.com/" + (x.t === "album" || x.t === "playlist" ? x.t : "track") + "/" + x.id : x.u]) : [];
     if (!s.update) return { id: s.id, at: s.at, tracks: tr, pic: s.pic || "", row: withHidden(s.row), contact: s.contact || "", note: s.note || "", dup: rows.has(lc(s.row[0])) };
     // links for an artist that is already listed: show the artist as it would be after approving, and which links are the new ones
     const cur = rows.get(lc(s.row[0]));
@@ -268,7 +268,7 @@ export async function describeSubmissions(env, url) {
     const offered = OFFERABLE.filter((p) => linkOf(o, p)).map((p) => [p, full(o, p), !!cur && !m.error && m.fresh.includes(p), cur && !m.error && (m.replaced || []).includes(p) ? full(cur, p) : ""]);
     const genresNew = !!cur && !m.error && !!m.genres;
     const prof = profs[lc(s.row[0])] || {};
-    const oldSongs = (Array.isArray(prof.songs) ? prof.songs : []).map((x) => [x.n || "", x.id ? "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id : x.u || ""]).filter((x) => x[1]);
+    const oldSongs = (Array.isArray(prof.songs) ? prof.songs : []).map((x) => [x.n || "", x.id ? "https://open.spotify.com/" + (x.t === "album" || x.t === "playlist" ? x.t : "track") + "/" + x.id : x.u || ""]).filter((x) => x[1]);
     return { id: s.id, at: s.at, tracks: tr, pic: s.pic || "", oldPic: prof.pic || prof.img || "", oldSongs, update: true, gone: !cur, genresNew, oldGenres: genresNew ? cur[1] || "" : "", noop: !!cur && !m.error && !m.fresh.length && !genresNew && !tr.length && !s.pic, row: m.error || !cur ? o : m.row, offered, contact: s.contact || "", note: s.note || "", dup: false };
   });
   return { tracks, submissions, platforms: PLATS };
@@ -287,7 +287,7 @@ async function addTracks(env, name, tracks, from) {
     if (!n && x.u) {
       try { n = decodeURIComponent(new URL(x.u).pathname.split("/").filter(Boolean).pop() || "").replace(/[-_+]+/g, " ").trim(); } catch (_) {}
     }
-    fresh.push(x.id ? { n: n || "Recent track", id: x.id, t: x.t === "album" ? "album" : "track" } : { n: n || "Recent track", p: x.p, u: x.u });
+    fresh.push(x.id ? { n: n || "Song/Album", id: x.id, t: (x.t === "album" || x.t === "playlist" ? x.t : "track") } : { n: n || "Song/Album", p: x.p, u: x.u });
   }
   const cur = await getProfile(env, name);
   const have = new Set((cur.songs || []).map((s) => s.id || s.u));

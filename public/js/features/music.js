@@ -300,7 +300,7 @@
   var SONG_HOSTS = { YouTube: /(^|\.)(youtube\.com|youtu\.be)$/i, Bandcamp: /(^|\.)bandcamp\.com$/i, SoundCloud: /(^|\.)soundcloud\.com$/i, "Apple Music": /^music\.apple\.com$/i, Tidal: /(^|\.)tidal\.com$/i, Mixcloud: /(^|\.)mixcloud\.com$/i };
   var SONG_LOGOS = { Spotify: "assets/icons/logo-spotify.png", YouTube: "assets/icons/logo-ytmusic.png", Bandcamp: "assets/icons/logo-bandcamp.png", SoundCloud: "assets/icons/logo-soundcloud.png", Tidal: "assets/icons/logo-tidal.png", "Apple Music": "assets/icons/logo-apple-music.png" };
   function songHref(x) {
-    if (/^[A-Za-z0-9]{22}$/.test(x.id || "")) return ["Spotify", "https://open.spotify.com/" + (x.t === "album" ? "album" : "track") + "/" + x.id];
+    if (/^[A-Za-z0-9]{22}$/.test(x.id || "")) return ["Spotify", "https://open.spotify.com/" + (x.t === "album" || x.t === "playlist" ? x.t : "track") + "/" + x.id];
     try { var u = new URL(x.u); if (u.protocol === "https:" && !u.username && SONG_HOSTS[x.p] && SONG_HOSTS[x.p].test(u.hostname)) return [x.p, u.href]; } catch (_) {}
     return null;
   }
@@ -320,6 +320,7 @@
       var a = document.createElement("a"), t = document.createElement("span"), ti = document.createElement("span"), sp = document.createElement("small");
       a.className = "mx-prof-song"; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-p", h[0]); a.setAttribute("data-artist", focusParam || "");
       a.href = h[1];
+      if (x.t === "playlist" && /^[A-Za-z0-9]{22}$/.test(x.id || "")) { a.setAttribute("data-pl", x.id); a.setAttribute("data-pln", x.n); }
       a.setAttribute("aria-label", T("js.mx.open.spotify", "Open {name} on Spotify", { name: x.n }).replace("Spotify", h[0])); a.title = x.n;
       t.className = "mx-song-t"; ti.textContent = x.n; t.appendChild(ti);
       if (SONG_LOGOS[h[0]]) { var lg = new Image(); lg.src = themed(SONG_LOGOS[h[0]]); lg.alt = ""; lg.width = 24; lg.height = 24; lg.draggable = false; sp.appendChild(lg); }
@@ -328,6 +329,88 @@
     });
     measureSongs();
   }
+  var plBox = null, plFor = null, plSeq = 0, plCache = {}, ARROW = '<svg class="rmenu-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
+  function plItem(url, label, note) {
+    var a = document.createElement("a"), l = document.createElement("span");
+    a.className = "rmenu-item"; a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("role", "menuitem");
+    l.className = "rmenu-label"; l.textContent = label; a.appendChild(l);
+    if (note) { var n = document.createElement("span"); n.className = "rmenu-note"; n.textContent = note; a.appendChild(n); }
+    a.insertAdjacentHTML("beforeend", ARROW);
+    return a;
+  }
+  function plPlace() {
+    if (!plBox || !plFor) return;
+    var r = plFor.getBoundingClientRect(), list = plBox.firstChild;
+    if (!r.width) return plClose();
+    var vw = document.documentElement.clientWidth, vh = window.innerHeight, width = Math.min(Math.max(r.width, 308), vw - 16);
+    plBox.style.width = width + "px";
+    plBox.style.left = Math.max(8, Math.min(r.left + (r.width - width) / 2, vw - width - 8)) + "px";
+    list.style.maxHeight = "none";
+    var need = plBox.offsetHeight, below = vh - r.bottom - 16, above = r.top - 16, up = need > below && above > below;
+    list.style.maxHeight = Math.max(96, up ? above : below) - 16 + "px";
+    plBox.classList.toggle("up", up);
+    plBox.style.top = (up ? r.top - 8 - plBox.offsetHeight : r.bottom + 8) + "px";
+  }
+  function plClose(refocus) {
+    if (!plBox) return;
+    var a = plFor;
+    plBox.remove(); plBox = null; plFor = null; plSeq++;
+    if (a) { a.removeAttribute("aria-expanded"); a.removeAttribute("aria-controls"); if (refocus) a.focus({ preventScroll: true }); }
+  }
+  function plRows(d, id) {
+    var list = plBox.firstChild;
+    list.removeAttribute("aria-busy"); list.innerHTML = "";
+    var tr = d && Array.isArray(d.tracks) ? d.tracks : [];
+    if (!tr.length) { var e = document.createElement("p"); e.className = "mx-pl-msg"; e.textContent = T("js.mx.pl.fail", "Couldn't load this playlist."); list.appendChild(e); }
+    tr.forEach(function (t) { if (/^[A-Za-z0-9]{22}$/.test(t.id || "")) list.appendChild(plItem("https://open.spotify.com/track/" + t.id, t.n, t.by)); });
+    list.appendChild(plItem("https://open.spotify.com/playlist/" + id, T("js.mx.pl.open", "Open on Spotify"), ""));
+    plPlace();
+  }
+  function openPlaylist(id, name, from, focusFirst) {
+    var same = plFor === from;
+    plClose();
+    if (same) return;
+    var seq = ++plSeq, box = document.createElement("div"), list = document.createElement("div");
+    box.className = "rmenu rmenu-pl"; box.id = "mxPlMenu"; box.setAttribute("role", "menu"); box.setAttribute("aria-label", name || "");
+    list.className = "rmenu-list"; list.setAttribute("aria-busy", "true");
+    for (var k = 0; k < 4; k++) { var sk = document.createElement("i"); sk.className = "mx-pl-sk"; sk.setAttribute("aria-hidden", "true"); list.appendChild(sk); }
+    box.appendChild(list);
+    prof.appendChild(box); // inside the pop-up so it shows above it
+    plBox = box; plFor = from;
+    from.setAttribute("aria-expanded", "true"); from.setAttribute("aria-controls", "mxPlMenu");
+    plPlace();
+    var done = function (d) {
+      if (d && Array.isArray(d.tracks) && d.tracks.length) plCache[id] = d;
+      if (seq !== plSeq || !plBox) return;
+      plRows(d, id);
+      if (focusFirst) { var f = plBox.querySelector("a"); if (f) f.focus({ preventScroll: true }); }
+    };
+    if (plCache[id]) done(plCache[id]);
+    else if (location.protocol === "file:" || !window.fetch) done(null);
+    else fetch("/api/playlist?id=" + id).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(done);
+  }
+  pSongs.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest(".mx-prof-song[data-pl]");
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    openPlaylist(a.getAttribute("data-pl"), a.getAttribute("data-pln"), a, e.detail === 0);
+  });
+  document.addEventListener("pointerdown", function (e) { if (plBox && !plBox.contains(e.target) && !(plFor && plFor.contains(e.target))) plClose(); }, true);
+  document.addEventListener("keydown", function (e) {
+    if (!plBox) return;
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); plClose(true); return; }
+    if (e.key === "Tab") { plClose(); return; }
+    var links = [].slice.call(plBox.querySelectorAll("a")), at = links.indexOf(document.activeElement);
+    if (at < 0 && document.activeElement !== plFor) return;
+    var to = e.key === "ArrowDown" ? at + 1 : e.key === "ArrowUp" ? at - 1 : e.key === "Home" ? 0 : e.key === "End" ? links.length - 1 : null;
+    if (to === null || !links.length) return;
+    e.preventDefault();
+    links[(to + links.length) % links.length].focus();
+  }, true);
+  prof.addEventListener("scroll", plPlace);
+  addEventListener("resize", plPlace);
+  addEventListener("hashchange", function () { plClose(); });
+  prof.addEventListener("close", function () { plClose(); });
   function loadProfile(c) {
     var k = c._n.toLowerCase();
     if (profCache[k] && Date.now() - (profAt[k] || 0) < 60000) return Promise.resolve(profCache[k]);

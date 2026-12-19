@@ -266,7 +266,7 @@ export async function handleAdmin(request, env) {
     if (!name) return json({ error: "Bad request" }, 400);
     return json(await getProfile(env, name));
   }
-  // title of a pasted Spotify song / album link
+  // title of a pasted Spotify song / album / playlist link
   if (route === "songtitle" && request.method === "POST") {
     let body = {};
     try {
@@ -283,7 +283,7 @@ export async function handleAdmin(request, env) {
     const id = String(body.id || "");
     if (!/^[A-Za-z0-9]{22}$/.test(id)) return json({ error: "Bad request" }, 400);
     try {
-      return json(await spotifyItem(env, id, body.type === "album" ? "album" : "track"));
+      return json(await spotifyItem(env, id, body.type === "album" || body.type === "playlist" ? body.type : "track"));
     } catch (e) {
       return json({ error: (e && e.message) || "Lookup failed", ...(e && e.retryAfter ? { retryAfter: e.retryAfter } : {}) }, (e && e.status) || 502);
     }
