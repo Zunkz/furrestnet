@@ -364,6 +364,13 @@
     a.insertAdjacentHTML("beforeend", ARROW);
     return a;
   }
+  function plTheme(box) {
+    var bg = document.createElement("div"), im = new Image(), shade = document.createElement("i");
+    bg.className = "mx-prof-bg mx-pl-bg"; bg.setAttribute("aria-hidden", "true");
+    im.alt = ""; im.referrerPolicy = "no-referrer"; im.decoding = "async"; im.draggable = false; im.src = ringUrl;
+    bg.appendChild(im); bg.appendChild(shade); box.appendChild(bg);
+    box.classList.add("mx-themed"); void bg.offsetWidth; bg.classList.add("on");
+  }
   function plPlace() {
     if (!plBox || !plFor) return;
     var r = plFor.getBoundingClientRect(), list = plBox.firstChild;
@@ -407,6 +414,7 @@
     box.appendChild(list);
     prof.appendChild(box); // inside the pop-up (the pop-up blocks everything outside it), then lifted into the top layer so the card can't clip it
     try { box.setAttribute("popover", "manual"); box.showPopover(); } catch (_) { box.removeAttribute("popover"); }
+    if (ringUrl) plTheme(box);
     plBox = box; plFor = from;
     var room = window.innerHeight - from.getBoundingClientRect().bottom - 16;
     if (room < 260 && document.documentElement.clientWidth > 640) prof.scrollTop += 260 - room;

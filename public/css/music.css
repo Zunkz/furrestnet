@@ -1136,3 +1136,12 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 .mx-pl-sk { display: block; flex: none; height: 52px; background-image: linear-gradient(100deg, rgba(var(--tc-edge), 0.16) 30%, rgba(var(--tc-edge), 0.34) 50%, rgba(var(--tc-edge), 0.16) 70%); background-size: 250% 100%; animation: mxshimmer 1.4s linear infinite; }
 .mx-pl-msg { margin: 0; padding: 4px 2px; color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .mx-pl-sk { animation: none; } }
+
+/* album / playlist pop-up wearing the artist card's picture theme */
+.rmenu-pl.mx-themed, .rmenu-pl.mx-themed[popover] { border: 0; background: none; }
+.rmenu-pl.mx-themed .rmenu-list { position: relative; }
+.rmenu-pl.mx-themed .rmenu-item { --frame: rgba(255, 255, 255, 0.26); --fill: var(--pf-dark); }
+.rmenu-pl.mx-themed .rmenu-item:hover, .rmenu-pl.mx-themed .rmenu-item:focus-visible { --frame: #1ed760; --fill: color-mix(in srgb, #1ed760 35%, rgb(var(--tc-panel))); }
+.rmenu-pl.mx-themed .rmenu-item:focus-visible { --frame: #fff; }
+.rmenu-pl.mx-themed .rmenu-note { color: #e8e8f2; }
+.rmenu-pl.mx-themed .mx-pl-sk { background-image: linear-gradient(100deg, rgba(255, 255, 255, 0.08) 30%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0.08) 70%); background-size: 250% 100%; }
