@@ -1977,5 +1977,10 @@ html #radio #spot.sp-themed .qbtn:focus-visible::after { background: #fff; }
 /* clicking the artist name opens their artist card */
 #spot .spn .spa { color: inherit; text-decoration: none; cursor: pointer; }
 #spot .spn .spa::after { content: ""; position: absolute; inset: 0; z-index: 2; }
-#spot .spn:has(.spa:hover), #spot .spn:has(.spa:focus-visible) { filter: brightness(1.18); }
+html #radio #spot .spn { --pf-q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%); --tilt: 0.7deg; transform: rotate(var(--tilt)); transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1); }
+html #radio #spot .spn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: transparent; pointer-events: none; clip-path: polygon(evenodd, 0 0, 100% 3%, 99% 100%, 1% 97%, 0 0, 3px 3px, calc(100% - 3px) calc(3% + 3px), calc(99% - 3px) calc(100% - 3px), calc(1% + 3px) calc(97% - 3px), 3px 3px); }
+html #radio #spot .spn:hover, html #radio #spot .spn:has(.spa:focus-visible) { transform: translateY(-3px) rotate(calc(var(--tilt) - 1deg)); }
+html #radio #spot .spn:hover::before, html #radio #spot .spn:has(.spa:focus-visible)::before { background: rgb(var(--tc-hi)); }
+html #radio #spot .spn:has(.spa:focus-visible)::before { background: #fff; }
+html #radio #spot .spn:active { transform: rotate(var(--tilt)) scale(0.98); transition-duration: 0.08s; }
 #spot .spn .spa:focus-visible { outline: none; }
