@@ -1984,3 +1984,7 @@ html #radio #spot .spn:hover::before, html #radio #spot .spn:has(.spa:focus-visi
 html #radio #spot .spn:has(.spa:focus-visible)::before { background: #fff; }
 html #radio #spot .spn:active { transform: rotate(var(--tilt)) scale(0.98); transition-duration: 0.08s; }
 #spot .spn .spa:focus-visible { outline: none; }
+
+/* Request a track: bigger label and a playlist-note icon */
+html #radio #listen .rlinks .rrow2 .rbtn-req .rico svg { stroke-width: 2.6; }
+html #radio #listen .rlinks .rrow2 .rbtn-req .rlab { font-size: 1.22em; white-space: normal; }
