@@ -1,7 +1,7 @@
 (function () {
   var radio = document.getElementById("radio"), music = document.getElementById("music");
   if (!radio || !music) return;
-  var NEED = 40, NEED_TOUCH = 40, GAP = 180, HOLD = 120, busy = false, hold = 0, acc = 0, lastW = 0, lastTouch = 0, gzone = "", ty0 = null, tz = "", settleT = 0, prevY = window.pageYOffset;
+  var NEED = 40, NEED_TOUCH = 40, GAP = 180, HOLD = 120, busy = false, hold = 0, acc = 0, lastW = 0, lastTouch = 0, gzone = "", ty0 = null, tz = "", settleT = 0, prevY = window.pageYOffset, de = document.documentElement, anchor = "", pinTo = null, pinUntil = 0;
 
   function active() {
     if (!radio.classList.contains("on") || !music.classList.contains("on")) return false;
@@ -20,20 +20,38 @@
     return "index";
   }
   function instant() { return (window.__lowfx && window.__lowfx()) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
-  function snap(top) {
-    busy = true; acc = 0;
-    var inst = instant(), t0 = performance.now();
+  function setBusy(v) { busy = v; de.style.touchAction = v ? "none" : ""; } // a new touch can't start dragging the page while it glides
+  // remember which edge the page is resting on, so a change of screen height (browser toolbar, rotation) can keep it there
+  function note() {
+    var z = zone();
+    if (z === "indexTop") anchor = "index"; else if (z === "hero") anchor = "hero"; else if (z !== "between") anchor = "";
+  }
+  // to: a number, or a function giving the target (the Index moves when the screen height changes while gliding)
+  function snap(to) {
+    var get = typeof to === "function" ? to : function () { return to; };
+    setBusy(true); acc = 0;
+    var inst = instant(), t0 = performance.now(), top = get(), byTouch = performance.now() - lastTouch < 2000;
     window.scrollTo({ top: top, behavior: inst ? "instant" : "smooth" });
     (function wait() {
-      if (inst || Math.abs(window.pageYOffset - top) <= 1 || performance.now() - t0 > 700) { setTimeout(function () { busy = false; hold = performance.now() + (inst ? 0 : HOLD); }, 0); return; }
+      var now = get();
+      if (now !== top) { top = now; window.scrollTo({ top: top, behavior: inst ? "instant" : "smooth" }); }
+      if (inst || Math.abs(window.pageYOffset - top) <= 1 || performance.now() - t0 > 1000) {
+        setTimeout(function () {
+          setBusy(false); hold = performance.now() + (inst ? 0 : HOLD); note();
+          // the finger's own momentum can carry on after landing: hold the page on its target for a moment
+          if (byTouch) { pinTo = get; pinUntil = performance.now() + 700; }
+        }, 0);
+        return;
+      }
       requestAnimationFrame(wait);
     })();
   }
-  window.__gateTo = function (where) { snap(where === "index" ? indexTop() : 0); };
+  window.__gateTo = function (where) { snap(where === "index" ? indexTop : function () { return 0; }); };
   function skip(t) { return !!(t && t.closest && t.closest(".rmenu-list, .mx-menu, .mx-pop, input, textarea, select, [contenteditable]")); }
 
   window.addEventListener("wheel", function (e) {
     if (e.ctrlKey || e.defaultPrevented || !active() || skip(e.target)) return;
+    pinTo = null;
     var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
     if (!dy || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     var now = performance.now(), z = zone();
@@ -46,17 +64,17 @@
     var down = dy > 0;
     if (z === "hero" && down) {
       e.preventDefault(); acc += dy;
-      if (acc >= NEED) snap(indexTop());
+      if (acc >= NEED) snap(indexTop);
     } else if (z === "indexTop" && !down) {
       e.preventDefault(); acc -= dy;
-      if (acc >= NEED) snap(heroMax());
+      if (acc >= NEED) snap(heroMax);
     }
   }, { passive: false });
 
   // Touch: the page follows the finger past the lock; on release it goes on to the other page if it was dragged far enough (or flicked), else it springs back.
   var dragging = false, tY = 0, tT = 0, tV = 0, FLICK = 0.5; // tV: finger speed in px/ms, positive = finger moving up
   window.addEventListener("touchstart", function (e) {
-    lastTouch = performance.now(); tV = 0;
+    lastTouch = performance.now(); tV = 0; pinTo = null;
     ty0 = e.touches.length === 1 ? e.touches[0].clientY : null;
     tz = ty0 === null || !active() || skip(e.target) ? "" : zone();
     dragging = tz === "hero" || tz === "indexTop";
@@ -64,7 +82,6 @@
   }, { passive: true });
   window.addEventListener("touchmove", function (e) {
     var now = performance.now(); lastTouch = now;
-    if (busy) { if (e.cancelable) e.preventDefault(); return; }
     if (!dragging || e.touches.length !== 1) return;
     var y = e.touches[0].clientY;
     if (now > tT) { tV = 0.6 * tV + 0.4 * ((tY - y) / (now - tT)); tY = y; tT = now; }
@@ -73,13 +90,14 @@
     lastTouch = performance.now();
     var was = dragging, z0 = tz; dragging = false; ty0 = null;
     if (!was || busy || !active()) return;
+    if (performance.now() - tT > 80) tV = 0; // the finger had stopped before it lifted: not a flick
     var hm = heroMax(), it = indexTop(), y = window.pageYOffset;
     if (z0 === "hero") {
       var down = y - hm;
-      if (down > 2) snap(down >= NEED_TOUCH || tV > FLICK ? it : hm);
+      if (down > 2) snap(down >= NEED_TOUCH || tV > FLICK ? indexTop : heroMax);
     } else if (z0 === "indexTop") {
       var up = it - y;
-      if (up > 2) snap(up >= NEED_TOUCH || tV < -FLICK ? hm : it);
+      if (up > 2) snap(up >= NEED_TOUCH || tV < -FLICK ? heroMax : indexTop);
     }
   }
   window.addEventListener("touchend", release, { passive: true });
@@ -89,9 +107,10 @@
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || busy || !active()) return;
     var t = e.target, tag = t && t.tagName;
     if (skip(t) || (tag === "BUTTON" || tag === "A" || tag === "SUMMARY") && e.key === " ") return;
+    pinTo = null;
     var z = zone();
-    if (z === "hero" && (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " " || e.key === "End")) { e.preventDefault(); snap(indexTop()); }
-    else if (z === "indexTop" && (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "Home")) { e.preventDefault(); snap(heroMax()); }
+    if (z === "hero" && (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " " || e.key === "End")) { e.preventDefault(); snap(indexTop); }
+    else if (z === "indexTop" && (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "Home")) { e.preventDefault(); snap(heroMax); }
   });
 
   // Any other way of scrolling that stops between the two (a flick, dragging the scrollbar) settles on the nearer one.
@@ -103,12 +122,28 @@
       if (prevY >= it - 2 && y < it - 2 && y > hm + 2) { window.scrollTo({ top: it, behavior: "instant" }); y = it; }
       else if (prevY <= hm + 2 && y > hm + 2 && y < it - 2) { window.scrollTo({ top: hm, behavior: "instant" }); y = hm; }
     }
+    if (pinTo && !busy && !dragging) {
+      if (now < pinUntil) { var pt = pinTo(); if (Math.abs(y - pt) > 1) { window.scrollTo({ top: pt, behavior: "instant" }); y = pt; } }
+      else pinTo = null;
+    }
     prevY = y;
     clearTimeout(settleT);
     settleT = setTimeout(function () {
-      if (busy || dragging || !active() || zone() !== "between") return;
+      if (busy || dragging || !active()) return;
+      if (zone() !== "between") { note(); return; }
       var hm = heroMax(), it = indexTop();
-      snap(window.pageYOffset > (hm + it) / 2 ? it : hm);
+      snap(window.pageYOffset > (hm + it) / 2 ? indexTop : heroMax);
     }, 160);
   }, { passive: true });
+
+  // A change of screen height (the phone's browser toolbar sliding away, turning the phone) moves the Index: stay on its top edge.
+  function relayout() {
+    var a = document.activeElement, tag = a && a.tagName;
+    if (busy || dragging || !active() || anchor !== "index" || tag === "INPUT" || tag === "TEXTAREA") return;
+    var it = indexTop();
+    if (Math.abs(window.pageYOffset - it) > 1) window.scrollTo({ top: it, behavior: "instant" });
+  }
+  window.addEventListener("resize", relayout);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", relayout);
+  note();
 })();
