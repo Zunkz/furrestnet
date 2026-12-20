@@ -2407,6 +2407,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var web = cleanWebsite($("#aWebsite").value);
     if (web === null) { if (!err) err = WEB_ERR; } else if (web) { links.Website = web; nl++; }
     if (err) return { error: err };
+    // hidden socials / website have no tick box in this form: keep what the artist already had
+    var prevH = aEdit ? aEdit.row[6] : aSubUpd ? aSubUpd[6] : null;
+    SOCIALS.concat(["Website"]).forEach(function (k) { if (Array.isArray(prevH) && prevH.indexOf(k) >= 0 && hidden.indexOf(k) < 0) hidden.push(k); });
     var name = $("#aName").value.replace(/\s+/g, " ").trim();
     var g = $("#aGenres").value.split(",").map(function (x) { return x.replace(/\s+/g, " ").trim().toUpperCase(); }).filter(Boolean);
     g = g.filter(function (x, i) { return g.indexOf(x) === i; });
@@ -3264,7 +3267,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var hl = Array.isArray(o.hidden) ? o.hidden : String(o.hidden == null ? "" : o.hidden).split(/[,;|]/);
     hl = hl.map(function (x) { return String(x).trim().toLowerCase(); });
     var plats = P.filter(function (p) { return pl.indexOf(p.toLowerCase()) >= 0 || links[p] || (p === "Spotify" && sp); });
-    var hidden = P.filter(function (p) { return hl.indexOf(p.toLowerCase()) >= 0; });
+    var hidden = P.concat(SOCIALS, ["Website"]).filter(function (p) { return hl.indexOf(p.toLowerCase()) >= 0; });
     var radio = o.radio === true || /^(1|y|yes|true|x|✓)$/i.test(String(o.radio == null ? "" : o.radio).trim());
     var r = [name, g.join(", "), plats.join(",")];
     if (radio || sp || nl || hidden.length) r.push(radio ? 1 : 0);
@@ -4210,7 +4213,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function buildBulkPlats() {
     var box = $("#bPlats"); if (!adata || box.dataset.n === String(APL().length)) return;
     box.dataset.n = APL().length; box.innerHTML = "";
-    APL().forEach(function (p) {
+    APL().concat(SOCIALS, ["Website"]).forEach(function (p) {
       var l = el("label"), c = document.createElement("input"); c.type = "checkbox"; c.value = p; l.appendChild(c); l.appendChild(document.createTextNode(" " + p)); box.appendChild(l);
     });
   }

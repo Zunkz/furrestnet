@@ -123,7 +123,7 @@ export function cleanRow(r) {
   const hasLinks = Object.keys(links).length > 0;
   // platforms switched off for this artist (left out of their "Find on…" menu); everything else shows
   const rawHidden = r.hidden ?? r[6];
-  const hidden = Array.isArray(rawHidden) ? PLATS.filter((x) => rawHidden.includes(x)) : [];
+  const hidden = Array.isArray(rawHidden) ? [...PLATS, ...SOCIALS, "Website"].filter((x) => rawHidden.includes(x)) : [];
   const hasHidden = hidden.length > 0;
   const plats = PLATS.filter((x) => platforms.split(",").includes(x) || links[x] || (x === "Spotify" && sp)).join(",");
   const row = [name, genres, plats];
