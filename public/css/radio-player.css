@@ -1135,7 +1135,7 @@ html.lowfx #npBox.hist #npHistPanel {
 #radio #listen .rbtn:focus-visible .rarr-go,
 #radio #rside .rreq .rbtn:hover .rarr-go,
 #radio #rside .rreq .rbtn:focus-visible .rarr-go {
-  transform: translateX(4px);
+  transform: translateY(4px);
 }
 #radio #listen .rbtn:active,
 #radio #rside .rreq .rbtn:active {

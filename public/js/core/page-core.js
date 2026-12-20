@@ -6,8 +6,9 @@ window.FURREST_MOBILE_MQ =
   function show() {
     var h = __route();
     var v = views.indexOf(h) > -1 ? h : "home";
+    // The Radio page and the Music Index are one page: the Index sits under the Radio hero (/music/index/ is the same page, scrolled down to it).
     views.forEach(function (n) {
-      document.getElementById(n).classList.toggle("on", n === v);
+      document.getElementById(n).classList.toggle("on", n === v || (n === "music" && v === "radio") || (n === "radio" && v === "music"));
     });
     if (phys && phys.mode !== modeNow()) goHome();
     Array.prototype.forEach.call(
@@ -424,6 +425,15 @@ window.FURREST_MOBILE_MQ =
     });
     var cur0 = document.querySelector(".view.on"),
       dirV = cur0 && views.indexOf(v) < views.indexOf(cur0.id) ? -1 : 1;
+    // Radio <-> Music Index is the same page: no page swap, just scroll to the Index or back to the top.
+    if (cur0 && (cur0.id === "radio" || cur0.id === "music") && (v === "radio" || v === "music")) {
+      show();
+      var mx = document.getElementById("music");
+      if (window.__gateTo) window.__gateTo(v === "music" ? "index" : "hero");
+      else if (v === "music" && mx) mx.scrollIntoView({ behavior: window.__lowfx() ? "instant" : "smooth" });
+      else window.scrollTo({ top: 0, behavior: window.__lowfx() ? "instant" : "smooth" });
+      return;
+    }
     if (drag) {
       var td = performance.now();
       pageTransition(tok, v, dirV, function () {
@@ -1201,6 +1211,11 @@ window.FURREST_MOBILE_MQ =
   );
   buildMask(L);
   show();
+  if (__route() === "music") {
+    var toIndex = function () { var mx = document.getElementById("music"); if (mx && __route() === "music" && window.pageYOffset < 4) window.scrollTo({ top: mx.getBoundingClientRect().top + window.pageYOffset, behavior: "instant" }); };
+    toIndex();
+    window.addEventListener("load", function () { toIndex(); setTimeout(toIndex, 300); });
+  }
   void bub.offsetWidth;
   bub.classList.remove("nt0");
   snap();

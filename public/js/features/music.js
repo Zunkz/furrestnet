@@ -5,7 +5,16 @@
   var me = document.currentScript && document.currentScript.src,
     vq = me && me.indexOf("?") > -1 ? me.slice(me.indexOf("?")) : "",
     started = false;
-  function onMusic() { return typeof __route === "function" && __route() === "music"; }
+  // The Index sits under the Radio hero on the Radio page (/music), and /music/index/ is the same page scrolled down to it
+  function onMusic() { var r = typeof __route === "function" ? __route() : ""; return r === "music" || r === "radio"; }
+  var INDEX_PARAMS = ["q", "genre", "platform", "radio", "new", "match", "sort", "artist"];
+  // true when the page was opened for the Index itself: /music/index/, /artist/<name> or a link with filters in it
+  function wantedNow() {
+    if (typeof __route === "function" && __route() === "music") return true;
+    var sp = new URLSearchParams(location.search), hit = false;
+    sp.forEach(function (v, k) { if (INDEX_PARAMS.indexOf(k.toLowerCase()) > -1) hit = true; });
+    return hit;
+  }
   function loadData(cb) {
     if (window.FM_ARTISTS) return cb();
     var sc = document.createElement("script");
@@ -27,19 +36,14 @@
     [].forEach.call(g.querySelectorAll(".mx-skel"), function (e) { e.remove(); });
     g.removeAttribute("aria-busy");
   }
+  var near = false, scrolled = false;
   function check() {
-    if (started || !onMusic()) return;
+    if (started || !onMusic() || !(near || wantedNow())) return;
     started = true;
     var c = document.getElementById("mxCount");
     if (c) c.textContent = T("js.mx.loading", "Loading artists…");
     showSkeleton();
     loadData(init);
-  }
-  function warm() {
-    if (started || window.FM_ARTISTS) return;
-    var l = document.createElement("link");
-    l.rel = "prefetch"; l.as = "script"; l.href = "js/data/artists.js" + vq;
-    document.head.appendChild(l);
   }
   function init() {
   var $ = function (id) { return document.getElementById(id); };
@@ -887,7 +891,15 @@
   if (focusName) showFocus(focusName);
   if (focusName) openProfile(findCard(focusName)[0]);
   }
+  // The artists load when the Index comes close to the screen (scrolling down the Radio page), not when the page opens
+  showSkeleton();
+  if (window.IntersectionObserver) {
+    // "near" = within 160px of the screen's bottom edge once the person has scrolled, or any part of it already on screen
+    var close = false, top = 0;
+    var seen = function () { near = close && (scrolled || top < innerHeight - 2); if (near) check(); };
+    new IntersectionObserver(function (es) { es.forEach(function (e) { close = e.isIntersecting; top = e.boundingClientRect.top; seen(); }); }, { rootMargin: "0px 0px 160px 0px" }).observe(root);
+    addEventListener("scroll", function () { if (!scrolled && pageYOffset > 0) { scrolled = true; seen(); } }, { passive: true });
+  } else near = true;
   check();
   addEventListener("hashchange", check);
-  if (!started) (window.requestIdleCallback || function (f) { setTimeout(f, 2500); })(warm);
 })();
