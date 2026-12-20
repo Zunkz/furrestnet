@@ -421,7 +421,7 @@ html.mx-lock { overflow: hidden !important; scrollbar-gutter: stable; overscroll
 .mx-copied .i-link { display: none; }
 .mx-copied .i-ok { display: block; }
 .mx-toast {
-  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 60; max-width: calc(100vw - 32px); padding: 12px 22px 9px; text-align: center;
+  position: fixed; inset: auto auto calc(24px + env(safe-area-inset-bottom, 0px)) 50%; margin: 0; width: max-content; height: auto; overflow: visible; z-index: 60; max-width: calc(100vw - 32px); padding: 12px 22px 9px; text-align: center;
   font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; color: #fff; pointer-events: none;
   background: rgba(var(--tc-panel), 0.98); border: 3px solid rgba(var(--tc-edge), 0.6); clip-path: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
   opacity: 0; transform: translate(-50%, 14px); transition: opacity 0.2s, transform 0.2s;

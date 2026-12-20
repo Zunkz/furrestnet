@@ -829,7 +829,7 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { openPanel(false); fbtn.focus(); } });
   document.addEventListener("click", function (e) { if (!panel.hidden && !e.target.closest("#mxBar")) openPanel(false); });
   
-  var PARAMS = ["q", "genre", "platform", "radio", "new", "match", "sort", "artist"], booting = true, quiet = false, focusParam = "", toastEl, toastT;
+  var PARAMS = ["q", "genre", "platform", "radio", "new", "match", "sort", "artist"], booting = true, quiet = false, focusParam = "", toastEl, toastT, toastH;
   function enc(list) { return list.map(encodeURIComponent).join(","); }
   function stateQuery() {
     var parts = [], text = q.value.trim().replace(/\s+/g, " "), g = Object.keys(selG), p = Object.keys(selP);
@@ -880,11 +880,16 @@
     writeUrl(qs);
   }
   function toast(msg) {
-    if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "mx-toast"; toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); document.body.appendChild(toastEl); }
+    if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "mx-toast"; toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); if (toastEl.showPopover) toastEl.setAttribute("popover", "manual"); document.body.appendChild(toastEl); }
     toastEl.textContent = "";
-    clearTimeout(toastT);
+    clearTimeout(toastT); clearTimeout(toastH);
+    // a popover sits in the top layer, so the message shows above an open artist card and its blur
+    try { if (toastEl.showPopover) { if (toastEl.matches(":popover-open")) toastEl.hidePopover(); toastEl.showPopover(); } } catch (_) {}
     setTimeout(function () { toastEl.textContent = msg; toastEl.classList.add("on"); }, 20);
-    toastT = setTimeout(function () { toastEl.classList.remove("on"); }, 2400);
+    toastT = setTimeout(function () {
+      toastEl.classList.remove("on");
+      toastH = setTimeout(function () { try { if (toastEl.matches(":popover-open")) toastEl.hidePopover(); } catch (_) {} }, 300);
+    }, 2400);
   }
   function flash(btn) { btn.classList.add("mx-copied"); setTimeout(function () { btn.classList.remove("mx-copied"); }, 1600); }
   function copyLink(url, btn, msg) {
