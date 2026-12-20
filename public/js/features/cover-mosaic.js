@@ -106,7 +106,7 @@
   }
   function preloadRest() {
     var c = navigator.connection;
-    if (preloading || (c && c.saveData)) return;
+    if (preloading || (c && (c.saveData || /(^|-)[23]g$/.test(c.effectiveType || "")))) return; // the other sheets are fetched ahead of time only on a fast, unmetered-looking connection
     preloading = true;
     (function next(s) {
 

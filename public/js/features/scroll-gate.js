@@ -1,7 +1,7 @@
 (function () {
   var radio = document.getElementById("radio"), music = document.getElementById("music");
   if (!radio || !music) return;
-  var NEED = 40, NEED_TOUCH = 40, GAP = 180, HOLD = 450, busy = false, hold = 0, acc = 0, lastW = 0, lastTouch = 0, gzone = "", ty0 = null, tz = "", settleT = 0, prevY = window.pageYOffset;
+  var NEED = 40, NEED_TOUCH = 40, GAP = 180, HOLD = 120, busy = false, hold = 0, acc = 0, lastW = 0, lastTouch = 0, gzone = "", ty0 = null, tz = "", settleT = 0, prevY = window.pageYOffset;
 
   function active() {
     if (!radio.classList.contains("on") || !music.classList.contains("on")) return false;
@@ -25,7 +25,7 @@
     var inst = instant(), t0 = performance.now();
     window.scrollTo({ top: top, behavior: inst ? "instant" : "smooth" });
     (function wait() {
-      if (inst || Math.abs(window.pageYOffset - top) <= 1 || performance.now() - t0 > 1400) { setTimeout(function () { busy = false; hold = performance.now() + (inst ? 0 : HOLD); }, inst ? 0 : 120); return; }
+      if (inst || Math.abs(window.pageYOffset - top) <= 1 || performance.now() - t0 > 700) { setTimeout(function () { busy = false; hold = performance.now() + (inst ? 0 : HOLD); }, 0); return; }
       requestAnimationFrame(wait);
     })();
   }
