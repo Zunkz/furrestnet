@@ -96,7 +96,7 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
         if (d.open && !d._lyr) {
           var sp = new URLSearchParams(location.search), keep = new URLSearchParams();
           sp.forEach(function (v, k) { if (k.toLowerCase() !== "artist") keep.append(k, v); });
-          var tail = keep.toString(), pn = /(^|\/)artist\/[^\/]+\/?$/i.test(location.pathname) ? base + "music/index/" : location.pathname, o = { base: pn + (tail ? "?" + tail : "") + location.hash, open: location.pathname + location.search + location.hash };
+          var tail = keep.toString(), pn = /(^|\/)artist\/[^\/]+\/?$/i.test(location.pathname) ? (window.__mxHome || base + "music/index/") : location.pathname, o = { base: pn + (tail ? "?" + tail : "") + location.hash, open: location.pathname + location.search + location.hash };
           d._lyr = window.__layer(function () { d._lyr = null; if (d.open) d.close(); }, o);
         }
         else if (!d.open && d._lyr) { var f = d._lyr; d._lyr = null; f(); }

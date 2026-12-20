@@ -34,7 +34,7 @@
   }
   // Fetches the artist list ahead of time (when the page is idle, or when the pointer reaches the spotlight name) so opening the spotlight artist doesn't wait on the download.
   function warm() {
-    if (window.FM_ARTISTS || dataCbs || !onMusic() || (navigator.connection && navigator.connection.saveData)) return;
+    if (window.FM_ARTISTS || dataCbs || !onMusic() || (navigator.connection && (navigator.connection.saveData || /(^|-)[23]g$/.test(navigator.connection.effectiveType || "")))) return;
     loadData(function () {}, true);
   }
   ["pointerover", "focusin", "touchstart"].forEach(function (ev) {
@@ -558,6 +558,7 @@
     }, function () { return null; });
   }
   function openProfile(c) {
+    if (!/(?:^|\/)artist\/[^\/]+\/?$/i.test(location.pathname)) window.__mxHome = location.pathname;
     if (!c) return;
     var seq = ++profSeq; profCard = c;
     focusParam = c._n; cards.forEach(function (x) { x.classList.remove("mx-focus"); }); c.classList.add("mx-focus");
@@ -625,32 +626,49 @@
   addEventListener("resize", function () { if (prof.open) { measureSongs(); paintRings(); } });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (prof.open) measureSongs(); });
   var epoch = 0;
-  function fitCard(c) {
-    var box = c.querySelector(".mx-genres"), tags = [].slice.call(box.children).filter(function (e) { return e.tagName === "SPAN"; }), old = box.querySelector(".mx-more");
-    if (old) old.remove();
-    tags.forEach(function (s) { s.hidden = false; });
-    if (tags.length < 2) return;
-    var top = tags[0].offsetTop, over = tags.filter(function (s) { return s.offsetTop > top + 2; });
-    if (!over.length) return;
-    var btn = document.createElement("button");
-    btn.type = "button"; btn.className = "mx-more"; box.appendChild(btn);
-    var k = tags.length - over.length;
-    for (;;) {
-      for (var i = 0; i < tags.length; i++) tags[i].hidden = i >= k;
-      btn.textContent = "+" + (tags.length - k); btn.setAttribute("aria-label", T("js.mx.showmore", "Show {n} more genres", { n: tags.length - k }));
-      if (k <= 1 || btn.offsetTop <= top + 2) break;
-      k--;
+  // Fits each card's genre tags on one line (the rest go behind a "+N" button). Cards are done together, all the measuring then all the changing, so the page is laid out a few times instead of once per card.
+  function fitCards(list) {
+    var info = list.map(function (c) {
+      var box = c.querySelector(".mx-genres"), old = box.querySelector(".mx-more");
+      if (old) old.remove();
+      var tags = [].slice.call(box.children).filter(function (e) { return e.tagName === "SPAN"; });
+      tags.forEach(function (s) { s.hidden = false; });
+      return { box: box, tags: tags };
+    }), todo = [];
+    info.forEach(function (i) {
+      if (i.tags.length < 2) return;
+      i.top = i.tags[0].offsetTop;
+      i.over = i.tags.filter(function (s) { return s.offsetTop > i.top + 2; }).length;
+      if (i.over) todo.push(i);
+    });
+    todo.forEach(function (i) {
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "mx-more"; i.box.appendChild(btn); i.btn = btn; i.k = i.tags.length - i.over;
+    });
+    while (todo.length) {
+      todo.forEach(function (i) {
+        for (var j = 0; j < i.tags.length; j++) i.tags[j].hidden = j >= i.k;
+        i.btn.textContent = "+" + (i.tags.length - i.k); i.btn.setAttribute("aria-label", T("js.mx.showmore", "Show {n} more genres", { n: i.tags.length - i.k }));
+      });
+      todo = todo.filter(function (i) {
+        if (i.k <= 1 || i.btn.offsetTop <= i.top + 2) return false;
+        i.k--; return true;
+      });
     }
   }
+  function fitCard(c) { fitCards([c]); }
   var io = "IntersectionObserver" in window && new IntersectionObserver(function (es) {
     var w = grid.clientWidth + ":" + epoch;
-    es.forEach(function (e) { var c = e.target; if (e.isIntersecting && !c.hidden && c._fw !== w) { fitCard(c); c._fw = w; } });
+    var list = es.filter(function (e) { var c = e.target; return e.isIntersecting && !c.hidden && c._fw !== w; }).map(function (e) { return e.target; });
+    if (!list.length) return;
+    fitCards(list); list.forEach(function (c) { c._fw = w; });
   }, { rootMargin: "700px 0px" });
   function fitAll() {
     if (!grid.clientWidth) return;
     if (io) { io.disconnect(); cards.forEach(function (c) { if (!c.hidden) io.observe(c); }); return; }
     var w = grid.clientWidth + ":" + epoch;
-    cards.forEach(function (c) { if (!c.hidden && c._fw !== w) { fitCard(c); c._fw = w; } });
+    var list = cards.filter(function (c) { return !c.hidden && c._fw !== w; });
+    fitCards(list); list.forEach(function (c) { c._fw = w; });
   }
   var rt; addEventListener("resize", function () { closePops(); clearTimeout(rt); rt = setTimeout(fitAll, 120); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { epoch++; fitAll(); });
@@ -842,7 +860,7 @@
     var rest = otherParams(), path = location.pathname;
     // an open artist is shown as /artist/<name>; with none open the page is the Music Index again
     if (/(?:^|\/)artist\/[^\/]+\/?$/i.test(path) || focusParam) {
-      path = focusParam ? new URL("artist/" + artistSeg(focusParam), document.baseURI).pathname : new URL("music/index/", document.baseURI).pathname;
+      path = focusParam ? new URL("artist/" + artistSeg(focusParam), document.baseURI).pathname : (window.__mxHome || new URL("music/index/", document.baseURI).pathname);
       qs = qs.split("&").filter(function (x) { return x && x.slice(0, 7).toLowerCase() !== "artist="; }).join("&");
     }
     var all = [qs, rest].filter(Boolean).join("&");
@@ -915,7 +933,7 @@
     var show = root.classList.contains("on") && pageYOffset > 600 && !document.querySelector(".mx-prof[open]");
     topBtn.hidden = false; topBtn.classList.toggle("show", show); topBtn.tabIndex = show ? 0 : -1;
   }
-  if (topBtn) topBtn.addEventListener("click", function () { scrollTo({ top: 0, behavior: pageYOffset > innerHeight * 3 || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); });
+  if (topBtn) topBtn.addEventListener("click", function () { scrollTo({ top: Math.round(root.getBoundingClientRect().top + pageYOffset), behavior: pageYOffset > innerHeight * 3 || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); });
   var scrollRaf = 0;
   addEventListener("scroll", function () { if (scrollRaf) return; scrollRaf = requestAnimationFrame(function () { scrollRaf = 0; topVis(); stuck(); }); }, { passive: true });
   addEventListener("hashchange", topVis); topVis(); stuck();
