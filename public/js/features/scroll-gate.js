@@ -1,7 +1,7 @@
 (function () {
   var radio = document.getElementById("radio"), music = document.getElementById("music");
   if (!radio || !music) return;
-  var NEED = 40, NEED_TOUCH = 40, GAP = 180, HOLD = 450, busy = false, hold = 0, acc = 0, lastW = 0, lastTouch = 0, gzone = "", ty0 = null, tz = "", tlock = false, settleT = 0, prevY = window.pageYOffset;
+  var NEED = 40, NEED_TOUCH = 40, GAP = 180, HOLD = 450, busy = false, hold = 0, acc = 0, lastW = 0, lastTouch = 0, gzone = "", ty0 = null, tz = "", settleT = 0, prevY = window.pageYOffset;
 
   function active() {
     if (!radio.classList.contains("on") || !music.classList.contains("on")) return false;
@@ -53,27 +53,37 @@
     }
   }, { passive: false });
 
+  // Touch: the page follows the finger past the lock; on release it goes on to the other page if it was dragged far enough (or flicked), else it springs back.
+  var dragging = false, tY = 0, tT = 0, tV = 0, FLICK = 0.5; // tV: finger speed in px/ms, positive = finger moving up
   window.addEventListener("touchstart", function (e) {
-    lastTouch = performance.now(); tlock = false;
+    lastTouch = performance.now(); tV = 0;
     ty0 = e.touches.length === 1 ? e.touches[0].clientY : null;
     tz = ty0 === null || !active() || skip(e.target) ? "" : zone();
+    dragging = tz === "hero" || tz === "indexTop";
+    tY = ty0; tT = lastTouch;
   }, { passive: true });
   window.addEventListener("touchmove", function (e) {
-    lastTouch = performance.now();
-    if (tlock) { if (e.cancelable) e.preventDefault(); return; }
-    if (ty0 === null || (tz !== "hero" && tz !== "indexTop")) return;
+    var now = performance.now(); lastTouch = now;
     if (busy) { if (e.cancelable) e.preventDefault(); return; }
-    var dy = ty0 - e.touches[0].clientY, z = zone();
-    if (z !== tz) return;
-    if (tz === "hero" && dy > 0) {
-      if (e.cancelable) e.preventDefault();
-      if (dy >= NEED_TOUCH) { tlock = true; snap(indexTop()); }
-    } else if (tz === "indexTop" && dy < 0) {
-      if (e.cancelable) e.preventDefault();
-      if (-dy >= NEED_TOUCH) { tlock = true; snap(heroMax()); }
+    if (!dragging || e.touches.length !== 1) return;
+    var y = e.touches[0].clientY;
+    if (now > tT) { tV = 0.6 * tV + 0.4 * ((tY - y) / (now - tT)); tY = y; tT = now; }
+  }, { passive: true });
+  function release() {
+    lastTouch = performance.now();
+    var was = dragging, z0 = tz; dragging = false; ty0 = null;
+    if (!was || busy || !active()) return;
+    var hm = heroMax(), it = indexTop(), y = window.pageYOffset;
+    if (z0 === "hero") {
+      var down = y - hm;
+      if (down > 2) snap(down >= NEED_TOUCH || tV > FLICK ? it : hm);
+    } else if (z0 === "indexTop") {
+      var up = it - y;
+      if (up > 2) snap(up >= NEED_TOUCH || tV < -FLICK ? hm : it);
     }
-  }, { passive: false });
-  window.addEventListener("touchend", function () { ty0 = null; tlock = false; lastTouch = performance.now(); }, { passive: true });
+  }
+  window.addEventListener("touchend", release, { passive: true });
+  window.addEventListener("touchcancel", release, { passive: true });
 
   window.addEventListener("keydown", function (e) {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || busy || !active()) return;
@@ -88,7 +98,7 @@
   window.addEventListener("scroll", function () {
     var y = window.pageYOffset, now = performance.now();
     // a wheel or touch scroll that was already under way carries across the edge between the two pages: stop it at the edge
-    if (!busy && active() && (now - lastW < 300 || now - lastTouch < 1500)) {
+    if (!busy && !dragging && active() && (now - lastW < 300 || now - lastTouch < 1500)) {
       var hm = heroMax(), it = indexTop();
       if (prevY >= it - 2 && y < it - 2 && y > hm + 2) { window.scrollTo({ top: it, behavior: "instant" }); y = it; }
       else if (prevY <= hm + 2 && y > hm + 2 && y < it - 2) { window.scrollTo({ top: hm, behavior: "instant" }); y = hm; }
@@ -96,7 +106,7 @@
     prevY = y;
     clearTimeout(settleT);
     settleT = setTimeout(function () {
-      if (busy || !active() || zone() !== "between") return;
+      if (busy || dragging || !active() || zone() !== "between") return;
       var hm = heroMax(), it = indexTop();
       snap(window.pageYOffset > (hm + it) / 2 ? it : hm);
     }, 160);

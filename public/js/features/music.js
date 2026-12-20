@@ -15,14 +15,33 @@
     sp.forEach(function (v, k) { if (INDEX_PARAMS.indexOf(k.toLowerCase()) > -1) hit = true; });
     return hit;
   }
-  function loadData(cb) {
+  var dataCbs = null, dataReal = false;
+  // Loads the artist list once; callers that arrive while it is loading wait for the same request. A quiet call (a warm-up) shows nothing if it fails.
+  function loadData(cb, quiet) {
     if (window.FM_ARTISTS) return cb();
+    if (!quiet) dataReal = true;
+    if (dataCbs) { dataCbs.push(cb); return; }
+    dataCbs = [cb];
     var sc = document.createElement("script");
     sc.src = "js/data/artists.js" + vq;
-    sc.onload = cb;
-    sc.onerror = function () { var c = document.getElementById("mxCount"); if (c) c.textContent = T("js.mx.loadfail", "Could not load the artist list."); hideSkeleton(); started = false; };
+    sc.onload = function () { var l = dataCbs; dataCbs = null; l.forEach(function (f) { f(); }); };
+    sc.onerror = function () {
+      dataCbs = null; sc.remove();
+      if (!dataReal) return;
+      var c = document.getElementById("mxCount"); if (c) c.textContent = T("js.mx.loadfail", "Could not load the artist list."); hideSkeleton(); started = false;
+    };
     document.head.appendChild(sc);
   }
+  // Fetches the artist list ahead of time (when the page is idle, or when the pointer reaches the spotlight name) so opening the spotlight artist doesn't wait on the download.
+  function warm() {
+    if (window.FM_ARTISTS || dataCbs || !onMusic() || (navigator.connection && navigator.connection.saveData)) return;
+    loadData(function () {}, true);
+  }
+  ["pointerover", "focusin", "touchstart"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { if (e.target.closest && e.target.closest("#spot .spa")) warm(); }, { passive: true, capture: true });
+  });
+  function idleWarm() { (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(warm, { timeout: 4000 }); }
+  if (document.readyState === "complete") idleWarm(); else addEventListener("load", idleWarm, { once: true });
   function showSkeleton() {
     var g = document.getElementById("mxGrid");
     if (!g || g.querySelector(".mx-skel")) return;
@@ -37,6 +56,21 @@
     g.removeAttribute("aria-busy");
   }
   var near = false, scrolled = false;
+  // The spotlight artist on the Radio page: its name opens that artist's card right there (loading the artist list first if it hasn't yet), without leaving the page or moving to the Index.
+  var pendingOpen = "";
+  window.__openArtist = function (name) {
+    if (window.__mxOpen) return window.__mxOpen(name);
+    pendingOpen = name; near = true; check(); return true;
+  };
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("#spot .spa");
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !onMusic()) return;
+    var seg = (a.getAttribute("href") || "").split(/[?#]/)[0].split("/").filter(Boolean).pop() || "", name;
+    try { name = decodeURIComponent(seg); } catch (_) { name = seg; }
+    if (!name) return;
+    e.preventDefault(); e.stopPropagation();
+    window.__openArtist(name);
+  }, true);
   function check() {
     if (started || !onMusic() || !(near || wantedNow())) return;
     started = true;
@@ -579,7 +613,7 @@
     ringUrl = ""; paintRings();
     var c = profCard; profCard = null; profSeq++; focusParam = ""; closePops();
     cards.forEach(function (x) { x.classList.remove("mx-focus"); });
-    syncUrl();
+    syncUrl(); quiet = false;
   });
   prof.addEventListener("click", function (e) {
     var pr = prof.getBoundingClientRect(), outside = e.clientX < pr.left || e.clientX > pr.right || e.clientY < pr.top || e.clientY > pr.bottom;
@@ -769,7 +803,7 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { openPanel(false); fbtn.focus(); } });
   document.addEventListener("click", function (e) { if (!panel.hidden && !e.target.closest("#mxBar")) openPanel(false); });
   
-  var PARAMS = ["q", "genre", "platform", "radio", "new", "match", "sort", "artist"], booting = true, focusParam = "", toastEl, toastT;
+  var PARAMS = ["q", "genre", "platform", "radio", "new", "match", "sort", "artist"], booting = true, quiet = false, focusParam = "", toastEl, toastT;
   function enc(list) { return list.map(encodeURIComponent).join(","); }
   function stateQuery() {
     var parts = [], text = q.value.trim().replace(/\s+/g, " "), g = Object.keys(selG), p = Object.keys(selP);
@@ -816,7 +850,7 @@
   }
   function syncUrl() {
     var qs = stateQuery();
-    if (booting || !onMusic()) return;
+    if (booting || quiet || !onMusic()) return;
     writeUrl(qs);
   }
   function toast(msg) {
@@ -888,6 +922,8 @@
   var focusName = readParams();
   run();
   booting = false;
+  window.__mxOpen = function (name) { var c = findCard(name)[0]; if (!c) return false; quiet = true; openProfile(c); return true; };
+  if (pendingOpen) { var po = pendingOpen; pendingOpen = ""; if (!focusName) window.__mxOpen(po); }
   if (focusName) showFocus(focusName);
   if (focusName) openProfile(findCard(focusName)[0]);
   }
