@@ -879,6 +879,7 @@ window.FURREST_MOBILE_MQ =
     "pointerdown",
     function (e) {
       if (e.target && e.target.closest && e.target.closest("#pill, #menuBtn")) return;
+      if (document.querySelector("dialog[open]")) return;
       if (window.__lowfx()) {
         if (e.button <= 0 && !held && hitLogo(e.clientX, e.clientY)) {
           var tx0 = e.clientX,
@@ -1170,6 +1171,7 @@ window.FURREST_MOBILE_MQ =
     "touchstart",
     function (e) {
       var t = e.touches[0];
+      if (document.querySelector("dialog[open]")) return;
       if (e.target && e.target.closest && e.target.closest("#pill, #menuBtn")) return;
       if (t && e.touches.length === 1 && hitLogo(t.clientX, t.clientY))
         e.preventDefault();

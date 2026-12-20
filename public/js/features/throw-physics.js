@@ -905,7 +905,7 @@
     var el = e.currentTarget;
     if (e.pointerType === "touch" && el.classList.contains("rule")) return;
 
-    if (window.__lowfx() || e.button > 0 || drag || (window.__reqPopOpen && window.__reqPopOpen())) return;
+    if (document.querySelector("dialog[open]") || window.__lowfx() || e.button > 0 || drag || (window.__reqPopOpen && window.__reqPopOpen())) return;
     if (window.__logoHeld && window.__logoHeld()) return;
     el.style.zIndex = window.__zTop = (window.__zTop || 1) + 1;
     var P = el._p;
@@ -1240,6 +1240,7 @@
     function (e) {
       pendClear();
       if (
+        document.querySelector("dialog[open]") ||
         window.__lowfx() ||
         e.button > 0 ||
         drag ||

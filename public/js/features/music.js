@@ -330,16 +330,17 @@
       im.style.width = W + "px"; im.style.height = H + "px";
     });
   }
+  var picTok = 0;
   function profPic(url) {
-    var my = profSeq;
+    var my = ++picTok;
     pPic.innerHTML = AVATAR;
     pBg.classList.remove("on"); pBg.innerHTML = ""; ringUrl = ""; paintRings();
     if (!url) { picBusy(false); return; }
     picBusy(true);
     var im = new Image();
     im.alt = ""; im.referrerPolicy = "no-referrer"; im.decoding = "async";
-    im.onload = function () { if (my !== profSeq) return; pPic.innerHTML = ""; pPic.appendChild(im); picBusy(false); profBg(url); ringUrl = url; paintRings(); };
-    im.onerror = function () { if (my === profSeq) picBusy(false); };
+    im.onload = function () { if (my !== picTok) return; pPic.innerHTML = ""; pPic.appendChild(im); picBusy(false); profBg(url); ringUrl = url; paintRings(); };
+    im.onerror = function () { if (my === picTok) picBusy(false); };
     im.src = url;
   }
   function measureSong(a) {
@@ -588,11 +589,17 @@
     if (!prof.open) { prof.showModal(); prof.setAttribute("tabindex", "-1"); prof.focus({ preventScroll: true }); setSlants(); }
     prof.scrollTop = 0;
     syncUrl();
-    loadProfile(c).then(function (p) {
-      if (seq !== profSeq) return;
-      if (!prof.open || !p) { picBusy(false); profSongs(null); return; }
-      profPic(p.pic || p.img); profSongs(p); paintRings();
-    });
+    var settled = false;
+    function settle(p) {
+      if (settled || (seq !== profSeq && profCard !== c)) return;
+      settled = true;
+      try {
+        if (!prof.open || !p) { picBusy(false); profSongs(null); return; }
+        profPic(p.pic || p.img); profSongs(p); paintRings();
+      } catch (_) { picBusy(false); profSongs(null); }
+    }
+    loadProfile(c).then(settle, function () { settle(null); });
+    setTimeout(function () { settle(null); }, 10000);
   }
   var tiltEls = [].slice.call(document.querySelectorAll("#mxBar .mx-fbtn, #mxBar .mx-count, #mxBar .mx-submit"));
   function setTilt(el) {
@@ -611,6 +618,7 @@
     closePops(); openProfile(pool[Math.floor(Math.random() * pool.length)]);
   });
   prof.addEventListener("close", function () {
+    if (prof.open) return;
     ringUrl = ""; paintRings();
     var c = profCard; profCard = null; profSeq++; focusParam = ""; closePops();
     cards.forEach(function (x) { x.classList.remove("mx-focus"); });

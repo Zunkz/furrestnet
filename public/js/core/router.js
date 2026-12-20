@@ -174,6 +174,9 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
     var m = /^(home|music|rules|music\/index)\/?$/.exec(a.getAttribute("href"));
     if (!m) return;
     e.preventDefault();
-    go(m[1] === "music/index" ? "music" : m[1] === "music" ? "radio" : m[1]);
+    var tv = m[1] === "music/index" ? "music" : m[1] === "music" ? "radio" : m[1];
+    // Radio and the Index are one page: moving between them scrolls and leaves the address as it is
+    if (!fileMode && window.__gateTo && route() === "radio" && tv === "music" && document.getElementById("music").classList.contains("on")) { window.__gateTo("index"); return; }
+    go(tv);
   });
 })();

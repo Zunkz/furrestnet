@@ -92,7 +92,8 @@
   var done = null;
   function urls() {
     var tail = location.search + location.hash;
-    return { base: new URL("music/index/", document.baseURI).pathname + tail, open: new URL("music/index/request/", document.baseURI).pathname + tail };
+    var here = location.pathname, onRadio = /\/music\/?$/i.test(here);
+    return { base: (onRadio ? here : new URL("music/index/", document.baseURI).pathname) + tail, open: new URL("music/index/request/", document.baseURI).pathname + tail };
   }
 
   function close() {
