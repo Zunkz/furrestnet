@@ -20,13 +20,14 @@
     return m - t + parseFloat(getComputedStyle(v).paddingBottom);
   }
   function fit() {
-    var vs = document.querySelectorAll(".view.on");
+    var vs = Array.prototype.filter.call(document.querySelectorAll(".view.on"), function (n) { return n.getClientRects().length; });
     if (!vs.length) return;
     var v = vs[0], last = vs[vs.length - 1];
     // the Radio page has the Music Index under it, so the page height runs to the last view
     var total = need(last) + (last.getBoundingClientRect().top - v.getBoundingClientRect().top);
     de.style.overflowY = total > window.innerHeight + 1 ? "auto" : "hidden";
   }
+  window.__scrollFit = fit;
   window.addEventListener("hashchange", function () {
     setTimeout(fit, 0);
     setTimeout(fit, 420);

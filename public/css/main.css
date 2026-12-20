@@ -2723,3 +2723,8 @@ html.lowfx #snow {
 .bl-note { color: #ff6b6b; font-size: 12px; line-height: 1.3; margin: 4px 0 0; text-align: left; }
 .bl-note[hidden] { display: none; }
 .bl-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; word-break: break-all; }
+
+html.mlock-hero #radio.on ~ #music.on,
+html.mlock-index #radio.on:has(~ #music.on) {
+  display: none !important;
+}

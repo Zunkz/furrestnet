@@ -3,12 +3,19 @@
   if (!radio || !music) return;
   var NEED = 40, NEED_TOUCH = 40, GAP = 180, HOLD = 120, busy = false, hold = 0, acc = 0, lastW = 0, lastTouch = 0, gzone = "", ty0 = null, tz = "", settleT = 0, prevY = window.pageYOffset, de = document.documentElement, anchor = "", pinTo = null, pinUntil = 0;
 
-  var mobMq = window.matchMedia && matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)"), lock = "";
+  var mobMq = window.matchMedia && matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)"), lock = "hero";
   function mobile() { return !!(mobMq && mobMq.matches); }
-  // on phones the two pages can't be scrolled between by hand: the page stays on the one it rests on until a button moves it
-  function setLock() { var z = zone(); lock = z === "hero" || z === "heroscroll" ? "hero" : z === "indexTop" || z === "index" ? "index" : lock; }
+  // on phones Radio and the Index are separate screens: the one not in use is hidden, so there is nothing to scroll into, and a button switches between them
+  function applyLock() {
+    de.classList.toggle("mlock-hero", mobile() && lock === "hero");
+    de.classList.toggle("mlock-index", mobile() && lock === "index");
+    if (window.__scrollFit) window.__scrollFit();
+  }
+  function mobGo(where) { lock = where; applyLock(); window.scrollTo({ top: 0, behavior: "instant" }); }
+  function routeLock() { lock = window.__route && window.__route() === "music" ? "index" : "hero"; }
 
   function active() {
+    if (mobile()) return false;
     if (!radio.classList.contains("on") || !music.classList.contains("on")) return false;
     var ov = document.getElementById("reqOv"), pill = document.getElementById("pill");
     return !document.querySelector("dialog[open]") && !(ov && !ov.hidden) && !(pill && pill.classList.contains("open"));
@@ -42,7 +49,7 @@
       if (now !== top) { top = now; window.scrollTo({ top: top, behavior: inst ? "instant" : "smooth" }); }
       if (inst || Math.abs(window.pageYOffset - top) <= 1 || performance.now() - t0 > 1000) {
         setTimeout(function () {
-          setBusy(false); hold = performance.now() + (inst ? 0 : HOLD); note(); setLock();
+          setBusy(false); hold = performance.now() + (inst ? 0 : HOLD); note();
           // the finger's own momentum can carry on after landing: hold the page on its target for a moment
           if (byTouch) { pinTo = get; pinUntil = performance.now() + 700; }
         }, 0);
@@ -51,7 +58,7 @@
       requestAnimationFrame(wait);
     })();
   }
-  window.__gateTo = function (where) { snap(where === "index" ? indexTop : function () { return 0; }); };
+  window.__gateTo = function (where) { if (mobile()) { mobGo(where === "index" ? "index" : "hero"); return; } snap(where === "index" ? indexTop : function () { return 0; }); };
   function skip(t) { return !!(t && t.closest && t.closest(".rmenu-list, .mx-menu, .mx-pop, input, textarea, select, [contenteditable]")); }
 
   window.addEventListener("wheel", function (e) {
@@ -82,7 +89,7 @@
     lastTouch = performance.now(); tV = 0; pinTo = null;
     ty0 = e.touches.length === 1 ? e.touches[0].clientY : null;
     tz = ty0 === null || !active() || skip(e.target) ? "" : zone();
-    dragging = !mobile() && (tz === "hero" || tz === "indexTop");
+    dragging = tz === "hero" || tz === "indexTop";
     tY = tSY = ty0; tT = lastTouch;
   }, { passive: true });
   window.addEventListener("touchmove", function (e) {
@@ -125,15 +132,6 @@
   // Any other way of scrolling that stops between the two (a flick, dragging the scrollbar) settles on the nearer one.
   window.addEventListener("scroll", function () {
     var y = window.pageYOffset, now = performance.now();
-    if (mobile()) {
-      if (!busy && active()) {
-        var mh = heroMax(), mi = indexTop();
-        if (lock === "hero" && y > mh) { window.scrollTo({ top: mh, behavior: "instant" }); y = mh; }
-        else if (lock === "index" && y < mi) { window.scrollTo({ top: mi, behavior: "instant" }); y = mi; }
-      }
-      prevY = y;
-      return;
-    }
     // a wheel or touch scroll that was already under way carries across the edge between the two pages: stop it at the edge
     if (!busy && !dragging && active() && (now - lastW < 300 || now - lastTouch < 1500)) {
       var hm = heroMax(), it = indexTop();
@@ -163,5 +161,8 @@
   }
   window.addEventListener("resize", relayout);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", relayout);
-  note(); setLock();
+  note();
+  routeLock(); applyLock();
+  window.addEventListener("hashchange", function () { routeLock(); applyLock(); });
+  if (mobMq && mobMq.addEventListener) mobMq.addEventListener("change", applyLock);
 })();
