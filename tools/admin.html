@@ -295,6 +295,8 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .bulk .brow { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .bulk .brow .field { margin: 0; flex: 1 1 220px; min-width: 160px; }
 .bulk .bhead b { font-size: 15px; }
+.bulk .bplats { display: flex; flex-wrap: wrap; gap: 6px 14px; flex: 1 1 260px; }
+.bulk .bplats label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; font-size: 14px; }
 .bulk .bhint { color: var(--mute); font-size: 12.5px; }
 .needs { margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .needs .meta { margin-right: 6px; }
@@ -918,6 +920,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           <button class="btn pri sm" id="bAddG" type="button">Add genre</button>
           <button class="btn sm" id="bRemG" type="button">Remove genre</button>
         </div>
+        <div class="brow" id="bPlatRow">
+          <b>Platforms</b>
+          <span class="bplats" id="bPlats"></span>
+          <button class="btn pri sm" id="bPlatHide" type="button">Hide ticked</button>
+          <button class="btn sm" id="bPlatShow" type="button">Show ticked</button>
+        </div>
         <div class="brow">
           <button class="btn sm" id="bRadioOn" type="button">Put on Furry Radio ★</button>
           <button class="btn sm" id="bRadioOff" type="button">Take off Furry Radio</button>
@@ -934,6 +942,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       <div class="savebar fr" id="artBar" hidden>
         <span class="meta" id="artInfo"></span>
         <button class="btn sm" id="artReview" type="button">Review changes</button>
+        <button class="btn sm" id="bUndo" type="button" disabled>Undo bulk change</button>
         <button class="btn sm" id="artDiscard" type="button">Discard</button>
         <button class="btn pri" id="artSave" type="button">Save changes</button>
       </div>
@@ -2341,7 +2350,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     return api("/api/admin/artists").then(function (d) {
       adata = d; aUpdated = d.updated || {}; aBase = d.base; aAdded = d.added.map(function (r) { return r.slice(); }); aRemoved = {};
       d.removed.forEach(function (n) { aRemoved[lc(n)] = n; });
-      aOrig = aSnap(); aEdit = null; aShown = 60; aSel = {}; buildPlats(); resetForm(); renderArtists(); loadBl();
+      aOrig = aSnap(); aEdit = null; aShown = 60; aSel = {}; bUndo = []; undoBtn(); buildPlats(); buildBulkPlats(); resetForm(); renderArtists(); loadBl();
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
   function buildPlats() {
@@ -2377,11 +2386,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) { if (c.checked) ticked[c.value] = 1; else hidden.push(c.value); });
     // platforms the artist is known to be on: what the row already had, plus any with a link
     var plats = aEdit ? (aEdit.row[2] || "").split(",").filter(Boolean) : aSubUpd ? (aSubUpd[2] || "").split(",").filter(Boolean) : [];
-    // a link only counts while its platform is ticked; unticking a platform hides it (and drops its link) for this artist
+    // unticking a platform hides it for this artist; its link stays saved
     var links = {}, nl = 0, sp = "";
     var err = "";
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=url]"), function (u) {
-      var v = u.value.trim(), pl = u.dataset.p; if (!v || !ticked[pl]) return;
+      var v = u.value.trim(), pl = u.dataset.p; if (!v) return;
       if (pl === "Spotify") {
         var m = /artist\/([A-Za-z0-9]{22})(?![A-Za-z0-9])/.exec(v) || /^([A-Za-z0-9]{22})$/.exec(v);
         if (!m) err = "The Spotify box needs a Spotify artist link (or its 22-character ID)."; else { sp = m[1]; if (plats.indexOf("Spotify") < 0) plats.push("Spotify"); }
@@ -2576,7 +2585,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) {
       if (!c.dataset.touched) return;
       if (c.checked) add.push(c.value);
-      else if (hidden.indexOf(c.value) < 0 && (plats.indexOf(c.value) >= 0 || links[c.value])) { hidden.push(c.value); delete links[c.value]; note(c.value, "Shown", "Hidden"); }
+      else if (hidden.indexOf(c.value) < 0 && (plats.indexOf(c.value) >= 0 || links[c.value])) { hidden.push(c.value); note(c.value, "Shown", "Hidden"); }
     });
     add.forEach(function (x) {
       if (hidden.indexOf(x) >= 0) { hidden.splice(hidden.indexOf(x), 1); note(x, "Hidden", "Shown"); }
@@ -4194,6 +4203,41 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (r.error) { toast(r.error, true); return; }
     if (!r.changed) { toast((r.skipped ? "Nothing changed" + skipNote(r.skipped) : "They already hide every platform without a link") + ".", !!r.skipped); return; }
     bulkDone("Hid platforms with no link on " + plural(r.changed, "artist") + skipNote(r.skipped) + ".");
+  });
+  // hide / show chosen platforms on the selected artists; links and Spotify IDs are kept either way
+  var bUndo = [];
+  function undoBtn() { var b = $("#bUndo"); b.disabled = !bUndo.length; b.textContent = bUndo.length ? "Undo bulk change (" + bUndo.length + ")" : "Undo bulk change"; }
+  function buildBulkPlats() {
+    var box = $("#bPlats"); if (!adata || box.dataset.n === String(APL().length)) return;
+    box.dataset.n = APL().length; box.innerHTML = "";
+    APL().forEach(function (p) {
+      var l = el("label"), c = document.createElement("input"); c.type = "checkbox"; c.value = p; l.appendChild(c); l.appendChild(document.createTextNode(" " + p)); box.appendChild(l);
+    });
+  }
+  function bulkPlat(hide) {
+    var sel = selEntries(); if (!sel.length) return;
+    var picks = []; Array.prototype.forEach.call($("#bPlats").querySelectorAll("input:checked"), function (c) { picks.push(c.value); });
+    if (!picks.length) { toast("Tick at least one platform.", true); return; }
+    var before = JSON.stringify([aAdded, aRemoved]);
+    var r = applyToEntries(sel, function (o) {
+      var h = (o.hidden || []).slice();
+      picks.forEach(function (p) { var i = h.indexOf(p); if (hide && i < 0) h.push(p); else if (!hide && i >= 0) h.splice(i, 1); });
+      o.hidden = h;
+    });
+    if (r.error) { toast(r.error, true); return; }
+    if (!r.changed) { toast((r.skipped ? "Nothing changed" + skipNote(r.skipped) : hide ? "They already hide that" : "None of them hide that") + ".", !!r.skipped); return; }
+    bUndo.push({ before: before, after: JSON.stringify([aAdded, aRemoved]) }); if (bUndo.length > 20) bUndo.shift();
+    undoBtn();
+    bulkDone((hide ? "Hid " : "Showed ") + picks.join(", ") + " on " + plural(r.changed, "artist") + skipNote(r.skipped) + ". Links kept.");
+  }
+  $("#bPlatHide").addEventListener("click", function () { bulkPlat(true); });
+  $("#bPlatShow").addEventListener("click", function () { bulkPlat(false); });
+  $("#bUndo").addEventListener("click", function () {
+    var u = bUndo[bUndo.length - 1]; if (!u) return;
+    if (JSON.stringify([aAdded, aRemoved]) !== u.after && !confirm("You have made other artist changes since. Undoing will take those back too. Continue?")) return;
+    bUndo.pop();
+    var s = JSON.parse(u.before); aAdded = s[0]; aRemoved = s[1];
+    undoBtn(); if (aEdit) resetForm(); renderArtists(); toast("Bulk change undone.");
   });
   // YouTube links on the selected artists -> YouTube Music (watch, youtu.be, playlist and channel-id links; @handle links can't be converted)
   function ytmConv(v) {
