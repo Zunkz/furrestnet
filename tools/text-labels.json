@@ -255,26 +255,6 @@
     "Music Index page",
     "Main heading"
   ],
-  "music.credit.label1": [
-    "Music Index page",
-    "Credit 1: label"
-  ],
-  "music.credit1": [
-    "Music Index page",
-    "Credit 1: name"
-  ],
-  "music.credit1.url": [
-    "Music Index page",
-    "Credit 1: link"
-  ],
-  "music.credit.label2": [
-    "Music Index page",
-    "Credit 2: label"
-  ],
-  "music.credit2": [
-    "Music Index page",
-    "Credit 2: name"
-  ],
   "music.credit.label3": [
     "Music Index page",
     "Credit 3: label"
@@ -282,6 +262,10 @@
   "music.credit3": [
     "Music Index page",
     "Credit 3: name"
+  ],
+  "music.takedown.btn": [
+    "Music Index page",
+    "Request takedown button (next to the credit)"
   ],
   "music.submit.btn": [
     "Music Index page",

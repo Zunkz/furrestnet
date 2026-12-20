@@ -780,6 +780,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         <button class="btn sm" id="aViewIndex" type="button" role="tab" aria-selected="true">Index</button>
         <button class="btn sm" id="sKindArtists" type="button" role="tab" aria-selected="false">Artist Requests</button>
         <button class="btn sm" id="sKindMusic" type="button" role="tab" aria-selected="false">Music Requests</button>
+        <button class="btn sm" id="sKindTakedown" type="button" role="tab" aria-selected="false">Takedown Requests</button>
         <button class="btn sm" id="aViewBlacklist" type="button" role="tab" aria-selected="false">Blacklist</button>
         <button class="btn sm" id="aViewEmbed" type="button" role="tab" aria-selected="false">Embed Cards</button>
       </div>
@@ -3756,11 +3757,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     hit.appendChild(rm);
   }
   function artView(v) {
-    var views = { index: "#aIndexView", blacklist: "#aBlacklistView", artreq: "#aRequestsView", musreq: "#aRequestsView", embed: "#aEmbedView" };
-    var tabs = { index: "#aViewIndex", blacklist: "#aViewBlacklist", artreq: "#sKindArtists", musreq: "#sKindMusic", embed: "#aViewEmbed" };
+    var views = { index: "#aIndexView", blacklist: "#aBlacklistView", artreq: "#aRequestsView", musreq: "#aRequestsView", tdreq: "#aRequestsView", embed: "#aEmbedView" };
+    var tabs = { index: "#aViewIndex", blacklist: "#aViewBlacklist", artreq: "#sKindArtists", musreq: "#sKindMusic", tdreq: "#sKindTakedown", embed: "#aViewEmbed" };
     Object.keys(views).forEach(function (k) { $(views[k]).hidden = views[k] !== views[v]; $(tabs[k]).setAttribute("aria-selected", String(k === v)); });
     if (v === "blacklist") { if (!blEdited) blDraft(); blRender(); }
-    if (v === "artreq" || v === "musreq") { sKind = v === "musreq" ? "music" : "artists"; if (sdata) renderSubs(); }
+    if (v === "artreq" || v === "musreq" || v === "tdreq") { sKind = v === "musreq" ? "music" : v === "tdreq" ? "takedown" : "artists"; if (sdata) renderSubs(); }
     if (v === "embed") (themeReady || Promise.resolve()).then(bnRefresh); // banners are drawn in the active theme's colours
   }
   $("#aViewIndex").addEventListener("click", function () { artView("index"); });
@@ -4373,9 +4374,10 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#tabArtists").addEventListener("click", function () { setTab("artists"); });
 
   /* ---------- artist submissions ---------- */
-  var sdata = null, sKind = "artists";
+  var sdata = null, sKind = "artists", tdata = [];
   function loadSubs() {
-    return api("/api/admin/submissions").then(function (d) { sdata = d; renderSubs(); })
+    return Promise.all([api("/api/admin/submissions"), api("/api/admin/takedowns").then(function (t) { return t.items || []; }, function (e) { if (e.status === 401) throw e; return []; })])
+      .then(function (r) { sdata = r[0]; tdata = r[1]; renderSubs(); })
       .catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
   function subLinks(row) {
@@ -4390,6 +4392,15 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     $("#tabArtists").textContent = n + m ? "Artists (" + (n + m) + ")" : "Artists";
     $("#sKindArtists").textContent = n ? "Artist Requests (" + n + ")" : "Artist Requests";
     $("#sKindMusic").textContent = m ? "Music Requests (" + m + ")" : "Music Requests";
+    var k = tdata.length;
+    $("#sKindTakedown").textContent = k ? "Takedown Requests (" + k + ")" : "Takedown Requests";
+    $("#tabArtists").textContent = n + m + k ? "Artists (" + (n + m + k) + ")" : "Artists";
+    if (sKind === "takedown") {
+      $("#sCount").textContent = k ? k + " waiting" : "";
+      if (!k) list.appendChild(el("div", "meta", "Nothing waiting."));
+      tdata.slice().reverse().forEach(function (t) { list.appendChild(takedownRow(t)); });
+      return;
+    }
     if (sKind === "music") {
       $("#sCount").textContent = m ? m + " track request" + (m === 1 ? "" : "s") + "" : "";
       if (!m) list.appendChild(el("div", "meta", "Nothing waiting."));
@@ -4399,6 +4410,34 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     $("#sCount").textContent = n ? n + " waiting" : "";
     if (!n) list.appendChild(el("div", "meta", "Nothing waiting."));
     subs.slice().reverse().forEach(function (s) { list.appendChild(subRow(s)); });
+  }
+  // one takedown request: the username, the reason, the proof image (opens full size), and a button to clear it once handled
+  function takedownRow(t) {
+    var row = el("div", "arow fr added treq");
+    var head = el("div", "th"), who = el("div", "tw");
+    who.appendChild(el("div", "an", t.username || "(no username)"));
+    who.appendChild(el("div", "aw", "Requested " + new Date(t.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })));
+    head.appendChild(who);
+    row.appendChild(head);
+    var why = el("div", "meta", t.reason || ""); why.style.whiteSpace = "pre-wrap"; why.style.margin = "8px 0";
+    row.appendChild(why);
+    if (t.proof) {
+      var src = "/api/admin/takedowns/proof?id=" + encodeURIComponent(t.id);
+      var a = el("a"); a.href = src; a.target = "_blank"; a.rel = "noopener noreferrer"; a.title = "Open the proof image";
+      var im = new Image(); im.src = src; im.alt = "Proof of ownership"; im.style.cssText = "max-width:100%;max-height:220px;display:block;border:1px solid var(--line)";
+      a.appendChild(im); row.appendChild(a);
+    } else row.appendChild(el("div", "meta", "No proof image attached."));
+    var acts = el("div", "acts"); acts.style.marginTop = "10px";
+    var done = el("button", "btn sm", "Clear request"); done.type = "button";
+    done.addEventListener("click", function () {
+      if (!confirm("Clear this takedown request" + (t.proof ? " and delete its proof image" : "") + "?")) return;
+      done.disabled = true;
+      api("/api/admin/takedowns/dismiss", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: t.id }) })
+        .then(function () { tdata = tdata.filter(function (x) { return x.id !== t.id; }); renderSubs(); toast("Takedown request cleared."); })
+        .catch(function (e) { done.disabled = false; toast(e.message, true); });
+    });
+    acts.appendChild(done); row.appendChild(acts);
+    return row;
   }
   // one song request card: who asked, then each song on its own line, then their message
   function trackRow(t) {
@@ -4438,6 +4477,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   $("#sKindArtists").addEventListener("click", function () { artView("artreq"); loadSubs(); });
   $("#sKindMusic").addEventListener("click", function () { artView("musreq"); loadSubs(); });
+  $("#sKindTakedown").addEventListener("click", function () { artView("tdreq"); loadSubs(); });
   $("#aViewEmbed").addEventListener("click", function () { artView("embed"); });
   // what an update request would change: one line per field, old value on the left and new value on the right
   function subChanges(s) {

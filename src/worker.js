@@ -6,6 +6,7 @@ import { loadSpotlight, liveEntry, applySpotlight, previewEntry } from "./spotli
 import { loadTheme, applyTheme, changesPages } from "./theme.js";
 import { serveArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
+import { onTakedownPost, onTakedownOther } from "./takedown.js";
 import { onPublicPicfind } from "./picfind.js";
 import { blacklistLookup } from "./blocklist.js";
 import { servePublicProfile, servePlaylist } from "./profiles.js";
@@ -53,6 +54,9 @@ const handle = {
     if (url.pathname === "/api/blacklist" && request.method === "GET") return blacklistLookup(request, env);
     if (url.pathname === "/api/submit") {
       return request.method === "POST" ? onSubmitPost({ request, env }) : onSubmitOther();
+    }
+    if (url.pathname === "/api/takedown") {
+      return request.method === "POST" ? onTakedownPost({ request, env }) : onTakedownOther();
     }
     if (url.pathname === "/api/picfind" && request.method === "POST") return onPublicPicfind({ request, env });
     if (url.pathname === "/api/artist" && request.method === "GET" && env.ASSET_STORE) return servePublicProfile(request, env);

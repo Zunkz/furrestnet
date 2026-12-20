@@ -17,6 +17,7 @@ import { describeBlacklist, saveBlacklist } from "./blocklist.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
+import { describeTakedowns, takedownProof, dismissTakedown } from "./takedown.js";
 import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile, spotifyItem } from "./lookup.js";
 import { describeAnalytics } from "./analytics.js";
 import { describeProfiles, getProfile, saveProfiles, putArtistPicture, PIC_KINDS, PIC_MAX } from "./profiles.js";
@@ -373,6 +374,30 @@ export async function handleAdmin(request, env) {
       const r = route.endsWith("approve") ? await approveSubmission(env, url, id, body.row, { from }) : await rejectSubmission(env, id);
       if (r.error) return json({ error: r.error }, r.status || 400);
       if (!route.endsWith("approve")) await logChange(env, { kind: "submission", summary: (r.kind === "track" ? "Cleared track request" : "Rejected artist submission") + (r.name ? ": " + r.name : ""), from });
+      return json(r);
+    } catch (e) {
+      return json({ error: "Something went wrong: " + (e && e.message) }, 500);
+    }
+  }
+
+  // Takedown requests (Artists > Takedown Requests), see takedown.js.
+  if (route === "takedowns" && request.method === "GET") {
+    try {
+      return json(await describeTakedowns(env));
+    } catch (e) {
+      return json({ error: "Couldn't read the takedown requests: " + (e && e.message) }, 500);
+    }
+  }
+  if (route === "takedowns/proof" && request.method === "GET") return takedownProof(env, url.searchParams.get("id") || "");
+  if (route === "takedowns/dismiss" && request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    try {
+      const r = await dismissTakedown(env, typeof body.id === "string" ? body.id : "");
+      if (r.error) return json({ error: r.error }, r.status || 400);
+      await logChange(env, { kind: "submission", summary: "Cleared takedown request" + (r.username ? ": " + r.username : ""), from: whoFrom(request) });
       return json(r);
     } catch (e) {
       return json({ error: "Something went wrong: " + (e && e.message) }, 500);

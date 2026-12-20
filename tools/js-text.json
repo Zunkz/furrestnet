@@ -478,5 +478,107 @@
     "Music player",
     "Player: pause button",
     "Pause"
+  ],
+  [
+    "js.td.title",
+    "Music Index page",
+    "Takedown form title",
+    "Request takedown"
+  ],
+  [
+    "js.td.user",
+    "Music Index page",
+    "Takedown form: username label",
+    "Username"
+  ],
+  [
+    "js.td.user.ph",
+    "Music Index page",
+    "Takedown form: username placeholder",
+    "Artist name or username"
+  ],
+  [
+    "js.td.reason",
+    "Music Index page",
+    "Takedown form: reason label",
+    "Reason for takedown"
+  ],
+  [
+    "js.td.reason.ph",
+    "Music Index page",
+    "Takedown form: reason placeholder",
+    "Why should this be taken down?"
+  ],
+  [
+    "js.td.proof",
+    "Music Index page",
+    "Takedown form: proof label",
+    "Proof of ownership (image)"
+  ],
+  [
+    "js.td.proof.pick",
+    "Music Index page",
+    "Takedown form: choose image button",
+    "Choose image"
+  ],
+  [
+    "js.td.proof.none",
+    "Music Index page",
+    "Takedown form: no image chosen",
+    "No image chosen"
+  ],
+  [
+    "js.td.proof.clear",
+    "Music Index page",
+    "Takedown form: remove image (screen reader)",
+    "Remove image"
+  ],
+  [
+    "js.td.send",
+    "Music Index page",
+    "Takedown form: send button",
+    "Send request"
+  ],
+  [
+    "js.td.e.user",
+    "Music Index page",
+    "Takedown form: username missing",
+    "Please add a username."
+  ],
+  [
+    "js.td.e.reason",
+    "Music Index page",
+    "Takedown form: reason missing",
+    "Please add a reason for the takedown."
+  ],
+  [
+    "js.td.e.type",
+    "Music Index page",
+    "Takedown form: wrong image type",
+    "The proof has to be a PNG, JPG, WebP or GIF image."
+  ],
+  [
+    "js.td.e.size",
+    "Music Index page",
+    "Takedown form: image too big",
+    "That image is too big (4 MB max)."
+  ],
+  [
+    "js.td.done.a",
+    "Music Index page",
+    "Takedown sent title, first part",
+    "Request "
+  ],
+  [
+    "js.td.done.b",
+    "Music Index page",
+    "Takedown sent title, second part (colour)",
+    "sent!"
+  ],
+  [
+    "js.td.done.msg",
+    "Music Index page",
+    "Takedown sent message",
+    "Thanks, your takedown request will be reviewed."
   ]
 ]

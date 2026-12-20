@@ -494,42 +494,6 @@ export const TEXTS = [
     "hint": "Wrap words in {{double braces}} for the gradient colour, e.g. Furry {{Music}} Index"
   },
   {
-    "key": "music.credit.label1",
-    "kind": "text",
-    "group": "Music Index page",
-    "label": "Credit 1: label",
-    "default": "Source:"
-  },
-  {
-    "key": "music.credit1",
-    "kind": "text",
-    "group": "Music Index page",
-    "label": "Credit 1: name",
-    "default": "Ember's Huge List of Furry Musicians"
-  },
-  {
-    "key": "music.credit1.url",
-    "kind": "link",
-    "group": "Music Index page",
-    "label": "Credit 1: link",
-    "default": "https://docs.google.com/spreadsheets/d/1m2DREQemi4FSfaBmD-rO6TUnf-iBXLd7-pOHddBKuCg/edit?gid=0#gid=0",
-    "long": true
-  },
-  {
-    "key": "music.credit.label2",
-    "kind": "text",
-    "group": "Music Index page",
-    "label": "Credit 2: label",
-    "default": "Source:"
-  },
-  {
-    "key": "music.credit2",
-    "kind": "text",
-    "group": "Music Index page",
-    "label": "Credit 2: name",
-    "default": "Furry Radio"
-  },
-  {
     "key": "music.credit.label3",
     "kind": "text",
     "group": "Music Index page",
@@ -542,6 +506,13 @@ export const TEXTS = [
     "group": "Music Index page",
     "label": "Credit 3: name",
     "default": "MusicBrainz"
+  },
+  {
+    "key": "music.takedown.btn",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Request takedown button (next to the credit)",
+    "default": "Request takedown"
   },
   {
     "key": "music.submit.btn",
@@ -1160,6 +1131,142 @@ export const TEXTS = [
     "group": "Music Index page",
     "label": "Request form error: connection",
     "default": "Couldn't send your submission. Check your connection and try again.",
+    "js": true
+  },
+  {
+    "key": "js.td.title",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form title",
+    "default": "Request takedown",
+    "js": true
+  },
+  {
+    "key": "js.td.user",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: username label",
+    "default": "Username",
+    "js": true
+  },
+  {
+    "key": "js.td.user.ph",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: username placeholder",
+    "default": "Artist name or username",
+    "js": true
+  },
+  {
+    "key": "js.td.reason",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: reason label",
+    "default": "Reason for takedown",
+    "js": true
+  },
+  {
+    "key": "js.td.reason.ph",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: reason placeholder",
+    "default": "Why should this be taken down?",
+    "js": true
+  },
+  {
+    "key": "js.td.proof",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: proof label",
+    "default": "Proof of ownership (image)",
+    "js": true
+  },
+  {
+    "key": "js.td.proof.pick",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: choose image button",
+    "default": "Choose image",
+    "js": true
+  },
+  {
+    "key": "js.td.proof.none",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: no image chosen",
+    "default": "No image chosen",
+    "js": true
+  },
+  {
+    "key": "js.td.proof.clear",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: remove image (screen reader)",
+    "default": "Remove image",
+    "js": true
+  },
+  {
+    "key": "js.td.send",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: send button",
+    "default": "Send request",
+    "js": true
+  },
+  {
+    "key": "js.td.e.user",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: username missing",
+    "default": "Please add a username.",
+    "js": true
+  },
+  {
+    "key": "js.td.e.reason",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: reason missing",
+    "default": "Please add a reason for the takedown.",
+    "js": true
+  },
+  {
+    "key": "js.td.e.type",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: wrong image type",
+    "default": "The proof has to be a PNG, JPG, WebP or GIF image.",
+    "js": true
+  },
+  {
+    "key": "js.td.e.size",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown form: image too big",
+    "default": "That image is too big (4 MB max).",
+    "js": true
+  },
+  {
+    "key": "js.td.done.a",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown sent title, first part",
+    "default": "Request ",
+    "js": true
+  },
+  {
+    "key": "js.td.done.b",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown sent title, second part (colour)",
+    "default": "sent!",
+    "js": true
+  },
+  {
+    "key": "js.td.done.msg",
+    "kind": "text",
+    "group": "Music Index page",
+    "label": "Takedown sent message",
+    "default": "Thanks, your takedown request will be reviewed.",
     "js": true
   },
   {
