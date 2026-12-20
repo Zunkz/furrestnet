@@ -828,10 +828,10 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         <div class="fsec">
           <h4 class="dig">Socials &amp; website</h4>
           <div class="two">
-          <div><label class="l" for="aBluesky">Bluesky</label><input class="field" id="aBluesky" maxlength="300" placeholder="name.bsky.social or a bsky.app link" autocomplete="off" /></div>
-          <div><label class="l" for="aTwitter">Twitter</label><input class="field" id="aTwitter" maxlength="300" placeholder="@name or a twitter.com / x.com link" autocomplete="off" /></div>
-          <div><label class="l" for="aInstagram">Instagram</label><input class="field" id="aInstagram" maxlength="300" placeholder="@name or an instagram.com link" autocomplete="off" /></div>
-          <div><label class="l" for="aWebsite">Website</label><input class="field" id="aWebsite" maxlength="400" placeholder="https://example.com" autocomplete="off" /></div>
+          <div><label class="l"><input type="checkbox" class="sshow" data-p="Bluesky" checked /> Bluesky</label><input class="field" aria-label="Bluesky link" id="aBluesky" maxlength="300" placeholder="name.bsky.social or a bsky.app link" autocomplete="off" /></div>
+          <div><label class="l"><input type="checkbox" class="sshow" data-p="Twitter" checked /> Twitter</label><input class="field" aria-label="Twitter link" id="aTwitter" maxlength="300" placeholder="@name or a twitter.com / x.com link" autocomplete="off" /></div>
+          <div><label class="l"><input type="checkbox" class="sshow" data-p="Instagram" checked /> Instagram</label><input class="field" aria-label="Instagram link" id="aInstagram" maxlength="300" placeholder="@name or an instagram.com link" autocomplete="off" /></div>
+          <div><label class="l"><input type="checkbox" class="sshow" data-p="Website" checked /> Website</label><input class="field" aria-label="Website link" id="aWebsite" maxlength="400" placeholder="https://example.com" autocomplete="off" /></div>
           </div>
         </div>
         <div class="fsec flook" id="aLook">
@@ -2374,10 +2374,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     $("#aRadio").checked = !!r[3];
     $("#aBluesky").value = links.Bluesky || ""; $("#aTwitter").value = links.Twitter || ""; $("#aInstagram").value = links.Instagram || "";
     $("#aWebsite").value = links.Website || "";
+    Array.prototype.forEach.call(document.querySelectorAll("#aForm .sshow"), function (c) { c.checked = (r[6] || []).indexOf(c.dataset.p) < 0; delete c.dataset.touched; });
   }
   function resetForm() {
     lkReset();
     Array.prototype.forEach.call($("#aPlats").querySelectorAll("input[type=checkbox]"), function (c) { delete c.dataset.touched; });
+    Array.prototype.forEach.call(document.querySelectorAll("#aForm .sshow"), function (c) { delete c.dataset.touched; });
     dupProf = null; dupShown = ""; $("#aDup").hidden = true;
     aEdit = null; aSubEdit = null; aSubUpd = null; $("#aName").readOnly = false; aEditKey = ""; $("#aForm").reset(); $("#aForm").hidden = true; placeForm(); $("#aFormTitle").textContent = "Add artist"; $("#aSubmit").textContent = "Add artist"; $("#aCancel").hidden = true;
   }
@@ -2407,9 +2409,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var web = cleanWebsite($("#aWebsite").value);
     if (web === null) { if (!err) err = WEB_ERR; } else if (web) { links.Website = web; nl++; }
     if (err) return { error: err };
-    // hidden socials / website have no tick box in this form: keep what the artist already had
-    var prevH = aEdit ? aEdit.row[6] : aSubUpd ? aSubUpd[6] : null;
-    SOCIALS.concat(["Website"]).forEach(function (k) { if (Array.isArray(prevH) && prevH.indexOf(k) >= 0 && hidden.indexOf(k) < 0) hidden.push(k); });
+    Array.prototype.forEach.call(document.querySelectorAll("#aForm .sshow"), function (c) { if (!c.checked) hidden.push(c.dataset.p); });
     var name = $("#aName").value.replace(/\s+/g, " ").trim();
     var g = $("#aGenres").value.split(",").map(function (x) { return x.replace(/\s+/g, " ").trim().toUpperCase(); }).filter(Boolean);
     g = g.filter(function (x, i) { return g.indexOf(x) === i; });
@@ -2590,6 +2590,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       if (c.checked) add.push(c.value);
       else if (hidden.indexOf(c.value) < 0 && (plats.indexOf(c.value) >= 0 || links[c.value])) { hidden.push(c.value); note(c.value, "Shown", "Hidden"); }
     });
+    Array.prototype.forEach.call(document.querySelectorAll("#aForm .sshow"), function (c) {
+      if (!c.dataset.touched) return;
+      var i = hidden.indexOf(c.dataset.p);
+      if (c.checked && i >= 0) { hidden.splice(i, 1); note(c.dataset.p, "Hidden", "Shown"); }
+      else if (!c.checked && i < 0) { hidden.push(c.dataset.p); note(c.dataset.p, "Shown", "Hidden"); }
+    });
     add.forEach(function (x) {
       if (hidden.indexOf(x) >= 0) { hidden.splice(hidden.indexOf(x), 1); note(x, "Hidden", "Shown"); }
       if (plats.indexOf(x) < 0) { plats.push(x); note(x + " platform", "", "Listed"); }
@@ -2653,6 +2659,10 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     });
   }
   $("#aPlats").addEventListener("change", function (ev) { if (ev.target.type === "checkbox") ev.target.dataset.touched = "1"; });
+  Array.prototype.forEach.call(document.querySelectorAll("#aForm .sshow"), function (c) {
+    c.addEventListener("change", function () { c.dataset.touched = "1"; });
+    var f = $("#a" + c.dataset.p); if (f) f.addEventListener("input", function () { if (f.value.trim()) c.checked = true; });
+  });
   ["input", "change", "click"].forEach(function (t) { $("#aForm").addEventListener(t, function () { setTimeout(dupRefresh, 0); }); });
   setInterval(dupRefresh, 700); // lookups fill boxes without firing events
   $("#aForm").addEventListener("submit", function (ev) {
