@@ -123,7 +123,7 @@
     if (r[4] && el._p.indexOf("Spotify") < 0) el._p.push("Spotify");
     el._sp = r[4] && /^[A-Za-z0-9]{22}$/.test(r[4]) ? r[4] : "";
     el._l = {};
-    el._h = Array.isArray(r[6]) ? r[6].filter(function (x) { return PLATS.indexOf(x) > -1; }) : [];
+    el._h = Array.isArray(r[6]) ? r[6].filter(function (x) { return PLATS.indexOf(x) > -1 || x === "Bluesky" || x === "Twitter" || x === "Instagram" || x === "Website"; }) : [];
     if (r[5] && typeof r[5] === "object") PLATS.forEach(function (p) {
       var u = r[5][p];
       if (typeof u === "string" && /^https?:\/\//i.test(u)) { el._l[p] = u; if (el._p.indexOf(p) < 0) el._p.push(p); }
@@ -569,14 +569,14 @@
     fillMenu(c, pLinks);
         pSocials.innerHTML = "";
     [["Bluesky", themed("assets/icons/social-bluesky.png")], ["Twitter", themed("assets/icons/social-twitter.png")], ["Instagram", themed("assets/icons/social-instagram.png")]].forEach(function (x) {
-      if (!c._s[x[0]]) return;
+      if (!c._s[x[0]] || c._h.indexOf(x[0]) > -1) return;
       var a = document.createElement("a"), im = new Image();
       a.href = c._s[x[0]]; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("data-s", x[0]);
       a.setAttribute("aria-label", T("js.mx.social.link", "{name} on {platform}", { name: c._n, platform: x[0] }));
       im.src = x[1]; im.alt = ""; im.width = 18; im.height = 16; im.draggable = false;
       a.appendChild(im); a.appendChild(document.createTextNode(x[0] === "Instagram" ? "Insta" : x[0])); pLinks.appendChild(a);
     });
-    if (c._w) {
+    if (c._w && c._h.indexOf("Website") < 0) {
       pWeb.href = c._w; pWeb.setAttribute("data-artist", c._n);
       pWeb.setAttribute("aria-label", T("js.mx.web.aria", "{name}'s website", { name: c._n }));
       pWeb.hidden = false;
