@@ -65,8 +65,20 @@ const handle = {
     // The artist list for the Music Index, with the admin panel's additions and removals applied.
     if (url.pathname === "/js/data/artists.js" && request.method === "GET" && env.ASSET_STORE) return serveArtists(request, env);
 
-    // A shared artist link (?artist=Name) is always built fresh (never answered "unchanged"), so its link preview matches the artist's current picture.
-    let res = await env.ASSETS.fetch(embedRequest(request));
+    // Artist links: /artist/<name> is the Music Index page with that artist's profile open (the old /music/index/?artist=<name> links keep working as they are).
+    // Either kind is always built fresh (never answered "unchanged"), so its link preview matches the artist's current picture.
+    const artistPath = /^\/artist\/[^/]+\/?$/i.test(url.pathname);
+    let assetReq = embedRequest(request);
+    if (artistPath && (request.method === "GET" || request.method === "HEAD")) {
+      const page = new URL(request.url);
+      page.pathname = "/music/index/";
+      page.search = "";
+      const h = new Headers(request.headers);
+      h.delete("if-none-match");
+      h.delete("if-modified-since");
+      assetReq = new Request(page.toString(), { method: request.method, headers: h });
+    }
+    let res = await env.ASSETS.fetch(assetReq);
     if (request.method !== "GET") return res;
 
     // Pages: put the theme chosen in the admin panel on them (an unedited Standard is served as it is; see theme.js),
@@ -84,13 +96,22 @@ const handle = {
       const h = new Headers(request.headers);
       h.delete("if-none-match");
       h.delete("if-modified-since");
-      res = await env.ASSETS.fetch(new Request(request.url, { method: "GET", headers: h }));
+      res = await env.ASSETS.fetch(artistPath ? new Request(assetReq.url, { method: "GET", headers: h }) : new Request(request.url, { method: "GET", headers: h }));
     }
     if (/text\/html/i.test(res.headers.get("content-type") || "")) {
       res = applyTheme(res, theme);
       if (hasText) res = applyText(res, edits);
       if (hasMenus) res = applyMenus(res, menus);
       if (spot) res = await applySpotlight(res, spot, env);
+    }
+    // The page file sits two folders deep, so its <base> points back to the site root; /artist/<name> is one folder deep and gets the root directly.
+    if (artistPath && res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) {
+      const html = (await res.text()).replace(/<base href="[^"]*" \/>/i, '<base href="/" />');
+      const headers = new Headers(res.headers);
+      headers.delete("content-length");
+      headers.delete("etag");
+      headers.set("cache-control", "no-cache");
+      res = new Response(html, { status: 200, headers });
     }
     // Link previews (Discord, Bluesky, X, Telegram...): the shared artist's picture, name and genres, or the site's own image (see embed.js).
     if (res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) res = await addEmbed(res, request, env);

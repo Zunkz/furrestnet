@@ -8,6 +8,8 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
   var views = ["home", "radio", "rules", "music"];
   var fileMode = location.protocol === "file:";
   var parts = location.pathname.replace(/\/[^\/]*\.html?$/i, "").replace(/\/+$/, "").split("/");
+  var onArtist = false;
+  if (parts.length > 2 && parts[parts.length - 2].toLowerCase() === "artist") { parts.pop(); parts.pop(); onArtist = true; }
   if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "music") parts.pop();
   if (parts.length > 2 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "index" && parts[parts.length - 3].toLowerCase() === "music") parts.pop();
   if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "index" && parts[parts.length - 2].toLowerCase() === "music") parts.pop();
@@ -22,6 +24,7 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
     var p = location.pathname;
     if (p.indexOf(base) === 0) p = p.slice(base.length);
     p = p.replace(/(^|\/)[^\/]*\.html?$/i, "").replace(/^\/+|\/+$/g, "").toLowerCase();
+    if (/^artist\/[^\/]+$/i.test(p)) return "music";
     if (p === "music" || p === "music/request") return "radio";
     if (p === "music/index" || p === "music/index/request") return "music";
     return p === "rules" ? "rules" : "home";
@@ -93,7 +96,7 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
         if (d.open && !d._lyr) {
           var sp = new URLSearchParams(location.search), keep = new URLSearchParams();
           sp.forEach(function (v, k) { if (k.toLowerCase() !== "artist") keep.append(k, v); });
-          var tail = keep.toString(), o = { base: location.pathname + (tail ? "?" + tail : "") + location.hash, open: location.pathname + location.search + location.hash };
+          var tail = keep.toString(), pn = /(^|\/)artist\/[^\/]+\/?$/i.test(location.pathname) ? base + "music/index/" : location.pathname, o = { base: pn + (tail ? "?" + tail : "") + location.hash, open: location.pathname + location.search + location.hash };
           d._lyr = window.__layer(function () { d._lyr = null; if (d.open) d.close(); }, o);
         }
         else if (!d.open && d._lyr) { var f = d._lyr; d._lyr = null; f(); }
@@ -103,7 +106,7 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
   function hit(v) {
     try { if (!fileMode && navigator.sendBeacon) navigator.sendBeacon("/api/hit?v=" + v); } catch (_) {}
   }
-  if (!fileMode && route() === "music" && !/(\/|\.html?)$/i.test(location.pathname)) {
+  if (!fileMode && !onArtist && route() === "music" && !/(\/|\.html?)$/i.test(location.pathname)) {
     try {
       history.replaceState(null, "", location.pathname + "/" + location.search + location.hash);
     } catch (_) {}

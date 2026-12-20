@@ -1,14 +1,16 @@
 // Link previews ("embeds"): when a link to the site is pasted into Discord, Bluesky, X, Telegram, Slack, iMessage... those apps read a
 // few <meta> tags from the page. This adds them to every page the Worker serves:
-//   - a shared artist link (/music/index/?artist=Name) previews as that artist: a wide banner with their cover art,
+//   - a shared artist link (/artist/Name, or the older /music/index/?artist=Name) previews as that artist: a wide banner with their cover art,
 //     name and genres (drawn in the admin panel, served by banners.js), and no description text under the title;
 //   - everything else previews with the site's own image (assets/icons/embed.png, swappable in the admin panel under Images & fonts).
 // It only ever ADDS tags (any og:/twitter: tags already in the page are replaced), and if anything goes wrong the page is served as it was.
 import { liveRows } from "./artists.js";
 import { peekProfile } from "./profiles.js";
 import { bannerStamp, BANNER_PATH } from "./banners.js";
+import { slugOf, artistPathOf } from "./slug.js";
 
 const MUSIC = /^\/music\/index(?:\/(?:index\.html)?)?$/;
+const ARTIST_PATH = /^\/artist\/([^/]+)\/?$/i;
 const DEFAULT_IMAGE = "/assets/icons/embed.png"; // 1200 x 630
 // Apps that build link previews. They (and only they) get the site's accent colour as theme-color, which is the coloured stripe on the card.
 const PREVIEW_BOT = /discordbot|twitterbot|slackbot|telegrambot|whatsapp|facebookexternalhit|facebot|linkedinbot|mastodon|bluesky|cardyb|embedly|skypeuripreview|pinterest|redditbot|iframely|vkshare/i;
@@ -17,15 +19,17 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").repl
 const unesc = (s) => String(s).replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const squash = (s) => String(s || "").replace(/\s+/g, " ").trim();
 
-/* The ?artist= value; the word "artist" can be in any capitals (?Artist=Name works too). */
+/* The artist asked for: the name in /artist/<name>, else the ?artist= value (the word "artist" can be in any capitals: ?Artist=Name works too). */
 const artistParam = (u) => {
+  const m = ARTIST_PATH.exec(u.pathname);
+  if (m) { try { return decodeURIComponent(m[1]); } catch (_) { return m[1]; } }
   for (const [k, v] of u.searchParams) if (k.toLowerCase() === "artist" && v) return v;
   return "";
 };
 
 export const isArtistLink = (request) => {
   const u = new URL(request.url);
-  return request.method === "GET" && MUSIC.test(u.pathname) && !!artistParam(u);
+  return request.method === "GET" && (MUSIC.test(u.pathname) || ARTIST_PATH.test(u.pathname)) && !!artistParam(u);
 };
 
 /* A shared artist link is always built fresh: never answered "304 unchanged", so the preview matches the artist's current picture. */
@@ -68,12 +72,14 @@ export async function addEmbed(res, request, env) {
     if (isArtistLink(request)) {
       try {
         const q = squash(artistParam(url)).slice(0, 120);
-        const row = (await liveRows(env, request.url)).get(q.toLowerCase());
+        const rows = await liveRows(env, request.url);
+        let row = rows.get(q.toLowerCase());
+        if (!row) { const sq = slugOf(q); if (sq) for (const r of rows.values()) if (slugOf(r[0]) === sq) { row = r; break; } }
         if (row) {
           const name = row[0];
           title = name + " \u00b7 Furry Music Index";
           desc = ""; noDesc = true; // no description under the title: the banner already shows the genres
-          link = origin + "/music/index/?artist=" + encodeURIComponent(name);
+          link = origin + "/" + artistPathOf(name);
           const stamp = await bannerStamp(env, name);
           if (stamp) {
             // the banner: a wide picture the admin panel drew for this artist (its address changes whenever a new one is uploaded)

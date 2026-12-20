@@ -218,7 +218,7 @@
     var more = e.target.closest(".mx-more"), star = e.target.closest(".mx-star"), share = e.target.closest(".mx-share");
     if (share) {
       var sc = share.closest(".mx-card");
-      copyLink(pageUrl("artist=" + encodeURIComponent(sc._n)), share, T("js.mx.copied", "Link to {name} copied", { name: sc._n }));
+      copyLink(artistUrl(sc._n), share, T("js.mx.copied", "Link to {name} copied", { name: sc._n }));
     } else if (star) {
       openAt(radPop, star); e.stopPropagation();
     } else if (more) {
@@ -581,7 +581,7 @@
     var pr = prof.getBoundingClientRect(), outside = e.clientX < pr.left || e.clientX > pr.right || e.clientY < pr.top || e.clientY > pr.bottom;
     if ((e.target === prof && outside) || e.target.closest(".mx-prof-x")) { prof.close(); return; }
     var sh = e.target.closest(".mx-prof-share");
-    if (sh && profCard) copyLink(pageUrl("artist=" + encodeURIComponent(profCard._n)), sh, T("js.mx.copied", "Link to {name} copied", { name: profCard._n }));
+    if (sh && profCard) copyLink(artistUrl(profCard._n), sh, T("js.mx.copied", "Link to {name} copied", { name: profCard._n }));
   });
   addEventListener("hashchange", function () { if (prof.open && !onMusic()) prof.close(); });
   addEventListener("resize", function () { if (prof.open) { measureSongs(); paintRings(); } });
@@ -779,6 +779,20 @@
     if (sortBy !== "az") parts.push("sort=" + sortBy);
     return parts.join("&");
   }
+  function slugOf(n) { return String(n || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, ""); }
+  // /artist/some-name; the exact name is used instead if it has no letters or digits, or another artist has the same readable form
+  function artistSeg(name) {
+    var s = slugOf(name);
+    if (s && cards.every(function (c) { return c._n === name || slugOf(c._n) !== s; })) return s;
+    return encodeURIComponent(name);
+  }
+  function artistUrl(name) { return new URL("artist/" + artistSeg(name), document.baseURI).href.split(/[?#]/)[0]; }
+  function findCard(name) {
+    var l = String(name || "").toLowerCase(), s = slugOf(name);
+    var hit = cards.filter(function (c) { return c._n.toLowerCase() === l; });
+    if (!hit.length && s) hit = cards.filter(function (c) { return slugOf(c._n) === s; });
+    return hit;
+  }
   function pageUrl(qs) { return new URL("music/index/", document.baseURI).href.split(/[?#]/)[0] + (qs ? "?" + qs : ""); }
   function otherParams() {
     var sp = new URLSearchParams(location.search);
@@ -787,8 +801,14 @@
   }
   function writeUrl(qs) {
     if (location.protocol === "file:") return;
-    var rest = otherParams(), all = [qs, rest].filter(Boolean).join("&");
-    try { history.replaceState(history.state, "", location.pathname + (all ? "?" + all : "") + location.hash); } catch (_) {}
+    var rest = otherParams(), path = location.pathname;
+    // an open artist is shown as /artist/<name>; with none open the page is the Music Index again
+    if (/(?:^|\/)artist\/[^\/]+\/?$/i.test(path) || focusParam) {
+      path = focusParam ? new URL("artist/" + artistSeg(focusParam), document.baseURI).pathname : new URL("music/index/", document.baseURI).pathname;
+      qs = qs.split("&").filter(function (x) { return x && x.slice(0, 7).toLowerCase() !== "artist="; }).join("&");
+    }
+    var all = [qs, rest].filter(Boolean).join("&");
+    try { history.replaceState(history.state, "", path + (all ? "?" + all : "") + location.hash); } catch (_) {}
   }
   function syncUrl() {
     var qs = stateQuery();
@@ -828,13 +848,15 @@
     if (all && m) m.click();
     var s = (sp.get("sort") || "").trim().toLowerCase();
     if (s && s !== "az" && Object.prototype.hasOwnProperty.call(CMP, s)) { var sb = sortBox.querySelector('[data-s="' + s + '"]'); if (sb) sb.click(); }
-    var a = (sp.get("artist") || "").trim().slice(0, 200), t = (sp.get("q") || "").trim().slice(0, 200);
+    var pm = /(?:^|\/)artist\/([^\/]+)\/?$/i.exec(location.pathname), pa = "";
+    if (pm) { try { pa = decodeURIComponent(pm[1]); } catch (_) { pa = pm[1]; } }
+    var a = (pa || sp.get("artist") || "").trim().slice(0, 200), t = (sp.get("q") || "").trim().slice(0, 200);
     if (t) q.value = t;
     if (a) { focus = a.toLowerCase(); focusParam = a; }
     return focus;
   }
   function showFocus(name) {
-    var hit = cards.filter(function (c) { return c._n.toLowerCase() === name; }), moved = false;
+    var hit = findCard(name), moved = false;
     hit.forEach(function (c) { c.classList.add("mx-focus"); });
     if (!hit.length) return;
     ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (ev) { addEventListener(ev, function () { moved = true; }, { passive: true, once: true }); });
@@ -863,7 +885,7 @@
   run();
   booting = false;
   if (focusName) showFocus(focusName);
-  if (focusName) openProfile(cards.filter(function (c) { return c._n.toLowerCase() === focusName; })[0]);
+  if (focusName) openProfile(findCard(focusName)[0]);
   }
   check();
   addEventListener("hashchange", check);

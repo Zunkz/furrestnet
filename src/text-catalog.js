@@ -204,7 +204,7 @@ export const TEXTS = [
     "kind": "link",
     "group": "Radio page",
     "label": "Spotlight: artist name link",
-    "default": "music/index/?artist=alottadogs"
+    "default": "artist/alottadogs"
   },
   {
     "key": "radio.seg.req",

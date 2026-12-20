@@ -9,6 +9,7 @@
 import { logChange } from "./history.js";
 import { liveRows } from "./artists.js";
 import { loadProfiles } from "./profiles.js";
+import { artistPathOf } from "./slug.js";
 
 const KEY = "spotlight.json";
 const ASSET_PREFIX = "o/"; // same prefix admin.js uses for swapped files
@@ -120,7 +121,7 @@ export async function applySpotlight(res, e, env) {
     .on('[data-t="radio.spot.name"]', { element(el) { el.setInnerContent(esc(e.name), { html: true }); } })
     .on('[data-t="radio.spot.month"]', { element(el) { el.setInnerContent(esc(e.label || monthLabel(e.start)), { html: true }); } })
     .on("#spot", { element(el) { if (e.artist) el.setAttribute("data-artist", e.artist); } })
-    .on('[data-l="radio.spot.card.url"]', { element(el) { el.setAttribute("href", "music/index/?artist=" + encodeURIComponent(e.artist || e.name)); } });
+    .on('[data-l="radio.spot.card.url"]', { element(el) { el.setAttribute("href", artistPathOf(e.artist || e.name)); } });
   const src = pic || (e.picture ? "/" + e.picture : "");
   if (src) rw.on("#spot .spai img", { element(el) { el.setAttribute("src", src); el.setAttribute("referrerpolicy", "no-referrer"); } });
   const out = rw.transform(res);
