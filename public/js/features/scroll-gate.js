@@ -72,13 +72,13 @@
   }, { passive: false });
 
   // Touch: the page follows the finger past the lock; on release it goes on to the other page if it was dragged far enough (or flicked), else it springs back.
-  var dragging = false, tY = 0, tT = 0, tV = 0, FLICK = 0.5; // tV: finger speed in px/ms, positive = finger moving up
+  var dragging = false, tY = 0, tT = 0, tV = 0, tSY = 0, FLICK = 0.5; // tV: finger speed in px/ms, positive = finger moving up
   window.addEventListener("touchstart", function (e) {
     lastTouch = performance.now(); tV = 0; pinTo = null;
     ty0 = e.touches.length === 1 ? e.touches[0].clientY : null;
     tz = ty0 === null || !active() || skip(e.target) ? "" : zone();
     dragging = tz === "hero" || tz === "indexTop";
-    tY = ty0; tT = lastTouch;
+    tY = tSY = ty0; tT = lastTouch;
   }, { passive: true });
   window.addEventListener("touchmove", function (e) {
     var now = performance.now(); lastTouch = now;
@@ -92,12 +92,16 @@
     if (!was || busy || !active()) return;
     if (performance.now() - tT > 80) tV = 0; // the finger had stopped before it lifted: not a flick
     var hm = heroMax(), it = indexTop(), y = window.pageYOffset;
+    // the first swipe after the browser toolbar shows only collapses it, so the page may not have moved yet: go by the finger's travel too
+    var travel = tSY - tY;
     if (z0 === "hero") {
       var down = y - hm;
       if (down > 2) snap(down >= NEED_TOUCH || tV > FLICK ? indexTop : heroMax);
+      else if (travel >= NEED_TOUCH || tV > FLICK) snap(indexTop);
     } else if (z0 === "indexTop") {
       var up = it - y;
       if (up > 2) snap(up >= NEED_TOUCH || tV < -FLICK ? heroMax : indexTop);
+      else if (-travel >= NEED_TOUCH || tV < -FLICK) snap(heroMax);
     }
   }
   window.addEventListener("touchend", release, { passive: true });
