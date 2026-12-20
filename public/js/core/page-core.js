@@ -53,6 +53,7 @@ window.FURREST_MOBILE_MQ =
     }
     return "nav";
   }
+  function mobileLogo() { return !!(window.matchMedia && matchMedia(window.FURREST_MOBILE_MQ).matches); }
   function placeLogo(instant) {
     if (phys) return;
     if (window.__lowfx()) instant = true;
@@ -70,6 +71,8 @@ window.FURREST_MOBILE_MQ =
     }
     topbar.classList.toggle("sc", window.pageYOffset > 8);
     var changed = mode !== null && m !== mode;
+    // on phones the logo stays put in the top left once it is there; it only moves when going to or from the home page
+    if (mobileLogo() && m === "nav" && !changed) instant = true;
     mode = m;
     logo.classList.add("grab");
     if (instant) {
@@ -880,7 +883,7 @@ window.FURREST_MOBILE_MQ =
     function (e) {
       if (e.target && e.target.closest && e.target.closest("#pill, #menuBtn")) return;
       if (document.querySelector("dialog[open]")) return;
-      if (window.__lowfx()) {
+      if (window.__lowfx() || mobileLogo()) {
         if (e.button <= 0 && !held && hitLogo(e.clientX, e.clientY)) {
           var tx0 = e.clientX,
             ty0 = e.clientY;
