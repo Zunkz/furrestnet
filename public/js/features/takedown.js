@@ -3,6 +3,7 @@
   if (!btn) return;
   var MAX_IMAGE = 4 * 1024 * 1024,
     TYPES = /^image\/(png|jpe?g|webp|gif)$/i,
+    AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>',
     COOLDOWN = 30000,
     KEY = "furrest-td-last",
     pop = null,
@@ -97,6 +98,23 @@
     i.setAttribute("data-form-type", "other");
     i.setAttribute("data-protonpass-ignore", "true");
   }
+  var byName = null,
+    byLen = -1;
+  function norm(n) {
+    return String(n || "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+  function findArtist(n) {
+    var list = window.FM_ARTISTS;
+    if (!n || !list || !list.length) return null;
+    if (!byName || byLen !== list.length) {
+      byName = {};
+      byLen = list.length;
+      list.forEach(function (r) {
+        byName[norm(r[0])] = r;
+      });
+    }
+    return byName[norm(n)] || null;
+  }
   function size(n) {
     return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
   }
@@ -121,43 +139,90 @@
     msg.hidden = true;
     scroll.appendChild(msg);
 
-    var user = el("input", "sub-f");
+    var cur = null, picSeq = 0;
+    var top = el("div", "mx-prof-top"), pic = el("div", "mx-prof-pic td-pic"), main = el("div", "mx-prof-main");
+    var pimg = el("img"), bg = el("div", "mx-prof-bg"), bgi = new Image(), psvg;
+    pimg.alt = "";
+    pimg.hidden = true;
+    pimg.draggable = false;
+    bgi.alt = "";
+    bg.setAttribute("aria-hidden", "true");
+    bg.appendChild(bgi);
+    bg.appendChild(el("i"));
+    card.insertBefore(bg, card.firstChild);
+    pic.innerHTML = AVATAR;
+    psvg = pic.firstChild;
+    pic.appendChild(pimg);
+    function showPic(u) {
+      pimg.hidden = !u;
+      psvg.style.display = u ? "none" : "";
+      if (u) { pimg.src = u; bgi.src = u; } else { pimg.removeAttribute("src"); bgi.removeAttribute("src"); }
+      bg.classList.toggle("on", !!u);
+    }
+    pimg.addEventListener("error", function () { showPic(""); });
+
+    var namerow = el("div", "mx-prof-namerow");
+    var user = el("input", "sub-name");
     user.type = "text";
     user.maxLength = 120;
+    user.id = "tdUser";
     user.placeholder = T("js.td.user.ph", "Artist name or username");
+    user.setAttribute("aria-label", T("js.td.user", "Username"));
     noAutofill(user);
-    field(scroll, T("js.td.user", "Username"), user, "tdUser", true);
+    namerow.appendChild(user);
+    main.appendChild(namerow);
+    top.appendChild(pic);
+    top.appendChild(main);
+    scroll.appendChild(top);
 
+    function sync() {
+      var r = findArtist(user.value);
+      if (r === cur) return;
+      cur = r;
+      var sq = ++picSeq;
+      showPic("");
+      if (r && location.protocol !== "file:" && window.fetch) {
+        fetch("/api/artist?name=" + encodeURIComponent(r[0]), { cache: "no-cache" })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (d) {
+            if (sq !== picSeq || !d) return;
+            showPic(d.pic || (!d.sp || d.sp === r[4] ? d.img : "") || "");
+          })
+          .catch(function () {});
+      }
+    }
+    user.addEventListener("input", sync);
+    user.addEventListener("change", sync);
+
+    var rstrip = el("div", "sub-strip td-reason");
     var reason = el("textarea", "sub-f");
+    reason.id = "tdReason";
     reason.maxLength = 2000;
     reason.rows = 5;
     reason.placeholder = T("js.td.reason.ph", "Why should this be taken down?");
+    reason.setAttribute("aria-label", T("js.td.reason", "Reason for takedown"));
     noAutofill(reason);
-    field(scroll, T("js.td.reason", "Reason for takedown"), reason, "tdReason", true);
+    rstrip.appendChild(reason);
+    scroll.appendChild(rstrip);
 
-    var proofL = el("label", "sub-l", T("js.td.proof", "Proof of ownership (image)"));
-    proofL.setAttribute("for", "tdProof");
-    scroll.appendChild(proofL);
     var proof = el("input", "td-file");
     proof.type = "file";
     proof.id = "tdProof";
+    proof.tabIndex = -1;
     proof.accept = "image/png,image/jpeg,image/webp,image/gif";
-    var pick = el("div", "td-pick");
-    var pickBtn = el("button", "btn btn-ghost qbtn qbtn-dark td-pickbtn", T("js.td.proof.pick", "Choose image"));
-    pickBtn.type = "button";
-    var picked = el("span", "td-picked", T("js.td.proof.none", "No image chosen"));
-    var clear = el("button", "td-clear", "\u00d7");
-    clear.type = "button";
-    clear.hidden = true;
-    clear.setAttribute("aria-label", T("js.td.proof.clear", "Remove image"));
-    pick.appendChild(pickBtn);
-    pick.appendChild(picked);
-    pick.appendChild(clear);
-    scroll.appendChild(proof);
-    scroll.appendChild(pick);
+    proof.setAttribute("aria-label", T("js.td.proof", "Proof of ownership (image)"));
+    var prow = el("div", "sub-row mx-menu mx-prof-links td-proofrow");
+    var pill = el("a", "sub-pb empty", T("js.td.proof.pick", "Choose image"));
+    pill.href = "#";
+    pill.setAttribute("role", "button");
+    prow.appendChild(pill);
+    var chips = el("div", "sub-chips td-chips");
     var thumb = el("img", "td-thumb");
     thumb.alt = "";
     thumb.hidden = true;
+    scroll.appendChild(proof);
+    scroll.appendChild(prow);
+    scroll.appendChild(chips);
     scroll.appendChild(thumb);
     var thumbUrl = "";
     function setThumb(f) {
@@ -165,11 +230,20 @@
       if (f) { try { thumbUrl = URL.createObjectURL(f); thumb.src = thumbUrl; } catch (_) {} }
       thumb.hidden = !thumbUrl;
       if (!thumbUrl) thumb.removeAttribute("src");
-      picked.textContent = f ? f.name + " (" + size(f.size) + ")" : T("js.td.proof.none", "No image chosen");
-      clear.hidden = !f;
+      chips.textContent = "";
+      if (f) {
+        var c = el("button", "sub-chip", f.name + " (" + size(f.size) + ")");
+        c.type = "button";
+        c.setAttribute("aria-label", T("js.td.proof.clear", "Remove image"));
+        c.addEventListener("click", function () { proof.value = ""; setThumb(null); pill.focus({ preventScroll: true }); });
+        chips.appendChild(c);
+      }
+      pill.classList.toggle("typed", !!f);
+      pill.classList.toggle("empty", !f);
     }
-    pickBtn.addEventListener("click", function () { proof.click(); });
-    clear.addEventListener("click", function () { proof.value = ""; setThumb(null); });
+    function pick(e) { e.preventDefault(); proof.click(); }
+    pill.addEventListener("click", pick);
+    pill.addEventListener("keydown", function (e) { if (e.key === " ") pick(e); });
     proof.addEventListener("change", function () {
       var f = proof.files && proof.files[0];
       if (f && !TYPES.test(f.type)) { proof.value = ""; setThumb(null); return say(T("js.td.e.type", "The proof has to be a PNG, JPG, WebP or GIF image.")); }
@@ -233,6 +307,7 @@
     }
     function submit() {
       if (busy) return;
+      sync();
       var u = user.value.trim(), r = reason.value.trim(), f = proof.files && proof.files[0];
       if (!u) return say(T("js.td.e.user", "Please add a username.")), user.focus();
       if (!r) return say(T("js.td.e.reason", "Please add a reason for the takedown.")), reason.focus();

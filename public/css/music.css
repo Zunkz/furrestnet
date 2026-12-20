@@ -1202,9 +1202,14 @@ button.mx-takedown { font: inherit; font-size: 14px; cursor: pointer; }
 @media (max-width: 640px) { button.mx-takedown { font-size: 13px; } }
 .tdpop .td-req { color: rgb(255, 140, 140); }
 .tdpop .td-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.tdpop .td-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.tdpop .td-picked { color: var(--soft); font-size: 14px; overflow-wrap: anywhere; }
-.tdpop .td-clear { font: inherit; font-size: 22px; line-height: 1; padding: 0 8px; background: none; border: 0; color: var(--soft); cursor: pointer; }
-.tdpop .td-clear:hover, .tdpop .td-clear:focus-visible { color: var(--ink); }
+.tdpop .td-pic img[hidden] { display: none; }
+.tdpop .td-pic img:not([hidden]) { animation: mxskin 0.25s ease; }
+.tdpop .td-reason { margin-top: 18px; }
+.tdpop .td-proofrow { margin-top: 14px; }
+.tdpop .td-chips { margin-top: 10px; }
+.tdpop .td-chips:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .tdpop .td-pic img:not([hidden]) { animation: none; } }
 .tdpop .td-thumb { display: block; margin-top: 10px; max-width: 100%; max-height: 180px; object-fit: contain; border: 3px solid rgba(var(--tc-cyan), 0.4); }
 .tdpop textarea.sub-f { min-height: 110px; }
+.mx-credit.mx-takedown { color: rgb(255, 170, 170); border-color: rgba(255, 95, 95, 0.75); background: rgba(120, 20, 30, 0.35); }
+.mx-credit.mx-takedown:hover, .mx-credit.mx-takedown:focus-visible { color: #fff; border-color: rgb(255, 110, 110); background: rgba(150, 25, 40, 0.55); }
