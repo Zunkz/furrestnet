@@ -901,11 +901,15 @@
       sup: false,
     };
   }
+  // album art can't be grabbed on phones and tablets
+  function noGrab(e) {
+    return (e && e.pointerType === "touch") || !!(window.matchMedia && window.FURREST_MOBILE_MQ && matchMedia(window.FURREST_MOBILE_MQ).matches);
+  }
   function down(e) {
     var el = e.currentTarget;
     if (e.pointerType === "touch" && el.classList.contains("rule")) return;
 
-    if (document.querySelector("dialog[open]") || window.__lowfx() || e.button > 0 || drag || (window.__reqPopOpen && window.__reqPopOpen())) return;
+    if (noGrab(e) || document.querySelector("dialog[open]") || window.__lowfx() || e.button > 0 || drag || (window.__reqPopOpen && window.__reqPopOpen())) return;
     if (window.__logoHeld && window.__logoHeld()) return;
     el.style.zIndex = window.__zTop = (window.__zTop || 1) + 1;
     var P = el._p;
@@ -1240,6 +1244,7 @@
     function (e) {
       pendClear();
       if (
+        noGrab(e) ||
         document.querySelector("dialog[open]") ||
         window.__lowfx() ||
         e.button > 0 ||
