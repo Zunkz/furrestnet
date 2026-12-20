@@ -31,7 +31,7 @@
     if (y <= it + 2) return "indexTop";
     return "index";
   }
-  function instant() { return (window.__lowfx && window.__lowfx()) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+  function instant() { return (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
   function setBusy(v) { busy = v; de.style.touchAction = v ? "none" : ""; } // a new touch can't start dragging the page while it glides
   // remember which edge the page is resting on, so a change of screen height (browser toolbar, rotation) can keep it there
   function note() {
