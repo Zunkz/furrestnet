@@ -1213,3 +1213,8 @@ button.mx-takedown { font: inherit; font-size: 14px; cursor: pointer; }
 .tdpop textarea.sub-f { min-height: 110px; }
 .mx-credit.mx-takedown { color: rgb(255, 170, 170); border-color: rgba(255, 95, 95, 0.75); background: rgba(120, 20, 30, 0.35); }
 .mx-credit.mx-takedown:hover, .mx-credit.mx-takedown:focus-visible { color: #fff; border-color: rgb(255, 110, 110); background: rgba(150, 25, 40, 0.55); }
+
+/* only artist names and genres are selectable; all other UI is not */
+.mx-prof, .mx-prof *, .mx-card, .mx-card * { -webkit-user-select: none; user-select: none; }
+.mx-prof h2, .mx-prof .mx-genres span, .mx-card h3, .mx-card .mx-genres span { -webkit-user-select: text; user-select: text; }
+.mx-prof .mx-genres span[hidden], .mx-card .mx-new { -webkit-user-select: none; user-select: none; }
