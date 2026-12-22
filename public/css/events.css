@@ -27,3 +27,5 @@
 #ev-form .qbtn{width:100%;min-height:52px}
 #ev-form .qbtn:disabled{filter:grayscale(.4)}
 .ev-wip{display:inline-block;vertical-align:middle;font-size:13px;letter-spacing:0;line-height:1;padding:5px 8px;background:#ffd24a;color:#1a1438;clip-path:polygon(0 0,100% 8%,96% 100%,3% 90%)}
+/* slanted divider between the page title and its contents */
+#events .rhead::after{content:"";display:block;align-self:stretch;width:100%;height:6px;margin:18px 0 20px;background:rgba(var(--tc-edge),.6);clip-path:polygon(0 0,100% 30%,99.6% 100%,.4% 70%)}
