@@ -93,7 +93,13 @@
       b.className = "btn qbtn " + (has ? "btn-primary qbtn-lit" : "btn-ghost qbtn-dark");
       if (n === day) b.className += " on";
       b.setAttribute("aria-pressed", n === day);
-      b.onclick = function () { day = day === n ? 0 : n; draw(); };
+      b.onclick = function () {
+        day = day === n ? 0 : n;
+        // the clicked day also fills the request form's date; clicking it again clears it
+        var date = $("form").elements.date, iso = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(n).padStart(2, "0");
+        if (day) date.value = iso; else if (date.value === iso) date.value = "";
+        draw();
+      };
     })(n);
     var shown = inMonth.filter(function (e) { return !day || new Date(e.start).getDate() === day; });
     if (!shown.length) el("p", "No events.", list).className = "card";
