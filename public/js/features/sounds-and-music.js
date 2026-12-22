@@ -212,7 +212,7 @@
     errs: 0,
   };
   function spActive() {
-    return sp.want && !document.hidden && (__route() === "radio" || __route() === "music");
+    return sp.want && !document.hidden && (__route() === "radio" || __route() === "music") && !(window.__inIndex && window.__inIndex());
   }
   function spShuffle() {
     var l = sp.list,
@@ -521,6 +521,28 @@
         { root: document.getElementById("npHistList") },
       );
     }
+    // scrolling in the song list stays in the list: it never moves the page on to the Index
+    var pn = document.getElementById("npHistPanel"),
+      ls = document.getElementById("npHistList");
+    if (pn && ls) {
+      var room = function () { return ls.scrollHeight - ls.clientHeight; };
+      pn.addEventListener("wheel", function (e) {
+        if (e.ctrlKey) return;
+        if (!ls.contains(e.target) || (e.deltaY < 0 && ls.scrollTop <= 0) || (e.deltaY > 0 && ls.scrollTop >= room() - 1)) e.preventDefault();
+      }, { passive: false });
+      pn.addEventListener("touchmove", function (e) {
+        if (e.cancelable && (!ls.contains(e.target) || room() <= 0)) e.preventDefault();
+      }, { passive: false });
+      pn.addEventListener("keydown", function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (e.key === " " && e.target.tagName === "BUTTON") return;
+        var page = ls.clientHeight,
+          dy = { ArrowUp: -40, ArrowDown: 40, PageUp: -page, PageDown: page, Home: -ls.scrollHeight, End: ls.scrollHeight, " ": e.shiftKey ? -page : page }[e.key];
+        if (!dy) return;
+        e.preventDefault();
+        ls.scrollTop += dy;
+      });
+    }
     b.addEventListener("click", function (e) {
       e.stopPropagation();
       set(!nb.classList.contains("hist"));
@@ -744,6 +766,11 @@
         if (sp.a.paused && !sp.paused) sp.a.play().catch(function () {});
         if (sp.gain) spRamp(true);
       } else {
+        if (nb && nb.classList.contains("hist")) {
+          nb.classList.remove("hist");
+          var hb = document.getElementById("npHistBtn");
+          if (hb) hb.setAttribute("aria-expanded", "false");
+        }
         if (sp.gain) spRamp(false);
         sp.pt = setTimeout(
           function () {

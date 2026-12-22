@@ -58,8 +58,13 @@
       requestAnimationFrame(wait);
     })();
   }
+  window.__inIndex = function () {
+    if (!radio.classList.contains("on") || !music.classList.contains("on")) return false;
+    if (mobile()) return lock === "index";
+    return music.getBoundingClientRect().top < window.innerHeight / 2;
+  };
   window.__gateTo = function (where) { if (mobile()) { mobGo(where === "index" ? "index" : "hero"); return; } snap(where === "index" ? indexTop : function () { return 0; }); };
-  function skip(t) { return !!(t && t.closest && t.closest(".rmenu-list, .mx-menu, .mx-pop, input, textarea, select, [contenteditable]")); }
+  function skip(t) { return !!(t && t.closest && t.closest(".rmenu-list, .mx-menu, .mx-pop, #npHistPanel, input, textarea, select, [contenteditable]")); }
 
   window.addEventListener("wheel", function (e) {
     if (e.ctrlKey || e.defaultPrevented || !active() || skip(e.target)) return;

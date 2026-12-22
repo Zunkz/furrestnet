@@ -4374,10 +4374,10 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#tabArtists").addEventListener("click", function () { setTab("artists"); });
 
   /* ---------- artist submissions ---------- */
-  var sdata = null, sKind = "artists", tdata = [];
+  var sdata = null, sKind = "artists", tdList = [];
   function loadSubs() {
     return Promise.all([api("/api/admin/submissions"), api("/api/admin/takedowns").then(function (t) { return t.items || []; }, function (e) { if (e.status === 401) throw e; return []; })])
-      .then(function (r) { sdata = r[0]; tdata = r[1]; renderSubs(); })
+      .then(function (r) { sdata = r[0]; tdList = r[1]; renderSubs(); })
       .catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
   function subLinks(row) {
@@ -4392,13 +4392,13 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     $("#tabArtists").textContent = n + m ? "Artists (" + (n + m) + ")" : "Artists";
     $("#sKindArtists").textContent = n ? "Artist Requests (" + n + ")" : "Artist Requests";
     $("#sKindMusic").textContent = m ? "Music Requests (" + m + ")" : "Music Requests";
-    var k = tdata.length;
+    var k = tdList.length;
     $("#sKindTakedown").textContent = k ? "Takedown Requests (" + k + ")" : "Takedown Requests";
     $("#tabArtists").textContent = n + m + k ? "Artists (" + (n + m + k) + ")" : "Artists";
     if (sKind === "takedown") {
       $("#sCount").textContent = k ? k + " waiting" : "";
       if (!k) list.appendChild(el("div", "meta", "Nothing waiting."));
-      tdata.slice().reverse().forEach(function (t) { list.appendChild(takedownRow(t)); });
+      tdList.slice().reverse().forEach(function (t) { list.appendChild(takedownRow(t)); });
       return;
     }
     if (sKind === "music") {
@@ -4433,7 +4433,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       if (!confirm("Clear this takedown request" + (t.proof ? " and delete its proof image" : "") + "?")) return;
       done.disabled = true;
       api("/api/admin/takedowns/dismiss", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: t.id }) })
-        .then(function () { tdata = tdata.filter(function (x) { return x.id !== t.id; }); renderSubs(); toast("Takedown request cleared."); })
+        .then(function () { tdList = tdList.filter(function (x) { return x.id !== t.id; }); renderSubs(); toast("Takedown request cleared."); })
         .catch(function (e) { done.disabled = false; toast(e.message, true); });
     });
     acts.appendChild(done); row.appendChild(acts);

@@ -1185,8 +1185,8 @@ export const TEXTS = [
     "key": "js.td.proof.pick",
     "kind": "text",
     "group": "Music Index page",
-    "label": "Takedown form: choose image button",
-    "default": "Choose image",
+    "label": "Takedown form: proof of ownership button",
+    "default": "Proof of ownership",
     "js": true
   },
   {

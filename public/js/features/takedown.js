@@ -212,7 +212,9 @@
     proof.accept = "image/png,image/jpeg,image/webp,image/gif";
     proof.setAttribute("aria-label", T("js.td.proof", "Proof of ownership (image)"));
     var prow = el("div", "sub-row mx-menu mx-prof-links td-proofrow");
-    var pill = el("a", "sub-pb empty", T("js.td.proof.pick", "Choose image"));
+    var pill = el("a", "sub-pb empty td-pick");
+    pill.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>';
+    pill.appendChild(el("span", "", T("js.td.proof.pick", "Proof of ownership")));
     pill.href = "#";
     pill.setAttribute("role", "button");
     prow.appendChild(pill);

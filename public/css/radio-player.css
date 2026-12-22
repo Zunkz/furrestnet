@@ -449,6 +449,7 @@ html.lowfx .stage * {
 }
 #npHistList {
   overflow: auto;
+  overscroll-behavior: contain;
   min-height: 0;
 }
 #npHistPanel {
