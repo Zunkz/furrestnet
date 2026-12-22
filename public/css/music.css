@@ -1221,3 +1221,4 @@ button.mx-takedown { font: inherit; font-size: 14px; cursor: pointer; }
 .mx-prof, .mx-prof *, .mx-card, .mx-card * { -webkit-user-select: none; user-select: none; }
 .mx-prof h2, .mx-prof .mx-genres span, .mx-card h3, .mx-card .mx-genres span { -webkit-user-select: text; user-select: text; }
 .mx-prof .mx-genres span[hidden], .mx-card .mx-new { -webkit-user-select: none; user-select: none; }
+.mx-prof-namerow .mx-web:not([hidden]) + .mx-share, .mx-prof-namerow .mx-share + .mx-web { margin-left: -10px; }
