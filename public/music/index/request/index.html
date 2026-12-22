@@ -72,7 +72,7 @@
     <link rel="stylesheet" href="css/main.css?v=1d3d5f6a" />
     <link rel="stylesheet" href="css/radio-player.css?v=1d3d5f6a" />
     <link rel="stylesheet" href="css/music.css?v=1d3d5f6a" />
-    <link rel="stylesheet" href="css/events.css?v=1d3d5f6a" />
+    <link rel="stylesheet" href="css/events.css?v=e704a1" />
     <link rel="stylesheet" href="css/mobile-menu.css?v=1d3d5f6a" />
   </head>
   <body>
@@ -365,15 +365,15 @@
         <div class="card">
           <h3>Request an <span class="grad">event</span></h3>
           <form id="ev-form">
-            <div class="fg"><label>Event name<input class="field" name="title" type="text" maxlength="100" required /></label></div>
-            <div class="fg"><label>Type<select class="field" name="type" required><option value="">Choose</option><option>DJ set</option><option>Show</option></select></label></div>
-            <div class="fg"><label>DJ or artists<input class="field" name="artists" type="text" maxlength="200" required /></label></div>
-            <div class="fg"><label>Date<input class="field" name="date" type="date" required /></label></div>
-            <div class="fg"><label>Time<input class="field" name="time" type="time" required /></label></div>
-            <div class="fg"><label>Venue<input class="field" name="place" type="text" maxlength="120" /></label></div>
-            <div class="fg"><label>Link<input class="field" name="link" type="url" maxlength="300" /></label></div>
-            <div class="fg"><label>Details<textarea class="field" name="details" maxlength="1000" rows="4"></textarea></label></div>
-            <div class="fg"><label>Your contact<input class="field" name="contact" type="text" maxlength="100" required /></label></div>
+            <div class="fg"><input class="field" aria-label="Event name" placeholder="Event name" name="title" type="text" maxlength="100" required /></div>
+            <div class="fg"><select class="field" aria-label="Type" name="type" required><option value="">Type</option><option>DJ set</option><option>Show</option></select></div>
+            <div class="fg"><input class="field" aria-label="DJ or artists" placeholder="DJ or artists" name="artists" type="text" maxlength="200" required /></div>
+            <div class="fg"><input class="field" aria-label="Date" placeholder="Date" name="date" type="date" required /></div>
+            <div class="fg"><input class="field" aria-label="Time" placeholder="Time" name="time" type="time" required /></div>
+            <div class="fg"><input class="field" aria-label="Venue" placeholder="Venue" name="place" type="text" maxlength="120" /></div>
+            <div class="fg"><input class="field" aria-label="Link" placeholder="Link" name="link" type="url" maxlength="300" /></div>
+            <div class="fg"><textarea class="field" aria-label="Details" placeholder="Details" name="details" maxlength="1000" rows="4"></textarea></div>
+            <div class="fg"><input class="field" aria-label="Your contact" placeholder="Your contact" name="contact" type="text" maxlength="100" required /></div>
             <div class="req-trap" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" /></div>
             <button class="btn btn-primary sub qbtn qbtn-lit" type="submit">Send request</button>
             <div id="ev-status" role="status"></div>
@@ -446,7 +446,7 @@
     <script src="js/data/logo.js?v=1d3d5f6a"></script>
     <script src="js/data/covers.js?v=1d3d5f6a"></script>
     <script src="js/core/page-core.js?v=1d3d5f6a"></script>
-    <script src="js/features/events.js?v=1d3d5f6a"></script>
+    <script src="js/features/events.js?v=e704a1"></script>
     <script src="js/core/scroll-fit.js?v=1d3d5f6a"></script>
     <script src="js/features/scroll-gate.js?v=1d3d5f6a"></script>
     <script src="js/features/throw-physics.js?v=1d3d5f6a"></script>

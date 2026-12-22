@@ -38,7 +38,11 @@
   function load() {
     fetch("/api/events").then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) { events = d.events; draw(); })
-      .catch(function () { $("list").textContent = "Couldn\u2019t load events."; });
+      .catch(function () {
+      // framed like the "No events." message
+        $("list").innerHTML = "";
+        el("p", "Couldn\u2019t load events.", $("list")).className = "card";
+      });
   }
   function maybeLoad() { if (window.__route && window.__route() === "events") load(); }
   window.addEventListener("hashchange", maybeLoad);
