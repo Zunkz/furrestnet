@@ -2,7 +2,7 @@ window.FURREST_MOBILE_MQ =
   "(max-width:640px), (pointer:coarse) and (min-width:641px) and (max-width:900px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:5/4)";
 
 (function () {
-  var views = ["home", "radio", "rules", "music"];
+  var views = ["home", "radio", "rules", "events", "music"];
   function show() {
     var h = __route();
     var v = views.indexOf(h) > -1 ? h : "home";

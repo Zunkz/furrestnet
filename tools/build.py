@@ -18,7 +18,7 @@ from pathlib import Path
 
 PUB = Path(__file__).resolve().parent.parent / "public"
 MASTER = PUB / "index.html"
-COPIES = {"home": "../", "music": "../", "rules": "../", "music/index": "../../", "music/index/request": "../../../", "music/request": "../../"}
+COPIES = {"home": "../", "music": "../", "rules": "../", "events": "../", "music/index": "../../", "music/index/request": "../../../", "music/request": "../../"}
 REF = re.compile(r'((?:src|href)=")((?:css|js)/[^"?]+)(\?v=[0-9a-f]+|\?v=\d+)?(")')
 
 def version():

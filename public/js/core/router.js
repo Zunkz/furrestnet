@@ -5,7 +5,7 @@ window.T = function (k, d, v) {
 };
 window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); };
 (function () {
-  var views = ["home", "radio", "rules", "music"];
+  var views = ["home", "radio", "rules", "events", "music"];
   var fileMode = location.protocol === "file:";
   var parts = location.pathname.replace(/\/[^\/]*\.html?$/i, "").replace(/\/+$/, "").split("/");
   var onArtist = false;
@@ -13,7 +13,7 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
   if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "music") parts.pop();
   if (parts.length > 2 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "index" && parts[parts.length - 3].toLowerCase() === "music") parts.pop();
   if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "index" && parts[parts.length - 2].toLowerCase() === "music") parts.pop();
-  if (["home", "music", "rules"].indexOf(parts[parts.length - 1].toLowerCase()) > -1) parts.pop();
+  if (["home", "music", "rules", "events"].indexOf(parts[parts.length - 1].toLowerCase()) > -1) parts.pop();
   var base = parts.join("/") + "/";
   try {
     var b = document.createElement("base");
@@ -27,7 +27,7 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
     if (/^artist\/[^\/]+$/i.test(p)) return "music";
     if (p === "music" || p === "music/request") return "radio";
     if (p === "music/index" || p === "music/index/request") return "music";
-    return p === "rules" ? "rules" : "home";
+    return p === "rules" || p === "events" ? p : "home";
   }
   function pathOf(v) {
     return v === "music" ? "music/index/" : v === "radio" ? "music" : v;
@@ -171,7 +171,7 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target.closest && e.target.closest("a[href]");
     if (!a) return;
-    var m = /^(home|music|rules|music\/index)\/?$/.exec(a.getAttribute("href"));
+    var m = /^(home|music|rules|events|music\/index)\/?$/.exec(a.getAttribute("href"));
     if (!m) return;
     e.preventDefault();
     var tv = m[1] === "music/index" ? "music" : m[1] === "music" ? "radio" : m[1];
