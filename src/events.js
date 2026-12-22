@@ -1,4 +1,4 @@
-// Music events calendar (DJ sets and shows). Visitors request an event; it shows on /events once approved in the admin panel (Events tab).
+// Music events calendar (DJ sets and shows). Visitors request an event; it shows on /music/events once approved in the admin panel (Events tab).
 //   GET  /api/events                 approved events
 //   POST /api/events                 public request (JSON)
 //   GET  /api/admin/events           { pending, published }

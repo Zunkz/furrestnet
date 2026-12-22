@@ -6,12 +6,13 @@
   if (location.protocol === "file:") return;
   var seg = location.pathname.replace(/^\/+|\/+$/g, "").split("/"),
     first = (seg[0] || "").replace(/\.html?$/i, "").toLowerCase(),
-    views = ["home", "music", "rules", "events", "dist"],
+    views = ["home", "music", "rules", "dist"],
     ok =
       (seg.length === 1 && (first === "" || first === "index" || views.indexOf(first) > -1)) ||
       (seg.length === 2 && views.indexOf(first) > -1 && /^index\.html?$/i.test(seg[1])) ||
       (first === "music" && seg.length >= 2 && seg.length <= 3 && /^index(\.html?)?$/i.test(seg[1]) && (seg.length === 2 || /^index\.html?$/i.test(seg[2]))) ||
       (first === "music" && /^index$/i.test(seg[1] || "") && /^request$/i.test(seg[2] || "") && (seg.length === 3 || (seg.length === 4 && /^index\.html?$/i.test(seg[3])))) ||
+      (first === "music" && /^events$/i.test(seg[1] || "") && (seg.length === 2 || (seg.length === 3 && /^index\.html?$/i.test(seg[2])))) ||
       (first === "music" && /^request$/i.test(seg[1] || "") && (seg.length === 2 || (seg.length === 3 && /^index\.html?$/i.test(seg[2])))) ||
       (first === "artist" && seg.length === 2 && !!seg[1]);
   if (ok) return;
@@ -34,9 +35,9 @@
     .catch(function () { location.replace("/404.html"); });
 })();
 </script>
-    <script src="js/core/router.js?v=1d3d5f6a"></script>
-    <script src="js/core/low-effects-mode.js?v=1d3d5f6a"></script>
-    <script src="js/core/debug-downloads.js?v=1d3d5f6a"></script>
+    <script src="js/core/router.js?v=15de2345"></script>
+    <script src="js/core/low-effects-mode.js?v=15de2345"></script>
+    <script src="js/core/debug-downloads.js?v=15de2345"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -66,12 +67,12 @@
         rel="stylesheet"
     /></noscript>
     <link rel="preload" href="assets/fonts/Digitalt.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="css/themes.css?v=1d3d5f6a" />
-    <link rel="stylesheet" href="css/main.css?v=1d3d5f6a" />
-    <link rel="stylesheet" href="css/radio-player.css?v=1d3d5f6a" />
-    <link rel="stylesheet" href="css/music.css?v=1d3d5f6a" />
-    <link rel="stylesheet" href="css/events.css?v=e705a1" />
-    <link rel="stylesheet" href="css/mobile-menu.css?v=1d3d5f6a" />
+    <link rel="stylesheet" href="css/themes.css?v=15de2345" />
+    <link rel="stylesheet" href="css/main.css?v=15de2345" />
+    <link rel="stylesheet" href="css/radio-player.css?v=15de2345" />
+    <link rel="stylesheet" href="css/music.css?v=15de2345" />
+    <link rel="stylesheet" href="css/events.css?v=15de2345" />
+    <link rel="stylesheet" href="css/mobile-menu.css?v=15de2345" />
   </head>
   <body>
     <header class="top">
@@ -83,7 +84,7 @@
           ><a class="navlink" href="home" data-v="home" data-t="nav.home">Home</a
           ><a class="navlink" href="music" data-v="radio" data-t="nav.radio">Radio</a
           ><a class="navlink" href="rules" data-v="rules" data-t="nav.rules">Rules</a
-          ><a class="navlink" href="events" data-v="events">Events</a>
+          ><a class="navlink" href="music/events" data-v="events">Events</a>
         </nav>
       </div>
     </header>
@@ -441,17 +442,17 @@
 
     <button id="mxTop" class="mx-top" type="button" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
-    <script src="js/data/logo.js?v=1d3d5f6a"></script>
-    <script src="js/data/covers.js?v=1d3d5f6a"></script>
-    <script src="js/core/page-core.js?v=1d3d5f6a"></script>
-    <script src="js/features/events.js?v=e704a1"></script>
-    <script src="js/core/scroll-fit.js?v=1d3d5f6a"></script>
-    <script src="js/features/scroll-gate.js?v=1d3d5f6a"></script>
-    <script src="js/features/throw-physics.js?v=1d3d5f6a"></script>
-    <script src="js/features/stars.js?v=1d3d5f6a"></script>
-    <script src="js/features/snow.js?v=1d3d5f6a"></script>
-    <script src="js/features/cover-mosaic.js?v=1d3d5f6a"></script>
-    <script src="js/features/music.js?v=1d3d5f6a"></script>
+    <script src="js/data/logo.js?v=15de2345"></script>
+    <script src="js/data/covers.js?v=15de2345"></script>
+    <script src="js/core/page-core.js?v=15de2345"></script>
+    <script src="js/features/events.js?v=15de2345"></script>
+    <script src="js/core/scroll-fit.js?v=15de2345"></script>
+    <script src="js/features/scroll-gate.js?v=15de2345"></script>
+    <script src="js/features/throw-physics.js?v=15de2345"></script>
+    <script src="js/features/stars.js?v=15de2345"></script>
+    <script src="js/features/snow.js?v=15de2345"></script>
+    <script src="js/features/cover-mosaic.js?v=15de2345"></script>
+    <script src="js/features/music.js?v=15de2345"></script>
     <button
       id="sfxBtn"
       type="button"
@@ -589,12 +590,12 @@
         <ol id="npHistList"></ol>
       </div>
     </div>
-    <script src="js/features/sounds-and-music.js?v=1d3d5f6a"></script>
-    <script src="js/features/spotlight-theme.js?v=1d3d5f6a"></script>
-    <script src="js/features/radio-menus.js?v=1d3d5f6a"></script>
-    <script src="js/features/request-form.js?v=1d3d5f6a"></script>
-    <script src="js/features/request-overlay.js?v=1d3d5f6a"></script>
-    <script src="js/features/takedown.js?v=1d3d5f6a"></script>
-    <script src="js/features/artist-submit.js?v=1d3d5f6a"></script>
+    <script src="js/features/sounds-and-music.js?v=15de2345"></script>
+    <script src="js/features/spotlight-theme.js?v=15de2345"></script>
+    <script src="js/features/radio-menus.js?v=15de2345"></script>
+    <script src="js/features/request-form.js?v=15de2345"></script>
+    <script src="js/features/request-overlay.js?v=15de2345"></script>
+    <script src="js/features/takedown.js?v=15de2345"></script>
+    <script src="js/features/artist-submit.js?v=15de2345"></script>
   </body>
 </html>
