@@ -32,3 +32,25 @@
 /* page title sits as far above the divider as the calendar sits below it */
 #events .rhead h1{position:relative;top:calc(.21em + 16px)}
 @media (max-width:640px){#events .rhead h1{top:calc(.21em + 14px)}}
+/* Artist tags in the request form */
+.ev-tags,.ev-sug{display:flex;flex-wrap:wrap;gap:6px}
+.ev-tags button,.ev-sug button{font:inherit;color:#fff;cursor:pointer;padding:6px 10px;border:2px solid rgba(var(--tc-edge),.55);background:rgba(var(--tc-c19),.7);overflow-wrap:anywhere}
+.ev-tags button{background:rgba(var(--tc-edge),.6)}
+.ev-sug button:hover{border-color:rgb(var(--tc-hi2))}
+/* Artist cards on an event */
+.ev-arts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin:12px 0}
+.ev-art{display:flex;align-items:center;gap:10px;min-width:0;padding:8px;font:inherit;color:#fff;text-align:left;border:3px solid rgba(var(--tc-edge),.35);background:rgba(var(--tc-c19),.7);transition:border-color .2s}
+button.ev-art{cursor:pointer}
+button.ev-art:hover,button.ev-art:focus-visible{border-color:var(--lav)}
+.ev-art>span:last-child{display:grid;min-width:0;overflow-wrap:anywhere}
+.ev-art small{font-size:11px;opacity:.7}
+.ev-pic{flex:none;width:48px;height:48px;background:rgba(var(--tc-edge),.4)}
+.ev-pic img{display:block;width:100%;height:100%;object-fit:cover}
+/* Date and time share a row */
+#ev-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+#ev-form>*{grid-column:1/-1;min-width:0}
+#ev-form>.fg:has(>[name=date]){grid-column:1}
+#ev-form>.fg:has(>[name=time]){grid-column:2}
+#ev-form .field[type=date],#ev-form .field[type=time]{min-width:0}
+@media (max-width:400px){#ev-form .field[type=date],#ev-form .field[type=time]{padding-left:6px;padding-right:2px;font-size:13px}#ev-form .field::-webkit-calendar-picker-indicator{margin:0;padding:0}}
+.ev-tags:empty,.ev-sug:empty{display:none}

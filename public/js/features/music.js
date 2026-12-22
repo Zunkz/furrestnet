@@ -60,7 +60,7 @@
   var pendingOpen = "";
   window.__openArtist = function (name) {
     if (window.__mxOpen) return window.__mxOpen(name);
-    pendingOpen = name; near = true; check(); return true;
+    pendingOpen = name; check(); return true;
   };
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("#spot .spa");
@@ -72,7 +72,7 @@
     window.__openArtist(name);
   }, true);
   function check() {
-    if (started || !onMusic() || !(near || wantedNow())) return;
+    if (started || !(pendingOpen || (onMusic() && (near || wantedNow())))) return;
     started = true;
     var c = document.getElementById("mxCount");
     if (c) c.textContent = T("js.mx.loading", "Loading artists…");

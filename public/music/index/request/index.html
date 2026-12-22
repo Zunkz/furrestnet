@@ -36,10 +36,10 @@
 })();
 </script>
     <base href="../../../" />
-    <link rel="preload" as="script" href="js/data/artists.js?v=7ff76910" />
-    <script src="js/core/router.js?v=7ff76910"></script>
-    <script src="js/core/low-effects-mode.js?v=7ff76910"></script>
-    <script src="js/core/debug-downloads.js?v=7ff76910"></script>
+    <link rel="preload" as="script" href="js/data/artists.js?v=c599f325" />
+    <script src="js/core/router.js?v=c599f325"></script>
+    <script src="js/core/low-effects-mode.js?v=c599f325"></script>
+    <script src="js/core/debug-downloads.js?v=c599f325"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -69,12 +69,12 @@
         rel="stylesheet"
     /></noscript>
     <link rel="preload" href="assets/fonts/Digitalt.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="css/themes.css?v=7ff76910" />
-    <link rel="stylesheet" href="css/main.css?v=7ff76910" />
-    <link rel="stylesheet" href="css/radio-player.css?v=7ff76910" />
-    <link rel="stylesheet" href="css/music.css?v=7ff76910" />
-    <link rel="stylesheet" href="css/events.css?v=7ff76910" />
-    <link rel="stylesheet" href="css/mobile-menu.css?v=7ff76910" />
+    <link rel="stylesheet" href="css/themes.css?v=c599f325" />
+    <link rel="stylesheet" href="css/main.css?v=c599f325" />
+    <link rel="stylesheet" href="css/radio-player.css?v=c599f325" />
+    <link rel="stylesheet" href="css/music.css?v=c599f325" />
+    <link rel="stylesheet" href="css/events.css?v=c599f325" />
+    <link rel="stylesheet" href="css/mobile-menu.css?v=c599f325" />
   </head>
   <body>
     <header class="top">
@@ -85,8 +85,7 @@
           <span class="bubble nt0" id="bubble" aria-hidden="true"></span
           ><a class="navlink" href="home" data-v="home" data-t="nav.home">Home</a
           ><a class="navlink" href="music" data-v="radio" data-t="nav.radio">Radio</a
-          ><a class="navlink" href="rules" data-v="rules" data-t="nav.rules">Rules</a
-          ><a class="navlink" href="music/events" data-v="events">Events</a>
+          ><a class="navlink" href="rules" data-v="rules" data-t="nav.rules">Rules</a>
         </nav>
       </div>
     </header>
@@ -368,7 +367,7 @@
           <form id="ev-form">
             <div class="fg"><input class="field" aria-label="Event name" placeholder="Event name" name="title" type="text" maxlength="100" required /></div>
             <div class="fg"><select class="field" aria-label="Type" name="type" required><option value="">Type</option><option>DJ set</option><option>Show</option></select></div>
-            <div class="fg"><input class="field" aria-label="DJ or artists" placeholder="DJ or artists" name="artists" type="text" maxlength="200" required /></div>
+            <div class="fg"><div class="ev-tags" id="ev-tags"></div><input class="field" aria-label="DJ or artists" placeholder="DJ or artists" name="artists" id="ev-artists" type="text" maxlength="200" autocomplete="off" /><div class="ev-sug" id="ev-sug"></div></div>
             <div class="fg"><input class="field" aria-label="Date" placeholder="Date" name="date" type="date" required /></div>
             <div class="fg"><input class="field" aria-label="Time" placeholder="Time" name="time" type="time" required /></div>
             <div class="fg"><input class="field" aria-label="Venue" placeholder="Venue" name="place" type="text" maxlength="120" /></div>
@@ -444,17 +443,17 @@
 
     <button id="mxTop" class="mx-top" type="button" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
-    <script src="js/data/logo.js?v=7ff76910"></script>
-    <script src="js/data/covers.js?v=7ff76910"></script>
-    <script src="js/core/page-core.js?v=7ff76910"></script>
-    <script src="js/features/events.js?v=7ff76910"></script>
-    <script src="js/core/scroll-fit.js?v=7ff76910"></script>
-    <script src="js/features/scroll-gate.js?v=7ff76910"></script>
-    <script src="js/features/throw-physics.js?v=7ff76910"></script>
-    <script src="js/features/stars.js?v=7ff76910"></script>
-    <script src="js/features/snow.js?v=7ff76910"></script>
-    <script src="js/features/cover-mosaic.js?v=7ff76910"></script>
-    <script src="js/features/music.js?v=7ff76910"></script>
+    <script src="js/data/logo.js?v=c599f325"></script>
+    <script src="js/data/covers.js?v=c599f325"></script>
+    <script src="js/core/page-core.js?v=c599f325"></script>
+    <script src="js/features/events.js?v=c599f325"></script>
+    <script src="js/core/scroll-fit.js?v=c599f325"></script>
+    <script src="js/features/scroll-gate.js?v=c599f325"></script>
+    <script src="js/features/throw-physics.js?v=c599f325"></script>
+    <script src="js/features/stars.js?v=c599f325"></script>
+    <script src="js/features/snow.js?v=c599f325"></script>
+    <script src="js/features/cover-mosaic.js?v=c599f325"></script>
+    <script src="js/features/music.js?v=c599f325"></script>
     <button
       id="sfxBtn"
       type="button"
@@ -592,12 +591,12 @@
         <ol id="npHistList"></ol>
       </div>
     </div>
-    <script src="js/features/sounds-and-music.js?v=7ff76910"></script>
-    <script src="js/features/spotlight-theme.js?v=7ff76910"></script>
-    <script src="js/features/radio-menus.js?v=7ff76910"></script>
-    <script src="js/features/request-form.js?v=7ff76910"></script>
-    <script src="js/features/request-overlay.js?v=7ff76910"></script>
-    <script src="js/features/takedown.js?v=7ff76910"></script>
-    <script src="js/features/artist-submit.js?v=7ff76910"></script>
+    <script src="js/features/sounds-and-music.js?v=c599f325"></script>
+    <script src="js/features/spotlight-theme.js?v=c599f325"></script>
+    <script src="js/features/radio-menus.js?v=c599f325"></script>
+    <script src="js/features/request-form.js?v=c599f325"></script>
+    <script src="js/features/request-overlay.js?v=c599f325"></script>
+    <script src="js/features/takedown.js?v=c599f325"></script>
+    <script src="js/features/artist-submit.js?v=c599f325"></script>
   </body>
 </html>

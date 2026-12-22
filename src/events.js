@@ -47,13 +47,14 @@ export async function onEvents(request, env) {
     title: clean(b.title, 100),
     type: ["DJ set", "Show"].includes(b.type) ? b.type : "",
     artists: clean(b.artists, 200),
+    tags: [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => clean(t, 100)).filter(Boolean))].slice(0, 20),
     start: Number(b.start),
     place: clean(b.place, 120),
     link: clean(b.link, 300),
     details: clean(b.details, 1000),
     contact: clean(b.contact, 100),
   };
-  if (!e.title || !e.type || !e.artists || !e.contact) return json({ error: "Name, type, DJ or artists, and contact are required." }, 400);
+  if (!e.title || !e.type || !(e.artists || e.tags.length) || !e.contact) return json({ error: "Name, type, DJ or artists, and contact are required." }, 400);
   const now = Date.now();
   if (!(e.start > now - 864e5 && e.start < now + 2 * 366 * 864e5)) return json({ error: "Pick an upcoming date within two years." }, 400);
   if (e.link && !/^https?:\/\/\S+$/i.test(e.link)) return json({ error: "Links must start with http:// or https://" }, 400);

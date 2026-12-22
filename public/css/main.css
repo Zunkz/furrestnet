@@ -2730,3 +2730,5 @@ html.mlock-index #radio.on:has(~ #music.on) {
 }
 /* a downward swipe at the top of the Radio page goes to Events, so it mustn't also reload the page */
 html:has(#radio.on){overscroll-behavior-y:contain}
+
+.pill:not(:has(.navlink.act)) .bubble { visibility: hidden; }
