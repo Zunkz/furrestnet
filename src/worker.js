@@ -1,3 +1,4 @@
+import { onEvents } from "./events.js";
 import { onRequestPost, onRequest } from "./request.js";
 import { handleAdmin, handleAsset, authed } from "./admin.js";
 import { loadText, applyText } from "./text.js";
@@ -42,7 +43,7 @@ const handle = {
       return Response.redirect(url.toString(), 301);
     }
     // Capitals in a page address don't matter: /Music/Index and /RULES go to /music/index and /rules (the files are all lower case). The ?query stays as it is.
-    if ((request.method === "GET" || request.method === "HEAD") && /^\/(music|rules|home|admin|index\.html)(\/|$)/i.test(url.pathname) && /[A-Z]/.test(url.pathname)) {
+    if ((request.method === "GET" || request.method === "HEAD") && /^\/(music|rules|home|events|admin|index\.html)(\/|$)/i.test(url.pathname) && /[A-Z]/.test(url.pathname)) {
       url.pathname = url.pathname.toLowerCase();
       return Response.redirect(url.toString(), 301);
     }
@@ -55,6 +56,7 @@ const handle = {
     if (url.pathname === "/api/submit") {
       return request.method === "POST" ? onSubmitPost({ request, env }) : onSubmitOther();
     }
+    if (url.pathname === "/api/events") return onEvents(request, env);
     if (url.pathname === "/api/takedown") {
       return request.method === "POST" ? onTakedownPost({ request, env }) : onTakedownOther();
     }

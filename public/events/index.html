@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Music Events · The Furrest</title>
+<link rel="icon" type="image/png" href="/assets/icons/favicon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:rgb(var(--tc-night,20,15,67));color:rgb(var(--tc-soft,198,204,245));font:16px/1.4 Figtree,system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:16px}
+a{color:rgb(var(--tc-cyan,43,200,215))}
+h1,h2,h3{color:#fff;margin:16px 0 8px}
+.bar{display:flex;align-items:center;gap:8px}.bar h2{flex:1}
+button,input,select,textarea{font:inherit;color:#fff;border:1px solid rgba(var(--tc-edge,150,160,255),.35);border-radius:10px;background:rgba(var(--tc-c01,34,28,112),.8);padding:8px 12px}
+button{cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.grid>*{min-height:52px;padding:6px;text-align:left}
+.grid>b{min-height:0;text-align:center}
+.has{background:rgb(var(--tc-accent,127,31,234))}
+.on{outline:2px solid rgb(var(--tc-cyan,43,200,215))}
+article{border-top:1px solid rgba(var(--tc-edge,150,160,255),.35);overflow-wrap:anywhere}
+form{display:grid;gap:10px;margin-top:8px}label{display:grid;gap:4px}
+.hp{position:absolute;left:-9999px}
+.wip{display:inline-block;vertical-align:middle;font-size:13px;line-height:1;padding:5px 8px;border-radius:999px;background:#ffd24a;color:#1a1438}
+</style>
+</head>
+<body>
+<main>
+<a href="/home">The Furrest</a>
+<h1>Music Events <span class="wip">WIP</span></h1>
+<div class="bar"><button id="prev" aria-label="Previous month">‹</button><h2 id="month"></h2><button id="next" aria-label="Next month">›</button></div>
+<div class="grid" id="grid"></div>
+<div id="list" aria-live="polite"></div>
+<h2>Request a music event</h2>
+<form id="form">
+<label>Event name<input name="title" maxlength="100" required></label>
+<label>Type<select name="type" required><option value="">Choose</option><option>DJ set</option><option>Show</option></select></label>
+<label>DJ or artists<input name="artists" maxlength="200" required></label>
+<label>Date<input name="date" type="date" required></label>
+<label>Time<input name="time" type="time" required></label>
+<label>Venue<input name="place" maxlength="120"></label>
+<label>Link<input name="link" type="url" maxlength="300"></label>
+<label>Details<textarea name="details" maxlength="1000" rows="4"></textarea></label>
+<label>Your contact<input name="contact" maxlength="100" required></label>
+<input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button>Send request</button>
+<div id="status" role="status"></div>
+</form>
+</main>
+<script>
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var events = [], now = new Date(), month = new Date(now.getFullYear(), now.getMonth(), 1), day = 0;
+  function el(tag, text, parent) { var n = document.createElement(tag); n.textContent = text; parent.appendChild(n); return n; }
+  function draw() {
+    var y = month.getFullYear(), m = month.getMonth(), grid = $("grid"), list = $("list");
+    var inMonth = events.filter(function (e) { var d = new Date(e.start); return d.getFullYear() === y && d.getMonth() === m; });
+    $("month").textContent = month.toLocaleDateString("en", { month: "long", year: "numeric" });
+    grid.innerHTML = list.innerHTML = "";
+    ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(function (d) { el("b", d, grid); });
+    for (var i = 0; i < month.getDay(); i++) el("span", "", grid);
+    for (var n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) (function (n) {
+      var b = el("button", n, grid);
+      if (inMonth.some(function (e) { return new Date(e.start).getDate() === n; })) b.className = "has";
+      if (n === day) b.className += " on";
+      b.setAttribute("aria-pressed", n === day);
+      b.onclick = function () { day = day === n ? 0 : n; draw(); };
+    })(n);
+    var shown = inMonth.filter(function (e) { return !day || new Date(e.start).getDate() === day; });
+    if (!shown.length) el("p", "No events.", list);
+    shown.forEach(function (e) {
+      var a = el("article", "", list);
+      el("h3", e.title, a);
+      el("div", [e.type, e.artists].filter(Boolean).join(" · "), a);
+      el("div", new Date(e.start).toLocaleString("en", { dateStyle: "full", timeStyle: "short" }), a);
+      if (e.place) el("div", e.place, a);
+      if (e.details) el("p", e.details, a);
+      if (/^https?:/i.test(e.link)) { var l = el("a", e.link, a); l.href = e.link; l.rel = "noopener nofollow"; l.target = "_blank"; }
+    });
+  }
+  function move(by) { month = new Date(month.getFullYear(), month.getMonth() + by, 1); day = 0; draw(); }
+  $("prev").onclick = function () { move(-1); };
+  $("next").onclick = function () { move(1); };
+  draw();
+  fetch("/api/events").then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    .then(function (d) { events = d.events; draw(); })
+    .catch(function () { $("list").textContent = "Couldn\u2019t load events."; });
+  $("form").onsubmit = function (ev) {
+    ev.preventDefault();
+    var f = ev.target, b = f.querySelector("button"), data = Object.fromEntries(new FormData(f));
+    data.start = new Date(data.date + "T" + data.time).getTime();
+    b.disabled = true;
+    fetch("/api/events", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d.ok) f.reset(); $("status").textContent = d.ok ? "Request sent." : d.error; })
+      .catch(function () { $("status").textContent = "Couldn\u2019t send. Try again."; })
+      .then(function () { b.disabled = false; });
+  };
+})();
+</script>
+</body>
+</html>

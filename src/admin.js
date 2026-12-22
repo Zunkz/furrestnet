@@ -17,6 +17,7 @@ import { describeBlacklist, saveBlacklist } from "./blocklist.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
+import { describeEvents, changeEvent } from "./events.js";
 import { describeTakedowns, takedownProof, dismissTakedown } from "./takedown.js";
 import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile, spotifyItem } from "./lookup.js";
 import { describeAnalytics } from "./analytics.js";
@@ -374,6 +375,27 @@ export async function handleAdmin(request, env) {
       const r = route.endsWith("approve") ? await approveSubmission(env, url, id, body.row, { from }) : await rejectSubmission(env, id);
       if (r.error) return json({ error: r.error }, r.status || 400);
       if (!route.endsWith("approve")) await logChange(env, { kind: "submission", summary: (r.kind === "track" ? "Cleared track request" : "Rejected artist submission") + (r.name ? ": " + r.name : ""), from });
+      return json(r);
+    } catch (e) {
+      return json({ error: "Something went wrong: " + (e && e.message) }, 500);
+    }
+  }
+
+  // Events calendar (Events tab), see events.js.
+  if (route === "events" && request.method === "GET") {
+    try {
+      return json(await describeEvents(env));
+    } catch (e) {
+      return json({ error: "Couldn't read the events: " + (e && e.message) }, 500);
+    }
+  }
+  if ((route === "events/approve" || route === "events/remove") && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const action = route.split("/")[1];
+      const r = await changeEvent(env, action, String(body.id || ""));
+      if (r.error) return json({ error: r.error }, r.status || 400);
+      await logChange(env, { kind: "submission", summary: (action === "approve" ? "Approved event: " : "Removed event: ") + r.title, from: whoFrom(request) });
       return json(r);
     } catch (e) {
       return json({ error: "Something went wrong: " + (e && e.message) }, 500);

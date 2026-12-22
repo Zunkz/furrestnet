@@ -720,6 +720,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       <button class="btn sm" id="tabImages" type="button" role="tab" aria-selected="false">Images &amp; fonts</button>
       <button class="btn sm" id="tabMenus" type="button" role="tab" aria-selected="false">Radio menus</button>
       <button class="btn sm" id="tabSpotlight" type="button" role="tab" aria-selected="false">Spotlight</button>
+      <button class="btn sm" id="tabEvents" type="button" role="tab" aria-selected="false">Events</button>
       <button class="btn sm" id="tabTheme" type="button" role="tab" aria-selected="false">Theme</button>
       <button class="btn sm" id="tabAnalytics" type="button" role="tab" aria-selected="false">Analytics</button>
       <button class="btn sm" id="tabHistory" type="button" role="tab" aria-selected="false">History</button>
@@ -774,6 +775,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         <input class="field" id="spTz" type="text" list="spTzList" maxlength="60" autocomplete="off" spellcheck="false" />
         <datalist id="spTzList"></datalist>
       </div>
+    </section>
+    <section id="eventsPane" hidden>
+      <div class="alist" id="evList"></div>
     </section>
     <section id="artistsPane">
       <div class="tabs" role="tablist" aria-label="Artists section" style="margin-bottom:14px">
@@ -1492,7 +1496,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {}, textReady = null;
   function setTab(which) {
-    ["text", "artists", "images", "menus", "spotlight", "theme", "history", "analytics", "files"].forEach(function (n) {
+    ["events", "text", "artists", "images", "menus", "spotlight", "theme", "history", "analytics", "files"].forEach(function (n) {
       var on = n === which;
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
@@ -4372,6 +4376,36 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     renderGenres(); $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
   $("#tabArtists").addEventListener("click", function () { setTab("artists"); });
+
+  /* ---------- events ---------- */
+  function loadEvents() {
+    api("/api/admin/events").then(function (d) {
+      var list = $("#evList"); list.innerHTML = "";
+      [["Requests", d.pending, true], ["On the calendar", d.published, false]].forEach(function (g) {
+        list.appendChild(el("div", "meta", g[0] + " (" + g[1].length + ")"));
+        g[1].forEach(function (ev) {
+          var row = el("div", "fsec");
+          row.style.overflowWrap = "anywhere";
+          [ev.title, [ev.type, ev.artists].filter(Boolean).join(" \u00b7 "), new Date(ev.start).toLocaleString(), ev.place, ev.link, ev.details, ev.contact].forEach(function (t, i) {
+            if (t) row.appendChild(el("div", i ? "meta" : "", t));
+          });
+          (g[2] ? ["approve", "remove"] : ["remove"]).forEach(function (a) {
+            var b = el("button", "btn sm", a === "approve" ? "Approve" : g[2] ? "Reject" : "Remove");
+            b.type = "button"; b.style.marginRight = "8px";
+            b.addEventListener("click", function () {
+              if (a === "remove" && !confirm("Delete \u201c" + ev.title + "\u201d?")) return;
+              b.disabled = true;
+              api("/api/admin/events/" + a, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: ev.id }) })
+                .then(loadEvents, function (e) { toast(e.message, true); loadEvents(); });
+            });
+            row.appendChild(b);
+          });
+          list.appendChild(row);
+        });
+      });
+    }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
+  }
+  $("#tabEvents").addEventListener("click", function () { setTab("events"); loadEvents(); });
 
   /* ---------- artist submissions ---------- */
   var sdata = null, sKind = "artists", tdList = [];
