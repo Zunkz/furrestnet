@@ -166,6 +166,37 @@
   }
   window.addEventListener("resize", relayout);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", relayout);
+  // Scrolling up again at the very top of the Radio page goes to Events. It takes a fresh gesture that starts at the top,
+  // so scrolling back up from further down stops there first.
+  var UP_WHEEL = 40, UP_TOUCH = 70, upAcc = 0, upOk = false, upLast = 0, upStart = null;
+  function canUp(t) {
+    var ov = document.getElementById("reqOv"), pill = document.getElementById("pill");
+    if (busy || performance.now() < hold || window.pageYOffset > 1 || !radio.classList.contains("on") || (mobile() && lock === "index")) return false;
+    if (document.querySelector("dialog[open]") || (ov && !ov.hidden) || (pill && pill.classList.contains("open")) || skip(t)) return false;
+    for (; t && t !== document.body && t !== de; t = t.parentElement) if (t.scrollTop > 0) return false; // a list of its own still has room to scroll up
+    return true;
+  }
+  function toEvents() { upOk = false; upAcc = 0; upStart = null; window.__go("events"); }
+  window.addEventListener("wheel", function (e) {
+    var now = performance.now(), fresh = now - upLast > GAP;
+    upLast = now;
+    if (fresh) { upAcc = 0; upOk = canUp(e.target); }
+    if (!upOk || e.ctrlKey || e.defaultPrevented || e.deltaY >= 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !canUp(e.target)) return;
+    upAcc -= e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
+    if (upAcc >= UP_WHEEL) toEvents();
+  }, { passive: true });
+  window.addEventListener("touchstart", function (e) {
+    upStart = e.touches.length === 1 && canUp(e.target) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  window.addEventListener("touchend", function (e) {
+    if (!upStart || !canUp(e.target)) return;
+    var c = e.changedTouches[0], dy = c.clientY - upStart.y;
+    if (dy >= UP_TOUCH && dy > Math.abs(c.clientX - upStart.x) * 1.5) toEvents();
+  }, { passive: true });
+  window.addEventListener("keydown", function (e) {
+    if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== "ArrowUp" && e.key !== "PageUp") || !canUp(e.target)) return;
+    e.preventDefault(); toEvents();
+  });
   note();
   routeLock(); applyLock();
   window.addEventListener("hashchange", function () { routeLock(); applyLock(); });
