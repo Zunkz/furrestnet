@@ -11,7 +11,9 @@
     for (var i = 0; i < month.getDay(); i++) el("span", "", grid);
     for (var n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) (function (n) {
       var b = el("button", n, grid);
-      if (inMonth.some(function (e) { return new Date(e.start).getDate() === n; })) b.className = "has";
+      var has = inMonth.some(function (e) { return new Date(e.start).getDate() === n; });
+      b.type = "button";
+      b.className = "btn qbtn " + (has ? "btn-primary qbtn-lit" : "btn-ghost qbtn-dark");
       if (n === day) b.className += " on";
       b.setAttribute("aria-pressed", n === day);
       b.onclick = function () { day = day === n ? 0 : n; draw(); };

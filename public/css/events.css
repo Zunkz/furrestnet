@@ -4,8 +4,10 @@
 .ev-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px}.ev-bar h2{flex:1;text-align:center;margin:0}
 .ev-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .ev-grid>*{min-height:48px;text-align:center}
-.ev-grid button{font:inherit;color:inherit;background:rgba(var(--tc-edge),.08);border:1px solid rgba(var(--tc-edge),.2);border-radius:10px;cursor:pointer}
-.ev-grid button.has{background:rgb(var(--tc-accent));color:#fff}
-.ev-grid button.on{outline:2px solid rgb(var(--tc-cyan))}
+.ev-grid .qbtn{min-width:0;min-height:48px;padding:0}
+.ev-grid .qbtn::before{inset:3px}
+.ev-grid .qbtn.on::after{background:#fff}
+.ev-bar .qbtn{min-height:44px;padding:0 20px}
+#ev-form .qbtn:disabled{filter:grayscale(.4)}
 #ev-form{display:grid;gap:10px}#ev-form label{display:grid;gap:4px}#ev-form .field{width:100%;box-sizing:border-box;color-scheme:dark}
 .ev-wip{display:inline-block;vertical-align:middle;font-size:13px;letter-spacing:0;line-height:1;padding:5px 8px;border-radius:999px;background:#ffd24a;color:#1a1438}
