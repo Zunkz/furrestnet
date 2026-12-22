@@ -176,15 +176,82 @@
     for (; t && t !== document.body && t !== de; t = t.parentElement) if (t.scrollTop > 0) return false; // a list of its own still has room to scroll up
     return true;
   }
-  function toEvents() { upOk = false; upAcc = 0; upStart = null; window.__go("events"); }
+  function toEvents() { upOk = false; upAcc = 0; upStart = null; glide("events"); }
+
+  // Events sits above the Radio page the way the Index sits below it: both are shown while the page glides between them,
+  // then the address changes and the one left behind is hidden.
+  var events = document.getElementById("events");
+  if (events) radio.parentNode.insertBefore(events, radio);
+  function glide(to) {
+    if (!events || location.protocol === "file:") { window.__go(to); return; }
+    var up = to === "events", from = window.__route();
+    if (up && window.__loadEvents) window.__loadEvents();
+    setBusy(true); acc = 0; pinTo = null; anchor = "";
+    (up ? [events] : [radio, music]).forEach(function (v) { v.style.animation = "none"; v.classList.add("on"); });
+    var span = function () { return Math.round(radio.getBoundingClientRect().top - events.getBoundingClientRect().top); };
+    if (up) window.scrollTo({ top: span(), behavior: "instant" });
+    var target = up ? function () { return 0; } : span, inst = instant() || (window.__lowfx && window.__lowfx()), t0 = performance.now(), top = target();
+    window.scrollTo({ top: top, behavior: inst ? "instant" : "smooth" });
+    (function wait() {
+      // the address was changed some other way while gliding (Back, a tab): leave it to that
+      if (window.__route() !== from) { setBusy(false); return; }
+      var now = target();
+      if (now !== top) { top = now; window.scrollTo({ top: top, behavior: inst ? "instant" : "smooth" }); }
+      if (inst || Math.abs(window.pageYOffset - top) <= 1 || performance.now() - t0 > 1000) {
+        window.__glided = true;
+        window.__go(to);
+        window.__glided = false;
+        window.scrollTo({ top: 0, behavior: "instant" });
+        setBusy(false); prevY = 0; gzone = ""; lastW = performance.now(); hold = lastW + (inst ? 0 : HOLD); note();
+        return;
+      }
+      requestAnimationFrame(wait);
+    })();
+  }
+
+  // Scrolling down at the bottom of Events goes back to the Radio page, again with a fresh gesture that starts there.
+  var downAcc = 0, downOk = false, downLast = 0, downStart = null;
+  function canDown(t) {
+    var pill = document.getElementById("pill");
+    if (busy || !events || window.__route() !== "events" || window.pageYOffset < de.scrollHeight - window.innerHeight - 2) return false;
+    if (document.querySelector("dialog[open]") || (pill && pill.classList.contains("open")) || skip(t)) return false;
+    for (; t && t !== document.body && t !== de; t = t.parentElement) // a list of its own still has room to scroll down
+      if (t.scrollHeight - t.clientHeight - t.scrollTop > 1 && /auto|scroll/.test(getComputedStyle(t).overflowY)) return false;
+    return true;
+  }
+  function toRadio() { downOk = false; downAcc = 0; downStart = null; glide("radio"); }
+  window.addEventListener("wheel", function (e) {
+    var now = performance.now(), fresh = now - downLast > GAP;
+    downLast = now;
+    if (busy) { if (window.__route() === "events") e.preventDefault(); return; }
+    if (fresh) { downAcc = 0; downOk = canDown(e.target); }
+    if (!downOk || e.ctrlKey || e.defaultPrevented || e.deltaY <= 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !canDown(e.target)) return;
+    downAcc += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
+    if (downAcc >= NEED) toRadio();
+  }, { passive: false });
+  window.addEventListener("touchstart", function (e) {
+    downStart = e.touches.length === 1 && canDown(e.target) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  window.addEventListener("touchend", function (e) {
+    if (!downStart || !canDown(e.target)) return;
+    var c = e.changedTouches[0], dy = downStart.y - c.clientY;
+    if (dy >= NEED_TOUCH && dy > Math.abs(c.clientX - downStart.x) * 1.5) toRadio();
+  }, { passive: true });
+  window.addEventListener("keydown", function (e) {
+    var k = e.key, tag = e.target && e.target.tagName;
+    if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (k !== "ArrowDown" && k !== "PageDown" && k !== " ") || !canDown(e.target)) return;
+    if (k === " " && (tag === "BUTTON" || tag === "A" || tag === "SUMMARY")) return;
+    e.preventDefault(); toRadio();
+  });
   window.addEventListener("wheel", function (e) {
     var now = performance.now(), fresh = now - upLast > GAP;
     upLast = now;
+    if (busy) { if (radio.classList.contains("on") && events && events.classList.contains("on")) e.preventDefault(); return; }
     if (fresh) { upAcc = 0; upOk = canUp(e.target); }
     if (!upOk || e.ctrlKey || e.defaultPrevented || e.deltaY >= 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !canUp(e.target)) return;
     upAcc -= e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
     if (upAcc >= UP_WHEEL) toEvents();
-  }, { passive: true });
+  }, { passive: false });
   window.addEventListener("touchstart", function (e) {
     upStart = e.touches.length === 1 && canUp(e.target) ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
   }, { passive: true });

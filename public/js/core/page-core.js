@@ -422,6 +422,8 @@ window.FURREST_MOBILE_MQ =
       h = __route(),
       v = views.indexOf(h) > -1 ? h : "home";
     clearScrub();
+    // scroll-gate has already glided there on screen: just switch, with no page animation
+    if (window.__glided) { show(); return; }
     views.forEach(function (n) {
       var el = document.getElementById(n);
       if (!el.classList.contains("on")) el.style.animation = "";
