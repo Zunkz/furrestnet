@@ -1496,12 +1496,15 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   /* ---------- text editor ---------- */
   var tdata = null, tdirty = {}, textReady = null;
   function setTab(which) {
+    // the theme editor only belongs to the Theme tab
+    if (which !== "theme" && V && vDirtyTheme() && !confirm("Throw away the theme changes you haven't saved?")) return;
     ["events", "text", "artists", "images", "menus", "spotlight", "theme", "history", "analytics", "files"].forEach(function (n) {
       var on = n === which;
       $("#" + n + "Pane").hidden = !on;
       $("#tab" + n.charAt(0).toUpperCase() + n.slice(1)).setAttribute("aria-selected", String(on));
     });
     try { if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which); } catch (_) {}
+    if (which !== "theme" && V) closeEditor();
   }
   $("#tabText").addEventListener("click", function () { endEdit(); if (tdata) renderText(); setTab("text"); });
   $("#tabImages").addEventListener("click", function () { setTab("images"); });
@@ -1915,6 +1918,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     ["home", "Home", "/home", ["Whole site", "Home page"]],
     ["radio", "Radio", "/music", ["Whole site", "Radio page", "Music player"]],
     ["rules", "Rules", "/rules", ["Whole site", "Rules page"]],
+    ["events", "Events", "/music/events/", ["Whole site"]],
     ["music", "Music Index", "/music/index/", ["Whole site", "Music Index page", "Music player"]],
     ["404", "404", "/this-page-does-not-exist", ["Whole site", "404 page"]]
   ];
@@ -1975,6 +1979,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (V && vDirtyTheme() && !confirm("Throw away the theme changes you haven't saved?")) return;
     Promise.all([textReady || Promise.resolve(), themeReady || Promise.resolve()]).then(function () {
       if (!tdata || !themeData) { toast("The page text didn't load. Reload the admin panel.", true); return; }
+      if ($("#themePane").hidden) return; // moved to another tab while waiting
       endEdit(); vInit(t, copy); vSel = null; vPage = "home";
       $("#themePane").classList.add("editing"); $("#visualPane").hidden = false;
       vToolbar(); vSide(); vStatus(); vLoad();
@@ -2340,6 +2345,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       }).then(function () { return sendTheme({ action: "save", id: v.isNew ? "" : v.id, label: v.label, blurb: v.blurb, base: v.base, colors: v.colors, images: v.images }); });
     }
     chain.then(function () {
+      if (V !== v) { toast("Saved"); return; } // the editor was closed while saving
       if (wasNew) { closeEditor(); toast("Theme created. Press Use on its card to make it live."); return; }
       vInit(themeById(v.id)); toast(live ? "Saved! It's live." : "Saved"); vSel = null; vLoad(); vToolbar(); vSide(); vStatus();
     }).catch(failed).then(function () { b.disabled = false; });
