@@ -43,31 +43,20 @@
   function pick(name) {
     var p = parts(); p.pop();
     input.value = p.join(",").trim();
-    add(name); sug.innerHTML = ""; input.focus();
+    add(name); close(); input.focus();
   }
-  function suggest() {
-    sug.innerHTML = "";
-    matches().forEach(function (n) {
-      var b = el("button", n, sug);
-      b.type = "button";
-      b.onclick = function () { pick(n); };
-    });
-  }
-  input.addEventListener("focus", function () { withArtists(suggest); });
-  input.addEventListener("input", function () { withArtists(suggest); });
-  input.addEventListener("keydown", function (e) {
-    var m = e.key === "Enter" && matches()[0];
-    if (m) { e.preventDefault(); pick(m); }
-  });
-  function artistCard(name, parent) {
-    var r = find(name), b = el(r ? "button" : "div", "", parent);
-    b.className = "ev-art";
-    var pic = el("span", "", b); pic.className = "ev-pic";
-    var text = el("span", "", b);
-    el("strong", r ? r[0] : name, text);
-    if (!r) return;
-    b.type = "button";
-    b.onclick = function () { if (window.__openArtist) window.__openArtist(r[0]); };
+  // the dropdown under the box: arrows move, Enter picks, Escape closes
+  var shownNames = [], active = 0;
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-controls", sug.id);
+  input.setAttribute("aria-expanded", "false");
+  sug.setAttribute("role", "listbox");
+  sug.setAttribute("aria-label", "Artists");
+  // the artist's picture goes over their initial, once it arrives
+  function picture(r, parent) {
+    var pic = el("span", r[0].charAt(0).toUpperCase(), parent); pic.className = "ev-pic";
+    pic.setAttribute("aria-hidden", "true");
     var key = r[0].toLowerCase();
     if (!pics[key]) pics[key] = fetch("/api/artist?name=" + encodeURIComponent(r[0]) + "&quiet=1")
       .then(function (res) { return res.ok ? res.json() : null; })
@@ -75,8 +64,62 @@
       .catch(function () { return ""; });
     pics[key].then(function (u) {
       if (!u) return;
-      var im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = u; pic.appendChild(im);
+      var im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer";
+      im.onload = function () { pic.textContent = ""; pic.appendChild(im); };
+      im.src = u;
     });
+  }
+  function close() {
+    sug.innerHTML = ""; shownNames = [];
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+  }
+  function highlight(i) {
+    active = i;
+    [].forEach.call(sug.children, function (o, n) { o.setAttribute("aria-selected", String(n === i)); });
+    input.setAttribute("aria-activedescendant", sug.children[i].id);
+  }
+  function suggest() {
+    close();
+    if (document.activeElement !== input) return;
+    shownNames = matches();
+    shownNames.forEach(function (n, i) {
+      var b = el("button", "", sug);
+      b.type = "button"; b.id = "ev-opt-" + i; b.tabIndex = -1;
+      b.setAttribute("role", "option");
+      picture(find(n), b);
+      el("span", n, b).className = "ev-name";
+      b.onmousemove = function () { if (active !== i) highlight(i); };
+      b.onclick = function () { pick(n); };
+    });
+    if (!shownNames.length) return;
+    input.setAttribute("aria-expanded", "true");
+    highlight(0);
+  }
+  // pressing on the list must not take focus from the box, which would close it
+  sug.addEventListener("mousedown", function (e) { e.preventDefault(); });
+  input.addEventListener("focus", function () { withArtists(suggest); });
+  input.addEventListener("input", function () { withArtists(suggest); });
+  input.addEventListener("blur", close);
+  input.addEventListener("keydown", function (e) {
+    var count = shownNames.length;
+    if (!count || e.isComposing) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      highlight((active + (e.key === "ArrowDown" ? 1 : count - 1)) % count);
+      sug.children[active].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") { e.preventDefault(); pick(shownNames[active]); }
+    else if (e.key === "Escape") { e.preventDefault(); close(); }
+  });
+  function artistCard(name, parent) {
+    var r = find(name), b = el(r ? "button" : "div", "", parent);
+    b.className = "ev-art";
+    if (r) picture(r, b); else el("span", "", b).className = "ev-pic";
+    var text = el("span", "", b);
+    el("strong", r ? r[0] : name, text);
+    if (!r) return;
+    b.type = "button";
+    b.onclick = function () { if (window.__openArtist) window.__openArtist(r[0]); };
   }
   function iconOf(e, parent) {
     var im = el("img", "", parent); im.className = "ev-icon"; im.alt = ""; im.src = "api/events/icon?id=" + encodeURIComponent(e.id);
@@ -325,7 +368,7 @@
         return fetch("/api/events", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
       })
       .then(function (r) { return r.json(); })
-      .then(function (d) { if (d.ok) { f.reset(); tags = []; drawTags(); sug.innerHTML = ""; } $("status").textContent = d.ok ? "Request sent." : d.error; })
+      .then(function (d) { if (d.ok) { f.reset(); tags = []; drawTags(); close(); } $("status").textContent = d.ok ? "Request sent." : d.error; })
       .catch(function (err) { $("status").textContent = typeof err === "string" ? err : "Couldn\u2019t send. Try again."; })
       .then(function () { b.disabled = false; });
   };
