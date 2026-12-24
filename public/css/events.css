@@ -86,5 +86,14 @@ button.ev-art:hover,button.ev-art:focus-visible{border-color:var(--lav)}
 .ev-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 @media (max-width:400px){.ev-open{padding:18px}.ev-body{padding:20px}.ev-card header{gap:12px}.ev-date{width:60px}.ev-date strong{font-size:34px}#events .ev-card h3{font-size:28px}}
 .ev-banner.ev-own img{width:100%;height:100%;object-fit:cover}
-.ev-file{display:grid;gap:4px;font-size:14px;color:var(--soft)}
-#events .ev-file .field{font-size:14px}
+/* Banner picker: one of the site's buttons, with the real file input lying invisibly over it */
+#events #ev-form label.ev-file{position:relative;display:flex;align-items:center;justify-content:center;margin:0;padding:0 8px;cursor:pointer;font-size:17px!important;color:#fff!important;text-shadow:none!important}
+#events .ev-file span{position:relative;z-index:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#events .ev-file input{position:absolute;inset:0;z-index:2;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+#events .ev-file:focus-within{outline:3px solid var(--lav);outline-offset:2px}
+#ev-form .ev-uploads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#events #ev-form label.ev-file span{max-width:100%}
+.ev-icon{flex:none;width:72px;height:72px;object-fit:cover}
+.ev-top{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+#events .ev-full .ev-top h3{min-width:0;margin:0}
+@media (max-width:400px){.ev-icon{width:52px;height:52px}}

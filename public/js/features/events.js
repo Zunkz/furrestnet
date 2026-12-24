@@ -78,6 +78,9 @@
       var im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = u; pic.appendChild(im);
     });
   }
+  function iconOf(e, parent) {
+    var im = el("img", "", parent); im.className = "ev-icon"; im.alt = ""; im.src = "api/events/icon?id=" + encodeURIComponent(e.id);
+  }
   function head(e, parent) {
     var when = new Date(e.start), h = el("header", "", parent);
     var date = el("time", "", h); date.className = "ev-date"; date.dateTime = when.toISOString();
@@ -89,6 +92,7 @@
     if (e.type) el("span", e.type, meta).className = "ev-type";
     el("span", when.toLocaleDateString("en", { weekday: "long" }) + " at " + when.toLocaleTimeString("en", { timeStyle: "short" }), meta);
     if (e.place) el("p", e.place, info).className = "ev-place";
+    if (e.icon) iconOf(e, h);
   }
   // One event has its own page, music/events/<number>, shown in place of the calendar and request form.
   var view = document.getElementById("events"), page = document.createElement("div"), shown1 = "", loaded = false, failed = false, listY = 0, title = "";
@@ -121,7 +125,9 @@
     if (e.banner) banner.className += " ev-own";
     var body = el("div", "", card); body.className = "ev-body";
     var when = new Date(e.start);
-    el("h3", e.title, body);
+    var top = el("div", "", body); top.className = "ev-top";
+    if (e.icon) iconOf(e, top);
+    el("h3", e.title, top);
     var meta = el("p", "", body); meta.className = "ev-meta";
     if (e.type) el("span", e.type, meta).className = "ev-type";
     var time = el("time", when.toLocaleString("en", { dateStyle: "full", timeStyle: "short" }), meta); time.dateTime = when.toISOString();
@@ -239,6 +245,60 @@
       img.src = url;
     });
   }
+  // each upload button shows the picked file's name
+  ["banner:file-name", "icon:icon-name"].forEach(function (pair) {
+    var picker = $("form").elements[pair.split(":")[0]], label = $(pair.split(":")[1]), none = label.textContent;
+    picker.onchange = function () {
+      var f = picker.files[0], big = f && f.size > 3 * 1024 * 1024;
+      if (big) { picker.value = ""; f = null; }
+      label.textContent = big ? "Over 3 MB" : f ? f.name : none;
+    };
+    $("form").addEventListener("reset", function () { label.textContent = none; });
+  });
+  // Shrinks a picked picture to banner size before it's sent (which also drops the photo's location and camera details).
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onerror = function () { URL.revokeObjectURL(url); no(); };
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var c = document.createElement("canvas"), w = Math.min(1600, img.naturalWidth), out = "";
+        for (; w > 200; w = Math.round(w * 0.75)) {
+          c.width = w; c.height = Math.max(1, Math.round(img.naturalHeight * w / img.naturalWidth));
+          var g = c.getContext("2d");
+          g.fillStyle = "#1a145c"; g.fillRect(0, 0, c.width, c.height); // behind see-through parts
+          g.drawImage(img, 0, 0, c.width, c.height);
+          out = c.toDataURL("image/jpeg", 0.85);
+          if (out.length < 1200000) return ok(out);
+        }
+        no();
+      };
+      img.src = url;
+    });
+  }
+  // the banner box shows the picked file's name
+  var picker = $("form").elements.banner, fileName = $("file-name"), noFile = fileName.textContent;
+  picker.onchange = function () {
+    var f = picker.files[0], big = f && f.size > 3 * 1024 * 1024;
+    if (big) { picker.value = ""; f = null; }
+    fileName.textContent = big ? "Over 3 MB, pick another" : f ? f.name : noFile;
+    picker.parentNode.classList.toggle("has-file", !!f);
+  };
+  $("form").addEventListener("reset", function () { fileName.textContent = noFile; picker.parentNode.classList.remove("has-file"); });
+  function squareIcon(file) {
+    return new Promise(function (ok, no) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onerror = function () { URL.revokeObjectURL(url); no(); };
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var c = document.createElement("canvas"), side = Math.min(img.naturalWidth, img.naturalHeight);
+        c.width = c.height = 256;
+        c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
+        ok(c.toDataURL("image/png"));
+      };
+      img.src = url;
+    });
+  }
   $("form").onsubmit = function (ev) {
     ev.preventDefault();
     var f = ev.target, b = f.querySelector("button[type=submit], button:not([type])"), data = Object.fromEntries(new FormData(f));
@@ -253,9 +313,15 @@
     b.disabled = true;
     var file = f.elements.banner.files[0];
     delete data.banner;
+    var iconFile = f.elements.icon.files[0];
+    delete data.icon;
     (file ? shrink(file).catch(function () { throw "Couldn\u2019t read that image."; }) : Promise.resolve(""))
       .then(function (banner) {
         if (banner) data.banner = banner;
+        return iconFile ? squareIcon(iconFile).catch(function () { throw "Couldn\u2019t read that icon."; }) : "";
+      })
+      .then(function (icon) {
+        if (icon) data.icon = icon;
         return fetch("/api/events", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
       })
       .then(function (r) { return r.json(); })

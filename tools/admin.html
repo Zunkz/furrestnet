@@ -4394,6 +4394,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
             img.style.cssText = "display:block;width:100%;max-width:480px;margin:8px 0";
             row.appendChild(img);
           }
+          if (ev.icon) {
+            var ic = el("img"); ic.src = "/api/events/icon?id=" + encodeURIComponent(ev.id); ic.alt = "Icon for " + ev.title;
+            ic.style.cssText = "display:block;width:96px;height:96px;margin:8px 0";
+            row.appendChild(ic);
+          }
           (g[2] ? ["approve", "remove"] : ["remove"]).forEach(function (a) {
             var b = el("button", "btn sm", a === "approve" ? "Approve" : g[2] ? "Reject" : "Remove");
             b.type = "button"; b.style.marginRight = "8px";

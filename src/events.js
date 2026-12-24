@@ -5,6 +5,7 @@
 //   POST /api/admin/events/approve   { id }
 //   POST /api/admin/events/remove    { id }  rejects a request or takes an event off the calendar
 //   GET  /api/events/banner?id=      an event's banner; until the event is approved, only the admin can see it
+//   GET  /api/events/icon?id=        its icon, the same way
 const KEY = "events.json";
 const MAX_PENDING = 100, MAX_PUBLISHED = 500;
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -17,9 +18,9 @@ const newNum = (d) => {
   return n;
 };
 // Banners: the request form shrinks the picture first, so anything bigger than this didn't come from it.
-const BANNER_MAX = 1024 * 1024, BODY_MAX = 1500000;
-const bannerKey = (id) => "event-banners/" + id;
-function readBanner(s) {
+const BANNER_MAX = 1024 * 1024, BODY_MAX = 2000000;
+const imageKey = (kind, id) => "event-" + kind + "s/" + id; // kind: "banner" or "icon"
+function readImage(s) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/.exec(String(s));
   if (!m) return null;
   let bin;
@@ -30,14 +31,19 @@ function readBanner(s) {
   return ok ? { type: m[1], bytes: Uint8Array.from(bin, (c) => c.charCodeAt(0)) } : null;
 }
 
-export async function serveEventBanner(request, env, isAdmin) {
+async function dropImages(env, e) {
+  for (const kind of ["banner", "icon"]) if (e[kind]) await env.ASSET_STORE.delete(imageKey(kind, e.id));
+}
+
+export async function serveEventImage(request, env, isAdmin) {
   const none = new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   if (!env.ASSET_STORE || (request.method !== "GET" && request.method !== "HEAD")) return none;
-  const id = new URL(request.url).searchParams.get("id") || "";
+  const url = new URL(request.url), id = url.searchParams.get("id") || "";
+  const kind = url.pathname.endsWith("/icon") ? "icon" : "banner";
   const { data } = await read(env);
-  const live = data.published.some((e) => e.id === id && e.banner);
-  if (!live && !(data.pending.some((e) => e.id === id && e.banner) && (await isAdmin()))) return none;
-  const obj = await env.ASSET_STORE.get(bannerKey(id));
+  const live = data.published.some((e) => e.id === id && e[kind]);
+  if (!live && !(data.pending.some((e) => e.id === id && e[kind]) && (await isAdmin()))) return none;
+  const obj = await env.ASSET_STORE.get(imageKey(kind, id));
   if (!obj) return none;
   return new Response(obj.body, { headers: {
     "content-type": (obj.httpMetadata && obj.httpMetadata.contentType) || "application/octet-stream",
@@ -100,11 +106,15 @@ export async function onEvents(request, env) {
   const now = Date.now();
   if (!(e.start > now - 864e5 && e.start < now + 2 * 366 * 864e5)) return json({ error: "Pick an upcoming date within two years." }, 400);
   if (e.link && !/^https?:\/\/\S+$/i.test(e.link)) return json({ error: "Links must start with http:// or https://" }, 400);
-  const banner = b.banner ? readBanner(b.banner) : null;
-  if (b.banner && !banner) return json({ error: "That banner can't be used. Pick a JPG, PNG or WebP image." }, 400);
-  if (banner) {
-    await env.ASSET_STORE.put(bannerKey(e.id), banner.bytes, { httpMetadata: { contentType: banner.type } });
-    e.banner = true;
+  if (!b.banner) return json({ error: "A banner image is required." }, 400);
+  const banner = readImage(b.banner);
+  if (!banner) return json({ error: "That banner can't be used. Pick a JPG, PNG or WebP image." }, 400);
+  const icon = b.icon ? readImage(b.icon) : null;
+  if (b.icon && !icon) return json({ error: "That icon can't be used. Pick a JPG, PNG or WebP image." }, 400);
+  for (const [kind, img] of [["banner", banner], ["icon", icon]]) {
+    if (!img) continue;
+    await env.ASSET_STORE.put(imageKey(kind, e.id), img.bytes, { httpMetadata: { contentType: img.type } });
+    e[kind] = true;
   }
   const r = await mutate(env, (d) => {
     if (d.pending.length >= MAX_PENDING) return { error: "Too many requests waiting. Try again later.", status: 429 };
@@ -112,7 +122,7 @@ export async function onEvents(request, env) {
     d.pending.push(e);
     return {};
   });
-  if (r.error && banner) await env.ASSET_STORE.delete(bannerKey(e.id));
+  if (r.error) await dropImages(env, e);
   return r.error ? json({ error: r.error }, r.status) : json({ ok: true });
 }
 
@@ -136,6 +146,6 @@ export async function changeEvent(env, action, id) {
     } else gone = [item];
     return { ok: true, title: item.title };
   });
-  if (!r.error) for (const e of gone) if (e.banner) await env.ASSET_STORE.delete(bannerKey(e.id));
+  if (!r.error) for (const e of gone) await dropImages(env, e);
   return r;
 }

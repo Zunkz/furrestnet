@@ -1,4 +1,4 @@
-import { onEvents, serveEventBanner } from "./events.js";
+import { onEvents, serveEventImage } from "./events.js";
 import { onRequestPost, onRequest } from "./request.js";
 import { handleAdmin, handleAsset, authed } from "./admin.js";
 import { loadText, applyText } from "./text.js";
@@ -57,7 +57,7 @@ const handle = {
       return request.method === "POST" ? onSubmitPost({ request, env }) : onSubmitOther();
     }
     if (url.pathname === "/api/events") return onEvents(request, env);
-    if (url.pathname === "/api/events/banner") return serveEventBanner(request, env, () => authed(request, env));
+    if (url.pathname === "/api/events/banner" || url.pathname === "/api/events/icon") return serveEventImage(request, env, () => authed(request, env));
     if (url.pathname === "/api/takedown") {
       return request.method === "POST" ? onTakedownPost({ request, env }) : onTakedownOther();
     }
