@@ -1,4 +1,4 @@
-import { onEvents } from "./events.js";
+import { onEvents, serveEventBanner } from "./events.js";
 import { onRequestPost, onRequest } from "./request.js";
 import { handleAdmin, handleAsset, authed } from "./admin.js";
 import { loadText, applyText } from "./text.js";
@@ -57,6 +57,7 @@ const handle = {
       return request.method === "POST" ? onSubmitPost({ request, env }) : onSubmitOther();
     }
     if (url.pathname === "/api/events") return onEvents(request, env);
+    if (url.pathname === "/api/events/banner") return serveEventBanner(request, env, () => authed(request, env));
     if (url.pathname === "/api/takedown") {
       return request.method === "POST" ? onTakedownPost({ request, env }) : onTakedownOther();
     }
@@ -74,10 +75,13 @@ const handle = {
     // Artist links: /artist/<name> is the Music Index page with that artist's profile open (the old /music/index/?artist=<name> links keep working as they are).
     // Either kind is always built fresh (never answered "unchanged"), so its link preview matches the artist's current picture.
     const artistPath = /^\/artist\/[^/]+\/?$/i.test(url.pathname);
+    // Event links: /music/events/<number> is the Events page with that event open.
+    const eventPath = /^\/music\/events\/\d+\/?$/.test(url.pathname);
+    const deepPath = artistPath || eventPath;
     let assetReq = embedRequest(request);
-    if (artistPath && (request.method === "GET" || request.method === "HEAD")) {
+    if (deepPath && (request.method === "GET" || request.method === "HEAD")) {
       const page = new URL(request.url);
-      page.pathname = "/music/index/";
+      page.pathname = eventPath ? "/music/events/" : "/music/index/";
       page.search = "";
       const h = new Headers(request.headers);
       h.delete("if-none-match");
@@ -102,7 +106,7 @@ const handle = {
       const h = new Headers(request.headers);
       h.delete("if-none-match");
       h.delete("if-modified-since");
-      res = await env.ASSETS.fetch(artistPath ? new Request(assetReq.url, { method: "GET", headers: h }) : new Request(request.url, { method: "GET", headers: h }));
+      res = await env.ASSETS.fetch(deepPath ? new Request(assetReq.url, { method: "GET", headers: h }) : new Request(request.url, { method: "GET", headers: h }));
     }
     if (/text\/html/i.test(res.headers.get("content-type") || "")) {
       res = applyTheme(res, theme);
@@ -111,7 +115,7 @@ const handle = {
       if (spot) res = await applySpotlight(res, spot, env);
     }
     // The page file sits two folders deep, so its <base> points back to the site root; /artist/<name> is one folder deep and gets the root directly.
-    if (artistPath && res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) {
+    if (deepPath && res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) {
       const html = (await res.text()).replace(/<base href="[^"]*" \/>/i, '<base href="/" />');
       const headers = new Headers(res.headers);
       headers.delete("content-length");

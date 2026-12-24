@@ -13,6 +13,7 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
   if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "music") parts.pop();
   if (parts.length > 2 && parts[parts.length - 1].toLowerCase() === "request" && parts[parts.length - 2].toLowerCase() === "index" && parts[parts.length - 3].toLowerCase() === "music") parts.pop();
   if (parts.length > 1 && parts[parts.length - 1].toLowerCase() === "index" && parts[parts.length - 2].toLowerCase() === "music") parts.pop();
+  if (parts.length > 3 && /^\d+$/.test(parts[parts.length - 1]) && parts[parts.length - 2].toLowerCase() === "events" && parts[parts.length - 3].toLowerCase() === "music") parts.pop();
   if (parts.length > 2 && parts[parts.length - 1].toLowerCase() === "events" && parts[parts.length - 2].toLowerCase() === "music") parts.splice(-2);
   if (["home", "music", "rules"].indexOf(parts[parts.length - 1].toLowerCase()) > -1) parts.pop();
   var base = parts.join("/") + "/";
@@ -28,7 +29,7 @@ window.TA = function (k, d, v) { return window.T(k, d, v).replace(/&/g, "&amp;")
     if (/^artist\/[^\/]+$/i.test(p)) return "music";
     if (p === "music" || p === "music/request") return "radio";
     if (p === "music/index" || p === "music/index/request") return "music";
-    if (p === "music/events") return "events";
+    if (/^music\/events(\/\d+)?$/.test(p)) return "events";
     return p === "rules" ? p : "home";
   }
   function pathOf(v) {

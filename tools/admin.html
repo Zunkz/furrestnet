@@ -4389,6 +4389,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           [ev.title, [ev.type].concat(ev.tags || [], ev.artists).filter(Boolean).join(" \u00b7 "), new Date(ev.start).toLocaleString(), ev.place, ev.link, ev.details, ev.contact].forEach(function (t, i) {
             if (t) row.appendChild(el("div", i ? "meta" : "", t));
           });
+          if (ev.banner) {
+            var img = el("img"); img.src = "/api/events/banner?id=" + encodeURIComponent(ev.id); img.alt = "Banner for " + ev.title;
+            img.style.cssText = "display:block;width:100%;max-width:480px;margin:8px 0";
+            row.appendChild(img);
+          }
           (g[2] ? ["approve", "remove"] : ["remove"]).forEach(function (a) {
             var b = el("button", "btn sm", a === "approve" ? "Approve" : g[2] ? "Reject" : "Remove");
             b.type = "button"; b.style.marginRight = "8px";

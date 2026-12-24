@@ -12,7 +12,7 @@
       (seg.length === 2 && views.indexOf(first) > -1 && /^index\.html?$/i.test(seg[1])) ||
       (first === "music" && seg.length >= 2 && seg.length <= 3 && /^index(\.html?)?$/i.test(seg[1]) && (seg.length === 2 || /^index\.html?$/i.test(seg[2]))) ||
       (first === "music" && /^index$/i.test(seg[1] || "") && /^request$/i.test(seg[2] || "") && (seg.length === 3 || (seg.length === 4 && /^index\.html?$/i.test(seg[3])))) ||
-      (first === "music" && /^events$/i.test(seg[1] || "") && (seg.length === 2 || (seg.length === 3 && /^index\.html?$/i.test(seg[2])))) ||
+      (first === "music" && /^events$/i.test(seg[1] || "") && (seg.length === 2 || (seg.length === 3 && /^(index(\.html?)?|\d+)$/i.test(seg[2])))) ||
       (first === "music" && /^request$/i.test(seg[1] || "") && (seg.length === 2 || (seg.length === 3 && /^index\.html?$/i.test(seg[2])))) ||
       (first === "artist" && seg.length === 2 && !!seg[1]);
   if (ok) return;
@@ -36,10 +36,10 @@
 })();
 </script>
     <base href="../../../" />
-    <link rel="preload" as="script" href="js/data/artists.js?v=c56c30c2" />
-    <script src="js/core/router.js?v=c56c30c2"></script>
-    <script src="js/core/low-effects-mode.js?v=c56c30c2"></script>
-    <script src="js/core/debug-downloads.js?v=c56c30c2"></script>
+    <link rel="preload" as="script" href="js/data/artists.js?v=3055fbda" />
+    <script src="js/core/router.js?v=3055fbda"></script>
+    <script src="js/core/low-effects-mode.js?v=3055fbda"></script>
+    <script src="js/core/debug-downloads.js?v=3055fbda"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -69,12 +69,12 @@
         rel="stylesheet"
     /></noscript>
     <link rel="preload" href="assets/fonts/Digitalt.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="css/themes.css?v=c56c30c2" />
-    <link rel="stylesheet" href="css/main.css?v=c56c30c2" />
-    <link rel="stylesheet" href="css/radio-player.css?v=c56c30c2" />
-    <link rel="stylesheet" href="css/music.css?v=c56c30c2" />
-    <link rel="stylesheet" href="css/events.css?v=c56c30c2" />
-    <link rel="stylesheet" href="css/mobile-menu.css?v=c56c30c2" />
+    <link rel="stylesheet" href="css/themes.css?v=3055fbda" />
+    <link rel="stylesheet" href="css/main.css?v=3055fbda" />
+    <link rel="stylesheet" href="css/radio-player.css?v=3055fbda" />
+    <link rel="stylesheet" href="css/music.css?v=3055fbda" />
+    <link rel="stylesheet" href="css/events.css?v=3055fbda" />
+    <link rel="stylesheet" href="css/mobile-menu.css?v=3055fbda" />
   </head>
   <body>
     <header class="top">
@@ -371,6 +371,7 @@
             <div class="fg"><input class="field" aria-label="Date" placeholder="Date" name="date" type="date" required /></div>
             <div class="fg"><input class="field" aria-label="Time" placeholder="Time" name="time" type="time" required /></div>
             <div class="fg"><input class="field" aria-label="Venue" placeholder="Venue" name="place" type="text" maxlength="120" /></div>
+            <div class="fg"><label class="ev-file">Banner (optional)<input class="field" name="banner" type="file" accept="image/jpeg,image/png,image/webp" /></label></div>
             <div class="fg"><input class="field" aria-label="Link" placeholder="Link" name="link" type="url" maxlength="300" /></div>
             <div class="fg"><textarea class="field" aria-label="Details" placeholder="Details" name="details" maxlength="1000" rows="4"></textarea></div>
             <div class="fg"><input class="field" aria-label="Your contact" placeholder="Your contact" name="contact" type="text" maxlength="100" required /></div>
@@ -443,17 +444,17 @@
 
     <button id="mxTop" class="mx-top" type="button" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
-    <script src="js/data/logo.js?v=c56c30c2"></script>
-    <script src="js/data/covers.js?v=c56c30c2"></script>
-    <script src="js/core/page-core.js?v=c56c30c2"></script>
-    <script src="js/features/events.js?v=c56c30c2"></script>
-    <script src="js/core/scroll-fit.js?v=c56c30c2"></script>
-    <script src="js/features/scroll-gate.js?v=c56c30c2"></script>
-    <script src="js/features/throw-physics.js?v=c56c30c2"></script>
-    <script src="js/features/stars.js?v=c56c30c2"></script>
-    <script src="js/features/snow.js?v=c56c30c2"></script>
-    <script src="js/features/cover-mosaic.js?v=c56c30c2"></script>
-    <script src="js/features/music.js?v=c56c30c2"></script>
+    <script src="js/data/logo.js?v=3055fbda"></script>
+    <script src="js/data/covers.js?v=3055fbda"></script>
+    <script src="js/core/page-core.js?v=3055fbda"></script>
+    <script src="js/features/events.js?v=3055fbda"></script>
+    <script src="js/core/scroll-fit.js?v=3055fbda"></script>
+    <script src="js/features/scroll-gate.js?v=3055fbda"></script>
+    <script src="js/features/throw-physics.js?v=3055fbda"></script>
+    <script src="js/features/stars.js?v=3055fbda"></script>
+    <script src="js/features/snow.js?v=3055fbda"></script>
+    <script src="js/features/cover-mosaic.js?v=3055fbda"></script>
+    <script src="js/features/music.js?v=3055fbda"></script>
     <button
       id="sfxBtn"
       type="button"
@@ -591,12 +592,12 @@
         <ol id="npHistList"></ol>
       </div>
     </div>
-    <script src="js/features/sounds-and-music.js?v=c56c30c2"></script>
-    <script src="js/features/spotlight-theme.js?v=c56c30c2"></script>
-    <script src="js/features/radio-menus.js?v=c56c30c2"></script>
-    <script src="js/features/request-form.js?v=c56c30c2"></script>
-    <script src="js/features/request-overlay.js?v=c56c30c2"></script>
-    <script src="js/features/takedown.js?v=c56c30c2"></script>
-    <script src="js/features/artist-submit.js?v=c56c30c2"></script>
+    <script src="js/features/sounds-and-music.js?v=3055fbda"></script>
+    <script src="js/features/spotlight-theme.js?v=3055fbda"></script>
+    <script src="js/features/radio-menus.js?v=3055fbda"></script>
+    <script src="js/features/request-form.js?v=3055fbda"></script>
+    <script src="js/features/request-overlay.js?v=3055fbda"></script>
+    <script src="js/features/takedown.js?v=3055fbda"></script>
+    <script src="js/features/artist-submit.js?v=3055fbda"></script>
   </body>
 </html>

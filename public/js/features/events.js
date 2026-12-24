@@ -67,7 +67,6 @@
     el("strong", r ? r[0] : name, text);
     if (!r) return;
     b.type = "button";
-    if (r[1]) el("small", r[1].split(",").slice(0, 3).join(" \u00b7 "), text);
     b.onclick = function () { if (window.__openArtist) window.__openArtist(r[0]); };
     var key = r[0].toLowerCase();
     if (!pics[key]) pics[key] = fetch("/api/artist?name=" + encodeURIComponent(r[0]) + "&quiet=1")
@@ -78,6 +77,93 @@
       if (!u) return;
       var im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.src = u; pic.appendChild(im);
     });
+  }
+  function head(e, parent) {
+    var when = new Date(e.start), h = el("header", "", parent);
+    var date = el("time", "", h); date.className = "ev-date"; date.dateTime = when.toISOString();
+    el("span", when.toLocaleDateString("en", { month: "short" }), date);
+    el("strong", when.getDate(), date);
+    var info = el("div", "", h);
+    el("h3", e.title, info);
+    var meta = el("p", "", info); meta.className = "ev-meta";
+    if (e.type) el("span", e.type, meta).className = "ev-type";
+    el("span", when.toLocaleDateString("en", { weekday: "long" }) + " at " + when.toLocaleTimeString("en", { timeStyle: "short" }), meta);
+    if (e.place) el("p", e.place, info).className = "ev-place";
+  }
+  // One event has its own page, music/events/<number>, shown in place of the calendar and request form.
+  var view = document.getElementById("events"), page = document.createElement("div"), shown1 = "", loaded = false, failed = false, listY = 0, title = "";
+  page.className = "wrap ev-page";
+  view.appendChild(page);
+  function home() { return new URL("music/events/", document.baseURI).pathname; }
+  function urlNum() { var m = /\/music\/events\/(\d+)\/?$/i.exec(location.pathname); return m ? m[1] : ""; }
+  function visit(path, state) {
+    history.pushState(state, "", path + location.search);
+    window.dispatchEvent(new Event("hashchange"));
+  }
+  // a plain left click stays on the site; with a modifier key the browser opens a new tab as usual
+  function follow(a, go) {
+    a.onclick = function (ev) {
+      if (ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || location.protocol === "file:") return;
+      ev.preventDefault();
+      go();
+    };
+  }
+  function fill(e, message) {
+    page.innerHTML = "";
+    var back = el("a", "All events", page); back.className = "ev-link ev-back"; back.href = "music/events/";
+    // Back returns to the calendar as it was left; someone who arrived by link has no calendar behind them
+    follow(back, function () { if (history.state && history.state.ev) history.back(); else visit(home(), null); });
+    var card = el("article", "", page); card.className = "card ev-full";
+    if (!e) { el("p", message, card).className = "ev-body"; return; }
+    var banner = el("div", "", card); banner.className = "ev-banner";
+    var pic = el("img", "", banner); pic.alt = "";
+    pic.src = e.banner ? "api/events/banner?id=" + encodeURIComponent(e.id) : "assets/icons/embed-logo.png";
+    if (e.banner) banner.className += " ev-own";
+    var body = el("div", "", card); body.className = "ev-body";
+    var when = new Date(e.start);
+    el("h3", e.title, body);
+    var meta = el("p", "", body); meta.className = "ev-meta";
+    if (e.type) el("span", e.type, meta).className = "ev-type";
+    var time = el("time", when.toLocaleString("en", { dateStyle: "full", timeStyle: "short" }), meta); time.dateTime = when.toISOString();
+    if (e.place) el("p", e.place, body).className = "ev-place";
+    if (e.details) el("p", e.details, body).className = "ev-details";
+    if (e.artists) el("p", "With " + e.artists, body).className = "ev-with";
+    if (e.tags && e.tags.length) {
+      var box = el("div", "", body); box.className = "ev-arts";
+      withArtists(function () { e.tags.forEach(function (t) { artistCard(t, box); }); });
+    }
+    var row = el("div", "", body); row.className = "ev-actions";
+    if (/^https?:/i.test(e.link)) {
+      // the button names the site it leads to; the full address is in the tooltip
+      var l = el("a", e.link.replace(/^https?:\/\/(www\.)?/i, "").split(/[\/?#]/)[0], row);
+      l.className = "ev-link"; l.title = l.href = e.link; l.rel = "noopener nofollow"; l.target = "_blank";
+    }
+    var copy = el("button", "Copy link", row); copy.type = "button"; copy.className = "ev-link";
+    copy.onclick = function () {
+      var url = location.origin + home() + e.num;
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
+        .then(function () { copy.textContent = "Link copied"; })
+        .catch(function () { copy.textContent = url; });
+    };
+  }
+  // show whatever the address names: one event, or the calendar
+  function sync() {
+    var num = urlNum(), was = view.classList.contains("ev-one");
+    if (!num) {
+      if (!was) return;
+      view.classList.remove("ev-one");
+      page.innerHTML = ""; shown1 = ""; document.title = title;
+      window.scrollTo(0, listY);
+      return;
+    }
+    if (!was) { title = document.title; view.classList.add("ev-one"); window.scrollTo(0, 0); }
+    var e = events.filter(function (v) { return String(v.num) === num; })[0];
+    var message = e ? "" : loaded ? "That event isn\u2019t on the calendar." : failed ? "Couldn\u2019t load events." : "Loading\u2026";
+    var key = num + (e ? JSON.stringify(e) : message);
+    if (key === shown1) return;
+    shown1 = key;
+    if (e) { var d = new Date(e.start); month = new Date(d.getFullYear(), d.getMonth(), 1); day = 0; draw(); document.title = e.title + " | The Furrest"; }
+    fill(e, message);
   }
   function draw() {
     var y = month.getFullYear(), m = month.getMonth(), grid = $("grid"), list = $("list");
@@ -104,18 +190,12 @@
     var shown = inMonth.filter(function (e) { return !day || new Date(e.start).getDate() === day; });
     if (!shown.length) el("p", "No events.", list).className = "card";
     shown.forEach(function (e) {
-      var a = el("article", "", list);
-      a.className = "card";
-      el("h3", e.title, a);
-      el("div", [e.type, e.artists].filter(Boolean).join(" · "), a);
-      el("div", new Date(e.start).toLocaleString("en", { dateStyle: "full", timeStyle: "short" }), a);
-      if (e.place) el("div", e.place, a);
-      if (e.tags && e.tags.length) {
-        var box = el("div", "", a); box.className = "ev-arts";
-        withArtists(function () { e.tags.forEach(function (t) { artistCard(t, box); }); });
-      }
-      if (e.details) el("p", e.details, a);
-      if (/^https?:/i.test(e.link)) { var l = el("a", e.link, a); l.href = e.link; l.rel = "noopener nofollow"; l.target = "_blank"; }
+      var card = el("article", "", list);
+      card.className = "card ev-card";
+      var a = el("a", "", card);
+      a.className = "ev-open"; a.href = "music/events/" + e.num;
+      head(e, a);
+      follow(a, function () { listY = window.scrollY; visit(home() + e.num, { ev: 1 }); });
     });
   }
   function move(by) { month = new Date(month.getFullYear(), month.getMonth() + by, 1); day = 0; draw(); }
@@ -124,17 +204,41 @@
   draw();
   function load() {
     fetch("/api/events").then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (d) { events = d.events; draw(); })
+      .then(function (d) { events = d.events; loaded = true; draw(); sync(); })
       .catch(function () {
+      failed = true;
       // framed like the "No events." message
         $("list").innerHTML = "";
         el("p", "Couldn\u2019t load events.", $("list")).className = "card";
+        sync();
       });
   }
   function maybeLoad() { if (window.__route && window.__route() === "events") load(); }
   window.__loadEvents = load; // fetched before the page glides up to Events
-  window.addEventListener("hashchange", maybeLoad);
+  window.addEventListener("hashchange", function () { sync(); maybeLoad(); });
+  sync();
   maybeLoad();
+  // Shrinks a picked picture to banner size before it's sent (which also drops the photo's location and camera details).
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onerror = function () { URL.revokeObjectURL(url); no(); };
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var c = document.createElement("canvas"), w = Math.min(1600, img.naturalWidth), out = "";
+        for (; w > 200; w = Math.round(w * 0.75)) {
+          c.width = w; c.height = Math.max(1, Math.round(img.naturalHeight * w / img.naturalWidth));
+          var g = c.getContext("2d");
+          g.fillStyle = "#1a145c"; g.fillRect(0, 0, c.width, c.height); // behind see-through parts
+          g.drawImage(img, 0, 0, c.width, c.height);
+          out = c.toDataURL("image/jpeg", 0.85);
+          if (out.length < 1200000) return ok(out);
+        }
+        no();
+      };
+      img.src = url;
+    });
+  }
   $("form").onsubmit = function (ev) {
     ev.preventDefault();
     var f = ev.target, b = f.querySelector("button[type=submit], button:not([type])"), data = Object.fromEntries(new FormData(f));
@@ -147,10 +251,16 @@
     }).join(", ");
     data.start = new Date(data.date + "T" + data.time).getTime();
     b.disabled = true;
-    fetch("/api/events", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) })
+    var file = f.elements.banner.files[0];
+    delete data.banner;
+    (file ? shrink(file).catch(function () { throw "Couldn\u2019t read that image."; }) : Promise.resolve(""))
+      .then(function (banner) {
+        if (banner) data.banner = banner;
+        return fetch("/api/events", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+      })
       .then(function (r) { return r.json(); })
       .then(function (d) { if (d.ok) { f.reset(); tags = []; drawTags(); sug.innerHTML = ""; } $("status").textContent = d.ok ? "Request sent." : d.error; })
-      .catch(function () { $("status").textContent = "Couldn\u2019t send. Try again."; })
+      .catch(function (err) { $("status").textContent = typeof err === "string" ? err : "Couldn\u2019t send. Try again."; })
       .then(function () { b.disabled = false; });
   };
 })();

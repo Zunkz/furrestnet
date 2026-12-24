@@ -4,16 +4,56 @@
 //   GET  /api/admin/events           { pending, published }
 //   POST /api/admin/events/approve   { id }
 //   POST /api/admin/events/remove    { id }  rejects a request or takes an event off the calendar
+//   GET  /api/events/banner?id=      an event's banner; until the event is approved, only the admin can see it
 const KEY = "events.json";
 const MAX_PENDING = 100, MAX_PUBLISHED = 500;
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+// The number in an event's address (/music/events/<number>). Events saved before numbers existed get one worked out from their id, so it never changes.
+const withNum = (e) => (e.num ? e : { ...e, num: 100000 + (parseInt(String(e.id).slice(0, 8), 16) || 0) % 900000 });
+const newNum = (d) => {
+  const used = new Set([...d.pending, ...d.published].map((x) => x.num));
+  let n;
+  do n = 100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000; while (used.has(n));
+  return n;
+};
+// Banners: the request form shrinks the picture first, so anything bigger than this didn't come from it.
+const BANNER_MAX = 1024 * 1024, BODY_MAX = 1500000;
+const bannerKey = (id) => "event-banners/" + id;
+function readBanner(s) {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/.exec(String(s));
+  if (!m) return null;
+  let bin;
+  try { bin = atob(m[2]); } catch (_) { return null; }
+  if (bin.length > BANNER_MAX) return null;
+  // the file has to start the way its type says
+  const ok = m[1] === "image/jpeg" ? bin.startsWith("\xff\xd8\xff") : m[1] === "image/png" ? bin.startsWith("\x89PNG") : bin.startsWith("RIFF") && bin.slice(8, 12) === "WEBP";
+  return ok ? { type: m[1], bytes: Uint8Array.from(bin, (c) => c.charCodeAt(0)) } : null;
+}
+
+export async function serveEventBanner(request, env, isAdmin) {
+  const none = new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+  if (!env.ASSET_STORE || (request.method !== "GET" && request.method !== "HEAD")) return none;
+  const id = new URL(request.url).searchParams.get("id") || "";
+  const { data } = await read(env);
+  const live = data.published.some((e) => e.id === id && e.banner);
+  if (!live && !(data.pending.some((e) => e.id === id && e.banner) && (await isAdmin()))) return none;
+  const obj = await env.ASSET_STORE.get(bannerKey(id));
+  if (!obj) return none;
+  return new Response(obj.body, { headers: {
+    "content-type": (obj.httpMetadata && obj.httpMetadata.contentType) || "application/octet-stream",
+    "cache-control": live ? "public, max-age=300" : "private, no-store",
+    "x-content-type-options": "nosniff",
+    "content-security-policy": "default-src 'none'; sandbox",
+  } });
+}
+
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
 
 async function read(env) {
   const obj = await env.ASSET_STORE.get(KEY);
   if (!obj) return { data: { pending: [], published: [] }, etag: null };
   const raw = JSON.parse(await obj.text()); // unreadable file: fail rather than overwrite it
-  return { data: { pending: raw.pending || [], published: raw.published || [] }, etag: obj.etag };
+  return { data: { pending: (raw.pending || []).map(withNum), published: (raw.published || []).map(withNum) }, etag: obj.etag };
 }
 
 async function mutate(env, fn) {
@@ -37,9 +77,11 @@ export async function onEvents(request, env) {
   const origin = request.headers.get("origin");
   const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim());
   if (origin && origin !== new URL(request.url).origin && !allowed.includes(origin)) return json({ error: "Not allowed." }, 403);
-  if (Number(request.headers.get("content-length") || 0) > 8192) return json({ error: "Too long." }, 413);
+  if (Number(request.headers.get("content-length") || 0) > BODY_MAX) return json({ error: "Too long." }, 413);
+  const body = await request.text();
+  if (body.length > BODY_MAX) return json({ error: "Too long." }, 413);
   let b;
-  try { b = await request.json(); } catch (_) {}
+  try { b = JSON.parse(body); } catch (_) {}
   if (!b) return json({ error: "Bad request." }, 400);
   if (b.website) return json({ ok: true }); // honeypot
   const e = {
@@ -58,11 +100,19 @@ export async function onEvents(request, env) {
   const now = Date.now();
   if (!(e.start > now - 864e5 && e.start < now + 2 * 366 * 864e5)) return json({ error: "Pick an upcoming date within two years." }, 400);
   if (e.link && !/^https?:\/\/\S+$/i.test(e.link)) return json({ error: "Links must start with http:// or https://" }, 400);
+  const banner = b.banner ? readBanner(b.banner) : null;
+  if (b.banner && !banner) return json({ error: "That banner can't be used. Pick a JPG, PNG or WebP image." }, 400);
+  if (banner) {
+    await env.ASSET_STORE.put(bannerKey(e.id), banner.bytes, { httpMetadata: { contentType: banner.type } });
+    e.banner = true;
+  }
   const r = await mutate(env, (d) => {
     if (d.pending.length >= MAX_PENDING) return { error: "Too many requests waiting. Try again later.", status: 429 };
+    e.num = newNum(d);
     d.pending.push(e);
     return {};
   });
+  if (r.error && banner) await env.ASSET_STORE.delete(bannerKey(e.id));
   return r.error ? json({ error: r.error }, r.status) : json({ ok: true });
 }
 
@@ -70,14 +120,22 @@ export async function describeEvents(env) {
   return env.ASSET_STORE ? (await read(env)).data : { pending: [], published: [] };
 }
 
-export function changeEvent(env, action, id) {
+export async function changeEvent(env, action, id) {
   if (!env.ASSET_STORE) return { error: "Storage isn't set up.", status: 500 };
-  return mutate(env, (d) => {
+  let gone = [];
+  const r = await mutate(env, (d) => {
+    gone = [];
     const from = d.pending.some((e) => e.id === id) ? "pending" : "published";
     const item = d[from].find((e) => e.id === id);
     if (!item || (action === "approve" && from !== "pending")) return { error: "Already handled.", status: 404 };
     d[from] = d[from].filter((e) => e.id !== id);
-    if (action === "approve") d.published = d.published.concat(item).sort((a, b) => a.start - b.start).slice(-MAX_PUBLISHED);
+    if (action === "approve") {
+      const all = d.published.concat(item).sort((a, b) => a.start - b.start);
+      gone = all.slice(0, -MAX_PUBLISHED);
+      d.published = all.slice(-MAX_PUBLISHED);
+    } else gone = [item];
     return { ok: true, title: item.title };
   });
+  if (!r.error) for (const e of gone) if (e.banner) await env.ASSET_STORE.delete(bannerKey(e.id));
+  return r;
 }
