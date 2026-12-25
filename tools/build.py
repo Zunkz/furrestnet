@@ -19,7 +19,7 @@ from pathlib import Path
 PUB = Path(__file__).resolve().parent.parent / "public"
 MASTER = PUB / "index.html"
 COPIES = {"home": "../", "music": "../", "rules": "../", "music/events": "../../", "music/index": "../../", "music/index/request": "../../../", "music/request": "../../"}
-REF = re.compile(r'((?:src|href)=")((?:css|js)/[^"?]+)(\?v=[0-9a-f]+|\?v=\d+)?(")')
+REF = re.compile(r'((?:src|href)=")(/?(?:css|js)/[^"?]+)(\?v=[0-9a-f]+|\?v=\d+)?(")')
 
 def version():
     h = hashlib.sha1()
@@ -50,6 +50,8 @@ def main():
     want = {MASTER: master}
     for folder in COPIES:
         want[PUB / folder / "index.html"] = make_copy(master, folder, v)
+    nf = PUB / "404.html"
+    want[nf] = stamped(nf.read_text(encoding="utf-8"), v)
     bad = 0
     for path, text in want.items():
         cur = path.read_text(encoding="utf-8") if path.exists() else None
