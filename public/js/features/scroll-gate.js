@@ -213,6 +213,7 @@
   var downAcc = 0, downOk = false, downLast = 0, downStart = null;
   function canDown(t) {
     var pill = document.getElementById("pill");
+    if (/\/events\/\d+\/?$/i.test(location.pathname)) return false; // a single event's page stays put
     if (busy || !events || window.__route() !== "events" || window.pageYOffset < de.scrollHeight - window.innerHeight - 2) return false;
     if (document.querySelector("dialog[open]") || (pill && pill.classList.contains("open")) || skip(t)) return false;
     for (; t && t !== document.body && t !== de; t = t.parentElement) // a list of its own still has room to scroll down
