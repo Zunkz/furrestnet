@@ -82,7 +82,6 @@ button.ev-art:hover,button.ev-art:focus-visible{border-color:var(--lav)}
 #events.ev-one>:not(.ev-page){display:none}
 .ev-page{box-sizing:border-box;padding-top:56px;padding-bottom:40px;text-align:left}
 @media (max-width:640px){.ev-page{padding-top:48px}}
-.ev-back{margin-bottom:16px}
 #events .ev-full{padding:4px}
 .ev-banner{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:3.2/1;overflow:hidden;background:linear-gradient(135deg,rgb(var(--tc-accent)),rgb(var(--tc-accent2)) 55%,rgb(var(--tc-cyan)))}
 .ev-banner img{display:block;width:50%;height:auto}

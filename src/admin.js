@@ -17,7 +17,7 @@ import { describeBlacklist, saveBlacklist } from "./blocklist.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
-import { describeEvents, changeEvent } from "./events.js";
+import { describeEvents, changeEvent, saveEvent } from "./events.js";
 import { describeTakedowns, takedownProof, dismissTakedown } from "./takedown.js";
 import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile, spotifyItem } from "./lookup.js";
 import { describeAnalytics } from "./analytics.js";
@@ -387,6 +387,17 @@ export async function handleAdmin(request, env) {
       return json(await describeEvents(env));
     } catch (e) {
       return json({ error: "Couldn't read the events: " + (e && e.message) }, 500);
+    }
+  }
+  if (route === "events/save" && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const r = await saveEvent(env, body || {});
+      if (r.error) return json({ error: r.error }, r.status || 400);
+      await logChange(env, { kind: "submission", summary: (body.id ? "Edited event: " : "Created event: ") + r.title, from: whoFrom(request) });
+      return json(r);
+    } catch (e) {
+      return json({ error: "Something went wrong: " + (e && e.message) }, 500);
     }
   }
   if ((route === "events/approve" || route === "events/remove") && request.method === "POST") {

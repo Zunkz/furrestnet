@@ -5,6 +5,7 @@ import { sanitizeImage } from "./sanitize.js";
 //   GET  /api/admin/events           { pending, published }
 //   POST /api/admin/events/approve   { id }
 //   POST /api/admin/events/remove    { id }  rejects a request or takes an event off the calendar
+//   POST /api/admin/events/save      { id?, title, type, start, ... }  creates an event (straight onto the calendar) or edits one
 //   GET  /api/events/banner?id=      an event's banner; until the event is approved, only the admin can see it
 //   GET  /api/events/icon?id=        its icon, the same way
 const KEY = "events.json";
@@ -131,6 +132,59 @@ export async function onEvents(request, env) {
 
 export async function describeEvents(env) {
   return env.ASSET_STORE ? (await read(env)).data : { pending: [], published: [] };
+}
+
+// Create (no id) or edit an event from the admin panel. Looser than the public form: past dates are fine and pictures are optional.
+export async function saveEvent(env, b) {
+  if (!env.ASSET_STORE) return { error: "Storage isn't set up.", status: 500 };
+  const id = String(b.id || "");
+  const f = {
+    title: clean(b.title, 100),
+    type: ["DJ set", "Show"].includes(b.type) ? b.type : "",
+    artists: clean(b.artists, 200),
+    tags: [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => clean(t, 100)).filter(Boolean))].slice(0, 20),
+    start: Number(b.start),
+    place: clean(b.place, 120),
+    link: clean(b.link, 300),
+    details: clean(b.details, 1000),
+    contact: clean(b.contact, 100),
+  };
+  if (!f.title || !f.type || !(f.start > 0 && f.start < 4e12)) return { error: "Name, type and date are required." };
+  if (f.link && !/^https?:\/\/\S+$/i.test(f.link)) return { error: "Links must start with http:// or https://" };
+  const pics = {};
+  for (const kind of ["banner", "icon"]) {
+    if (!b[kind]) continue;
+    if (!(pics[kind] = readImage(b[kind]))) return { error: "That " + kind + " can't be used. Pick a JPG, PNG or WebP image." };
+  }
+  if (id) {
+    const { data } = await read(env);
+    if (!data.pending.concat(data.published).some((e) => e.id === id)) return { error: "That event is gone.", status: 404 };
+  }
+  const key = id || crypto.randomUUID();
+  for (const kind in pics) await env.ASSET_STORE.put(imageKey(kind, key), pics[kind].bytes, { httpMetadata: { contentType: pics[kind].type } });
+  let gone = [];
+  const r = await mutate(env, (d) => {
+    gone = [];
+    const list = d.pending.some((e) => e.id === key) ? "pending" : "published";
+    let item = d[list].find((e) => e.id === key);
+    if (id && !item) return { error: "That event is gone.", status: 404 };
+    if (!item) d[list].push((item = { id: key, num: newNum(d) }));
+    Object.assign(item, f);
+    for (const kind of ["banner", "icon"]) {
+      if (pics[kind]) item[kind] = true;
+      else if (kind === "icon" && b.removeIcon) delete item.icon;
+    }
+    d.published.sort((x, y) => x.start - y.start);
+    gone = d.published.splice(0, Math.max(0, d.published.length - MAX_PUBLISHED));
+    return { ok: true, title: f.title };
+  });
+  if (r.error) {
+    if (!id) await dropImages(env, { id: key, banner: true, icon: true });
+  } else {
+    if (id && b.removeIcon && !pics.icon) await env.ASSET_STORE.delete(imageKey("icon", key));
+    for (const e of gone) await dropImages(env, e);
+  }
+  return r;
 }
 
 export async function changeEvent(env, action, id) {

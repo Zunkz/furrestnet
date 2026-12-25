@@ -777,6 +777,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       </div>
     </section>
     <section id="eventsPane" hidden>
+      <button class="btn pri sm" id="evNew" type="button" style="margin-bottom:12px">New event</button>
+      <div id="evForm"></div>
       <div class="alist" id="evList"></div>
     </section>
     <section id="artistsPane">
@@ -4476,11 +4478,76 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
             });
             row.appendChild(b);
           });
+          var ed = el("button", "btn sm", "Edit"); ed.type = "button";
+          ed.addEventListener("click", function () { eventForm(ev); });
+          row.appendChild(ed);
           list.appendChild(row);
         });
       });
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
+  // centre-crops a picked file to w x h and shrinks it, giving a data: URL ("" when no file was picked)
+  function eventPicture(input, w, h, type) {
+    var file = input.files[0];
+    if (!file) return Promise.resolve("");
+    return createImageBitmap(file).then(function (img) {
+      var scale = Math.max(w / img.width, h / img.height), c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, (w - img.width * scale) / 2, (h - img.height * scale) / 2, img.width * scale, img.height * scale);
+      return c.toDataURL(type, 0.85);
+    });
+  }
+  // the create/edit form; no event means a new one
+  function eventForm(ev) {
+    var box = $("#evForm"); box.innerHTML = "";
+    var card = el("div", "dpanel fr"), f = {};
+    card.appendChild(el("h3", "dig", ev ? "Edit event" : "New event"));
+    function add(key, label, input, value) {
+      var wrap = el("label", "meta", label);
+      input.className = "field"; input.style.margin = "4px 0 0"; input.style.display = "block"; input.style.width = "100%";
+      if (value != null) input.value = value;
+      wrap.appendChild(input); card.appendChild(wrap); f[key] = input;
+    }
+    function input(type, max) { var i = el("input"); i.type = type; if (max) i.maxLength = max; return i; }
+    var v = ev || {}, type = el("select"), when = "";
+    ["DJ set", "Show"].forEach(function (t) { var o = el("option", null, t); o.value = t; type.appendChild(o); });
+    if (v.start) when = new Date(v.start - new Date(v.start).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    add("title", "Name", input("text", 100), v.title || "");
+    add("type", "Type", type, v.type || "DJ set");
+    add("start", "Date and time (your time zone)", input("datetime-local"), when);
+    add("artists", "DJ or artists", input("text", 200), v.artists || "");
+    add("tags", "Tagged artists from the Index (one per line)", el("textarea"), (v.tags || []).join("\n"));
+    add("place", "Place", input("text", 120), v.place || "");
+    add("link", "Link", input("url", 300), v.link || "");
+    add("details", "Details", el("textarea"), v.details || "");
+    add("contact", "Contact (never shown publicly)", input("text", 100), v.contact || "");
+    add("banner", v.banner ? "Replace banner (cropped to 16:7)" : "Banner (cropped to 16:7)", input("file"));
+    add("icon", v.icon ? "Replace icon (cropped square)" : "Icon (cropped square)", input("file"));
+    f.banner.accept = f.icon.accept = "image/png,image/jpeg,image/webp";
+    var removeIcon = input("checkbox");
+    if (v.icon) { var lab = el("label", "meta"); lab.appendChild(removeIcon); lab.appendChild(document.createTextNode(" Remove the current icon")); card.appendChild(lab); }
+    var acts = el("div", "dacts"), save = el("button", "btn pri sm", ev ? "Save changes" : "Create event"), cancel = el("button", "btn sm", "Cancel");
+    save.type = cancel.type = "button"; acts.appendChild(save); acts.appendChild(cancel); card.appendChild(acts);
+    cancel.addEventListener("click", function () { box.innerHTML = ""; });
+    save.addEventListener("click", function () {
+      var start = new Date(f.start.value).getTime();
+      if (!f.title.value.trim() || !start) { toast("Give the event a name and a date.", true); return; }
+      save.disabled = true;
+      Promise.all([eventPicture(f.banner, 1600, 700, "image/jpeg"), eventPicture(f.icon, 256, 256, "image/png")]).then(function (p) {
+        var body = { id: v.id, start: start, banner: p[0], icon: p[1], removeIcon: removeIcon.checked, tags: f.tags.value.split("\n") };
+        ["title", "type", "artists", "place", "link", "details", "contact"].forEach(function (k) { body[k] = f[k].value; });
+        return api("/api/admin/events/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      }).then(function () {
+        box.innerHTML = ""; toast(ev ? "Event saved." : "Event created."); loadEvents();
+      }).catch(function (e) {
+        save.disabled = false;
+        if (e.status === 401) show("login"); else toast(e.message || "Couldn't read that picture.", true);
+      });
+    });
+    box.appendChild(card);
+    card.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  $("#evNew").addEventListener("click", function () { eventForm(null); });
   $("#tabEvents").addEventListener("click", function () { setTab("events"); loadEvents(); });
 
   /* ---------- artist submissions ---------- */

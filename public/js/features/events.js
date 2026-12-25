@@ -168,9 +168,6 @@
   }
   function fill(e, message) {
     page.innerHTML = "";
-    var back = el("a", "All events", page); back.className = "ev-link ev-back"; back.href = "music/events/";
-    // Back returns to the calendar as it was left; someone who arrived by link has no calendar behind them
-    follow(back, function () { if (history.state && history.state.ev) history.back(); else visit(home(), null); });
     var card = el("article", "", page); card.className = "card ev-full";
     if (!e) { el("p", message, card).className = "ev-body"; return; }
     var banner = el("div", "", card); banner.className = "ev-banner";
