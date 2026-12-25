@@ -24,6 +24,8 @@ export const SLOTS = [
   { id: "spotify", label: "Spotify", where: "Radio page Spotify button.", path: "assets/icons/logo-spotify.png" },
   { id: "ytmusic", label: "YouTube Music", where: "Radio page YouTube Music button.", path: "assets/icons/logo-ytmusic.png" },
   { id: "spotlight", label: "Artist spotlight picture", where: "Radio page.", path: "assets/icons/spotlight-avatar.webp" },
+  { id: "applemusic", label: "Apple Music", where: "Radio page Apple Music button.", path: "assets/icons/logo-apple-music.png" },
+  { id: "soundcloud", label: "SoundCloud", where: "Radio page SoundCloud button.", path: "assets/icons/logo-soundcloud.png" },
   { id: "tidal", label: "Tidal", where: "Radio page Tidal button.", path: "assets/icons/logo-tidal.png" },
 ];
 const SLOT_IDS = new Set(SLOTS.map((x) => x.id));

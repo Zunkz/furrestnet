@@ -8,7 +8,7 @@
     row = document.querySelector("#listen .rrow2");
   function place() {
     if (!row) return;
-    if (openBtn.parentNode !== row) row.appendChild(openBtn);
+    if (openBtn.parentNode !== row) row.insertBefore(openBtn, row.firstChild);
     home.hidden = true;
   }
   place();

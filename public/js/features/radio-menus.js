@@ -4,42 +4,53 @@
   if (!row || !platforms.length) return;
   var open = null;
   var PHONE = window.matchMedia("(max-width: 640px), (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4)");
-  var NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3v11.1A3.5 3.5 0 1 0 11 17V7h7v5.1a3.5 3.5 0 1 0 2 2.9V3z"/></svg>';
 
   function playlists() {
     var raw = row.getAttribute("data-playlists");
     if (raw != null) {
       try { return JSON.parse(decodeURIComponent(raw)); } catch (_) {}
     }
-    return [{ label: "Furry Radio", note: "", links: { spotify: "default", ytm: "default", tidal: "default" } }];
+    return [{ label: "Furry Radio", note: "", links: { spotify: "default", ytm: "default", tidal: "default", applemusic: "default", soundcloud: "default" } }];
   }
 
-  // one button per playlist, taking the place of the platform buttons
-  var lists = playlists();
-  if (!lists.length) return;
-  var buttons = lists.map(function (p, n) {
-    var from = platforms[n % platforms.length];
-    var b = el("a", "btn rbtn rbtn-" + from.getAttribute("data-menu-id"));
-    b.href = "#";
-    var ico = el("span", "rico");
-    ico.innerHTML = NOTE;
-    b.appendChild(ico);
-    b.appendChild(el("span", "rlab", p.label));
-    b.insertAdjacentHTML("beforeend", '<svg class="rarr" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
-    b.playlist = p;
-    b.menuId = "pl" + n;
-    row.insertBefore(b, platforms[0]);
-    return b;
+  // platform buttons switched on in the admin panel (Radio menus tab)
+  var chosen = row.getAttribute("data-buttons");
+  var on = (chosen === null ? "spotify ytm tidal" : chosen).split(" ");
+  function hide(a) { a.hidden = true; a.style.setProperty("display", "none", "important"); }
+  platforms = platforms.filter(function (a) {
+    if (on.indexOf(a.getAttribute("data-menu-id")) < 0) { hide(a); return false; }
+    a.hidden = false;
+    a.style.removeProperty("display");
+    return true;
   });
-  platforms.forEach(function (a) { a.hidden = true; a.style.setProperty("display", "none", "important"); });
+  // an odd number of platforms leaves Follow Artists on a row of its own
+  function fitRow(count) { row.classList.toggle("odd", count % 2 === 1); document.getElementById("radio").classList.toggle("many", count > 3); }
+  fitRow(platforms.length);
 
-  function itemsFor(btn) {
-    return platforms.reduce(function (out, a) {
-      var id = a.getAttribute("data-menu-id"), url = btn.playlist.links[id];
-      if (url) out.push({ id: id, label: a.querySelector(".rlab").textContent, url: url === "default" ? a.getAttribute("href") : url, logo: a.querySelector(".rico img") });
+  var lists = playlists().filter(function (p) { return !/^\s*furry beats\b/i.test(p.label); });
+  if (!lists.length) return;
+
+  // The platform buttons: several playlists open a dropdown, one playlist links straight to it, none hides the button.
+  var buttons = [], shown = 0;
+  platforms.forEach(function (a) {
+    var id = a.getAttribute("data-menu-id"), own = a.getAttribute("href");
+    var items = lists.reduce(function (out, p) {
+      var url = p.links[id];
+      if (url) out.push({ label: p.label, note: p.note, url: url === "default" ? own : url });
       return out;
     }, []);
-  }
+    if (!items.length) { hide(a); return; }
+    shown++;
+    a.href = items[0].url;
+    if (items.length === 1) {
+      a.setAttribute("data-l", "menu:" + id + ":" + items[0].label);
+      return;
+    }
+    a.items = items;
+    a.menuId = id;
+    buttons.push(a);
+  });
+  fitRow(shown);
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -48,7 +59,7 @@
     return e;
   }
 
-  function build(btn, items) {
+  function build(btn) {
     var id = btn.menuId;
     var box = el("div", "rmenu rmenu-" + id);
     box.id = "rmenu-" + id;
@@ -56,22 +67,16 @@
     box.setAttribute("aria-label", btn.textContent.trim());
     var list = el("div", "rmenu-list");
     box.appendChild(list);
-    if (btn.playlist.note) list.appendChild(el("p", "rmenu-about", btn.playlist.note));
-    items.forEach(function (item) {
+    btn.items.forEach(function (item) {
       var a = el("a", "rmenu-item");
       a.href = item.url;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
       a.tabIndex = -1;
       a.setAttribute("role", "menuitem");
-      a.setAttribute("data-l", "menu:" + item.id + ":" + btn.playlist.label);
-      var label = el("span", "rmenu-label");
-      if (item.logo) {
-        var pic = item.logo.cloneNode();
-        pic.className = "rmenu-logo";
-        label.appendChild(pic);
-      }
-      label.appendChild(document.createTextNode(item.label));
+      a.setAttribute("data-l", "menu:" + btn.menuId + ":" + item.label);
+      var label = el("span", "rmenu-label", item.label);
+      if (item.note) label.appendChild(el("span", "rmenu-about", item.note));
       a.appendChild(label);
       a.insertAdjacentHTML("beforeend", '<svg class="rmenu-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>');
       a.addEventListener("click", function () { setTimeout(function () { close(true); }, 0); });
@@ -138,7 +143,7 @@
 
   function show(btn, focusFirst) {
     close();
-    var card = build(btn, itemsFor(btn));
+    var card = build(btn);
     var isPopup = PHONE.matches && typeof HTMLDialogElement === "function";
     var box = isPopup ? popup(btn, card) : card;
     document.body.appendChild(box);

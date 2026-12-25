@@ -691,6 +691,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   .vside { position: relative; top: 0; max-height: none; }
 }
 #themePane.editing .group { display: none; }
+.cropbox { width: min(560px, 100vw - 24px); max-height: calc(100dvh - 24px); padding: 18px; color: var(--ink); background: rgb(var(--tc-panel)); border: 3px solid var(--frameC); }
+.cropbox::backdrop { background: rgba(5, 3, 24, 0.78); }
+.cropbox h3 { margin: 0 0 12px; }
+.cropbox canvas { display: block; max-width: 100%; max-height: 55dvh; margin: 0 auto; touch-action: none; cursor: move; outline: 1px solid var(--line); }
+.cropbox input { width: 100%; margin: 14px 0; accent-color: var(--cyan); }
 </style>
 </head>
 <body>
@@ -1512,14 +1517,16 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#tabImages").addEventListener("click", function () { setTab("images"); });
 
   /* ---------- radio menus ---------- */
-  var mdata = null, mdraft = null;
+  var mdata = null, mdraft = null, mbuttons = [];
   // mdraft: null = default (one playlist using the platform buttons' links); an array = a custom list
   function menuState() { return mdata.saved ? mdata.playlists : null; }
   function menuDirty() { return !!mdata && JSON.stringify(mdraft) !== JSON.stringify(menuState()); }
-  function menuDirtyIds() { return menuDirty() ? ["playlists"] : []; }
+  function buttonsDirty() { return !!mdata && mbuttons.slice().sort().join() !== mdata.buttons.slice().sort().join(); }
+  function menuDirtyIds() { return (menuDirty() ? ["playlists"] : []).concat(buttonsDirty() ? ["buttons"] : []); }
   function useMenus(d) {
     mdata = d;
     mdraft = JSON.parse(JSON.stringify(menuState()));
+    mbuttons = mdata.buttons.slice();
     renderMenus();
   }
   function loadMenus() {
@@ -1538,10 +1545,24 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function renderMenus() {
     var root = $("#menuGroups"); root.innerHTML = "";
     var list = mdraft;
+    var pick = el("section", "tgroup"); pick.appendChild(el("h2", "dig", "Platform buttons"));
+    pick.appendChild(el("div", "meta", "Tick the buttons to show on the Radio page. A button also needs a link in at least one playlist."));
+    var ticks = el("div", "row");
+    mdata.platforms.forEach(function (p) {
+      var lab = el("label"), c = el("input");
+      c.type = "checkbox"; c.checked = mbuttons.indexOf(p.id) >= 0;
+      c.addEventListener("change", function () {
+        mbuttons = mbuttons.filter(function (id) { return id !== p.id; });
+        if (c.checked) mbuttons.push(p.id);
+        menuBar();
+      });
+      lab.appendChild(c); lab.appendChild(document.createTextNode(" " + p.label)); ticks.appendChild(lab);
+    });
+    pick.appendChild(ticks); root.appendChild(pick);
     var sec = el("section", "tgroup"); sec.appendChild(el("h2", "dig", "Playlists"));
     sec.appendChild(el("div", "meta", list === null
       ? "Using the default: one Furry Radio playlist with the links from the platform buttons."
-      : list.length ? "Each playlist is a button on the Radio page. Leave a link empty to hide that platform, or type default to use the platform button's link."
+      : list.length ? "Each playlist is listed in the dropdown of every platform it has a link for. Leave a link empty to hide that platform, or type default to use the platform button's link."
         : "Playlists are off: the Radio page shows the plain platform buttons."));
     var box = el("div", "tlist");
     (list || []).forEach(function (item, n) {
@@ -1577,9 +1598,9 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     menuBar();
   }
   $("#menuSave").addEventListener("click", function () {
-    if (!menuDirty()) return;
+    if (!menuDirtyIds().length) return;
     var b = $("#menuSave"); b.disabled = true;
-    api("/api/admin/menus", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ playlists: mdraft }) })
+    api("/api/admin/menus", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ playlists: mdraft, buttons: mbuttons }) })
       .then(function (d) { return d && d.playlists ? useMenus(d) : loadMenus(); })
       .then(function () { toast("Saved! It's live."); })
       .catch(function (e) { toast(e.message, true); })
@@ -4457,8 +4478,14 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         g[1].forEach(function (ev) {
           var row = el("div", "fsec");
           row.style.overflowWrap = "anywhere";
-          [ev.title, [ev.type].concat(ev.tags || [], ev.artists).filter(Boolean).join(" \u00b7 "), new Date(ev.start).toLocaleString(), ev.place, ev.link, ev.details, ev.contact].forEach(function (t, i) {
-            if (t) row.appendChild(el("div", i ? "meta" : "", t));
+          // title on the left, buttons in the top-right corner
+          var head = el("div"), acts = el("div");
+          head.style.cssText = "display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 16px";
+          acts.style.cssText = "display:flex;gap:8px;margin-left:auto";
+          var title = el("div", "", ev.title); title.style.cssText = "flex:1 1 200px;min-width:0";
+          head.appendChild(title); head.appendChild(acts); row.appendChild(head);
+          [[ev.type].concat(ev.tags || [], ev.artists).filter(Boolean).join(" \u00b7 "), new Date(ev.start).toLocaleString(), ev.place, ev.link, ev.details, ev.contact].forEach(function (t, i) {
+            if (t) row.appendChild(el("div", "meta", t));
           });
           if (ev.banner) {
             var img = el("img"); img.src = "/api/events/banner?id=" + encodeURIComponent(ev.id); img.alt = "Banner for " + ev.title;
@@ -4472,33 +4499,84 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           }
           (g[2] ? ["approve", "remove"] : ["remove"]).forEach(function (a) {
             var b = el("button", "btn sm", a === "approve" ? "Approve" : g[2] ? "Reject" : "Remove");
-            b.type = "button"; b.style.marginRight = "8px";
+            b.type = "button";
             b.addEventListener("click", function () {
               if (a === "remove" && !confirm("Delete \u201c" + ev.title + "\u201d?")) return;
               b.disabled = true;
               api("/api/admin/events/" + a, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: ev.id }) })
                 .then(loadEvents, function (e) { toast(e.message, true); loadEvents(); });
             });
-            row.appendChild(b);
+            acts.appendChild(b);
           });
           var ed = el("button", "btn sm", "Edit"); ed.type = "button";
           ed.addEventListener("click", function () { eventForm(ev); });
-          row.appendChild(ed);
+          acts.appendChild(ed);
           list.appendChild(row);
         });
       });
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
   }
-  // centre-crops a picked file to w x h and shrinks it, giving a data: URL ("" when no file was picked)
-  function eventPicture(input, w, h, type) {
-    var file = input.files[0];
-    if (!file) return Promise.resolve("");
-    return createImageBitmap(file).then(function (img) {
-      var scale = Math.max(w / img.width, h / img.height), c = document.createElement("canvas");
-      c.width = w; c.height = h;
-      c.getContext("2d").drawImage(img, (w - img.width * scale) / 2, (h - img.height * scale) / 2, img.width * scale, img.height * scale);
-      return c.toDataURL(type, 0.85);
-    });
+  // the crop window: drag (or arrow keys) to position, slider to zoom; done(null) means cancelled
+  function eventCropper(title, img, w, h, type, last, done) {
+    var box = el("dialog", "cropbox"), c = el("canvas"), zoom = el("input"), row = el("div", "dacts");
+    var use = el("button", "btn pri sm", "Crop"), cancel = el("button", "btn sm", "Cancel");
+    box.setAttribute("aria-label", title);
+    c.width = w; c.height = h; c.tabIndex = 0; c.setAttribute("aria-label", "Drag or use the arrow keys to position the picture");
+    zoom.type = "range"; zoom.min = 1; zoom.max = 4; zoom.step = 0.01; zoom.value = last ? last.zoom : 1; zoom.setAttribute("aria-label", "Zoom");
+    use.type = cancel.type = "button"; row.appendChild(use); row.appendChild(cancel);
+    [el("h3", "dig", title), c, zoom, row].forEach(function (n) { box.appendChild(n); });
+    var base = Math.max(w / img.naturalWidth, h / img.naturalHeight), g = c.getContext("2d");
+    var at = last ? { x: last.x, y: last.y } : { x: img.naturalWidth / 2, y: img.naturalHeight / 2 }; // middle of the crop, in picture pixels
+    function draw() {
+      var k = base * zoom.value, sw = w / k, sh = h / k;
+      at.x = Math.min(Math.max(at.x, sw / 2), img.naturalWidth - sw / 2);
+      at.y = Math.min(Math.max(at.y, sh / 2), img.naturalHeight - sh / 2);
+      g.clearRect(0, 0, w, h);
+      if (type === "image/jpeg") { g.fillStyle = "#1a145c"; g.fillRect(0, 0, w, h); }
+      g.drawImage(img, at.x - sw / 2, at.y - sh / 2, sw, sh, 0, 0, w, h);
+    }
+    function move(dx, dy) { var k = base * zoom.value; at.x -= dx / k; at.y -= dy / k; draw(); }
+    var from = null;
+    c.onpointerdown = function (e) { from = e; c.setPointerCapture(e.pointerId); };
+    c.onpointermove = function (e) {
+      if (!from) return;
+      var r = w / c.clientWidth;
+      move((e.clientX - from.clientX) * r, (e.clientY - from.clientY) * r); from = e;
+    };
+    c.onpointerup = c.onpointercancel = function () { from = null; };
+    c.onkeydown = function (e) {
+      var d = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
+      if (d) { e.preventDefault(); move(d[0] * w / 500, d[1] * w / 500); }
+    };
+    zoom.oninput = draw;
+    function finish(result) { box.close(); box.remove(); done(result); }
+    use.onclick = function () { finish({ out: c.toDataURL(type, 0.85), x: at.x, y: at.y, zoom: zoom.value }); };
+    cancel.onclick = function () { finish(null); };
+    box.addEventListener("cancel", function (e) { e.preventDefault(); finish(null); });
+    document.body.appendChild(box); box.showModal(); draw();
+  }
+  // opens the crop window when a file is picked; the result waits on input.crop until the event is saved
+  function eventCropInput(input, title, w, h, type) {
+    var thumb = el("img"), again = el("button", "btn sm", "Adjust crop"), wrap = el("div"), file = null;
+    again.type = "button"; thumb.alt = title + " preview";
+    thumb.style.cssText = "display:block;max-width:" + (w > h ? 320 : 96) + "px;width:100%;margin:8px 0";
+    wrap.appendChild(thumb); wrap.appendChild(again); wrap.hidden = true;
+    input.parentNode.after(wrap);
+    function clear() { input.value = ""; input.crop = null; file = null; wrap.hidden = true; }
+    function open(f) {
+      var img = new Image(), url = URL.createObjectURL(f), last = f === file ? input.crop : null;
+      img.onerror = function () { URL.revokeObjectURL(url); clear(); toast("Couldn't read that picture.", true); };
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        eventCropper("Crop " + title.toLowerCase(), img, w, h, type, last, function (result) {
+          if (!result) { if (!last) clear(); return; }
+          file = f; input.crop = result; thumb.src = result.out; wrap.hidden = false;
+        });
+      };
+      img.src = url;
+    }
+    input.addEventListener("change", function () { input.crop = null; file = null; wrap.hidden = true; if (input.files[0]) open(input.files[0]); });
+    again.addEventListener("click", function () { open(file); });
   }
   // the create/edit form; no event means a new one
   function eventForm(ev) {
@@ -4524,9 +4602,11 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     add("link", "Link", input("url", 300), v.link || "");
     add("details", "Details", el("textarea"), v.details || "");
     add("contact", "Contact (never shown publicly)", input("text", 100), v.contact || "");
-    add("banner", v.banner ? "Replace banner (cropped to 16:7)" : "Banner (cropped to 16:7)", input("file"));
-    add("icon", v.icon ? "Replace icon (cropped square)" : "Icon (cropped square)", input("file"));
+    add("banner", v.banner ? "Replace banner (16:7)" : "Banner (16:7)", input("file"));
+    add("icon", v.icon ? "Replace icon (square)" : "Icon (square)", input("file"));
     f.banner.accept = f.icon.accept = "image/png,image/jpeg,image/webp";
+    eventCropInput(f.banner, "Banner", 1600, 700, "image/jpeg");
+    eventCropInput(f.icon, "Icon", 256, 256, "image/png");
     var removeIcon = input("checkbox");
     if (v.icon) { var lab = el("label", "meta"); lab.appendChild(removeIcon); lab.appendChild(document.createTextNode(" Remove the current icon")); card.appendChild(lab); }
     var acts = el("div", "dacts"), save = el("button", "btn pri sm", ev ? "Save changes" : "Create event"), cancel = el("button", "btn sm", "Cancel");
@@ -4536,7 +4616,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       var start = new Date(f.start.value).getTime();
       if (!f.title.value.trim() || !start) { toast("Give the event a name and a date.", true); return; }
       save.disabled = true;
-      Promise.all([eventPicture(f.banner, 1600, 700, "image/jpeg"), eventPicture(f.icon, 256, 256, "image/png")]).then(function (p) {
+      Promise.resolve([f.banner, f.icon].map(function (i) { return i.crop ? i.crop.out : ""; })).then(function (p) {
         var body = { id: v.id, start: start, banner: p[0], icon: p[1], removeIcon: removeIcon.checked, tags: f.tags.value.split("\n") };
         ["title", "type", "artists", "place", "link", "details", "contact"].forEach(function (k) { body[k] = f[k].value; });
         return api("/api/admin/events/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -4544,7 +4624,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         box.innerHTML = ""; toast(ev ? "Event saved." : "Event created."); loadEvents();
       }).catch(function (e) {
         save.disabled = false;
-        if (e.status === 401) show("login"); else toast(e.message || "Couldn't read that picture.", true);
+        if (e.status === 401) show("login"); else toast(e.message || "Couldn't save the event.", true);
       });
     });
     box.appendChild(card);

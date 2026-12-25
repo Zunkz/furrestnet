@@ -154,3 +154,8 @@ button.ev-art:hover,button.ev-art:focus-visible{border-color:var(--lav)}
 main#events.view.ev-one{box-sizing:border-box;min-height:100vh;min-height:100dvh;padding-bottom:0}
 #events .ev-page{padding-bottom:0}
 #events .ev-page>.ev-full{margin-bottom:0}
+/* wide screens: use the room out to the logo and nav, staying clear of the sound button in the corner */
+@media (min-width:1121px){
+#events>.wrap.rhead,#events>.wrap.ev-wrap{max-width:none;width:100%;box-sizing:border-box;padding-left:64px;padding-right:64px}
+#events .ev-grid>:not(b){min-height:clamp(48px,8dvh,104px)}
+}

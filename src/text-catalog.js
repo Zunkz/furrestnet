@@ -142,6 +142,36 @@ export const TEXTS = [
     "hint": "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
   },
   {
+    "key": "radio.btn.applemusic",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Apple Music button: text",
+    "default": "Apple Music"
+  },
+  {
+    "key": "radio.btn.applemusic.url",
+    "kind": "link",
+    "group": "Radio page",
+    "label": "Apple Music button: link",
+    "default": "https://music.apple.com/",
+    "hint": "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
+  },
+  {
+    "key": "radio.btn.soundcloud",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "SoundCloud button: text",
+    "default": "SoundCloud"
+  },
+  {
+    "key": "radio.btn.soundcloud.url",
+    "kind": "link",
+    "group": "Radio page",
+    "label": "SoundCloud button: link",
+    "default": "https://soundcloud.com/",
+    "hint": "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
+  },
+  {
     "key": "radio.btn.tidal",
     "kind": "text",
     "group": "Radio page",
@@ -176,6 +206,13 @@ export const TEXTS = [
     "group": "Radio page",
     "label": "Music Index button: text",
     "default": "Music Index"
+  },
+  {
+    "key": "radio.btn.events",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Music Events button: text",
+    "default": "Music Events"
   },
   {
     "key": "radio.spot.label",
@@ -1353,12 +1390,5 @@ export const TEXTS = [
     "label": "Message",
     "default": "That page doesn’t exist, or it may have moved. Check the address and try again.",
     "long": true
-  },
-  {
-    "key": "404.back",
-    "kind": "text",
-    "group": "404 page",
-    "label": "Button",
-    "default": "Back to home"
   }
 ];

@@ -2746,3 +2746,8 @@ html.mlock-index #radio.on:has(~ #music.on) {
 html:has(#radio.on){overscroll-behavior-y:contain}
 
 .pill:not(:has(.navlink.act)) .bubble { visibility: hidden; }
+
+/* desktop header: logo and page links sit near the screen edges instead of inside the 1120px column */
+@media (min-width: 901px) {
+  .top > .wrap.nav { max-width: none; padding-left: clamp(24px, 3vw, 64px); padding-right: clamp(24px, 3vw, 64px); }
+}

@@ -11,7 +11,13 @@ export const MENUS = [
   { id: "spotify", label: "Spotify" },
   { id: "ytm", label: "YouTube Music" },
   { id: "tidal", label: "Tidal" },
+  { id: "applemusic", label: "Apple Music" },
+  { id: "soundcloud", label: "SoundCloud" },
 ];
+// Which platform buttons show on the Radio page until the admin picks otherwise.
+const DEFAULT_BUTTONS = ["spotify", "ytm", "tidal"];
+// keeps known ids only, in the page's order
+const pickButtons = (v) => MENUS.map((m) => m.id).filter((id) => v.includes(id));
 const MAX_ITEMS = 12;
 const MAX_LABEL = 60;
 const MAX_NOTE = 90;
@@ -40,8 +46,9 @@ function regroup(raw) {
 
 // Keeps only complete playlists, so a damaged file can never break the page.
 function clean(raw) {
+  const picked = raw && Array.isArray(raw.buttons) ? { buttons: pickButtons(raw.buttons) } : {};
   const list = raw && (Array.isArray(raw.playlists) ? raw.playlists : regroup(raw));
-  if (!list) return {};
+  if (!list) return picked;
   const playlists = list.map((p) => {
     const links = {};
     for (const m of MENUS) {
@@ -50,7 +57,7 @@ function clean(raw) {
     }
     return { label: oneLine(p && p.label).slice(0, MAX_LABEL), note: oneLine(p && p.note).slice(0, MAX_NOTE), links };
   });
-  return { playlists: playlists.filter((p) => p.label && Object.keys(p.links).length) };
+  return { ...picked, playlists: playlists.filter((p) => p.label && Object.keys(p.links).length) };
 }
 
 async function read(env) {
@@ -77,6 +84,7 @@ export function applyMenus(res, menus) {
   const out = new HTMLRewriter()
     .on(".rlinks", {
       element(el) {
+        if (menus.buttons) el.setAttribute("data-buttons", menus.buttons.join(" "));
         if (menus.playlists) el.setAttribute("data-playlists", encodeURIComponent(JSON.stringify(menus.playlists)));
       },
     })
@@ -91,14 +99,17 @@ export function applyMenus(res, menus) {
 
 export async function describeMenus(env) {
   const saved = await read(env);
-  return { max: MAX_ITEMS, platforms: MENUS, saved: !!saved.playlists, playlists: saved.playlists || [] };
+  return { max: MAX_ITEMS, platforms: MENUS, saved: !!saved.playlists, playlists: saved.playlists || [], buttons: saved.buttons || DEFAULT_BUTTONS };
 }
 
-// body: { playlists: [items] | null } where null goes back to the default.
+// body: { playlists: [items] | null, buttons?: [platform ids] } where null playlists goes back to the default.
 export async function saveMenus(env, body, ctx) {
   const list = body && body.playlists;
   if (list !== null && !Array.isArray(list)) return { error: "Nothing to save.", status: 400 };
   const next = {};
+  // a save that does not mention the buttons keeps the ones already chosen
+  const buttons = Array.isArray(body.buttons) ? body.buttons : (await read(env)).buttons;
+  if (buttons) next.buttons = pickButtons(buttons);
   let details = ["Back to the default"];
   if (list) {
     if (list.length > MAX_ITEMS) return { error: "You can have up to " + MAX_ITEMS + " playlists.", status: 400 };
@@ -121,8 +132,9 @@ export async function saveMenus(env, body, ctx) {
     }
     details = next.playlists.length ? next.playlists.map((p) => p.label) : ["Playlists turned off"];
   }
+  if (next.buttons) details.push("Buttons: " + (MENUS.filter((m) => next.buttons.includes(m.id)).map((m) => m.label).join(", ") || "none"));
   await env.ASSET_STORE.put(KEY, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), menus: next };
-  await logChange(env, { kind: "menus", summary: "Edited the Radio page playlists", details, from: (ctx && ctx.from) || "" });
+  await logChange(env, { kind: "menus", summary: "Edited the Radio page menus", details, from: (ctx && ctx.from) || "" });
   return { ok: true };
 }

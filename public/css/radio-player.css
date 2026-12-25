@@ -1654,6 +1654,8 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 }
 .rmenu-ytm { --c: 255, 72, 90; }
 .rmenu-tidal { --c: 0, 224, 255; }
+.rmenu-applemusic { --c: 250, 88, 106; }
+.rmenu-soundcloud { --c: 255, 119, 0; }
 .rmenu.up { transform-origin: bottom; }
 .rmenu::before,
 .rmenu::after { content: ""; position: absolute; clip-path: var(--card); pointer-events: none; }
@@ -1987,5 +1989,16 @@ html #radio #spot .spn:active { transform: rotate(var(--tilt)) scale(0.98); tran
 /* Request a track: same layout as the other link buttons (icon left, label, arrow right); the icon is a bit bolder */
 html #radio #listen .rlinks .rrow2 .rbtn-req .rico svg { stroke-width: 2.6; }
 /* playlist menus: platform logos and the playlist's note */
-.rmenu-logo { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; margin-right: 10px; }
-.rmenu-about { margin: 0 0 8px; font-size: 13px; opacity: 0.8; overflow-wrap: anywhere; }
+.rmenu-about { display: block; font-size: 13px; opacity: 0.8; overflow-wrap: anywhere; }
+
+/* with three platform buttons, Follow Artists sits centred on its own row, one column wide */
+html body #radio #listen .rlinks.odd .rbtn-bsky { grid-column: 1 / -1; justify-self: center; width: calc(50% - 10px); }
+
+/* Apple Music and SoundCloud buttons: same plate shape as the others, in their own colours */
+#radio #listen .rbtn-applemusic { --c: 250, 88, 106; --q: polygon(2% 0, 100% 6%, 98% 100%, 0 94%); --tilt: 0.8deg; }
+#radio #listen .rbtn-soundcloud { --c: 255, 119, 0; --q: polygon(0 5%, 100% 0, 99% 95%, 1% 100%); --tilt: -0.7deg; }
+
+/* four or five platform buttons add a row, so short stacked screens get a smaller spotlight picture */
+@media (max-width: 860px) and (max-height: 760px) {
+  html #radio.many #spot .spav { height: clamp(72px, 12dvh, 120px); min-height: 0; }
+}

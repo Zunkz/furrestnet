@@ -93,6 +93,10 @@
     "YouTube Music button: link",
     "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
   ],
+  "radio.btn.applemusic": ["Radio page", "Apple Music button: text"],
+  "radio.btn.applemusic.url": ["Radio page", "Apple Music button: link", "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."],
+  "radio.btn.soundcloud": ["Radio page", "SoundCloud button: text"],
+  "radio.btn.soundcloud.url": ["Radio page", "SoundCloud button: link", "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."],
   "radio.btn.tidal": [
     "Radio page",
     "Tidal button: text"
@@ -114,6 +118,7 @@
     "Radio page",
     "Music Index button: text"
   ],
+  "radio.btn.events": ["Radio page", "Music Events button: text"],
   "radio.spot.label": [
     "Radio page",
     "Spotlight: small heading",
