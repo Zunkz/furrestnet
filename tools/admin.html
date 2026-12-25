@@ -956,7 +956,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     <section id="themePane" hidden>
       <div class="group">
         <h2 class="dig">Site theme</h2>
-        <div class="acts" id="themeTools"><button class="btn sm pri" id="themeNew" type="button">New theme</button></div>
+        <div class="acts" id="themeTools"><button class="btn sm pri" id="themeNew" type="button">New theme</button><button class="btn sm" id="themeImport" type="button">Import theme</button><input id="themeFile" type="file" accept=".json,application/json" hidden /></div>
         <div class="grid" id="themeGrid"></div>
         <div class="meta" id="themeMsg" aria-live="polite"></div>
         <div class="fr" id="themeEdit" hidden></div>
@@ -1732,6 +1732,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       function act(text, cls, fn) { var x = el("button", "btn sm" + cls, text); x.type = "button"; x.disabled = themeBusy; x.addEventListener("click", fn); acts.appendChild(x); }
       act("Edit", "", function () { openEditor(t, false); });
       act("Copy", "", function () { openEditor(t, true); });
+      act("Export", "", function () { exportTheme(t); });
       if (!t.builtin) act("Delete", " danger", function () {
         if (confirm("Delete the theme " + t.label + "?" + (live ? " It is live now, so the site goes back to the " + themeById(t.base).label + " theme." : ""))) removeTheme(t, "Deleted " + t.label);
       });
@@ -1832,6 +1833,58 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     closeEditor();
     sendTheme({ action: "delete", id: t.id }).then(function () { toast(done); }).catch(failed);
   }
+  /* A theme as a file: name, style, colours and its own pictures (carried inside, so it works on another copy of the site) */
+  function exportTheme(t) {
+    var out = { furrestTheme: 1, label: t.label, blurb: t.blurb, base: t.base, colors: t.colors, images: {} };
+    Promise.all(Object.keys(t.images || {}).map(function (slot) {
+      return fetch("/" + t.images[slot]).then(function (r) {
+        if (!r.ok) throw new Error("A picture in this theme couldn\u2019t be read. Nothing was exported.");
+        return r.blob();
+      }).then(function (blob) {
+        return new Promise(function (done, fail) {
+          var reader = new FileReader();
+          reader.onload = function () { out.images[slot] = { type: blob.type, data: String(reader.result).split(",")[1] }; done(); };
+          reader.onerror = fail;
+          reader.readAsDataURL(blob);
+        });
+      });
+    })).then(function () {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+      a.download = "theme-" + (t.label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || t.base) + ".json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+    }).catch(failed);
+  }
+  // An imported file is always added as a new theme. It never replaces one or goes live by itself.
+  function importTheme(file) {
+    if (themeBusy || !themeData) return;
+    themeBusy = true; renderTheme();
+    file.text().then(function (text) {
+      var d; try { d = JSON.parse(text); } catch (_) {}
+      if (!d || d.furrestTheme !== 1 || !d.colors || !Object.prototype.hasOwnProperty.call(themeData.bases, d.base)) throw new Error("That isn\u2019t a theme file.");
+      if (themeData.themes.filter(function (t) { return !t.builtin; }).length >= 30) throw new Error("That\u2019s the limit of 30 custom themes. Delete one first.");
+      var colors = {};
+      Object.keys(themeData.bases[d.base]).forEach(function (k) { if (/^#[0-9a-f]{6}$/i.test(d.colors[k])) colors[k] = d.colors[k]; });
+      var wanted = String(d.label || "Imported").replace(/\s+/g, " ").trim().slice(0, 30) || "Imported", label = wanted;
+      var taken = themeData.themes.map(function (t) { return t.label.toLowerCase(); });
+      for (var n = 2; taken.indexOf(label.toLowerCase()) >= 0; n++) label = wanted.slice(0, 26).trim() + " " + n;
+      var images = {}, chain = Promise.resolve();
+      themeData.slots.forEach(function (slot) {
+        var pic = d.images && d.images[slot.id];
+        if (!pic) return;
+        var bytes = Uint8Array.from(atob(pic.data), function (c) { return c.charCodeAt(0); });
+        chain = chain.then(function () {
+          return api("/api/admin/theme/image?slot=" + encodeURIComponent(slot.id), { method: "PUT", headers: { "Content-Type": String(pic.type), "X-Filename": "imported" }, body: new Blob([bytes]) })
+            .then(function (r) { images[slot.id] = r.path; });
+        });
+      });
+      return chain.then(function () { return sendTheme({ action: "save", label: label, blurb: String(d.blurb || ""), base: d.base, colors: colors, images: images }); })
+        .then(function () { toast("Imported " + label); });
+    }).catch(failed).then(function () { themeBusy = false; renderTheme(); });
+  }
+  $("#themeImport").addEventListener("click", function () { $("#themeFile").click(); });
+  $("#themeFile").addEventListener("change", function () { var f = this.files[0]; this.value = ""; if (f) importTheme(f); });
   $("#themeNew").addEventListener("click", function () { if (themeData) openEditor(null, false); });
   $("#tabTheme").addEventListener("click", function () { setTab("theme"); loadTheme(); });
 
