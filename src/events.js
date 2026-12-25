@@ -1,3 +1,4 @@
+import { sanitizeImage } from "./sanitize.js";
 // Music events calendar (DJ sets and shows). Visitors request an event; it shows on /music/events once approved in the admin panel (Events tab).
 //   GET  /api/events                 approved events
 //   POST /api/events                 public request (JSON)
@@ -26,9 +27,9 @@ function readImage(s) {
   let bin;
   try { bin = atob(m[2]); } catch (_) { return null; }
   if (bin.length > BANNER_MAX) return null;
-  // the file has to start the way its type says
-  const ok = m[1] === "image/jpeg" ? bin.startsWith("\xff\xd8\xff") : m[1] === "image/png" ? bin.startsWith("\x89PNG") : bin.startsWith("RIFF") && bin.slice(8, 12) === "WEBP";
-  return ok ? { type: m[1], bytes: Uint8Array.from(bin, (c) => c.charCodeAt(0)) } : null;
+  // only the rebuilt picture is kept, and it has to be the type it claims
+  const clean = sanitizeImage(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  return clean && clean.type === m[1] ? clean : null;
 }
 
 async function dropImages(env, e) {
@@ -45,8 +46,10 @@ export async function serveEventImage(request, env, isAdmin) {
   if (!live && !(data.pending.some((e) => e.id === id && e[kind]) && (await isAdmin()))) return none;
   const obj = await env.ASSET_STORE.get(imageKey(kind, id));
   if (!obj) return none;
-  return new Response(obj.body, { headers: {
-    "content-type": (obj.httpMetadata && obj.httpMetadata.contentType) || "application/octet-stream",
+  const pic = sanitizeImage(new Uint8Array(await obj.arrayBuffer()));
+  if (!pic) return none;
+  return new Response(pic.bytes, { headers: {
+    "content-type": pic.type,
     "cache-control": live ? "public, max-age=300" : "private, no-store",
     "x-content-type-options": "nosniff",
     "content-security-policy": "default-src 'none'; sandbox",

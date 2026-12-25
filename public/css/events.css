@@ -151,3 +151,7 @@ button.ev-art:hover,button.ev-art:focus-visible{border-color:var(--lav)}
 .ev-thumb-icon img{max-width:70px}
 .ev-thumb-banner{grid-column:1}
 .ev-thumb-icon{grid-column:2}
+/* An event page ends with its panel: no empty space to scroll into */
+main#events.view.ev-one{box-sizing:border-box;min-height:100vh;min-height:100dvh;padding-bottom:0}
+#events .ev-page{padding-bottom:0}
+#events .ev-page>.ev-full{margin-bottom:0}

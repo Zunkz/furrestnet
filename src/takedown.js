@@ -7,6 +7,8 @@
 // The queue is one small file in R2 (takedowns.json), written conditionally on its etag like the artist submissions queue.
 // Images are stored as takedown-proofs/<id>.<ext>. Only PNG, JPEG, WebP and GIF are accepted, checked by their first bytes.
 
+import { sanitizeImage } from "./sanitize.js";
+
 const KEY = "takedowns.json";
 const PROOF_DIR = "takedown-proofs/";
 const MAX_PENDING = 100;
@@ -20,13 +22,6 @@ const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const fail = (error, status) => json({ ok: false, error }, status);
 
-function imageExt(b) {
-  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
-  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
-  if (b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return "webp";
-  if (b.length > 6 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return "gif";
-  return "";
-}
 
 async function readQueue(env) {
   const obj = await env.ASSET_STORE.get(KEY);
@@ -98,8 +93,10 @@ export async function onTakedownPost({ request, env }) {
   if (file && typeof file === "object" && typeof file.arrayBuffer === "function" && file.size > 0) {
     if (file.size > MAX_IMAGE) return fail("That image is too big (4 MB max).", 413);
     bytes = new Uint8Array(await file.arrayBuffer());
-    ext = imageExt(bytes);
-    if (!ext) return fail("The proof has to be a PNG, JPG, WebP or GIF image.", 400);
+    const pic = sanitizeImage(bytes); // strips metadata and anything tucked inside the file
+    if (!pic) return fail("The proof has to be a PNG, JPG, WebP or GIF image.", 400);
+    bytes = pic.bytes;
+    ext = pic.ext;
   }
 
   const id = Date.now() + "-" + Math.random().toString(36).slice(2, 6).padEnd(4, "0");
