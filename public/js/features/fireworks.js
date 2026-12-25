@@ -10,6 +10,7 @@
     cx = null,
     rockets = [],
     sparks = [],
+    flashes = [],
     W = 0,
     H = 0,
     raf = 0,
@@ -24,15 +25,39 @@
     return a + Math.random() * (b - a);
   }
 
-  // theme colours first, plus two warm ones so a burst stands out against the blue / violet page
-  function colours() {
-    var cs = getComputedStyle(root),
-      out = ["#ffd36b", "#ff8fc7", "#ffffff"];
-    ["accent2", "cyan", "lav"].forEach(function (k) {
-      var v = cs.getPropertyValue("--tc-" + k).trim();
-      if (v) out.push("rgb(" + v + ")");
-    });
-    return out;
+  // bright, well separated hues, so neighbouring bursts never look alike
+  var HUES = ["#ff4d5e", "#ff8a3d", "#ffd23f", "#b6ff5c", "#3dffa0", "#35e8ff", "#4d9bff", "#8b6bff", "#d65cff", "#ff5cc8", "#ff9ecb", "#fff3d6"],
+    GOLD = "#ffc14d",
+    WHITE = "#ffffff",
+    glows = {},
+    lastHue = 0;
+
+  // a different colour from the one before
+  function hue() {
+    lastHue = (lastHue + 1 + ((Math.random() * (HUES.length - 1)) | 0)) % HUES.length;
+    return HUES[lastHue];
+  }
+
+  // a soft dot of one colour, drawn once and stamped wherever a glow is needed
+  function glow(colour) {
+    if (glows[colour]) return glows[colour];
+    var c = document.createElement("canvas"),
+      g = c.getContext("2d"),
+      n = parseInt(colour.slice(1), 16),
+      rgb = (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255),
+      grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    c.width = c.height = 64;
+    grad.addColorStop(0, "rgba(" + rgb + ",1)");
+    grad.addColorStop(0.25, "rgba(" + rgb + ",0.45)");
+    grad.addColorStop(1, "rgba(" + rgb + ",0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    return (glows[colour] = c);
+  }
+
+  function stamp(colour, x, y, radius, alpha) {
+    cx.globalAlpha = alpha;
+    cx.drawImage(glow(colour), x - radius, y - radius, radius * 2, radius * 2);
   }
 
   // The radio page covers the body with its own backdrop, so it gets a second canvas inside it that copies the first.
@@ -92,36 +117,83 @@
       vx: rand(-18, 18),
       vy: -Math.sqrt(2 * GRAVITY * 3 * rise),
       trail: [],
+      c: hue(),
     });
   }
 
-  function burst(x, y) {
-    var list = colours(),
-      c = list[(Math.random() * list.length) | 0],
-      c2 = Math.random() < 0.35 ? list[(Math.random() * list.length) | 0] : c,
-      small = W < 700,
-      n = small ? 46 : 76,
-      speed = rand(95, small ? 140 : 190),
-      ring = Math.random() < 0.25;
+  function spark(x, y, angle, speed, colour, life, extra) {
+    var p = { x: x, y: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, t: life, life: life, c: colour, width: 3, gravity: GRAVITY, drag: 0.22, keep: 8, trail: [] };
+    for (var k in extra) p[k] = extra[k];
+    sparks.push(p);
+  }
+
+  // n sparks evenly round a circle; round() gives the ragged, filled look of a real shell
+  function shell(x, y, n, speed, colour, round, life, extra) {
+    var turn = rand(0, TAU);
     for (var i = 0; i < n; i++) {
-      var a = (i / n) * TAU + rand(-0.08, 0.08),
-        v = speed * (ring ? rand(0.94, 1) : Math.sqrt(Math.random()) * 0.85 + 0.2),
-        life = rand(1.1, 1.9);
-      sparks.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: life, life: life, c: i % 2 ? c2 : c, trail: [] });
+      var a = turn + (i / n) * TAU + rand(-0.07, 0.07),
+        v = speed * (round ? Math.sqrt(Math.random()) * 0.7 + 0.35 : rand(0.95, 1.02));
+      spark(x, y, a, v, typeof colour === "function" ? colour(i) : colour, rand(life * 0.75, life * 1.15), extra);
     }
   }
 
+  function burst(x, y) {
+    var scale = W < 700 ? 0.65 : 1,
+      n = function (k) {
+        return Math.round(k * scale);
+      },
+      speed = rand(230, 350) * (W < 700 ? 0.65 : 1),
+      a = hue(),
+      b = hue(),
+      kind = (Math.random() * 6) | 0;
+    flashes.push({ x: x, y: y, c: a, t: 0.45, r: speed * 0.55 });
+    if (kind === 0) {
+      // two colours, with a white-hot heart
+      shell(x, y, n(120), speed, function (i) { return i % 2 ? a : b; }, true, 1.7);
+      shell(x, y, n(18), speed * 0.3, WHITE, true, 0.8, { width: 1.6 });
+    } else if (kind === 1) {
+      // ring inside a ring
+      shell(x, y, n(72), speed, a, false, 1.6);
+      shell(x, y, n(44), speed * 0.55, b, false, 1.5);
+    } else if (kind === 2) {
+      // golden willow: slow, long, drooping
+      shell(x, y, n(70), speed * 0.8, GOLD, true, 2.7, { gravity: 55, drag: 0.3, keep: 18, width: 1.8 });
+      shell(x, y, n(20), speed * 0.35, a, true, 1.4);
+    } else if (kind === 3) {
+      // glitter: the sparks twinkle as they fade
+      shell(x, y, n(120), speed, a, true, 2, { glitter: true, keep: 4 });
+    } else if (kind === 4) {
+      // rainbow
+      var turn = (Math.random() * HUES.length) | 0, count = n(128);
+      shell(x, y, count, speed, function (i) { return HUES[(turn + Math.floor((i / count) * 8)) % HUES.length]; }, true, 1.7);
+    } else {
+      // palm: a few thick arms
+      var arms = 9, first = rand(0, TAU);
+      for (var i = 0; i < arms; i++)
+        for (var j = 0; j < n(6); j++)
+          spark(x, y, first + (i / arms) * TAU + rand(-0.04, 0.04), speed * (0.55 + j * 0.11), j > 3 ? b : a, rand(1.5, 1.9), { width: 3, keep: 12 });
+    }
+  }
+
+  // thin, faint tail and a brighter, thicker front half
   function streak(p, colour, alpha, width) {
-    var from = p.trail[0];
-    if (!from) return;
-    cx.globalAlpha = alpha;
+    var len = p.trail.length;
+    if (!len) return;
+    var mid = len >> 1;
     cx.strokeStyle = colour;
-    cx.lineWidth = width;
-    cx.beginPath();
-    cx.moveTo(from[0], from[1]);
-    for (var i = 1; i < p.trail.length; i++) cx.lineTo(p.trail[i][0], p.trail[i][1]);
-    cx.lineTo(p.x, p.y);
-    cx.stroke();
+    for (var half = 0; half < 2; half++) {
+      var from = half ? mid : 0,
+        to = half ? len : mid;
+      cx.globalAlpha = alpha * (half ? 1 : 0.35);
+      cx.lineWidth = width * (half ? 1 : 0.5);
+      cx.beginPath();
+      cx.moveTo(p.trail[from][0], p.trail[from][1]);
+      for (var i = from + 1; i <= to; i++) {
+        var q = i < len ? p.trail[i] : [p.x, p.y];
+        cx.lineTo(q[0], q[1]);
+      }
+      cx.stroke();
+    }
   }
 
   function move(p, dt, gravity, drag, keep) {
@@ -148,22 +220,29 @@
     wait -= dt;
     if (wait <= 0) {
       launch();
-      if (Math.random() < 0.18) launch();
-      wait = rand(0.8, 2);
+      if (Math.random() < 0.25) launch();
+      wait = rand(0.7, 1.7);
     }
     cx.clearRect(0, 0, W, H);
     cx.globalCompositeOperation = "lighter";
     cx.lineCap = "round";
+    cx.lineJoin = "round";
+    for (i = flashes.length - 1; i >= 0; i--) {
+      p = flashes[i];
+      p.t -= dt;
+      if (p.t <= 0) flashes.splice(i, 1);
+      else stamp(p.c, p.x, p.y, p.r, (p.t / 0.45) * 0.3);
+    }
     for (i = rockets.length - 1; i >= 0; i--) {
       p = rockets[i];
-      move(p, dt, GRAVITY * 3, 1, 7);
-      streak(p, "#ffe9b8", 0.55, 1.8);
+      move(p, dt, GRAVITY * 3, 1, 9);
+      streak(p, GOLD, 0.7, 2.2);
+      stamp(p.c, p.x, p.y, 9, 0.9);
       if (p.vy >= -25) {
         burst(p.x, p.y);
         rockets.splice(i, 1);
       }
     }
-    var drag = Math.pow(0.22, dt);
     for (i = sparks.length - 1; i >= 0; i--) {
       p = sparks[i];
       p.t -= dt;
@@ -171,9 +250,14 @@
         sparks.splice(i, 1);
         continue;
       }
-      move(p, dt, GRAVITY, drag, 6);
-      var a = Math.min(1, (p.t / p.life) * 1.5);
-      streak(p, p.c, a * 0.85, 2);
+      move(p, dt, p.gravity, Math.pow(p.drag, dt), p.keep);
+      var left = p.t / p.life,
+        a = Math.min(1, left * 1.8);
+      if (p.glitter && left < 0.65) a *= Math.random() < 0.5 ? 0.15 : 1;
+      streak(p, p.c, a, p.width);
+      stamp(p.c, p.x, p.y, p.width * 4, a * 0.85);
+      // white-hot just after the burst
+      if (left > 0.8) stamp(WHITE, p.x, p.y, p.width * 1.8, (left - 0.8) * 4);
     }
     cx.globalAlpha = 1;
     cx.globalCompositeOperation = "source-over";
@@ -214,6 +298,7 @@
       cv = cx = copy = null;
       rockets = [];
       sparks = [];
+      flashes = [];
     }
   }
 
