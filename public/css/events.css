@@ -106,3 +106,35 @@ button.ev-art:hover,button.ev-art:focus-visible{border-color:var(--lav)}
 .ev-top{display:flex;align-items:center;gap:16px;margin-bottom:12px}
 #events .ev-full .ev-top h3{min-width:0;margin:0}
 @media (max-width:400px){.ev-icon{width:52px;height:52px}}
+/* The event page's showpiece layout */
+.ev-page{position:relative}
+.ev-glow{position:absolute;top:80px;left:4%;width:92%;height:360px;object-fit:cover;filter:blur(70px) saturate(1.6);opacity:.55;pointer-events:none}
+#events .ev-full{position:relative;z-index:1}
+.ev-full .ev-body{position:relative;z-index:1}
+.ev-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin:-84px 0 18px}
+.ev-head .ev-icon{width:120px;height:120px;border:4px solid rgb(var(--tc-hi2));background:rgb(var(--tc-panel));box-shadow:0 10px 28px rgba(0,0,0,.45);transform:rotate(-3deg)}
+.ev-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:64px}
+.ev-count{padding:2px 12px;font-weight:600;color:#fff;background:rgb(var(--tc-panel));border:2px solid rgb(var(--tc-cyan))}
+#events .ev-full h3{font-size:clamp(38px,7vw,68px);text-wrap:balance;overflow-wrap:anywhere}
+.ev-facts{display:flex;align-items:center;gap:16px;margin:18px 0 22px;padding:14px;background:rgba(var(--tc-edge),.18);clip-path:polygon(0 0,100% 6px,calc(100% - 4px) 100%,4px calc(100% - 6px))}
+.ev-day{flex:none;display:grid;width:76px;padding:8px 0;text-align:center;text-transform:uppercase;color:#fff;background:linear-gradient(150deg,rgb(var(--tc-accent)),rgb(var(--tc-accent2)));transform:rotate(-2deg)}
+.ev-day strong{font-size:40px;line-height:1}
+.ev-facts>div{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+.ev-facts>div>strong{font-size:20px}
+.ev-full h4{margin:28px 0 12px;padding-bottom:6px;font-size:24px;border-bottom:3px solid rgba(var(--tc-edge),.6)}
+.ev-full .ev-arts .ev-pic{width:56px;height:56px;font-size:22px}
+@media (max-width:640px){.ev-head{margin-top:-52px}.ev-head .ev-icon{width:80px;height:80px}.ev-chips{margin-top:40px}.ev-day{width:64px}.ev-facts>div>strong{font-size:17px}}
+.ev-head:not(:has(.ev-icon)),.ev-head:not(:has(.ev-icon)) .ev-chips{margin-top:0}
+/* Phones: the event panel runs edge to edge, the tags sit beside the icon, and the lineup is compact */
+@media (max-width:640px){
+#events .ev-full{width:auto;max-width:none;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding:3px 0;clip-path:none;transform:none}
+#events .ev-full::before{inset:3px 0;clip-path:none}
+.ev-glow{display:none}
+.ev-body{padding:18px 16px 24px}
+.ev-head{flex-wrap:nowrap;gap:10px;margin-top:-46px;margin-bottom:14px}
+.ev-head .ev-chips{flex:1;min-width:0;margin-top:0}
+.ev-full .ev-arts{gap:6px}
+.ev-full .ev-art{gap:6px;padding:3px 8px 3px 3px;font-size:13px;border-width:2px}
+.ev-full .ev-arts .ev-pic{width:28px;height:28px;font-size:13px}
+.ev-full h4{margin-top:22px;font-size:20px}
+}
