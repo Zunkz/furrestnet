@@ -1737,7 +1737,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         if (confirm("Delete the theme " + t.label + "?" + (live ? " It is live now, so the site goes back to the " + themeById(t.base).label + " theme." : ""))) removeTheme(t, "Deleted " + t.label);
       });
       else if (t.edited) act("Reset", " danger", function () {
-        if (confirm("Put " + t.label + " back to its original name and colours?")) removeTheme(t, t.label + " reset");
+        if (confirm("Put " + t.label + " back to its original name, colours and extras?")) removeTheme(t, t.label + " reset");
       });
       c.appendChild(acts);
       grid.appendChild(c);
@@ -1835,7 +1835,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   }
   /* A theme as a file: name, style, colours and its own pictures (carried inside, so it works on another copy of the site) */
   function exportTheme(t) {
-    var out = { furrestTheme: 1, label: t.label, blurb: t.blurb, base: t.base, colors: t.colors, images: {} };
+    var out = { furrestTheme: 1, label: t.label, blurb: t.blurb, base: t.base, colors: t.colors, fireworks: !!t.fireworks, images: {} };
     Promise.all(Object.keys(t.images || {}).map(function (slot) {
       return fetch("/" + t.images[slot]).then(function (r) {
         if (!r.ok) throw new Error("A picture in this theme couldn\u2019t be read. Nothing was exported.");
@@ -1879,7 +1879,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
             .then(function (r) { images[slot.id] = r.path; });
         });
       });
-      return chain.then(function () { return sendTheme({ action: "save", label: label, blurb: String(d.blurb || ""), base: d.base, colors: colors, images: images }); })
+      return chain.then(function () { return sendTheme({ action: "save", label: label, blurb: String(d.blurb || ""), base: d.base, colors: colors, images: images, fireworks: d.fireworks === true }); })
         .then(function () { toast("Imported " + label); });
     }).catch(failed).then(function () { themeBusy = false; renderTheme(); });
   }
@@ -1986,13 +1986,13 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function vRich(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\{\{([\s\S]*?)\}\}/g, '<span class="grad">$1</span>').replace(/\n/g, "<br>"); }
   function vInit(t, copy) {
     var isNew = !!copy || !t, from = t || themeById("standard");
-    var o = { colors: Object.assign({}, from.colors), base: from.base, images: JSON.stringify(from.images || {}), label: copy ? (from.label + " copy").slice(0, 30) : isNew ? "" : t.label, blurb: isNew && !copy ? "" : from.blurb };
-    V = { id: isNew ? "" : t.id, isNew: isNew, builtin: !isNew && t.builtin, label: o.label, blurb: o.blurb, base: from.base, colors: Object.assign({}, from.colors), start: Object.assign({}, from.colors), byHand: {}, images: Object.assign({}, from.images || {}), pend: {}, orig: o, origImages: o.images };
+    var o = { colors: Object.assign({}, from.colors), base: from.base, images: JSON.stringify(from.images || {}), fireworks: !!from.fireworks, label: copy ? (from.label + " copy").slice(0, 30) : isNew ? "" : t.label, blurb: isNew && !copy ? "" : from.blurb };
+    V = { id: isNew ? "" : t.id, isNew: isNew, builtin: !isNew && t.builtin, label: o.label, blurb: o.blurb, base: from.base, fireworks: !!from.fireworks, colors: Object.assign({}, from.colors), start: Object.assign({}, from.colors), byHand: {}, images: Object.assign({}, from.images || {}), pend: {}, orig: o, origImages: o.images };
     vLogoDefault = "";
   }
   function vDirtyTheme() {
     if (!V) return false;
-    if (V.label !== V.orig.label || V.blurb !== V.orig.blurb || V.base !== V.orig.base) return true;
+    if (V.label !== V.orig.label || V.blurb !== V.orig.blurb || V.base !== V.orig.base || V.fireworks !== V.orig.fireworks) return true;
     if (JSON.stringify(V.images) !== V.origImages || Object.keys(V.pend).length) return true;
     return Object.keys(V.colors).some(function (k) { return V.colors[k] !== V.orig.colors[k]; });
   }
@@ -2105,6 +2105,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var d = vDoc(); if (!d || !d.documentElement || !V) return;
     var r = d.documentElement;
     r.setAttribute("data-theme", V.base);
+    if (V.fireworks) r.setAttribute("data-fireworks", "on"); else r.removeAttribute("data-fireworks");
     Object.keys(V.colors).forEach(function (k) { r.style.setProperty("--tc-" + k, triplet(V.colors[k])); });
     vImgs.forEach(function (x) {
       var c = vCustom(x.id);
@@ -2306,14 +2307,19 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         w.appendChild(l); w.appendChild(f); two.appendChild(w);
       });
       vStyleBtns = {};
+      var xs = vSec(root, "Extras");
       if (!V.builtin) {
-        var xs = vSec(root, "Extras"), opts = el("div", "te-opts"); opts.setAttribute("role", "radiogroup"); opts.setAttribute("aria-label", "Extras");
+        var opts = el("div", "te-opts"); opts.setAttribute("role", "radiogroup"); opts.setAttribute("aria-label", "Extras");
         [["standard", "Standard"], ["snow", "Snow"]].forEach(function (o) {
           var b = el("button", "te-opt"); b.type = "button"; b.setAttribute("role", "radio"); b.appendChild(el("b", null, o[1]));
           b.addEventListener("click", function () { vChooseStyle(o[0]); }); vStyleBtns[o[0]] = b; opts.appendChild(b);
         });
         xs.appendChild(opts);
       }
+      var fwo = el("div", "te-opts"), fw = el("button", "te-opt"); fw.type = "button"; fw.setAttribute("role", "checkbox");
+      fw.setAttribute("aria-checked", String(V.fireworks)); fw.appendChild(el("b", null, "Fireworks"));
+      fw.addEventListener("click", function () { V.fireworks = !V.fireworks; fw.setAttribute("aria-checked", String(V.fireworks)); vChanged(); });
+      fwo.appendChild(fw); xs.appendChild(fwo);
       var cs2 = vSec(root, "Colours");
       COLOUR_GROUPS.forEach(function (g) {
         var gr = el("div", "cgrp"), list = el("div", "clist"); gr.appendChild(el("h5", "dig", g.name));
@@ -2364,6 +2370,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (c) bits.push("colours");
     if (p) bits.push("pictures");
     if (V.label !== V.orig.label || V.blurb !== V.orig.blurb || V.base !== V.orig.base) bits.push("details");
+    if (V.fireworks !== V.orig.fireworks) bits.push("fireworks");
     $("#vBar").hidden = !bits.length && !V.isNew;
     var info = $("#vInfo"); info.textContent = "";
     if (bits.length || V.isNew) { info.appendChild(el("b", null, bits.length ? bits.join(", ") : "New theme")); info.appendChild(document.createTextNode(" · not saved yet")); }
@@ -2395,7 +2402,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
               .then(function (r) { URL.revokeObjectURL(v.pend[sid].url); delete v.pend[sid]; v.images[sid] = r.path; });
           });
         }, Promise.resolve());
-      }).then(function () { return sendTheme({ action: "save", id: v.isNew ? "" : v.id, label: v.label, blurb: v.blurb, base: v.base, colors: v.colors, images: v.images }); });
+      }).then(function () { return sendTheme({ action: "save", id: v.isNew ? "" : v.id, label: v.label, blurb: v.blurb, base: v.base, colors: v.colors, images: v.images, fireworks: v.fireworks }); });
     }
     chain.then(function () {
       if (V !== v) { toast("Saved"); return; } // the editor was closed while saving

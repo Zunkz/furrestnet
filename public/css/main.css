@@ -2667,6 +2667,18 @@ html.lowfx .pill {
 #rules .chips .nt:hover,
 #rules .chips .nt:focus-visible { background: #ff8fb0; transform: translateY(-2px); outline: none; }
 
+#fireworksRadio {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  z-index: -1;
+  pointer-events: none;
+}
+
+#fireworks,
 #snow {
   position: fixed;
   inset: 0;
@@ -2676,16 +2688,16 @@ html.lowfx .pill {
   pointer-events: none;
 }
 
-:where(html[data-theme="snow"]) .mdim,
-:where(html[data-theme="snow"]) .veil {
+:where(html[data-theme="snow"], html[data-fireworks]) .mdim,
+:where(html[data-theme="snow"], html[data-fireworks]) .veil {
   z-index: -2;
 }
 
-:where(html[data-theme="snow"]) .mosaic .mtile:not(.tlift):not(.thr-free) {
+:where(html[data-theme="snow"], html[data-fireworks]) .mosaic .mtile:not(.tlift):not(.thr-free) {
   z-index: -2;
 }
-:where(html[data-theme="snow"]) .view > .wrap:not(.mx-barwrap),
-:where(html[data-theme="snow"]) .view > .up {
+:where(html[data-theme="snow"], html[data-fireworks]) .view > .wrap:not(.mx-barwrap),
+:where(html[data-theme="snow"], html[data-fireworks]) .view > .up {
   position: relative;
   z-index: 1;
 }
@@ -2696,6 +2708,8 @@ html.lowfx .pill {
   height: 100dvh;
   z-index: -1;
 }
+html.lowfx #fireworks,
+html.lowfx #fireworksRadio,
 html.lowfx #snow {
   display: none;
 }

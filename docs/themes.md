@@ -8,7 +8,9 @@ the admin panel's **Theme** tab picks which one visitors get, and it is live str
 Theme tab > **New theme**, or **Copy** / **Edit** on a card. The editor shows a live mock of the Home and Radio pages (switch with the two buttons above it) next to the colour list:
 click any part of the mock to jump to its colour, type a hex value or use the swatch, and press the arrow beside a changed colour to put it back.
 The **Readability** box rates text against its background. Changing one of the ten main colours moves its related shades with it;
-**Fine tuning** sets each remaining shade by hand. A custom theme picks its extras (snow, logo, first song) from Standard or Snow.
+**Fine tuning** sets each remaining shade by hand. A custom theme picks its snow, logo and first song from Standard or Snow.
+**Fireworks** (under Extras) can be switched on for any theme, built-in or custom. They play behind the page: above the stars (and the Radio page's covers), below all text and buttons
+(`js/features/fireworks.js`). Visitors with reduced motion or low-effects mode don't get them.
 **Logos and icons** lets a theme use its own pictures: the Furrest logo, the five social icons on the Home page and the Spotify / YouTube Music / Tidal logos
 (click a picture in the mock to jump to it, then **Replace**; **Use site picture** goes back). Pictures are uploaded when you press **Save theme**, kept in R2
 under `assets/theme/`, and the Worker swaps them in while that theme is live. Anything a theme doesn't replace still comes from **Images & fonts**.

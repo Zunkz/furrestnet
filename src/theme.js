@@ -8,7 +8,7 @@
 import { logChange } from "./history.js";
 
 const KEY = "theme.json"; // R2 object: { "theme": "<id>", "at": "<ISO time>" }
-const STORE_KEY = "themes.json"; // R2 object: { "themes": { "<id>": { label, blurb, base, colors: { "<name>": "#rrggbb" } } } }
+const STORE_KEY = "themes.json"; // R2 object: { "themes": { "<id>": { label, blurb, base, colors: { "<name>": "#rrggbb" }, fireworks?: true } } }
 export const DEFAULT_THEME = "standard";
 const MAX_CUSTOM = 30;
 
@@ -116,6 +116,7 @@ function resolve(themes, id) {
     id,
     base,
     images,
+    fireworks: saved.fireworks === true,
     builtin: own(BUILTIN, id),
     edited: own(BUILTIN, id) && own(themes, id),
     label: saved.label || BUILTIN[base].label,
@@ -139,7 +140,7 @@ export async function loadTheme(env, force) {
 }
 
 /* True when pages have to be changed for this theme (anything but an unedited Standard). */
-export const changesPages = (t) => t.base !== DEFAULT_THEME || Object.keys(t.colors).length > 0 || Object.keys(t.images).length > 0;
+export const changesPages = (t) => t.base !== DEFAULT_THEME || t.fireworks || Object.keys(t.colors).length > 0 || Object.keys(t.images).length > 0;
 
 /* Puts the theme on an HTML page (from the static files). */
 export function applyTheme(res, t) {
@@ -149,6 +150,8 @@ export function applyTheme(res, t) {
   const set = (value) => ({ element(el) { el.setAttribute("content", value); } });
   const rw = new HTMLRewriter();
   if (t.base !== DEFAULT_THEME) rw.on("html", { element(el) { el.setAttribute("data-theme", t.base); } });
+  // js/features/fireworks.js (and the radio page layering in css/main.css) look for this
+  if (t.fireworks) rw.on("html", { element(el) { el.setAttribute("data-fireworks", "on"); } });
   // the browser address bar tint and the stripe on link-preview cards
   const themeColor = night || (palettes && palettes[t.base].night);
   const embedColor = accent || (palettes && palettes[t.base].accent);
@@ -206,9 +209,9 @@ export async function describeTheme(env) {
       const style = BUILTIN[t.base];
       const c = { ...bases[t.base], ...t.colors };
       return {
-        id, label: t.label, blurb: t.blurb, base: t.base, builtin: t.builtin, edited: t.edited, colors: c, images: t.images,
+        id, label: t.label, blurb: t.blurb, base: t.base, builtin: t.builtin, edited: t.edited, colors: c, images: t.images, fireworks: t.fireworks,
         swatch: [c.night, c.surface, c.accent, c.accent2, c.cyan],
-        extras: style.extras,
+        extras: t.fireworks ? style.extras.concat("Fireworks") : style.extras,
         embedLogo: style.embedLogo,
         banner: { bg: c.night, accent: c.accent, cyan: c.cyan, soft: c.soft, edge: c.edge, panel: c.panel },
       };
@@ -251,7 +254,7 @@ async function dropUnused(env, themes, before) {
 }
 
 /* Create, edit, delete or reset a theme.
-   body: { action: "save", id? (none = new), label, blurb, base, colors: { name: "#rrggbb" }, images: { slot: "assets/theme/..." } } or { action: "delete", id }.
+   body: { action: "save", id? (none = new), label, blurb, base, colors: { name: "#rrggbb" }, images: { slot: "assets/theme/..." }, fireworks: true|false } or { action: "delete", id }.
    Deleting a built-in theme's id only removes the edits made to it. */
 export async function editTheme(env, body, ctx) {
   const bases = await loadPalettes(env);
@@ -296,6 +299,7 @@ export async function editTheme(env, body, ctx) {
   const newId = id || "c-" + crypto.randomUUID().slice(0, 8);
   themes[newId] = { label, blurb: oneLine(body.blurb, 120), base, colors };
   if (Object.keys(images).length) themes[newId].images = images;
+  if (body.fireworks === true) themes[newId].fireworks = true;
   await writeStore(env, themes);
   await dropUnused(env, themes, oldImages);
   await loadTheme(env, true);
