@@ -291,81 +291,110 @@
   window.addEventListener("hashchange", function () { sync(); maybeLoad(); });
   sync();
   maybeLoad();
-  // Shrinks a picked picture to banner size before it's sent (which also drops the photo's location and camera details).
-  function shrink(file) {
-    return new Promise(function (ok, no) {
-      var img = new Image(), url = URL.createObjectURL(file);
-      img.onerror = function () { URL.revokeObjectURL(url); no(); };
-      img.onload = function () {
-        URL.revokeObjectURL(url);
-        var c = document.createElement("canvas"), w = Math.min(1600, img.naturalWidth), out = "";
-        for (; w > 200; w = Math.round(w * 0.75)) {
-          c.width = w; c.height = Math.max(1, Math.round(img.naturalHeight * w / img.naturalWidth));
-          var g = c.getContext("2d");
-          g.fillStyle = "#1a145c"; g.fillRect(0, 0, c.width, c.height); // behind see-through parts
-          g.drawImage(img, 0, 0, c.width, c.height);
-          out = c.toDataURL("image/jpeg", 0.85);
-          if (out.length < 1200000) return ok(out);
-        }
-        no();
-      };
-      img.src = url;
-    });
-  }
-  // each upload button shows the picked file's name
-  ["banner:file-name", "icon:icon-name"].forEach(function (pair) {
-    var picker = $("form").elements[pair.split(":")[0]], label = $(pair.split(":")[1]), none = label.textContent;
-    picker.onchange = function () {
-      var f = picker.files[0], big = f && f.size > 3 * 1024 * 1024;
-      if (big) { picker.value = ""; f = null; }
-      label.textContent = big ? "Over 3 MB" : f ? f.name : none;
-    };
-    $("form").addEventListener("reset", function () { label.textContent = none; });
-  });
-  // Shrinks a picked picture to banner size before it's sent (which also drops the photo's location and camera details).
-  function shrink(file) {
-    return new Promise(function (ok, no) {
-      var img = new Image(), url = URL.createObjectURL(file);
-      img.onerror = function () { URL.revokeObjectURL(url); no(); };
-      img.onload = function () {
-        URL.revokeObjectURL(url);
-        var c = document.createElement("canvas"), w = Math.min(1600, img.naturalWidth), out = "";
-        for (; w > 200; w = Math.round(w * 0.75)) {
-          c.width = w; c.height = Math.max(1, Math.round(img.naturalHeight * w / img.naturalWidth));
-          var g = c.getContext("2d");
-          g.fillStyle = "#1a145c"; g.fillRect(0, 0, c.width, c.height); // behind see-through parts
-          g.drawImage(img, 0, 0, c.width, c.height);
-          out = c.toDataURL("image/jpeg", 0.85);
-          if (out.length < 1200000) return ok(out);
-        }
-        no();
-      };
-      img.src = url;
-    });
-  }
-  // the banner box shows the picked file's name
-  var picker = $("form").elements.banner, fileName = $("file-name"), noFile = fileName.textContent;
-  picker.onchange = function () {
-    var f = picker.files[0], big = f && f.size > 3 * 1024 * 1024;
-    if (big) { picker.value = ""; f = null; }
-    fileName.textContent = big ? "Over 3 MB, pick another" : f ? f.name : noFile;
-    picker.parentNode.classList.toggle("has-file", !!f);
+  // Picked pictures are cropped before they're sent (redrawing also drops a photo's location and camera details).
+  var crops = {};
+  var KINDS = {
+    banner: { label: "file-name", w: 800, h: 350, out: 1600, type: "image/jpeg", title: "Crop Banner" },
+    icon: { label: "icon-name", w: 500, h: 500, out: 256, type: "image/png", title: "Crop Icon" }
   };
-  $("form").addEventListener("reset", function () { fileName.textContent = noFile; picker.parentNode.classList.remove("has-file"); });
-  function squareIcon(file) {
-    return new Promise(function (ok, no) {
+  function cropper(kind, img, last, done) {
+    var k = KINDS[kind], box = el("dialog", "", document.body); box.className = "ev-crop";
+    box.setAttribute("aria-label", k.title);
+    el("h4", k.title, box);
+    var c = el("canvas", "", box); c.width = k.w; c.height = k.h; c.tabIndex = 0;
+    c.setAttribute("aria-label", "Drag or use the arrow keys to position the picture");
+    var zoom = el("input", "", box); zoom.type = "range"; zoom.min = 1; zoom.max = 4; zoom.step = 0.01;
+    zoom.setAttribute("aria-label", "Zoom");
+    var base = Math.max(k.w / img.naturalWidth, k.h / img.naturalHeight);
+    // the middle of the crop, in the picture's own pixels
+    var at = last ? { x: last.x, y: last.y } : { x: img.naturalWidth / 2, y: img.naturalHeight / 2 };
+    zoom.value = last ? last.zoom : 1;
+    var g = c.getContext("2d");
+    function area() {
+      var s = base * zoom.value, w = k.w / s, h = k.h / s;
+      at.x = Math.min(Math.max(at.x, w / 2), img.naturalWidth - w / 2);
+      at.y = Math.min(Math.max(at.y, h / 2), img.naturalHeight - h / 2);
+      return { x: at.x - w / 2, y: at.y - h / 2, w: w, h: h, s: s };
+    }
+    function paint(ctx, w, h) {
+      var r = area();
+      ctx.fillStyle = "#1a145c"; ctx.fillRect(0, 0, w, h); // behind see-through parts
+      ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, w, h);
+    }
+    function draw() { paint(g, k.w, k.h); }
+    // dx and dy are how far the picture moves on screen, in canvas pixels
+    function move(dx, dy) { var s = area().s; at.x -= dx / s; at.y -= dy / s; draw(); }
+    var from = null;
+    c.onpointerdown = function (e) { from = e; c.setPointerCapture(e.pointerId); };
+    c.onpointermove = function (e) {
+      if (!from) return;
+      var r = k.w / c.clientWidth;
+      move((e.clientX - from.clientX) * r, (e.clientY - from.clientY) * r); from = e;
+    };
+    c.onpointerup = c.onpointercancel = function () { from = null; };
+    c.onkeydown = function (e) {
+      var d = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
+      if (d) { e.preventDefault(); move(d[0], d[1]); }
+    };
+    zoom.oninput = draw;
+    var row = el("div", "", box); row.className = "ev-actions";
+    var use = el("button", "Crop", row), cancel = el("button", "Cancel", row);
+    use.type = cancel.type = "button"; use.className = cancel.className = "ev-link";
+    function finish(result) { window.removeEventListener("popstate", stop); box.close(); box.remove(); done(result); }
+    function stop() { finish(null); }
+    use.onclick = function () {
+      var r = area(), o = document.createElement("canvas"), out = "";
+      var w = kind === "icon" ? k.out : Math.max(1, Math.round(Math.min(k.out, r.w)));
+      for (; ; w = Math.round(w * 0.75)) {
+        o.width = w; o.height = Math.max(1, Math.round(w * k.h / k.w));
+        paint(o.getContext("2d"), o.width, o.height);
+        out = o.toDataURL(k.type, 0.85);
+        if (out.length < 1200000 || w < 200) break;
+      }
+      finish({ out: out, x: at.x, y: at.y, zoom: zoom.value });
+    };
+    cancel.onclick = stop;
+    box.addEventListener("cancel", function (e) { e.preventDefault(); stop(); });
+    window.addEventListener("popstate", stop);
+    box.showModal(); draw();
+  }
+  Object.keys(KINDS).forEach(function (kind) {
+    var k = KINDS[kind], picker = $("form").elements[kind], label = $(k.label), none = label.textContent;
+    var thumb = el("button", "", $(kind + "-size").parentNode); thumb.type = "button"; thumb.hidden = true;
+    thumb.className = "ev-thumb ev-thumb-" + kind;
+    var shown = el("img", "", thumb); shown.alt = "";
+    el("span", "Adjust crop", thumb);
+    function clear(message) {
+      delete crops[kind]; picker.value = ""; thumb.hidden = true;
+      label.textContent = message || none; picker.parentNode.classList.remove("has-file");
+    }
+    function open(file) {
       var img = new Image(), url = URL.createObjectURL(file);
-      img.onerror = function () { URL.revokeObjectURL(url); no(); };
+      img.onerror = function () { URL.revokeObjectURL(url); clear("Couldn\u2019t read that image"); };
       img.onload = function () {
         URL.revokeObjectURL(url);
-        var c = document.createElement("canvas"), side = Math.min(img.naturalWidth, img.naturalHeight);
-        c.width = c.height = 256;
-        c.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 256, 256);
-        ok(c.toDataURL("image/png"));
+        var last = crops[kind] && crops[kind].file === file ? crops[kind] : null;
+        cropper(kind, img, last, function (result) {
+          if (!result) { if (!last) clear(); return; }
+          result.file = file; crops[kind] = result;
+          shown.src = result.out; thumb.hidden = false;
+          label.textContent = file.name; picker.parentNode.classList.add("has-file");
+        });
       };
       img.src = url;
-    });
-  }
+    }
+    picker.onchange = function () {
+      var f = picker.files[0];
+      clear();
+      if (!f) return;
+      if (f.size > 3 * 1024 * 1024) return clear("Too big (3 MB max)");
+      // clear() emptied the box, so hand the file back to it
+      var keep = new DataTransfer(); keep.items.add(f); picker.files = keep.files;
+      open(f);
+    };
+    thumb.onclick = function () { open(crops[kind].file); };
+    $("form").addEventListener("reset", function () { clear(); });
+  });
   $("form").onsubmit = function (ev) {
     ev.preventDefault();
     var f = ev.target, b = f.querySelector("button[type=submit], button:not([type])"), data = Object.fromEntries(new FormData(f));
@@ -382,10 +411,10 @@
     delete data.banner;
     var iconFile = f.elements.icon.files[0];
     delete data.icon;
-    (file ? shrink(file).catch(function () { throw "Couldn\u2019t read that image."; }) : Promise.resolve(""))
+    (file ? Promise.resolve().then(function () { return crops.banner.out; }).catch(function () { throw "Couldn\u2019t read that image."; }) : Promise.resolve(""))
       .then(function (banner) {
         if (banner) data.banner = banner;
-        return iconFile ? squareIcon(iconFile).catch(function () { throw "Couldn\u2019t read that icon."; }) : "";
+        return iconFile ? Promise.resolve().then(function () { return crops.icon.out; }).catch(function () { throw "Couldn\u2019t read that icon."; }) : "";
       })
       .then(function (icon) {
         if (icon) data.icon = icon;
