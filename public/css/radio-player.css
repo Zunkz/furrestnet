@@ -1986,3 +1986,6 @@ html #radio #spot .spn:active { transform: rotate(var(--tilt)) scale(0.98); tran
 
 /* Request a track: same layout as the other link buttons (icon left, label, arrow right); the icon is a bit bolder */
 html #radio #listen .rlinks .rrow2 .rbtn-req .rico svg { stroke-width: 2.6; }
+/* playlist menus: platform logos and the playlist's note */
+.rmenu-logo { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; margin-right: 10px; }
+.rmenu-about { margin: 0 0 8px; font-size: 13px; opacity: 0.8; overflow-wrap: anywhere; }

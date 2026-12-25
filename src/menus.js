@@ -1,7 +1,8 @@
-// Dropdown menus on the Radio page's Spotify, YouTube Music and Tidal buttons, edited in the admin panel (Radio menus tab).
-// Saved in R2 as menus.json: { "spotify": [{ label, note, url }], "ytm": [...], "tidal": [...] }.
-//   no key for a button  -> the page shows one "Open playlist" item that uses the button's own link
-//   an empty list        -> no dropdown, the button is a plain link again
+// The playlist buttons on the Radio page, edited in the admin panel (Radio menus tab). Each playlist opens a menu of platform links.
+// Saved in R2 as menus.json: { "playlists": [{ label, note, links: { spotify, ytm, tidal } }] }.
+//   no file / no list  -> one "Furry Radio" playlist using the links from the three platform buttons
+//   an empty list      -> no playlists, the platform buttons stay as plain links
+// A link of "default" means that platform button's own link. Older files (one list per platform) are regrouped by playlist name.
 import { cleanLink } from "./text.js";
 import { logChange } from "./history.js";
 
@@ -17,18 +18,39 @@ const MAX_NOTE = 90;
 const MAX_URL = 600;
 
 const oneLine = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim();
+const link = (v) => (v === "default" ? v : cleanLink(v || ""));
 
-// Keeps only known buttons and complete items, so a damaged file can never break the page.
-function clean(raw) {
-  const out = {};
+// the old per-platform lists, turned into playlists
+function regroup(raw) {
+  if (!MENUS.some((m) => Array.isArray(raw[m.id]))) return null;
+  const byName = new Map();
+  const add = (label, note, id, url) => {
+    const key = label.toLowerCase();
+    if (!byName.has(key)) byName.set(key, { label, note: "", links: {} });
+    const p = byName.get(key);
+    p.note = p.note || note;
+    p.links[id] = url;
+  };
   for (const m of MENUS) {
-    if (!raw || !Array.isArray(raw[m.id])) continue;
-    out[m.id] = raw[m.id]
-      .map((i) => ({ label: oneLine(i && i.label).slice(0, MAX_LABEL), note: oneLine(i && i.note).slice(0, MAX_NOTE), url: cleanLink((i && i.url) || "") }))
-      .filter((i) => i.label && i.url)
-      .slice(0, MAX_ITEMS);
+    if (Array.isArray(raw[m.id])) for (const i of raw[m.id]) add(oneLine(i && i.label), oneLine(i && i.note), m.id, i && i.url);
+    else add("Furry Radio", "", m.id, "default");
   }
-  return out;
+  return [...byName.values()];
+}
+
+// Keeps only complete playlists, so a damaged file can never break the page.
+function clean(raw) {
+  const list = raw && (Array.isArray(raw.playlists) ? raw.playlists : regroup(raw));
+  if (!list) return {};
+  const playlists = list.map((p) => {
+    const links = {};
+    for (const m of MENUS) {
+      const url = link(p && p.links && p.links[m.id]);
+      if (url) links[m.id] = url;
+    }
+    return { label: oneLine(p && p.label).slice(0, MAX_LABEL), note: oneLine(p && p.note).slice(0, MAX_NOTE), links };
+  });
+  return { playlists: playlists.filter((p) => p.label && Object.keys(p.links).length) };
 }
 
 async function read(env) {
@@ -49,14 +71,13 @@ export async function loadMenus(env) {
   return menus;
 }
 
-// Puts each saved list on its button as data-menu; js/features/radio-menus.js builds the dropdown from it.
-// URL-encoded so quotes and ampersands in a label or link survive the trip through an HTML attribute.
+// Puts the saved playlists on the button row as data-playlists; js/features/radio-menus.js builds the buttons from it.
+// URL-encoded so quotes and ampersands in a name or link survive the trip through an HTML attribute.
 export function applyMenus(res, menus) {
   const out = new HTMLRewriter()
-    .on("a[data-menu-id]", {
+    .on(".rlinks", {
       element(el) {
-        const list = menus[el.getAttribute("data-menu-id")];
-        if (list) el.setAttribute("data-menu", encodeURIComponent(JSON.stringify(list)));
+        if (menus.playlists) el.setAttribute("data-playlists", encodeURIComponent(JSON.stringify(menus.playlists)));
       },
     })
     .transform(res);
@@ -70,44 +91,38 @@ export function applyMenus(res, menus) {
 
 export async function describeMenus(env) {
   const saved = await read(env);
-  return {
-    max: MAX_ITEMS,
-    menus: MENUS.map((m) => ({ id: m.id, label: m.label, saved: !!saved[m.id], items: saved[m.id] || [] })),
-  };
+  return { max: MAX_ITEMS, platforms: MENUS, saved: !!saved.playlists, playlists: saved.playlists || [] };
 }
 
-// body: { menus: { "<id>": [items] | null } } where null goes back to the default.
+// body: { playlists: [items] | null } where null goes back to the default.
 export async function saveMenus(env, body, ctx) {
-  const input = body && typeof body.menus === "object" && body.menus;
-  if (!input) return { error: "Nothing to save.", status: 400 };
-  const next = await read(env); // throws if R2 can't be read, so a save never overwrites what it couldn't see
-  const details = [];
-  for (const [id, list] of Object.entries(input)) {
-    const menu = MENUS.find((m) => m.id === id);
-    if (!menu) return { error: "Unknown button.", status: 400 };
-    if (list === null) {
-      delete next[id];
-      details.push(menu.label + ": back to the default");
-      continue;
-    }
-    if (!Array.isArray(list)) return { error: "Bad request", status: 400 };
-    if (list.length > MAX_ITEMS) return { error: menu.label + " can have up to " + MAX_ITEMS + " options.", status: 400 };
-    const items = [];
+  const list = body && body.playlists;
+  if (list !== null && !Array.isArray(list)) return { error: "Nothing to save.", status: 400 };
+  const next = {};
+  let details = ["Back to the default"];
+  if (list) {
+    if (list.length > MAX_ITEMS) return { error: "You can have up to " + MAX_ITEMS + " playlists.", status: 400 };
+    next.playlists = [];
     for (let n = 0; n < list.length; n++) {
-      const where = menu.label + " option " + (n + 1);
+      const where = "Playlist " + (n + 1);
       const label = oneLine(list[n] && list[n].label);
       const note = oneLine(list[n] && list[n].note);
-      const url = String((list[n] && list[n].url) || "").trim();
       if (!label) return { error: where + " needs a name.", status: 400 };
-      if (label.length > MAX_LABEL || note.length > MAX_NOTE || url.length > MAX_URL) return { error: where + " is too long.", status: 400 };
-      if (!cleanLink(url)) return { error: where + " needs a full web address starting with https://", status: 400 };
-      items.push({ label, note, url });
+      if (label.length > MAX_LABEL || note.length > MAX_NOTE) return { error: where + " is too long.", status: 400 };
+      const links = {};
+      for (const m of MENUS) {
+        const url = String((list[n].links && list[n].links[m.id]) || "").trim();
+        if (!url) continue;
+        if (url.length > MAX_URL || !link(url)) return { error: where + ": the " + m.label + " link needs a full web address starting with https://", status: 400 };
+        links[m.id] = url;
+      }
+      if (!Object.keys(links).length) return { error: where + " needs at least one link.", status: 400 };
+      next.playlists.push({ label, note, links });
     }
-    next[id] = items;
-    details.push(menu.label + ": " + (items.length ? items.map((i) => i.label).join(", ") : "dropdown turned off"));
+    details = next.playlists.length ? next.playlists.map((p) => p.label) : ["Playlists turned off"];
   }
   await env.ASSET_STORE.put(KEY, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
   cache = { at: Date.now(), menus: next };
-  await logChange(env, { kind: "menus", summary: "Edited the Radio page menus", details, from: (ctx && ctx.from) || "" });
+  await logChange(env, { kind: "menus", summary: "Edited the Radio page playlists", details, from: (ctx && ctx.from) || "" });
   return { ok: true };
 }

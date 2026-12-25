@@ -1512,16 +1512,14 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#tabImages").addEventListener("click", function () { setTab("images"); });
 
   /* ---------- radio menus ---------- */
-  var mdata = null, mdraft = {};
-  // null = default (one item that follows the button's link); an array = a custom list
-  function menuState(m) { return m.saved ? m.items : null; }
-  function menuDirtyIds() {
-    if (!mdata) return [];
-    return mdata.menus.filter(function (m) { return JSON.stringify(mdraft[m.id]) !== JSON.stringify(menuState(m)); }).map(function (m) { return m.id; });
-  }
+  var mdata = null, mdraft = null;
+  // mdraft: null = default (one playlist using the platform buttons' links); an array = a custom list
+  function menuState() { return mdata.saved ? mdata.playlists : null; }
+  function menuDirty() { return !!mdata && JSON.stringify(mdraft) !== JSON.stringify(menuState()); }
+  function menuDirtyIds() { return menuDirty() ? ["playlists"] : []; }
   function useMenus(d) {
-    mdata = d; mdraft = {};
-    d.menus.forEach(function (m) { var s = menuState(m); mdraft[m.id] = s && s.map(function (i) { return { label: i.label, note: i.note, url: i.url }; }); });
+    mdata = d;
+    mdraft = JSON.parse(JSON.stringify(menuState()));
     renderMenus();
   }
   function loadMenus() {
@@ -1532,53 +1530,58 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function menuField(item, key, label, id, max, placeholder) {
     var wrap = el("div"), lab = el("label", "l", label), f = el("input", "field");
     lab.setAttribute("for", id); f.id = id; f.maxLength = max; f.value = item[key] || ""; f.placeholder = placeholder;
-    if (key === "url") { f.type = "url"; f.autocapitalize = "off"; f.spellcheck = false; }
+    if (placeholder === "https://") { f.autocapitalize = "off"; f.spellcheck = false; }
     f.addEventListener("input", function () { item[key] = f.value; menuBar(); });
     wrap.appendChild(lab); wrap.appendChild(f);
     return wrap;
   }
   function renderMenus() {
     var root = $("#menuGroups"); root.innerHTML = "";
-    mdata.menus.forEach(function (m) {
-      var list = mdraft[m.id];
-      var sec = el("section", "tgroup"); sec.appendChild(el("h2", "dig", m.label));
-      var box = el("div", "tlist");
-      (list || []).forEach(function (item, n) {
-        var card = el("div", "card fr"), two = el("div", "two"), base = "menu_" + m.id + "_" + n + "_";
-        two.appendChild(menuField(item, "label", "Name", base + "label", 60, "Furry Radio playlist"));
-        two.appendChild(menuField(item, "note", "Small text under the name (optional)", base + "note", 90, ""));
-        card.appendChild(two);
-        card.appendChild(menuField(item, "url", "Link", base + "url", 600, "https://"));
-        var acts = el("div", "row");
-        function move(by) { list.splice(n, 1); list.splice(n + by, 0, item); renderMenus(); }
-        var up = menuButton("Up", "", function () { move(-1); }), down = menuButton("Down", "", function () { move(1); });
-        up.disabled = !n; down.disabled = n === list.length - 1;
-        acts.appendChild(up); acts.appendChild(down);
-        acts.appendChild(menuButton("Remove", "danger", function () { list.splice(n, 1); renderMenus(); }));
-        card.appendChild(acts); box.appendChild(card);
+    var list = mdraft;
+    var sec = el("section", "tgroup"); sec.appendChild(el("h2", "dig", "Playlists"));
+    sec.appendChild(el("div", "meta", list === null
+      ? "Using the default: one Furry Radio playlist with the links from the platform buttons."
+      : list.length ? "Each playlist is a button on the Radio page. Leave a link empty to hide that platform, or type default to use the platform button's link."
+        : "Playlists are off: the Radio page shows the plain platform buttons."));
+    var box = el("div", "tlist");
+    (list || []).forEach(function (item, n) {
+      var card = el("div", "card fr"), two = el("div", "two"), base = "menu_" + n + "_";
+      two.appendChild(menuField(item, "label", "Playlist name", base + "label", 60, "Furry Radio"));
+      two.appendChild(menuField(item, "note", "Small text in the menu (optional)", base + "note", 90, ""));
+      card.appendChild(two);
+      mdata.platforms.forEach(function (p) {
+        var f = menuField(item.links, p.id, p.label + " link", base + p.id, 600, "https://");
+        card.appendChild(f);
       });
-      sec.appendChild(box);
-      var foot = el("div", "row");
-      var add = menuButton("Add option", "", function () {
-        if (mdraft[m.id] === null) mdraft[m.id] = [];
-        mdraft[m.id].push({ label: "", note: "", url: "" });
-        renderMenus();
-        var f = document.getElementById("menu_" + m.id + "_" + (mdraft[m.id].length - 1) + "_label"); if (f) f.focus();
-      });
-      add.disabled = !!list && list.length >= mdata.max;
-      foot.appendChild(add);
-      if (list !== null) foot.appendChild(menuButton("Use default", "", function () { mdraft[m.id] = null; renderMenus(); }));
-      if (list === null || list.length) foot.appendChild(menuButton("Turn off dropdown", "danger", function () { mdraft[m.id] = []; renderMenus(); }));
-      sec.appendChild(foot); root.appendChild(sec);
+      var acts = el("div", "row");
+      function move(by) { list.splice(n, 1); list.splice(n + by, 0, item); renderMenus(); }
+      var up = menuButton("Up", "", function () { move(-1); }), down = menuButton("Down", "", function () { move(1); });
+      up.disabled = !n; down.disabled = n === list.length - 1;
+      acts.appendChild(up); acts.appendChild(down);
+      acts.appendChild(menuButton("Remove", "danger", function () { list.splice(n, 1); renderMenus(); }));
+      card.appendChild(acts); box.appendChild(card);
     });
+    sec.appendChild(box);
+    var foot = el("div", "row");
+    var add = menuButton("Add playlist", "", function () {
+      if (mdraft === null) mdraft = [];
+      mdraft.push({ label: "", note: "", links: {} });
+      renderMenus();
+      var f = document.getElementById("menu_" + (mdraft.length - 1) + "_label"); if (f) f.focus();
+    });
+    add.disabled = !!list && list.length >= mdata.max;
+    foot.appendChild(add);
+    if (list !== null) foot.appendChild(menuButton("Use default", "", function () { mdraft = null; renderMenus(); }));
+    if (list === null || list.length) foot.appendChild(menuButton("Turn off playlists", "danger", function () { mdraft = []; renderMenus(); }));
+    sec.appendChild(foot); root.appendChild(sec);
     menuBar();
   }
   $("#menuSave").addEventListener("click", function () {
-    var out = {}; menuDirtyIds().forEach(function (id) { out[id] = mdraft[id]; });
-    if (!Object.keys(out).length) return;
+    if (!menuDirty()) return;
     var b = $("#menuSave"); b.disabled = true;
-    api("/api/admin/menus", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ menus: out }) })
-      .then(function (d) { useMenus(d); toast("Saved! It's live."); })
+    api("/api/admin/menus", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ playlists: mdraft }) })
+      .then(function (d) { return d && d.playlists ? useMenus(d) : loadMenus(); })
+      .then(function () { toast("Saved! It's live."); })
       .catch(function (e) { toast(e.message, true); })
       .then(function () { b.disabled = false; });
   });
