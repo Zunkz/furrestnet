@@ -246,3 +246,14 @@ main#events.view.ev-one{box-sizing:border-box;min-height:100vh;min-height:100dvh
 .ev-side .ev-facts{width:100%;padding:16px}.ev-side .ev-facts>div>strong{font-size:20px}.ev-side .ev-facts>div{font-size:17px}.ev-side .ev-day{width:68px}.ev-side .ev-day strong{font-size:36px}}
 @media (max-width:640px){.ev-head{margin-top:-36px;gap:12px}.ev-htext{padding-top:44px}.ev-back{top:10px;left:10px}}
 .ev-back+.ev-body{padding-top:72px}
+
+/* the event name rests right under the banner, with the date card level with it */
+.ev-head{margin-bottom:10px}
+.ev-htext{padding-top:32px}
+.ev-head:not(:has(.ev-icon)){margin-top:-18px}
+@media (min-width:821px){.ev-side{margin-top:-16px}}
+@media (max-width:640px){.ev-htext{padding-top:28px}.ev-head:not(:has(.ev-icon)){margin-top:-8px}}
+
+/* Back sits flush in the banner's corner: the panel's frame is its top and left edge */
+.ev-full>.ev-back{top:4px;left:4px;border-width:0 2px 2px 0}
+@media (max-width:640px){.ev-full>.ev-back{top:3px;left:0}}
