@@ -163,11 +163,13 @@
       var d = Math.floor(mins / 1440), h = Math.floor(mins / 60) % 24, m = mins % 60;
       chip.textContent = left > 0 ? "Starts in " + (d ? d + "d " + h + "h" : h ? h + "h " + m + "m" : m + "m")
         : left > -6 * 3600000 ? "Started" : "Past event";
+      chip.classList.toggle("ev-past", left <= -6 * 3600000);
       if (left > 0) setTimeout(function () { if (chip.isConnected) tick(); }, left % 60000 || 60000);
     })();
   }
   function fill(e, message) {
     page.innerHTML = "";
+    var back = el("a", "\u2190 All events", page); back.className = "ev-back"; back.href = "music/events/";
     var card = el("article", "", page); card.className = "card ev-full";
     if (!e) { el("p", message, card).className = "ev-body"; return; }
     var banner = el("div", "", card); banner.className = "ev-banner";
@@ -183,11 +185,15 @@
     }
     var top = el("div", "", body); top.className = "ev-head";
     if (e.icon) iconOf(e, top);
-    var chips = el("div", "", top); chips.className = "ev-chips";
+    var heading = el("div", "", top); heading.className = "ev-htext";
+    el("h3", e.title, heading);
+    var chips = el("div", "", heading); chips.className = "ev-chips";
     if (e.type) el("span", e.type, chips).className = "ev-type";
     countdown(when, el("span", "", chips));
-    el("h3", e.title, body);
-    var facts = el("div", "", body); facts.className = "ev-facts";
+    var cols = el("div", "", body); cols.className = "ev-cols";
+    var side = el("aside", "", cols); side.className = "ev-side";
+    var main = el("div", "", cols); main.className = "ev-main";
+    var facts = el("div", "", side); facts.className = "ev-facts";
     var date = el("time", "", facts); date.className = "ev-day"; date.dateTime = when.toISOString();
     el("span", when.toLocaleString("en", { month: "short" }), date);
     el("strong", String(when.getDate()), date);
@@ -195,14 +201,14 @@
     el("strong", when.toLocaleString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" }), info);
     el("span", when.toLocaleString("en", { hour: "numeric", minute: "2-digit", timeZoneName: "short" }), info);
     if (e.place) el("span", e.place, info).className = "ev-place";
-    if (e.details) el("p", e.details, body).className = "ev-details";
-    if (e.artists || (e.tags && e.tags.length)) el("h4", "Lineup", body);
-    if (e.artists) el("p", e.artists, body).className = "ev-with";
+    if (e.details) el("p", e.details, main).className = "ev-details";
+    if (e.artists || (e.tags && e.tags.length)) el("h4", "Lineup", main);
+    if (e.artists) el("p", e.artists, main).className = "ev-with";
     if (e.tags && e.tags.length) {
-      var box = el("div", "", body); box.className = "ev-arts";
+      var box = el("div", "", main); box.className = "ev-arts";
       withArtists(function () { e.tags.forEach(function (t) { artistCard(t, box); }); });
     }
-    var row = el("div", "", body); row.className = "ev-actions";
+    var row = el("div", "", side); row.className = "ev-actions";
     if (/^https?:/i.test(e.link)) {
       // the button names the site it leads to; the full address is in the tooltip
       var l = el("a", e.link.replace(/^https?:\/\/(www\.)?/i, "").split(/[\/?#]/)[0], row);

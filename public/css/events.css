@@ -225,3 +225,22 @@ main#events.view.ev-one{box-sizing:border-box;min-height:100vh;min-height:100dvh
 #events .ev-card-bg{position:absolute;inset:4px;z-index:-1;overflow:hidden;clip-path:var(--q);pointer-events:none}
 #events .ev-card-bg img{display:block;width:100%;height:100%;object-fit:cover;transform:scale(1.6);filter:blur(26px) saturate(1.25)}
 #events .ev-card-bg::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.45)}
+
+/* Event page: short banner, title beside the icon, details beside a date card */
+.ev-back{position:relative;z-index:1;display:inline-block;margin-bottom:12px;padding:8px 14px;font:600 16px "Figtree",sans-serif;color:var(--ink);text-decoration:none;background:rgb(var(--tc-panel));border:2px solid rgba(var(--tc-edge),.6)}
+.ev-back:hover,.ev-back:focus-visible{background:rgba(var(--tc-edge),.3)}
+.ev-glow{top:130px;height:300px}
+.ev-head{align-items:flex-start;flex-wrap:nowrap;gap:18px;margin:-50px 0 22px}
+.ev-htext{flex:1;min-width:0;padding-top:62px}
+#events .ev-full .ev-htext h3{margin:0;font-size:clamp(30px,4.5vw,52px)}
+.ev-head .ev-htext .ev-chips{flex:none;margin:10px 0 0}
+.ev-head:not(:has(.ev-icon)) .ev-htext{padding-top:0}
+.ev-chips>.ev-past{color:var(--soft);background:rgba(255,255,255,.1);border-color:transparent}
+.ev-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.ev-side .ev-facts{margin:0;width:auto}
+.ev-side .ev-actions{margin-top:12px}
+.ev-full .ev-main>:first-child{margin-top:0}
+@media (min-width:641px){.ev-banner,.ev-banner.ev-own{aspect-ratio:auto;height:clamp(220px,32vh,320px)}.ev-banner:not(.ev-own) img{width:auto;height:70%}}
+@media (min-width:821px){.ev-cols{grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}.ev-main{grid-column:1;grid-row:1}.ev-side{grid-column:2;grid-row:1}
+.ev-side .ev-facts{width:100%;padding:16px}.ev-side .ev-facts>div>strong{font-size:20px}.ev-side .ev-facts>div{font-size:17px}.ev-side .ev-day{width:68px}.ev-side .ev-day strong{font-size:36px}}
+@media (max-width:640px){.ev-head{margin-top:-36px;gap:12px}.ev-htext{padding-top:44px}.ev-back{margin:0 0 10px}}

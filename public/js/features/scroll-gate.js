@@ -197,6 +197,14 @@
     })();
   }
 
+  // The Music Events button on PC: the same upward glide as scrolling there. False means switch pages the normal way.
+  window.__glideEvents = function () {
+    if (busy) return true;
+    if (!events || mobile() || !radio.classList.contains("on")) return false;
+    glide("events");
+    return true;
+  };
+
   // Scrolling down at the bottom of Events goes back to the Radio page, again with a fresh gesture that starts there.
   var downAcc = 0, downOk = false, downLast = 0, downStart = null;
   function canDown(t) {
