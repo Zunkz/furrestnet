@@ -309,7 +309,7 @@
   // Picked pictures are cropped before they're sent (redrawing also drops a photo's location and camera details).
   var crops = {};
   var KINDS = {
-    banner: { label: "file-name", w: 800, h: 350, out: 1600, type: "image/jpeg", title: "Crop Banner" },
+    banner: { label: "file-name", w: 750, h: 250, out: 1500, type: "image/jpeg", title: "Crop Banner" },
     icon: { label: "icon-name", w: 500, h: 500, out: 256, type: "image/png", title: "Crop Icon" }
   };
   function cropper(kind, img, last, done) {

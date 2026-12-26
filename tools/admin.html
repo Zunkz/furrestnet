@@ -4605,7 +4605,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     add("banner", v.banner ? "Replace banner (16:7)" : "Banner (16:7)", input("file"));
     add("icon", v.icon ? "Replace icon (square)" : "Icon (square)", input("file"));
     f.banner.accept = f.icon.accept = "image/png,image/jpeg,image/webp";
-    eventCropInput(f.banner, "Banner", 1600, 700, "image/jpeg");
+    eventCropInput(f.banner, "Banner", 1500, 500, "image/jpeg");
     eventCropInput(f.icon, "Icon", 256, 256, "image/png");
     var removeIcon = input("checkbox");
     if (v.icon) { var lab = el("label", "meta"); lab.appendChild(removeIcon); lab.appendChild(document.createTextNode(" Remove the current icon")); card.appendChild(lab); }

@@ -91,7 +91,7 @@ button.ev-art:hover,button.ev-art:focus-visible{border-color:var(--lav)}
 .ev-full .ev-details{max-width:68ch}
 .ev-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 @media (max-width:400px){.ev-open{padding:18px}.ev-body{padding:20px}.ev-card header{gap:12px}.ev-date{width:60px}.ev-date strong{font-size:34px}#events .ev-card h3{font-size:28px}}
-.ev-banner.ev-own{aspect-ratio:16/7}
+.ev-banner.ev-own{aspect-ratio:3/1}
 .ev-banner.ev-own img{width:100%;height:100%;object-fit:cover}
 /* Banner picker: one of the site's buttons, with the real file input lying invisibly over it */
 #events #ev-form label.ev-file{position:relative;display:flex;align-items:center;justify-content:center;margin:0;padding:0 8px;cursor:pointer;font-size:17px!important;color:#fff!important;text-shadow:none!important}
@@ -155,12 +155,26 @@ button.ev-art:hover,button.ev-art:focus-visible{border-color:var(--lav)}
 main#events.view.ev-one{box-sizing:border-box;min-height:100vh;min-height:100dvh;padding-bottom:0}
 #events .ev-page{padding-bottom:0}
 #events .ev-page>.ev-full{margin-bottom:0}
-/* one event's page on wide screens: wider than the calendar's column, but no wider than lets the whole banner fit the screen's height */
+/* one event's page on wide screens: the banner takes about half the screen's height, so the name and date show without scrolling */
 @media (min-width:1121px){
 #events>.wrap.ev-page{max-width:max(1120px,150dvh);width:100%;box-sizing:border-box;padding-left:64px;padding-right:64px}
 }
 /* the date panel is only as wide as what it says */
 @media (min-width:641px){.ev-full .ev-facts{width:fit-content;max-width:100%;box-sizing:border-box;padding-right:32px}}
+
+/* easier reading: tags line up, and the date, place and description are larger on computers */
+.ev-chips{align-items:center}
+.ev-chips>span{line-height:1.5}
+.ev-full .ev-details{font-size:18px;line-height:1.65;max-width:68ch}
+@media (min-width:641px){
+.ev-chips>span{font-size:16px}
+.ev-full .ev-facts>div{gap:2px;font-size:20px;line-height:1.4}
+.ev-full .ev-facts>div>strong{font-size:26px}
+.ev-full .ev-facts .ev-place{margin-top:0;color:var(--ink)}
+.ev-full .ev-day{width:88px}
+.ev-full .ev-day strong{font-size:48px}
+.ev-full .ev-day span{font-size:18px}
+}
 
 /* Calendar on the left, the month's events beside it */
 .ev-wrap>*{min-width:0}
@@ -174,11 +188,14 @@ main#events.view.ev-one{box-sizing:border-box;min-height:100vh;min-height:100dvh
 /* month arrows sit beside the name; the fixed width stops them shifting from month to month */
 #events .ev-bar{justify-content:center}
 #events .ev-bar h2{flex:0 1 auto;min-width:min(7.2em,100%)}
-/* no visible page title or divider; the heading is still read out by screen readers */
-#events .rhead h1.ev-title{position:absolute;top:0;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* no divider under the title; the title shows on wide screens and is only read out on narrow ones */
 #events .rhead::after{display:none}
+#events .rhead h1.ev-title{top:0;margin-bottom:24px}
+@media (max-width:820px){
+#events .rhead h1.ev-title{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* without the title, the panels still need to start below the logo */
 #events>.wrap.ev-wrap{margin-top:40px}
+}
 /* side by side, the event list is exactly as tall as the calendar and scrolls inside that height */
 @media (min-width:821px){
 #events .ev-wrap>div>.card{margin-bottom:0}

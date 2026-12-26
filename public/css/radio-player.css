@@ -1690,7 +1690,10 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   text-decoration: none;
   overflow-wrap: anywhere;
   transform: rotate(var(--tilt));
-  transition: color 0.2s, transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+  /* kept on its own layer so the text glides with the row instead of snapping letter by letter */
+  will-change: transform;
+  backface-visibility: hidden;
+  transition: color 0.2s, transform 0.18s ease-out;
 }
 .rmenu-item:nth-child(even) { --q: polygon(1% 5%, 100% 0, 98% 95%, 0 100%); --tilt: -0.6deg; }
 .rmenu-item::before,
@@ -1735,9 +1738,9 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   outline: none;
 }
 
-/* the whole row lifts and turns, so the text travels with its plate */
+/* the whole row lifts as one piece; it keeps its angle so the letters don't shift against each other */
 .rmenu-item:hover,
-.rmenu-item:focus-visible { transform: translateY(-2px) rotate(calc(var(--tilt) - 0.6deg)); }
+.rmenu-item:focus-visible { transform: translateY(-2px) rotate(var(--tilt)); }
 .rmenu-item:focus-visible { --frame: #fff; }
 .rmenu-item:hover .rmenu-note,
 .rmenu-item:focus-visible .rmenu-note { color: #fff; }
