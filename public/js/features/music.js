@@ -445,7 +445,7 @@
     });
     measureSongs();
   }
-  var plBox = null, plFor = null, plSeq = 0, plCache = {}, ARROW = '<svg class="rmenu-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
+  var plBox = null, plFor = null, plSeq = 0, plCache = {}, ARROW = '<svg class="rmenu-arrow" viewBox="96 96 1008 1008" aria-hidden="true"><path d="M120 480H648V288c0-20 23-31 39-19L1095 581c12 10 12 28 0 38L687 931c-16 12-39 1-39-19V720H120c-13 0-24-11-24-24V504c0-13 11-24 24-24Z" transform="rotate(-45 600 600)" style="fill:currentColor;stroke:none"/></svg>';
   function plItem(url, label, note) {
     var a = document.createElement("a"), l = document.createElement("span");
     a.className = "rmenu-item"; a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("role", "menuitem");

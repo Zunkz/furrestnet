@@ -2753,3 +2753,17 @@ html:has(#radio.on){overscroll-behavior-y:contain}
 }
 
 html.no-audio #sfxBtn, html.no-audio #volBox { display: none !important; }
+
+/* the site arrow: points right, takes the text colour */
+.arw {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%2796%2096%201008%201008%27%3E%3Cpath%20d%3D%27M120%20480H648V288c0-20%2023-31%2039-19L1095%20581c12%2010%2012%2028%200%2038L687%20931c-16%2012-39%201-39-19V720H120c-13%200-24-11-24-24V504c0-13%2011-24%2024-24Z%27/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%2796%2096%201008%201008%27%3E%3Cpath%20d%3D%27M120%20480H648V288c0-20%2023-31%2039-19L1095%20581c12%2010%2012%2028%200%2038L687%20931c-16%2012-39%201-39-19V720H120c-13%200-24-11-24-24V504c0-13%2011-24%2024-24Z%27/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.arw-l {
+  transform: scaleX(-1);
+}

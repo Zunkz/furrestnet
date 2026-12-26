@@ -227,8 +227,8 @@ main#events.view.ev-one{box-sizing:border-box;min-height:100vh;min-height:100dvh
 #events .ev-card-bg::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.45)}
 
 /* Event page: short banner, title beside the icon, details beside a date card */
-.ev-back{position:absolute;top:16px;left:16px;z-index:2;display:inline-block;padding:8px 14px;font:600 16px "Figtree",sans-serif;color:var(--ink);text-decoration:none;background:rgb(var(--tc-panel));border:2px solid rgba(var(--tc-edge),.6)}
-.ev-back:hover,.ev-back:focus-visible{background:rgba(var(--tc-edge),.3)}
+.ev-back{position:absolute;top:16px;left:16px;z-index:2;display:inline-block;padding:9px 14px 7px;font:400 18px/1.2 "Digitalt","Figtree",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);text-decoration:none;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:0}
+.ev-back:hover,.ev-back:focus-visible{background:rgba(0,0,0,.55)}
 .ev-glow{height:300px}
 .ev-head{align-items:flex-start;flex-wrap:nowrap;gap:18px;margin:-50px 0 22px}
 .ev-htext{flex:1;min-width:0;padding-top:62px}
@@ -254,6 +254,6 @@ main#events.view.ev-one{box-sizing:border-box;min-height:100vh;min-height:100dvh
 @media (min-width:821px){.ev-side{margin-top:-16px}}
 @media (max-width:640px){.ev-htext{padding-top:28px}.ev-head:not(:has(.ev-icon)){margin-top:-8px}}
 
-/* Back sits flush in the banner's corner: the panel's frame is its top and left edge */
-.ev-full>.ev-back{top:4px;left:4px;border-width:0 2px 2px 0}
+/* Back sits flush in the banner's corner, frosted over the picture */
+.ev-full>.ev-back{top:4px;left:4px}
 @media (max-width:640px){.ev-full>.ev-back{top:3px;left:0}}

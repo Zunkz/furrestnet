@@ -74,7 +74,7 @@
       var label = el("span", "rmenu-label", item.label);
       if (item.note) label.appendChild(el("span", "rmenu-about", item.note));
       a.appendChild(label);
-      a.insertAdjacentHTML("beforeend", '<svg class="rmenu-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>');
+      a.insertAdjacentHTML("beforeend", '<svg class="rmenu-arrow" viewBox="96 96 1008 1008" aria-hidden="true"><path d="M120 480H648V288c0-20 23-31 39-19L1095 581c12 10 12 28 0 38L687 931c-16 12-39 1-39-19V720H120c-13 0-24-11-24-24V504c0-13 11-24 24-24Z" transform="rotate(-45 600 600)" style="fill:currentColor;stroke:none"/></svg>');
       a.addEventListener("click", function () { setTimeout(function () { close(true); }, 0); });
       list.appendChild(a);
     });
@@ -159,7 +159,7 @@
     var arrow = btn.querySelector(".rarr");
     if (arrow) {
       arrow.classList.add("rarr-menu");
-      arrow.querySelector("path").setAttribute("d", "M6 9l6 6 6-6");
+      arrow.querySelector("path").setAttribute("transform", "rotate(90 600 600)");
     }
     btn.addEventListener("click", function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

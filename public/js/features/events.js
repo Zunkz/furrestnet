@@ -169,7 +169,7 @@
   }
   function fill(e, message) {
     page.innerHTML = "";
-    var back = el("a", "\u2190 Back", page); back.className = "ev-back"; back.href = "music/events/";
+    var back = el("a", "Back", page); back.className = "ev-back"; back.insertAdjacentHTML("afterbegin", '<span class="arw arw-l" aria-hidden="true"></span> '); back.href = "music/events/";
     var card = el("article", "", page); card.className = "card ev-full";
     card.appendChild(back);
     if (!e) { el("p", message, card).className = "ev-body"; return; }
