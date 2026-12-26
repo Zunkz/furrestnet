@@ -166,9 +166,7 @@
   }
   window.addEventListener("resize", relayout);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", relayout);
-  // Events is only opened with its button: scrolling up on the Radio page stays there.
-
-  // Going down from Events to the Radio page, both are shown while the page glides between them,
+  // Between Events and the Radio page, both are shown while the page glides between them,
   // then the address changes and the one left behind is hidden.
   var events = document.getElementById("events");
   if (events) radio.parentNode.insertBefore(events, radio);
@@ -178,7 +176,9 @@
     setBusy(true); acc = 0; pinTo = null; anchor = "";
     [radio, music].forEach(function (v) { v.style.animation = "none"; v.classList.add("on"); });
     var span = function () { return Math.round(radio.getBoundingClientRect().top - events.getBoundingClientRect().top); };
-    var target = span, inst = instant() || (window.__lowfx && window.__lowfx()), t0 = performance.now(), top = target();
+    var up = to === "events", bottom = function () { return Math.max(0, span() - window.innerHeight); };
+    if (up) { events.style.animation = "none"; events.classList.add("on"); window.scrollTo({ top: span(), behavior: "instant" }); } // Radio stays where it was
+    var target = up ? bottom : span, inst = instant() || (window.__lowfx && window.__lowfx()), t0 = performance.now(), top = target();
     window.scrollTo({ top: top, behavior: inst ? "instant" : "smooth" });
     (function wait() {
       // the address was changed some other way while gliding (Back, a tab): leave it to that
@@ -189,7 +189,7 @@
         window.__glided = true;
         window.__go(to);
         window.__glided = false;
-        window.scrollTo({ top: 0, behavior: "instant" });
+        window.scrollTo({ top: up ? Math.max(0, de.scrollHeight - window.innerHeight) : 0, behavior: "instant" });
         setBusy(false); prevY = 0; gzone = ""; lastW = performance.now(); hold = lastW + (inst ? 0 : HOLD); note();
         return;
       }
@@ -204,6 +204,9 @@
     if (/\/events\/\d+\/?$/i.test(location.pathname)) return false; // a single event's page stays put
     if (busy || !events || window.__route() !== "events" || window.pageYOffset < de.scrollHeight - window.innerHeight - 2) return false;
     if (document.querySelector("dialog[open]") || (pill && pill.classList.contains("open")) || skip(t)) return false;
+    // the event list scrolls on its own: reaching its end doesn't leave the page
+    var list = t && t.closest && t.closest("#ev-list");
+    if (list && list.scrollHeight - list.clientHeight > 1 && /auto|scroll/.test(getComputedStyle(list).overflowY)) return false;
     for (; t && t !== document.body && t !== de; t = t.parentElement) // a list of its own still has room to scroll down
       if (t.scrollHeight - t.clientHeight - t.scrollTop > 1 && /auto|scroll/.test(getComputedStyle(t).overflowY)) return false;
     return true;
@@ -231,6 +234,26 @@
     if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (k !== "ArrowDown" && k !== "PageDown" && k !== " ") || !canDown(e.target)) return;
     if (k === " " && (tag === "BUTTON" || tag === "A" || tag === "SUMMARY")) return;
     e.preventDefault(); toRadio();
+  });
+  // Scrolling up from the top of the Radio page opens Events: wheel, trackpad or arrow keys on a computer only.
+  // Phones have no way in by scrolling (active() is false there), and touch is left out altogether.
+  var upAcc = 0, upOk = false, upLast = 0;
+  function canUp(t) {
+    return !!events && !busy && active() && window.__route() !== "events" && window.pageYOffset <= 1 && !skip(t);
+  }
+  window.addEventListener("wheel", function (e) {
+    var now = performance.now(), fresh = now - upLast > GAP;
+    upLast = now;
+    // only a scroll that starts at the top counts, so momentum from further down stops there
+    if (fresh) { upAcc = 0; upOk = canUp(e.target) && now >= hold; }
+    if (!upOk || e.ctrlKey || e.defaultPrevented || e.deltaY >= 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !canUp(e.target)) return;
+    e.preventDefault();
+    upAcc -= e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
+    if (upAcc >= NEED) { upOk = false; upAcc = 0; glide("events"); }
+  }, { passive: false });
+  window.addEventListener("keydown", function (e) {
+    if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== "ArrowUp" && e.key !== "PageUp") || !canUp(e.target)) return;
+    e.preventDefault(); glide("events");
   });
   note();
   routeLock(); applyLock();

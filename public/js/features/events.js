@@ -267,7 +267,25 @@
       head(e, a);
       follow(a, function () { listY = window.scrollY; visit(home() + e.num, { ev: 1 }); });
     });
+    // the first draw runs before the list's scroll watcher is set up
+    requestAnimationFrame(function () { $("list").dispatchEvent(new Event("scroll")); });
   }
+  // the request form opens in a popup window; the X, Escape or a click outside closes it
+  var dlg = $("dlg"), pressedOutside = false;
+  $("ask").onclick = function () { dlg.showModal(); };
+  $("close").onclick = function () { dlg.close(); };
+  // only a press that starts and ends outside counts, so dragging a text selection out doesn't close it
+  dlg.addEventListener("pointerdown", function (e) { pressedOutside = e.target === dlg; });
+  dlg.addEventListener("click", function (e) { if (pressedOutside && e.target === dlg) dlg.close(); });
+  window.addEventListener("hashchange", function () { if (dlg.open) dlg.close(); });
+  // fades the top or bottom of the list while there are more events that way
+  var listBox = $("list");
+  function fade() {
+    listBox.classList.toggle("above", listBox.scrollTop > 2);
+    listBox.classList.toggle("more", listBox.scrollHeight - listBox.clientHeight - listBox.scrollTop > 2);
+  }
+  listBox.addEventListener("scroll", fade, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(fade).observe(listBox);
   function move(by) { month = new Date(month.getFullYear(), month.getMonth() + by, 1); day = 0; draw(); }
   $("prev").onclick = function () { move(-1); };
   $("next").onclick = function () { move(1); };

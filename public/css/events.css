@@ -82,7 +82,8 @@ button.ev-art:hover,button.ev-art:focus-visible{border-color:var(--lav)}
 #events.ev-one>:not(.ev-page){display:none}
 .ev-page{box-sizing:border-box;padding-top:56px;padding-bottom:40px;text-align:left}
 @media (max-width:640px){.ev-page{padding-top:48px}}
-#events .ev-full{padding:4px}
+/* square frame: the banner is a straight rectangle, so a slanted frame would leave it sticking over one side */
+#events .ev-full{--q:none;padding:4px}
 .ev-banner{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:3.2/1;overflow:hidden;background:linear-gradient(135deg,rgb(var(--tc-accent)),rgb(var(--tc-accent2)) 55%,rgb(var(--tc-cyan)))}
 .ev-banner img{display:block;width:50%;height:auto}
 .ev-body{margin:0;padding:28px 32px 32px}
@@ -154,8 +155,36 @@ button.ev-art:hover,button.ev-art:focus-visible{border-color:var(--lav)}
 main#events.view.ev-one{box-sizing:border-box;min-height:100vh;min-height:100dvh;padding-bottom:0}
 #events .ev-page{padding-bottom:0}
 #events .ev-page>.ev-full{margin-bottom:0}
-/* wide screens: use the room out to the logo and nav, staying clear of the sound button in the corner */
+/* one event's page on wide screens: wider than the calendar's column, but no wider than lets the whole banner fit the screen's height */
 @media (min-width:1121px){
-#events>.wrap.rhead,#events>.wrap.ev-wrap{max-width:none;width:100%;box-sizing:border-box;padding-left:64px;padding-right:64px}
-#events .ev-grid>:not(b){min-height:clamp(48px,8dvh,104px)}
+#events>.wrap.ev-page{max-width:max(1120px,150dvh);width:100%;box-sizing:border-box;padding-left:64px;padding-right:64px}
+}
+/* the date panel is only as wide as what it says */
+@media (min-width:641px){.ev-full .ev-facts{width:fit-content;max-width:100%;box-sizing:border-box;padding-right:32px}}
+
+/* Calendar on the left, the month's events beside it */
+.ev-wrap>*{min-width:0}
+#events .ev-ask{width:100%;min-height:52px;margin-top:14px}
+/* Request popup */
+.ev-dlg{box-sizing:border-box;width:min(560px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);padding:0;border:0;background:transparent;color:#fff;overflow:auto;overscroll-behavior:contain}
+.ev-dlg::backdrop{background:rgba(0,0,0,.72)}
+#events .ev-dlg .card{margin:0}
+.ev-x{position:absolute;top:12px;right:12px;width:40px;height:40px;font-size:28px;line-height:1;color:#fff;cursor:pointer;border:2px solid rgba(var(--tc-edge),.55);background:rgba(var(--tc-c19),.7)}
+#events .ev-dlg .card>h3{padding:0 40px;font-size:clamp(28px,8vw,40px)}
+/* month arrows sit beside the name; the fixed width stops them shifting from month to month */
+#events .ev-bar{justify-content:center}
+#events .ev-bar h2{flex:0 1 auto;min-width:min(7.2em,100%)}
+/* no visible page title or divider; the heading is still read out by screen readers */
+#events .rhead h1.ev-title{position:absolute;top:0;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#events .rhead::after{display:none}
+/* without the title, the panels still need to start below the logo */
+#events>.wrap.ev-wrap{margin-top:40px}
+/* side by side, the event list is exactly as tall as the calendar and scrolls inside that height */
+@media (min-width:821px){
+#events .ev-wrap>div>.card{margin-bottom:0}
+#events #ev-list{align-self:stretch;contain:size;overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scrollbar-color:rgba(var(--tc-edge),.7) transparent}
+#events #ev-list>.card:last-child{margin-bottom:0}
+#events #ev-list.more,#events #ev-list.above{--top:#000;--end:#000;-webkit-mask-image:linear-gradient(var(--top),#000 96px,#000 calc(100% - 96px),var(--end));mask-image:linear-gradient(var(--top),#000 96px,#000 calc(100% - 96px),var(--end))}
+#events #ev-list.above{--top:transparent}
+#events #ev-list.more{--end:transparent}
 }
