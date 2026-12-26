@@ -262,6 +262,11 @@
     shown.forEach(function (e) {
       var card = el("article", "", list);
       card.className = "card ev-card";
+      // the banner, blurred and dimmed behind the card (like the artist cards)
+      if (e.banner) {
+        var bg = el("div", "", card); bg.className = "ev-card-bg"; bg.setAttribute("aria-hidden", "true");
+        var im = el("img", "", bg); im.alt = ""; im.loading = "lazy"; im.src = "api/events/banner?id=" + encodeURIComponent(e.id);
+      }
       var a = el("a", "", card);
       a.className = "ev-open"; a.href = "music/events/" + e.num;
       head(e, a);
