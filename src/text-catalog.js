@@ -234,7 +234,7 @@ export const TEXTS = [
     "kind": "text",
     "group": "Radio page",
     "label": "Request button: text",
-    "default": "Request a track"
+    "default": "Furry Radio Requests"
   },
   {
     "key": "radio.req.title",

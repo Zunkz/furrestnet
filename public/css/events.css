@@ -257,3 +257,5 @@ main#events.view.ev-one{box-sizing:border-box;min-height:100vh;min-height:100dvh
 /* Back sits flush in the banner's corner, frosted over the picture */
 .ev-full>.ev-back{top:4px;left:4px}
 @media (max-width:640px){.ev-full>.ev-back{top:3px;left:0}}
+
+#ev-form .qbtn:hover,#ev-form .qbtn:focus-visible{transform:translateY(-3px) rotate(var(--tilt))}

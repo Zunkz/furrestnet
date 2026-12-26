@@ -2012,3 +2012,11 @@ html body #radio #listen .rlinks:not(.odd) .rrow2 .rbtn-req { grid-column: 1 / -
   #spot .spa-pic { display: block; position: absolute; inset: 0; z-index: 3; }
   #spot .spa-pic:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
 }
+
+/* very wide buttons keep their resting angle on hover and only lift */
+html body #radio #listen .rlinks:not(.odd) .rrow2 .rbtn-req:hover,
+html body #radio #listen .rlinks:not(.odd) .rrow2 .rbtn-req:focus-visible,
+html body #radio #spot .qbtn:hover,
+html body #radio #spot .qbtn:focus-visible,
+html body #request .sub.qbtn:not(:disabled):hover,
+html body #request .sub.qbtn:not(:disabled):focus-visible { transform: translateY(-3px) rotate(var(--tilt)); }
