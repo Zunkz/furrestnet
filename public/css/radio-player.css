@@ -1690,7 +1690,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   text-decoration: none;
   overflow-wrap: anywhere;
   transform: rotate(var(--tilt));
-  transition: color 0.2s;
+  transition: color 0.2s, transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 .rmenu-item:nth-child(even) { --q: polygon(1% 5%, 100% 0, 98% 95%, 0 100%); --tilt: -0.6deg; }
 .rmenu-item::before,
@@ -1699,7 +1699,6 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   position: absolute;
   clip-path: var(--q);
   transform: rotate(calc(var(--tilt) * -1));
-  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 .rmenu-item::after { inset: 0; z-index: -2; background: var(--frame); }
 .rmenu-item::before { inset: 3px; z-index: -1; background: var(--fill); }
@@ -1736,18 +1735,17 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   outline: none;
 }
 
-.rmenu-item:hover::before,
-.rmenu-item:hover::after,
-.rmenu-item:focus-visible::before,
-.rmenu-item:focus-visible::after { transform: translateY(-2px) rotate(calc(var(--tilt) * -1 - 0.6deg)); }
+/* the whole row lifts and turns, so the text travels with its plate */
+.rmenu-item:hover,
+.rmenu-item:focus-visible { transform: translateY(-2px) rotate(calc(var(--tilt) - 0.6deg)); }
 .rmenu-item:focus-visible { --frame: #fff; }
 .rmenu-item:hover .rmenu-note,
 .rmenu-item:focus-visible .rmenu-note { color: #fff; }
 .rmenu-item:hover .rmenu-arrow,
 .rmenu-item:focus-visible .rmenu-arrow { opacity: 1; }
-.rmenu-item:active::before, .rmenu-item:active::after { transform: rotate(calc(var(--tilt) * -1)) scale(0.98); }
+.rmenu-item:active { transform: rotate(var(--tilt)) scale(0.98); }
 @keyframes rmenu-in { from { opacity: 0; transform: scale(0.94, 0.86); } }
-@media (prefers-reduced-motion: reduce) { .rmenu { animation: none; } .rmenu-item::before, .rmenu-item::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rmenu { animation: none; } .rmenu-item { transition: none; } }
 html.lowfx .rmenu { animation: none; filter: none; }
 
 html:has(dialog.rpop[open]) { overflow: hidden; }
@@ -1991,8 +1989,8 @@ html #radio #listen .rlinks .rrow2 .rbtn-req .rico svg { stroke-width: 2.6; }
 /* playlist menus: platform logos and the playlist's note */
 .rmenu-about { display: block; font-size: 13px; opacity: 0.8; overflow-wrap: anywhere; }
 
-/* with three platform buttons, Follow Artists sits centred on its own row, one column wide */
-html body #radio #listen .rlinks.odd .rbtn-bsky { grid-column: 1 / -1; justify-self: center; width: calc(50% - 10px); }
+/* with three platform buttons, when Request a track has a row to itself, it fills it */
+html body #radio #listen .rlinks:not(.odd) .rrow2 .rbtn-req { grid-column: 1 / -1; width: 100%; }
 
 /* Apple Music and SoundCloud buttons: same plate shape as the others, in their own colours */
 #radio #listen .rbtn-applemusic { --c: 250, 88, 106; --q: polygon(2% 0, 100% 6%, 98% 100%, 0 94%); --tilt: 0.8deg; }

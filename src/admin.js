@@ -40,7 +40,7 @@ export const CATALOG = [
   { path: "assets/icons/embed-logo-snow.png", group: "Icons", label: "Link preview logo (Snow theme)", where: "Same as above, used while the Snow theme is on.", kinds: ["png"], max: 2 * MB },
   { path: "assets/icons/spotlight-avatar.webp", group: "Icons", label: "Spotlight avatar", where: "Artist spotlight picture on the radio page.", kinds: IMG, max: 6 * MB },
   { path: "assets/icons/social-fluxer.png", group: "Social logos", label: "Fluxer", where: "Home page social buttons.", kinds: IMG, max: 4 * MB },
-  { path: "assets/icons/social-bluesky.png", group: "Social logos", label: "Bluesky", where: "Home page social buttons and the radio page Follow artists button.", kinds: IMG, max: 4 * MB },
+  { path: "assets/icons/social-bluesky.png", group: "Social logos", label: "Bluesky", where: "Home page social buttons.", kinds: IMG, max: 4 * MB },
   { path: "assets/icons/social-vrchat.png", group: "Social logos", label: "VRChat", where: "Home page social buttons.", kinds: IMG, max: 4 * MB },
   { path: "assets/icons/social-twitter.png", group: "Social logos", label: "Twitter / X", where: "Home page social buttons.", kinds: IMG, max: 4 * MB },
   { path: "assets/icons/social-discord.svg", group: "Social logos", label: "Discord", where: "Home page social buttons.", kinds: IMG, max: 4 * MB },

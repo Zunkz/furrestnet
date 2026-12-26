@@ -23,7 +23,7 @@
     a.style.removeProperty("display");
     return true;
   });
-  // an odd number of platforms leaves Follow Artists on a row of its own
+  // an even number of platforms leaves Request a track on a row of its own
   function fitRow(count) { row.classList.toggle("odd", count % 2 === 1); document.getElementById("radio").classList.toggle("many", count > 3); }
   fitRow(platforms.length);
 

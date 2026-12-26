@@ -187,20 +187,6 @@ export const TEXTS = [
     "hint": "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
   },
   {
-    "key": "radio.btn.bsky",
-    "kind": "text",
-    "group": "Radio page",
-    "label": "Follow Artists button: text",
-    "default": "Follow Artists"
-  },
-  {
-    "key": "radio.btn.bsky.url",
-    "kind": "link",
-    "group": "Radio page",
-    "label": "Follow Artists button: link",
-    "default": "https://bsky.app/starter-pack/furrest.net/3lckbydkjhl2f"
-  },
-  {
     "key": "radio.btn.index",
     "kind": "text",
     "group": "Radio page",

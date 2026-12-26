@@ -106,14 +106,6 @@
     "Tidal button: link",
     "Used by the dropdown's default option. Once you edit the dropdown in Radio menus, the links there are used instead."
   ],
-  "radio.btn.bsky": [
-    "Radio page",
-    "Follow Artists button: text"
-  ],
-  "radio.btn.bsky.url": [
-    "Radio page",
-    "Follow Artists button: link"
-  ],
   "radio.btn.index": [
     "Radio page",
     "Music Index button: text"
