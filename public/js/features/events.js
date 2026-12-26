@@ -169,8 +169,9 @@
   }
   function fill(e, message) {
     page.innerHTML = "";
-    var back = el("a", "\u2190 All events", page); back.className = "ev-back"; back.href = "music/events/";
+    var back = el("a", "\u2190 Back", page); back.className = "ev-back"; back.href = "music/events/";
     var card = el("article", "", page); card.className = "card ev-full";
+    card.appendChild(back);
     if (!e) { el("p", message, card).className = "ev-body"; return; }
     var banner = el("div", "", card); banner.className = "ev-banner";
     var pic = el("img", "", banner); pic.alt = "";
@@ -191,6 +192,7 @@
     if (e.type) el("span", e.type, chips).className = "ev-type";
     countdown(when, el("span", "", chips));
     var cols = el("div", "", body); cols.className = "ev-cols";
+    cols.appendChild(top);
     var side = el("aside", "", cols); side.className = "ev-side";
     var main = el("div", "", cols); main.className = "ev-main";
     var facts = el("div", "", side); facts.className = "ev-facts";
