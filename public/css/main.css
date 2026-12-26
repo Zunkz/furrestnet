@@ -2751,3 +2751,5 @@ html:has(#radio.on){overscroll-behavior-y:contain}
 @media (min-width: 901px) {
   .top > .wrap.nav { max-width: none; padding-left: clamp(24px, 3vw, 64px); padding-right: clamp(24px, 3vw, 64px); }
 }
+
+html.no-audio #sfxBtn, html.no-audio #volBox { display: none !important; }

@@ -130,7 +130,7 @@
     return f * (1 + (Math.random() - 0.5) * 0.1);
   }
   window.__sfx = function (kind, v) {
-    if (!on || !ac || ac.state !== "running" || document.hidden) return;
+    if (!on || !ac || ac.state !== "running" || document.hidden || !hasPlayer()) return;
     var now = performance.now();
     if (kind === "pop") {
       var f = jit(523);
@@ -211,6 +211,16 @@
     base: "",
     errs: 0,
   };
+  // Sound, its button and its slider exist only where the music player does
+  function hasPlayer() {
+    var r = __route();
+    return (r === "radio" || r === "music") && !(window.__inIndex && window.__inIndex());
+  }
+  function showControls() {
+    document.documentElement.classList.toggle("no-audio", !hasPlayer());
+  }
+  window.addEventListener("hashchange", function () { setTimeout(showControls, 0); });
+  setInterval(showControls, 200);
   function spActive() {
     return sp.want && !document.hidden && (__route() === "radio" || __route() === "music") && !(window.__inIndex && window.__inIndex());
   }
