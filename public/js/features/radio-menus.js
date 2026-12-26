@@ -30,7 +30,7 @@
   var lists = playlists().filter(function (p) { return !/^\s*furry beats\b/i.test(p.label); });
   if (!lists.length) return;
 
-  // The platform buttons: several playlists open a dropdown, one playlist links straight to it, none hides the button.
+  // The platform buttons: each opens a dropdown of its playlists; with none, the button is hidden.
   var buttons = [], shown = 0;
   platforms.forEach(function (a) {
     var id = a.getAttribute("data-menu-id"), own = a.getAttribute("href");
@@ -42,10 +42,6 @@
     if (!items.length) { hide(a); return; }
     shown++;
     a.href = items[0].url;
-    if (items.length === 1) {
-      a.setAttribute("data-l", "menu:" + id + ":" + items[0].label);
-      return;
-    }
     a.items = items;
     a.menuId = id;
     buttons.push(a);

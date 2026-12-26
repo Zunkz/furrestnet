@@ -2000,3 +2000,12 @@ html body #radio #listen .rlinks:not(.odd) .rrow2 .rbtn-req { grid-column: 1 / -
 @media (max-width: 860px) and (max-height: 760px) {
   html #radio.many #spot .spav { height: clamp(72px, 12dvh, 120px); min-height: 0; }
 }
+
+/* phones: no artist name under the spotlight; the picture opens the artist card instead */
+#spot .spa-pic { display: none; }
+@media (max-width: 640px), (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  html #radio #spot .spn { display: none; }
+  html #radio #rside #spot { padding-bottom: 24px; }
+  #spot .spa-pic { display: block; position: absolute; inset: 0; z-index: 3; }
+  #spot .spa-pic:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+}
