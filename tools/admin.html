@@ -4593,7 +4593,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var v = ev || {}, when = "", had = (v.type || "DJ set").split(", ");
         if (v.start) when = new Date(v.start - new Date(v.start).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     add("title", "Name", input("text", 100), v.title || "");
-    var typeRow = el("div", "meta", "Type"), types = ["DJ set", "Show", "Real World", "Virtual Reality"].map(function (t) {
+    var typeRow = el("div", "meta", "Type"), types = ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"].map(function (t) {
       var lab = el("label"), c = input("checkbox"); c.value = t; c.checked = had.indexOf(t) > -1; lab.style.marginLeft = "12px";
       lab.appendChild(c); lab.appendChild(document.createTextNode(" " + t)); typeRow.appendChild(lab); return c;
     });

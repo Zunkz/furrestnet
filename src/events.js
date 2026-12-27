@@ -1,4 +1,3 @@
-import { sanitizeImage } from "./sanitize.js";
 // Music events calendar (DJ sets and shows). Visitors request an event; it shows on /music/events once approved in the admin panel (Events tab).
 //   GET  /api/events                 approved events
 //   POST /api/events                 public request (JSON)
@@ -8,10 +7,14 @@ import { sanitizeImage } from "./sanitize.js";
 //   POST /api/admin/events/save      { id?, title, type, start, ... }  creates an event (straight onto the calendar) or edits one
 //   GET  /api/events/banner?id=      an event's banner; until the event is approved, only the admin can see it
 //   GET  /api/events/icon?id=        its icon, the same way
+import { sanitizeImage } from "./sanitize.js";
+import { liveRows } from "./artists.js";
+import { blockChecker, blockMessage } from "./blocklist.js";
+import { queuePlaceholders } from "./submissions.js";
 const KEY = "events.json";
 const MAX_PENDING = 100, MAX_PUBLISHED = 500;
 // an event can be several types at once, kept as "DJ set, Real World"
-const TYPES = ["DJ set", "Show", "Real World", "Virtual Reality"];
+const TYPES = ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"];
 const eventTypes = (v) => {
   const picked = String(v || "").split(",").map((t) => t.trim());
   return TYPES.filter((t) => picked.includes(t)).join(", ");
@@ -120,6 +123,17 @@ export async function onEvents(request, env) {
   const now = Date.now();
   if (!(e.start > now - 864e5 && e.start < now + 2 * 366 * 864e5)) return json({ error: "Pick an upcoming date within two years." }, 400);
   if (e.link && !/^https?:\/\/\S+$/i.test(e.link)) return json({ error: "Links must start with http:// or https://" }, 400);
+  // tagged names the index doesn't have yet are artist requests
+  let wanted = [];
+  try {
+    const live = await liveRows(env, request.url), blocked = await blockChecker(env);
+    wanted = e.tags.filter((t) => !live.has(t.toLowerCase()));
+    const hit = wanted.map((t) => blocked(t)).find(Boolean);
+    if (hit) return json({ error: blockMessage(hit) }, 403);
+  } catch (err) {
+    console.error("artist request check failed: " + (err && err.message));
+  }
+  if (wanted.length > 8) return json({ error: "Please request 8 new artists or fewer at a time." }, 400);
   if (!b.banner) return json({ error: "A banner image is required." }, 400);
   const banner = readImage(b.banner);
   if (!banner) return json({ error: "That banner can't be used. Pick a JPG, PNG or WebP image." }, 400);
@@ -137,6 +151,7 @@ export async function onEvents(request, env) {
     return {};
   });
   if (r.error) await dropImages(env, e);
+  if (!r.error) await queuePlaceholders(env, wanted, e.title);
   return r.error ? json({ error: r.error }, r.status) : json({ ok: true });
 }
 

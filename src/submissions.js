@@ -219,9 +219,10 @@ export async function onSubmitPost({ request, env }) {
         const pairs = (row, clr) => OFFERABLE.filter((p) => linkOf(fullRow(row), p)).map((p) => p + "|" + linkOf(fullRow(row), p)).concat(row[1] ? ["genres|" + row[1]] : clr ? ["genres|"] : []);
         const waiting = new Set(items.filter((s) => s.update && s.row && lc(s.row[0]) === lc(existing[0])).flatMap((s) => pairs(s.row, s.clearGenres)));
         if (!tracks.length && !replace && !pic && pairs(c.row, clearAll).every((x) => waiting.has(x))) return { error: `Those changes for ${existing[0]} have already been sent and are waiting for review.`, status: 409 };
-      } else if (items.some((s) => s.row && !s.update && lc(s.row[0]) === lc(name))) return { error: `${name} has already been submitted and is waiting for review.`, status: 409 };
+      } else if (items.some((s) => s.row && !s.update && !s.placeholder && lc(s.row[0]) === lc(name))) return { error: `${name} has already been submitted and is waiting for review.`, status: 409 };
       if (items.filter((s) => s.row).length >= MAX_PENDING) return { error: "We have a lot of submissions waiting right now. Please try again later.", status: 503 };
-      return { items: [...items, entry] };
+      // a real submission takes the place of a name-only request from an event
+      return { items: [...items.filter((s) => !(s.placeholder && lc(s.row[0]) === lc(name))), entry] };
     });
   } catch (e) {
     console.error("submission queue failed: " + (e && e.message));
@@ -229,6 +230,23 @@ export async function onSubmitPost({ request, env }) {
   }
   if (r.error) return fail(r.error, r.status || 400);
   return json({ ok: true });
+}
+
+/* Artists an event request asked for that the index doesn't have: queued by name only, for the admin to fill in. */
+export async function queuePlaceholders(env, names, eventTitle) {
+  const rows = names.map((n) => cleanRow({ name: n, hidden: PLATS }).row).filter(Boolean);
+  if (!rows.length) return;
+  try {
+    await mutateQueue(env, (items) => {
+      const have = new Set(items.filter((s) => s.row && !s.update).map((s) => lc(s.row[0])));
+      const room = Math.max(0, MAX_PENDING - items.filter((s) => s.row).length);
+      const fresh = rows.filter((r) => !have.has(lc(r[0]))).slice(0, room)
+        .map((row) => ({ id: crypto.randomUUID(), at: Date.now(), row, placeholder: true, note: clean("Requested for the event: " + eventTitle, 300) }));
+      return { items: [...items, ...fresh] };
+    });
+  } catch (e) {
+    console.error("placeholder queue failed: " + (e && e.message));
+  }
 }
 
 /* A track request from the radio page (see request.js). Waits in the same queue as artist submissions. */

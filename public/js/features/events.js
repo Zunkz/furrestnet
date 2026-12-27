@@ -4,7 +4,7 @@
   function el(tag, text, parent) { var n = document.createElement(tag); n.textContent = text; parent.appendChild(n); return n; }
   // Tagged artists: names from the Music Index, shown as cards that open the artist's pop-up
   var src = document.currentScript.src, vq = src.indexOf("?") > -1 ? src.slice(src.indexOf("?")) : "";
-  var tags = [], pics = {}, waiting = null;
+  var tags = [], pics = {}, waiting = null, prompted = "";
   var input = $("artists"), sug = $("sug"), chips = $("tags");
   function withArtists(cb) {
     if (window.FM_ARTISTS) return cb();
@@ -23,7 +23,7 @@
   function drawTags() {
     chips.innerHTML = "";
     tags.forEach(function (t) {
-      var b = el("button", t + " \u00d7", chips);
+      var b = el("button", t + (window.FM_ARTISTS && !find(t) ? " (requested)" : "") + " \u00d7", chips);
       b.type = "button";
       b.setAttribute("aria-label", "Remove " + t);
       b.onclick = function () { tags.splice(tags.indexOf(t), 1); drawTags(); };
@@ -39,6 +39,12 @@
       .filter(function (n) { return n.toLowerCase().indexOf(q) > -1 && tags.indexOf(n) < 0; })
       .sort(function (a, b) { return (a.toLowerCase().indexOf(q) - b.toLowerCase().indexOf(q)) || a.length - b.length; })
       .slice(0, 6);
+  }
+  // the name being typed, when the Music Index doesn't have it: it can be asked for
+  function missing() {
+    var n = parts().pop().trim().slice(0, 100);
+    var taken = tags.some(function (t) { return t.toLowerCase() === n.toLowerCase(); });
+    return window.FM_ARTISTS && n && !find(n) && !taken ? n : "";
   }
   function pick(name) {
     var p = parts(); p.pop();
@@ -83,6 +89,7 @@
     close();
     if (document.activeElement !== input) return;
     shownNames = matches();
+    var ask = missing();
     shownNames.forEach(function (n, i) {
       var b = el("button", "", sug);
       b.type = "button"; b.id = "ev-opt-" + i; b.tabIndex = -1;
@@ -92,6 +99,15 @@
       b.onmousemove = function () { if (active !== i) highlight(i); };
       b.onclick = function () { pick(n); };
     });
+    if (ask) {
+      var i = shownNames.push(ask) - 1, b = el("button", "", sug);
+      b.type = "button"; b.id = "ev-opt-" + i; b.tabIndex = -1;
+      b.setAttribute("role", "option");
+      var plus = el("span", "+", b); plus.className = "ev-pic"; plus.setAttribute("aria-hidden", "true");
+      el("span", "Not listed? Request \u201c" + ask + "\u201d for the Music Index", b).className = "ev-name";
+      b.onmousemove = function () { if (active !== i) highlight(i); };
+      b.onclick = function () { pick(ask); };
+    }
     if (!shownNames.length) return;
     input.setAttribute("aria-expanded", "true");
     highlight(0);
@@ -114,10 +130,10 @@
   function artistCard(name, parent) {
     var r = find(name), b = el(r ? "button" : "div", "", parent);
     b.className = "ev-art";
-    if (r) picture(r, b); else el("span", "", b).className = "ev-pic";
+    if (r) picture(r, b); else el("span", name.charAt(0).toUpperCase(), b).className = "ev-pic";
     var text = el("span", "", b);
     el("strong", r ? r[0] : name, text);
-    if (!r) return;
+    if (!r) { el("small", "Not in the index yet", text); return; }
     b.type = "button";
     b.onclick = function () { if (window.__openArtist) window.__openArtist(r[0]); };
   }
@@ -502,6 +518,19 @@
     var f = ev.target, b = f.querySelector("button[type=submit], button:not([type])"), data = Object.fromEntries(new FormData(f));
     data.type = new FormData(f).getAll("type").join(", ");
     if (!data.type) { $("status").textContent = "Pick at least one type."; return; }
+    // the first time, a typed name the index doesn't have brings up the offer to request it
+    var unknown = window.FM_ARTISTS ? parts().map(function (s) { return s.trim(); }).filter(function (s) {
+      return s && !find(s) && tags.indexOf(s) < 0;
+    }) : [];
+    if (unknown.length && prompted !== input.value) {
+      prompted = input.value;
+      // move that name to the end of the box, where the suggestions look
+      input.value = parts().map(function (s) { return s.trim(); }).filter(function (s) { return s && s !== unknown[0]; }).concat(unknown[0]).join(", ");
+      prompted = input.value;
+      input.focus(); suggest();
+      $("status").textContent = unknown[0] + " isn\u2019t in the Music Index. Request them from the list, or press send again to keep the name as text.";
+      return;
+    }
     // names typed in full without picking a suggestion are tagged too
     data.tags = tags.slice();
     data.artists = parts().map(function (s) { return s.trim(); }).filter(function (s) {
