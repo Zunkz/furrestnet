@@ -321,6 +321,13 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .savebar .meta b { color: var(--ink); }
 .dpanel { padding: 14px 16px 12px; margin: 0 0 12px; display: grid; gap: 8px; --frame: var(--cyan); }
 .dpanel h3 { margin: 0; font-size: 19px; }
+.evedit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: start; }
+.evedit > * { grid-column: 1 / -1; min-width: 0; }
+.evedit > .half { grid-column: auto; }
+.evedit textarea { min-height: 96px; resize: vertical; }
+.evedit .evtags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.evedit .evnow { display: block; max-width: 100%; max-height: 110px; margin: 6px 0; }
+@media (max-width: 700px) { .evedit > .half { grid-column: 1 / -1; } }
 .dpanel .dsec { margin-top: 6px; color: var(--mute); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .dpanel .drow { display: flex; gap: 8px; align-items: baseline; font-size: 14px; line-height: 1.45; padding: 4px 0; border-top: 1px solid var(--line); word-break: break-word; }
 .dpanel .drow:first-of-type { border-top: 0; }
@@ -4581,13 +4588,63 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   // the create/edit form; no event means a new one
   function eventForm(ev) {
     var box = $("#evForm"); box.innerHTML = "";
-    var card = el("div", "dpanel fr"), f = {};
+    var v0 = ev || {};
+    var card = el("div", "dpanel fr evedit"), f = {};
     card.appendChild(el("h3", "dig", ev ? "Edit event" : "New event"));
     function add(key, label, input, value) {
       var wrap = el("label", "meta", label);
       input.className = "field"; input.style.margin = "4px 0 0"; input.style.display = "block"; input.style.width = "100%";
       if (value != null) input.value = value;
       wrap.appendChild(input); card.appendChild(wrap); f[key] = input;
+      return wrap;
+    }
+    // tagged artists: type to search the Index, Enter or Add to tag, press a tag to take it off
+    var tags = (v0.tags || []).slice(), known = {};
+    function artistPicker() {
+      var wrap = el("div", "meta", "Tagged artists"), line = el("div"), box = el("input", "field"), list = el("datalist"), add1 = el("button", "btn sm", "Add"), chips = el("div", "evtags");
+      line.style.cssText = "display:flex;gap:8px;margin-top:4px"; box.style.flex = "1"; box.style.minWidth = "0";
+      list.id = "evNames"; box.setAttribute("list", "evNames"); box.placeholder = "Search the Music Index"; box.setAttribute("aria-label", "Tag an artist"); add1.type = "button";
+      function draw() {
+        chips.innerHTML = "";
+        tags.forEach(function (t, i) {
+          var missing = list.options.length && !known[t.toLowerCase()];
+          var b = el("button", "btn sm", t + (missing ? " (not in index)" : "") + " \u00d7"); b.type = "button"; b.setAttribute("aria-label", "Remove " + t);
+          b.addEventListener("click", function () { tags.splice(i, 1); draw(); });
+          chips.appendChild(b);
+        });
+      }
+      function take() {
+        var n = box.value.trim(); if (!n) return;
+        n = known[n.toLowerCase()] || n;
+        if (!tags.some(function (t) { return t.toLowerCase() === n.toLowerCase(); }) && tags.length < 20) tags.push(n);
+        box.value = ""; draw();
+      }
+      add1.addEventListener("click", take);
+      box.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); take(); } });
+      line.appendChild(box); line.appendChild(add1);
+      [line, list, chips].forEach(function (n) { wrap.appendChild(n); });
+      card.appendChild(wrap); draw();
+      api("/api/admin/artists").then(function (d) {
+        var gone = {}; d.removed.forEach(function (n) { gone[n.toLowerCase()] = 1; });
+        d.base.filter(function (r) { return !gone[r[0].toLowerCase()]; }).concat(d.added).forEach(function (r) {
+          known[r[0].toLowerCase()] = r[0];
+          var o = el("option"); o.value = r[0]; list.appendChild(o);
+        });
+        draw();
+      }, function () {});
+      return take;
+    }
+    // a picture box: what the event has now, the file picker, then the crop preview
+    function picture(kind, label, has) {
+      var cell = el("div", "half"), title = kind === "banner" ? "Banner" : "Icon";
+      card.appendChild(cell);
+      add(kind, (has ? "Replace " + kind : title) + " " + label, input("file"));
+      cell.appendChild(f[kind].parentNode);
+      if (has) {
+        var now = el("img", "evnow"); now.alt = "Current " + kind; now.src = "/api/events/" + kind + "?id=" + encodeURIComponent(v0.id);
+        cell.insertBefore(now, cell.firstChild);
+      }
+      return cell;
     }
     function input(type, max) { var i = el("input"); i.type = type; if (max) i.maxLength = max; return i; }
     var v = ev || {}, when = "", had = (v.type || "DJ set").split(", ");
@@ -4598,29 +4655,30 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       lab.appendChild(c); lab.appendChild(document.createTextNode(" " + t)); typeRow.appendChild(lab); return c;
     });
     card.appendChild(typeRow);
-    add("start", "Date and time (your time zone)", input("datetime-local"), when);
-    add("artists", "DJ or artists", input("text", 200), v.artists || "");
-    add("tags", "Tagged artists from the Index (one per line)", el("textarea"), (v.tags || []).join("\n"));
-    add("place", "Place", input("text", 120), v.place || "");
+    add("start", "Date and time (your time zone)", input("datetime-local"), when).className = "meta half";
+    add("place", "Place", input("text", 120), v.place || "").className = "meta half";
+    var takeTyped = artistPicker();
+    add("artists", "Other performers (plain text, not linked)", input("text", 200), v.artists || "");
     add("link", "Link", input("url", 300), v.link || "");
     add("details", "Details", el("textarea"), v.details || "");
     add("contact", "Contact (never shown publicly)", input("text", 100), v.contact || "");
-    add("banner", v.banner ? "Replace banner (16:7)" : "Banner (16:7)", input("file"));
-    add("icon", v.icon ? "Replace icon (square)" : "Icon (square)", input("file"));
+    picture("banner", "(3:1, 1500 \u00d7 500)", v.banner);
+    var iconCell = picture("icon", "(square)", v.icon);
     f.banner.accept = f.icon.accept = "image/png,image/jpeg,image/webp";
     eventCropInput(f.banner, "Banner", 1500, 500, "image/jpeg");
     eventCropInput(f.icon, "Icon", 256, 256, "image/png");
     var removeIcon = input("checkbox");
-    if (v.icon) { var lab = el("label", "meta"); lab.appendChild(removeIcon); lab.appendChild(document.createTextNode(" Remove the current icon")); card.appendChild(lab); }
+    if (v.icon) { var lab = el("label", "meta"); lab.appendChild(removeIcon); lab.appendChild(document.createTextNode(" Remove the current icon")); iconCell.appendChild(lab); }
     var acts = el("div", "dacts"), save = el("button", "btn pri sm", ev ? "Save changes" : "Create event"), cancel = el("button", "btn sm", "Cancel");
     save.type = cancel.type = "button"; acts.appendChild(save); acts.appendChild(cancel); card.appendChild(acts);
     cancel.addEventListener("click", function () { box.innerHTML = ""; });
     save.addEventListener("click", function () {
       var start = new Date(f.start.value).getTime();
       if (!f.title.value.trim() || !start) { toast("Give the event a name and a date.", true); return; }
+      takeTyped();
       save.disabled = true;
       Promise.resolve([f.banner, f.icon].map(function (i) { return i.crop ? i.crop.out : ""; })).then(function (p) {
-        var body = { id: v.id, start: start, banner: p[0], icon: p[1], removeIcon: removeIcon.checked, tags: f.tags.value.split("\n") };
+        var body = { id: v.id, start: start, banner: p[0], icon: p[1], removeIcon: removeIcon.checked, tags: tags };
         ["title", "artists", "place", "link", "details", "contact"].forEach(function (k) { body[k] = f[k].value; });
         body.type = types.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }).join(", ");
         return api("/api/admin/events/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

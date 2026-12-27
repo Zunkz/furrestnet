@@ -115,7 +115,17 @@
       if (popPrev && popPrev.focus) popPrev.focus({ preventScroll: true });
     } catch (_) {}
     popPrev = null;
+    var then = after;
+    after = null;
+    if (then) then(sent);
   }
+  // another form can open this card for a name, and hear what was sent once it closes
+  var after = null, sent = "";
+  window.__requestArtist = function (name, then) {
+    if (pop) return;
+    after = then; sent = "";
+    open(false, name);
+  };
   function onKey(e) {
     if (!pop) return;
     if (e.key === "Escape") {
@@ -183,7 +193,7 @@
     return i;
   }
 
-  function open(adopt) {
+  function open(adopt, ask) {
     if (pop) return;
     popPrev = document.activeElement;
     pop = el("div", "reqpop subpop");
@@ -605,8 +615,10 @@
                 try {
                   localStorage.setItem(KEY, String(Date.now()));
                 } catch (_) {}
+                sent = n;
                 showSent();
-              } else say(d.error || T("js.sub.e.later", "Couldn't send your submission. Try again later."));
+              } else if (r.status === 409 && !cur) { sent = n; say(d.error); }
+              else say(d.error || T("js.sub.e.later", "Couldn't send your submission. Try again later."));
             });
         })
         .catch(function () {
@@ -626,12 +638,14 @@
       if (e.target === pop) close();
     });
     document.body.appendChild(pop);
-    if (window.__layer) { var u = urls(); done = window.__layer(hide, { base: u.base, open: u.open, adopt: adopt === true }); }
+    if (window.__layer && !ask) { var u = urls(); done = window.__layer(hide, { base: u.base, open: u.open, adopt: adopt === true }); }
     document.addEventListener("keydown", onKey, true);
     void pop.offsetWidth;
     pop.classList.add("in");
+    if (ask) { name.value = ask; sync(); }
     name.focus({ preventScroll: true });
   }
+  window.addEventListener("popstate", function () { if (after) close(); });
   btn.addEventListener("click", function () { open(false); });
   window.addEventListener("popstate", function () { if (REQ_RE.test(location.pathname) && !pop) open(true); });
   if (REQ_RE.test(location.pathname)) {

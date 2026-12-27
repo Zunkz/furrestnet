@@ -46,7 +46,23 @@
     var taken = tags.some(function (t) { return t.toLowerCase() === n.toLowerCase(); });
     return window.FM_ARTISTS && n && !find(n) && !taken ? n : "";
   }
+  // a name the Index doesn't have opens the artist request card; it is tagged once that is sent
+  function request(name) {
+    var form = $("dlg");
+    close(); form.close();
+    window.__requestArtist(name, function (sent) {
+      if (window.__route && window.__route() !== "events") return;
+      form.showModal();
+      if (sent) {
+        var p = parts(); p.pop();
+        input.value = p.join(",").trim();
+        add(sent); $("status").textContent = "";
+      }
+      input.focus();
+    });
+  }
   function pick(name) {
+    if (!find(name) && window.__requestArtist) return request(name);
     var p = parts(); p.pop();
     input.value = p.join(",").trim();
     add(name); close(); input.focus();
