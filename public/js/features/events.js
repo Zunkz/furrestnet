@@ -466,7 +466,7 @@
   }
   // only a press that starts and ends outside counts, so dragging a text selection out doesn't close it
   dlg.addEventListener("pointerdown", function (e) { pressedOutside = e.target === dlg; });
-  dlg.addEventListener("click", function (e) { if (pressedOutside && e.target === dlg) dlg.close(); });
+  dlg.addEventListener("click", function (e) { if (!making && pressedOutside && e.target === dlg) dlg.close(); });
   window.addEventListener("hashchange", function () { if (dlg.open && !making) dlg.close(); });
   // fades the top or bottom of the list while there are more events that way
   var listBox = $("list");
