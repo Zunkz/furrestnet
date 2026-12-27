@@ -366,3 +366,6 @@ html.lowfx .ev-gloss,html.lowfx .ev-gloss::after{animation:none}
 .ev-live .ev-facts>div>strong{font-size:22px}
 /* nothing to scroll down into while requesting */
 html:has(#events.ev-making.on) .view:not(#events){display:none!important}
+/* the banner stays in its own layer, under the icon that overlaps it and under Back */
+.ev-live .ev-l-banner{z-index:0}
+.ev-live .ev-body{position:relative;z-index:1}
