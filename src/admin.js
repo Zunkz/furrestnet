@@ -17,7 +17,7 @@ import { describeBlacklist, saveBlacklist } from "./blocklist.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
-import { describeEvents, changeEvent, saveEvent } from "./events.js";
+import { describeEvents, changeEvent, saveEvent, eventCards } from "./events.js";
 import { describeTakedowns, takedownProof, dismissTakedown } from "./takedown.js";
 import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile, spotifyItem } from "./lookup.js";
 import { describeAnalytics } from "./analytics.js";
@@ -309,7 +309,7 @@ export async function handleAdmin(request, env) {
 
   // link-preview banners drawn by the panel (Artists > Embed Cards), see banners.js
   if (route === "banners" && request.method === "GET") return json(await describeBanners(env));
-  if (route === "banner-data" && request.method === "GET") return json(await bannerData(env, request.url));
+  if (route === "banner-data" && request.method === "GET") return json({ ...(await bannerData(env, request.url)), events: await eventCards(env) });
   if (route === "banner" && request.method === "PUT") return putBanner(request, env);
   if (route === "pic" && request.method === "GET") return proxyPic(request, env);
   // the artist form's "Find on their other sites": picture candidates from the links typed in the form (see picfind.js)

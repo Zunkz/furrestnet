@@ -808,7 +808,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       </div>
       <div id="aEmbedView" hidden>
     <div class="dpanel fr" id="bnPanel">
-      <h3 class="dig">Artist link banners</h3>
+      <h3 class="dig">Artist and event link banners</h3>
       <div class="meta" id="bnInfo">Checking...</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn pri sm" id="bnGo" type="button" disabled>Draw banners</button>
@@ -1048,8 +1048,34 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
 <div class="toast fr" id="toast" role="status" aria-live="polite"></div>
 
 <script nonce="__NONCE__">
+
+
 (function () {
   "use strict";
+  /* VENUE-TIME-START: in-person events read in the venue's time zone, taken from the US state in the address */
+  var VZ = { America_New_York: "CT DC DE FL GA IN MA MD ME MI NC NH NJ NY OH PA RI SC VA VT WV KY", America_Chicago: "AL AR IA IL KS LA MN MO MS ND NE OK SD TN TX WI", America_Denver: "CO MT NM UT WY ID", America_Phoenix: "AZ", America_Los_Angeles: "CA NV OR WA", America_Anchorage: "AK", Pacific_Honolulu: "HI" };
+  function venueZone(e) {
+    if (!/Real World/i.test(e.type || "")) return "";
+    var m = /\b([A-Z]{2})\b[ ,]+(?:\d{5}(?:-\d{4})?\b|USA?\b|United States)/.exec(e.place || "");
+    var k = m && Object.keys(VZ).filter(function (z) { return VZ[z].split(" ").indexOf(m[1]) > -1; })[0];
+    return k ? k.replace("_", "/") : "";
+  }
+  // a Date whose getDate(), getHours() and so on read as the clock at the venue (elsewhere: the visitor's clock)
+  function venueDate(ms, zone) {
+    if (!zone) return new Date(ms);
+    var p = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = Number(x.value); });
+    return new Date(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
+  }
+  // the other way round: "2026-12-31T20:00" typed as venue time, to the real moment
+  function venueStart(text, zone) {
+    var typed = new Date(text).getTime();
+    if (!zone || !typed) return typed;
+    var ms = typed, i;
+    for (i = 0; i < 2; i++) ms += typed - venueDate(ms, zone).getTime();
+    return ms;
+  }
+  /* VENUE-TIME-END */
   var $ = function (s) { return document.querySelector(s); };
   var MIME = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", woff: "font/woff", woff2: "font/woff2", ttf: "font/ttf", otf: "font/otf" };
   var EXT = { png: ["png"], jpg: ["jpg", "jpeg"], webp: ["webp"], gif: ["gif"], svg: ["svg"], woff: ["woff"], woff2: ["woff2"], ttf: ["ttf"], otf: ["otf"] };
@@ -1318,7 +1344,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function drawBanner(ctx, d, o) {
     var W = BN.W, H = BN.H, F = BN.FONT + ", sans-serif", i, RING = 8;
     var edge = o.edge || "#96a0ff", panel = o.panel || "#1a145c", night = o.bg, has = !!o.pic;
-    var bgc = bnBlurred({ pic: o.pic, panel: panel });
+    var bgc = bnBlurred({ pic: o.back || o.pic, panel: panel }); // event cards: the banner, behind the icon
     var dark = bnAlpha(night, 0.62);
     var ringed = function (x, y, w, h, sl, sr, r) { // a plate's frame: the blurred picture lined up with the card behind it (a flat edge colour when there is no picture)
       ctx.save(); bnQuad(ctx, x, y, w, h, sl, sr); ctx.clip();
@@ -1387,7 +1413,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     ctx.font = TF; bnSpacing(ctx, 0.5);
     var shown = [], chipW = [], used = 0, GH = 54, GAP = 14;
     var sentence = function (t) { t = t.toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
-    var chips = d.genres.map(sentence);
+    var chips = o.keepCase ? d.genres : d.genres.map(sentence); // event cards keep "PM UTC" as written
     for (i = 0; i < chips.length && shown.length < 3; i++) {
       var cw = Math.ceil(ctx.measureText(chips[i]).width) + 48 + 4;
       if (used + cw > CW - 80 && shown.length) break;
@@ -1435,18 +1461,26 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       songs: (a.songs || []).map(function (s) { return clip(t(s), 26); }).filter(Boolean)
     };
   }
+  /* An event's card is an artist card with the title as the name and date, time and type as the tags. */
+  function bnEvent(e) {
+    var zone = venueZone(e), on = function (o) { o.timeZone = zone || "UTC"; return new Intl.DateTimeFormat("en-US", o).format(new Date(e.start)); };
+    var short = { "Song release": "Release", "Real World": "IRL", "Virtual Reality": "VR" };
+    var type = String(e.type || "").split(", ")[0];
+    return { name: bnClean({ name: e.title }).name, genres: [on({ month: "short", day: "numeric" }), on({ hour: "numeric", minute: "2-digit", timeZoneName: "short" }), short[type] || type].filter(Boolean) };
+  }
   /* BANNER-DRAW-END */
   var bnHave = {}, bnList = [], bnBusy = false, bnStopNow = false;
   function bnHex(buf) { return Array.prototype.slice.call(new Uint8Array(buf), 0, 8).map(function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
   function bnSrc(a) { // fingerprint of everything drawn on this artist's banner
-    var d = bnClean(a);
-    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([BN.VER, d.name, d.genres, a.pics, BANNER_THEME.bg, BANNER_THEME.accent, BANNER_THEME.cyan, BANNER_THEME.soft, BANNER_THEME.edge, BANNER_THEME.panel]))).then(bnHex);
+    var d = a.event ? bnEvent(a.event) : bnClean(a);
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([BN.VER, d.name, d.genres, a.pics, BANNER_THEME.bg, BANNER_THEME.accent, BANNER_THEME.cyan, BANNER_THEME.soft, BANNER_THEME.edge, BANNER_THEME.panel].concat(a.event ? ["banner-bg"] : [])))).then(bnHex);
   }
   function bnRefresh() {
     if (bnBusy) return Promise.resolve();
     return Promise.all([api("/api/admin/banners"), api("/api/admin/banner-data")]).then(function (r) {
       bnHave = r[0].have || {};
-      return Promise.all(r[1].artists.map(function (a) { return bnSrc(a).then(function (s) { return { a: a, src: s }; }); }));
+      var events = (r[1].events || []).map(function (e) { return { name: "event:" + e.id, pics: e.pics, back: e.pics.filter(function (u) { return u.indexOf("/banner?") > 0; }), event: e }; });
+      return Promise.all(r[1].artists.concat(events).map(function (a) { return bnSrc(a).then(function (s) { return { a: a, src: s }; }); }));
     }).then(function (list) {
       bnList = list; bnShow();
     }).catch(function (e) { if (e.status !== 401) $("#bnInfo").textContent = "Couldn't check the banners: " + e.message; });
@@ -1454,7 +1488,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   function bnStale() { return bnList.filter(function (x) { return bnHave[x.a.name.toLowerCase()] !== x.src; }); }
   function bnShow(msg) {
     var stale = bnStale(), n = bnList.length;
-    $("#bnInfo").textContent = msg || (n ? (n - stale.length) + " of " + n + " artists have an up-to-date banner." + (stale.length ? " " + stale.length + " still need drawing." : "") : "No artists yet.") + (msg ? "" : " Banner design v" + BN.VER + ".");
+    $("#bnInfo").textContent = msg || (n ? (n - stale.length) + " of " + n + " artists and events have an up-to-date banner." + (stale.length ? " " + stale.length + " still need drawing." : "") : "No artists or events yet.") + (msg ? "" : " Banner design v" + BN.VER + ".");
     $("#bnGo").disabled = bnBusy || !stale.length; $("#bnAllBtn").disabled = bnBusy || !n; $("#bnStop").hidden = !bnBusy;
     $("#bnGo").textContent = stale.length ? "Draw " + stale.length + " missing / out of date" : "All banners are up to date";
   }
@@ -1486,10 +1520,12 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         items.forEach(function (x) {
           chain = chain.then(function () {
             if (bnStopNow) return;
-            $("#bnProg").textContent = "Drawing " + (done + fails + 1) + " of " + items.length + ": " + x.a.name;
-            return bnPic(x.a.pics).then(function (pic) {
-              drawBanner(ctx, bnClean(x.a), { pic: pic, logo: logo, bg: BANNER_THEME.bg, accent: BANNER_THEME.accent, cyan: BANNER_THEME.cyan, soft: BANNER_THEME.soft, edge: BANNER_THEME.edge, panel: BANNER_THEME.panel });
+            $("#bnProg").textContent = "Drawing " + (done + fails + 1) + " of " + items.length + ": " + (x.a.event ? x.a.event.title : x.a.name);
+            return Promise.all([bnPic(x.a.pics), bnPic(x.a.back || [])]).then(function (got) {
+              var pic = got[0], back = got[1];
+              drawBanner(ctx, x.a.event ? bnEvent(x.a.event) : bnClean(x.a), { keepCase: !!x.a.event, back: back, pic: pic, logo: logo, bg: BANNER_THEME.bg, accent: BANNER_THEME.accent, cyan: BANNER_THEME.cyan, soft: BANNER_THEME.soft, edge: BANNER_THEME.edge, panel: BANNER_THEME.panel });
               if (pic && pic.close) pic.close();
+              if (back && back.close) back.close();
               return new Promise(function (r) { cv.toBlob(r, "image/jpeg", 0.9); });
             }).then(function (blob) {
               return api("/api/admin/banner?name=" + encodeURIComponent(x.a.name) + "&src=" + x.src, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: blob });
@@ -1504,7 +1540,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       });
   }
   $("#bnGo").addEventListener("click", function () { bnRun(bnStale()); });
-  $("#bnAllBtn").addEventListener("click", function () { if (confirm("Redraw every artist's banner?")) bnRun(bnList.slice()); });
+  $("#bnAllBtn").addEventListener("click", function () { if (confirm("Redraw every artist and event banner?")) bnRun(bnList.slice()); });
   $("#bnStop").addEventListener("click", function () { bnStopNow = true; });
 
   /* ---------- text editor ---------- */
@@ -4491,7 +4527,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
           acts.style.cssText = "display:flex;gap:8px;margin-left:auto";
           var title = el("div", "", ev.title); title.style.cssText = "flex:1 1 200px;min-width:0";
           head.appendChild(title); head.appendChild(acts); row.appendChild(head);
-          [[ev.type].concat(ev.tags || [], ev.artists).filter(Boolean).join(" \u00b7 "), new Date(ev.start).toLocaleString(), ev.place, ev.link, ev.details, ev.contact].forEach(function (t, i) {
+          [[ev.type].concat(ev.tags || [], ev.artists).filter(Boolean).join(" \u00b7 "), new Date(ev.start).toLocaleString(undefined, { timeZone: venueZone(ev) || undefined, timeZoneName: "short" }), ev.place, ev.link, ev.details, ev.contact].forEach(function (t, i) {
             if (t) row.appendChild(el("div", "meta", t));
           });
           if (ev.banner) {
@@ -4648,14 +4684,14 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     }
     function input(type, max) { var i = el("input"); i.type = type; if (max) i.maxLength = max; return i; }
     var v = ev || {}, when = "", had = (v.type || "DJ set").split(", ");
-        if (v.start) when = new Date(v.start - new Date(v.start).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        if (v.start) { var at = venueDate(v.start, venueZone(v)); when = new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
     add("title", "Name", input("text", 100), v.title || "");
     var typeRow = el("div", "meta", "Type"), types = ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"].map(function (t) {
       var lab = el("label"), c = input("checkbox"); c.value = t; c.checked = had.indexOf(t) > -1; lab.style.marginLeft = "12px";
       lab.appendChild(c); lab.appendChild(document.createTextNode(" " + t)); typeRow.appendChild(lab); return c;
     });
     card.appendChild(typeRow);
-    add("start", "Date and time (your time zone)", input("datetime-local"), when).className = "meta half";
+    add("start", "Date and time (venue's for in-person, otherwise yours)", input("datetime-local"), when).className = "meta half";
     add("place", "Place", input("text", 120), v.place || "").className = "meta half";
     var takeTyped = artistPicker();
     add("artists", "Other performers (plain text, not linked)", input("text", 200), v.artists || "");
@@ -4673,7 +4709,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     save.type = cancel.type = "button"; acts.appendChild(save); acts.appendChild(cancel); card.appendChild(acts);
     cancel.addEventListener("click", function () { box.innerHTML = ""; });
     save.addEventListener("click", function () {
-      var start = new Date(f.start.value).getTime();
+      var type = types.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }).join(", ");
+      var start = venueStart(f.start.value, venueZone({ type: type, place: f.place.value }));
       if (!f.title.value.trim() || !start) { toast("Give the event a name and a date.", true); return; }
       takeTyped();
       save.disabled = true;

@@ -8,9 +8,11 @@ import { liveRows } from "./artists.js";
 import { peekProfile } from "./profiles.js";
 import { bannerStamp, BANNER_PATH } from "./banners.js";
 import { slugOf, artistPathOf } from "./slug.js";
+import { eventPreview } from "./events.js";
 
 const MUSIC = /^\/music\/index(?:\/(?:index\.html)?)?$/;
 const ARTIST_PATH = /^\/artist\/([^/]+)\/?$/i;
+const EVENT_PATH = /^\/music\/events\/(\d+)\/?$/;
 const DEFAULT_IMAGE = "/assets/icons/embed.png"; // 1200 x 630
 // Apps that build link previews. They (and only they) get the site's accent colour as theme-color, which is the coloured stripe on the card.
 const PREVIEW_BOT = /discordbot|twitterbot|slackbot|telegrambot|whatsapp|facebookexternalhit|facebot|linkedinbot|mastodon|bluesky|cardyb|embedly|skypeuripreview|pinterest|redditbot|iframely|vkshare/i;
@@ -92,6 +94,26 @@ export async function addEmbed(res, request, env) {
             if (pic) {
               image = new URL(pic, origin).href; alt = "Picture of " + name; card = "summary"; size = false;
             } else alt = name + " on The Furrest";
+          }
+        }
+      } catch (_) {}
+    }
+
+    const eventLink = EVENT_PATH.exec(url.pathname);
+    if (eventLink) {
+      try {
+        const e = await eventPreview(env, Number(eventLink[1]));
+        if (e) {
+          title = e.title + " \u00b7 Furry Music Events";
+          desc = ""; noDesc = true; // like artist links: the card says it all
+          link = origin + "/music/events/" + e.num;
+          alt = e.title + " on The Furrest";
+          const card_ = await bannerStamp(env, "event:" + e.id);
+          if (card_) image = origin + BANNER_PATH + "?artist=" + encodeURIComponent("event:" + e.id) + "&v=" + card_;
+          else if (e.v) {
+            // no card drawn yet: the uploaded banner
+            image = origin + "/api/events/banner?id=" + encodeURIComponent(e.id) + "&v=" + e.v;
+            size = false;
           }
         }
       } catch (_) {}

@@ -11,6 +11,7 @@ import { sanitizeImage } from "./sanitize.js";
 import { liveRows } from "./artists.js";
 import { blockChecker, blockMessage } from "./blocklist.js";
 import { queuePlaceholders } from "./submissions.js";
+import { dropBanner } from "./banners.js";
 const KEY = "events.json";
 const MAX_PENDING = 100, MAX_PUBLISHED = 500;
 // an event can be several types at once, kept as "DJ set, Real World"
@@ -44,6 +45,7 @@ function readImage(s) {
 
 async function dropImages(env, e) {
   for (const kind of ["banner", "icon"]) if (e[kind]) await env.ASSET_STORE.delete(imageKey(kind, e.id));
+  await dropBanner(env, "event:" + e.id);
 }
 
 export async function serveEventImage(request, env, isAdmin) {
@@ -153,6 +155,30 @@ export async function onEvents(request, env) {
   if (r.error) await dropImages(env, e);
   if (!r.error) await queuePlaceholders(env, wanted, e.title);
   return r.error ? json({ error: r.error }, r.status) : json({ ok: true });
+}
+
+/* One approved event by the number in its address, for its link preview (embed.js). "v" changes when its banner is replaced. */
+export async function eventPreview(env, num) {
+  if (!env.ASSET_STORE) return null;
+  const e = (await read(env)).data.published.find((x) => x.num === num);
+  if (!e) return null;
+  const o = e.banner ? await env.ASSET_STORE.head(imageKey("banner", e.id)) : null;
+  const v = o ? String(o.etag || "1").replace(/[^A-Za-z0-9]/g, "").slice(0, 24) : "";
+  const { contact, ...safe } = e; // the contact is private
+  return { ...safe, v };
+}
+
+/* What the admin panel needs to draw the link card of every approved event. Each picture's address changes when the picture does. */
+export async function eventCards(env) {
+  if (!env.ASSET_STORE) return [];
+  return Promise.all((await read(env)).data.published.map(async (e) => {
+    const pics = [];
+    for (const kind of ["icon", "banner"]) {
+      const o = e[kind] ? await env.ASSET_STORE.head(imageKey(kind, e.id)) : null;
+      if (o) pics.push("/api/events/" + kind + "?id=" + encodeURIComponent(e.id) + "&v=" + String(o.etag || "1").replace(/[^A-Za-z0-9]/g, ""));
+    }
+    return { id: e.id, title: e.title, type: e.type, place: e.place, start: e.start, pics };
+  }));
 }
 
 export async function describeEvents(env) {

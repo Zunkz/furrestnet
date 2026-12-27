@@ -311,3 +311,56 @@ img.ev-gloss{background-image:linear-gradient(105deg,transparent 30%,rgba(255,25
 @media (min-width:821px){.ev-sh-page{grid-template-columns:minmax(0,1fr) 340px;gap:32px}}
 @media (prefers-reduced-motion:reduce){.ev-gloss,.ev-gloss::after{animation:none}}
 html.lowfx .ev-gloss,html.lowfx .ev-gloss::after{animation:none}
+/* copy link after an event's title: the artist card's button, sized for the bigger heading */
+.ev-htext h3 .mx-share{width:36px;height:36px;margin:0 0 0 10px;opacity:.4;transition:opacity .2s,color .2s,transform .2s}
+.ev-htext h3 .mx-share svg{width:26px;height:26px}
+.ev-htext h3 .mx-share .i-ok{display:none}
+.ev-htext h3 .mx-share.mx-copied .i-link{display:none}
+.ev-htext h3 .mx-share.mx-copied .i-ok{display:block}
+.ev-htext:hover h3 .mx-share,.ev-htext h3 .mx-share:is(:focus-visible,.mx-copied){opacity:1}
+/* date panel: the ticket button is the one main action, drawn like the lit button in the top nav */
+#events .ev-full .ev-side .ev-main-link,#events .ev-full .ev-side .ev-main-link:is(:hover,:focus-visible){position:relative;isolation:isolate;display:block;width:100%;padding:14px 18px 11px;text-align:center;font:400 22px/1.2 "Digitalt","Figtree",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#fff;border:0;background:none;transform:rotate(-.8deg);transition:transform .2s}
+.ev-side .ev-main-link::before,.ev-side .ev-main-link::after{content:"";position:absolute;clip-path:polygon(0 0,100% 6%,99% 100%,1% 94%)}
+.ev-side .ev-main-link::after{inset:0;z-index:-2;background:rgb(var(--tc-hi2))}
+.ev-side .ev-main-link::before{inset:3px;z-index:-1;background:linear-gradient(150deg,rgb(var(--tc-accent)),rgb(var(--tc-accent2)))}
+#events .ev-full .ev-side .ev-main-link:is(:hover,:focus-visible){transform:translateY(-2px) rotate(-1.8deg)}
+.ev-side .ev-main-link:focus-visible::after{background:#fff}
+.ev-full .ev-facts a.ev-place{margin-top:6px;text-decoration:underline;text-underline-offset:3px}
+/* the chain icon marks the panel's links */
+.ev-side .ev-main-link .i-ok{display:none}
+.ev-side .ev-main-link .i-link{display:inline-block;width:16px;height:16px;margin-left:7px;vertical-align:-2px}
+/* request an event: its own tab, drawn with the event page's own classes and filled in place */
+#events.ev-making>:not(.ev-dlg){display:none}
+#events.ev-making .ev-dlg{position:relative;inset:auto;width:100%;max-width:max(1120px,150dvh);max-height:none;margin:0 auto;padding:56px 64px 40px;overflow:visible}
+#events.ev-making .ev-dlg>.card{padding:0;border:0;background:none;box-shadow:none;transform:none;clip-path:none}
+#events.ev-making .ev-dlg>.card>h3{display:none}
+
+#events #ev-form.ev-live{display:block;text-align:left}
+.ev-live .ev-l-main,.ev-live .ev-l-side,.ev-live .ev-l-name{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ev-live .ev-l-banner{position:relative;aspect-ratio:3/1}
+.ev-live .ev-head .ev-l-icon{position:relative;flex:none;padding:0}
+#events #ev-form.ev-live label.ev-file{width:100%;height:100%;min-height:0;margin:0;box-sizing:border-box;border:2px dashed rgba(var(--tc-edge),.9)!important;background:rgba(var(--tc-panel),.6)!important}
+.ev-live label.ev-file::before,.ev-live label.ev-file::after{display:none}
+.ev-live .ev-size{position:absolute;bottom:6px;left:0;right:0;text-align:center;pointer-events:none}
+.ev-live .ev-thumb{position:absolute;inset:0;z-index:3;width:100%;height:100%;margin:0;padding:0;border:0;cursor:pointer}
+.ev-live .ev-thumb[hidden]{display:none}
+#events #ev-form.ev-live .ev-thumb img{width:100%!important;height:100%!important;max-width:none;max-height:none;object-fit:cover;display:block}
+.ev-live .ev-thumb span{position:absolute;right:6px;bottom:6px;padding:4px 8px;font-size:13px;background:rgba(0,0,0,.7);color:#fff}
+#events #ev-form.ev-live .field{border:2px dashed rgba(var(--tc-edge),.6);background:transparent}
+#events #ev-form.ev-live .field:focus{border-style:solid;background:rgba(var(--tc-edge),.14)}
+#events #ev-form.ev-live [name=title]{font:400 clamp(24px,4.5vw,46px)/1.2 "Digitalt","Figtree",sans-serif;text-transform:uppercase}
+.ev-live .ev-facts>div{flex:1;gap:8px}
+.ev-live .ev-l-main h4{margin:6px 0 0;font-size:20px}
+.ev-live .fg{margin:0}
+@media (max-width:640px){#events.ev-making .ev-dlg{padding:48px 10px 24px}}
+/* closer to the finished page: its chips, quiet edit outlines, a readable date panel */
+#events #ev-form.ev-live .ev-types{gap:8px}
+#events #ev-form.ev-live .ev-types>b{display:none}
+#events #ev-form.ev-live .ev-types label span{display:block;padding:6px 12px;font:600 16px/1.5 "Figtree",sans-serif;text-transform:none;letter-spacing:0;clip-path:none;transform:none;border:2px solid rgba(var(--tc-edge),.6);background:transparent}
+#events #ev-form.ev-live .ev-types label span::before,#events #ev-form.ev-live .ev-types label span::after{display:none}
+#events #ev-form.ev-live .ev-types input:checked+span{background:rgb(var(--tc-accent));border-color:rgb(var(--tc-hi2));color:#fff}
+#events #ev-form.ev-live .field{border-width:1px;padding:8px 10px;min-height:0}
+#events #ev-form.ev-live .field:hover{border-style:solid;border-color:var(--lav)}
+#events #ev-form.ev-live [name=title]{border-color:transparent;border-bottom-color:rgba(var(--tc-edge),.8);padding-left:0}
+#events #ev-form.ev-live .ev-facts{align-items:flex-start;transform:none;clip-path:none}
+.ev-live .ev-facts>div>strong{font-size:22px}

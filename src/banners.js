@@ -32,6 +32,10 @@ export async function bannerStamp(env, name) {
   }
 }
 
+export async function dropBanner(env, name) {
+  await env.ASSET_STORE.delete(await keyFor(name));
+}
+
 /* GET /embed/artist.jpg?artist=Name */
 export async function serveBanner(request, env) {
   const url = new URL(request.url);

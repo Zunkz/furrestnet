@@ -1,5 +1,29 @@
 (function () {
   var $ = function (i) { return document.getElementById("ev-" + i); };
+  /* VENUE-TIME-START: in-person events read in the venue's time zone, taken from the US state in the address */
+  var VZ = { America_New_York: "CT DC DE FL GA IN MA MD ME MI NC NH NJ NY OH PA RI SC VA VT WV KY", America_Chicago: "AL AR IA IL KS LA MN MO MS ND NE OK SD TN TX WI", America_Denver: "CO MT NM UT WY ID", America_Phoenix: "AZ", America_Los_Angeles: "CA NV OR WA", America_Anchorage: "AK", Pacific_Honolulu: "HI" };
+  function venueZone(e) {
+    if (!/Real World/i.test(e.type || "")) return "";
+    var m = /\b([A-Z]{2})\b[ ,]+(?:\d{5}(?:-\d{4})?\b|USA?\b|United States)/.exec(e.place || "");
+    var k = m && Object.keys(VZ).filter(function (z) { return VZ[z].split(" ").indexOf(m[1]) > -1; })[0];
+    return k ? k.replace("_", "/") : "";
+  }
+  // a Date whose getDate(), getHours() and so on read as the clock at the venue (elsewhere: the visitor's clock)
+  function venueDate(ms, zone) {
+    if (!zone) return new Date(ms);
+    var p = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = Number(x.value); });
+    return new Date(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
+  }
+  // the other way round: "2026-12-31T20:00" typed as venue time, to the real moment
+  function venueStart(text, zone) {
+    var typed = new Date(text).getTime();
+    if (!zone || !typed) return typed;
+    var ms = typed, i;
+    for (i = 0; i < 2; i++) ms += typed - venueDate(ms, zone).getTime();
+    return ms;
+  }
+  /* VENUE-TIME-END */
   var events = [], now = new Date(), month = new Date(now.getFullYear(), now.getMonth(), 1), day = 0;
   function el(tag, text, parent) { var n = document.createElement(tag); n.textContent = text; parent.appendChild(n); return n; }
   // Tagged artists: names from the Music Index, shown as cards that open the artist's pop-up
@@ -157,15 +181,15 @@
     var im = el("img", "", parent); im.className = "ev-icon"; im.alt = ""; im.src = "api/events/icon?id=" + encodeURIComponent(e.id);
   }
   function head(e, parent) {
-    var when = new Date(e.start), h = el("header", "", parent);
-    var date = el("time", "", h); date.className = "ev-date"; date.dateTime = when.toISOString();
+    var zone = venueZone(e), when = venueDate(e.start, zone), h = el("header", "", parent);
+    var date = el("time", "", h); date.className = "ev-date"; date.dateTime = new Date(e.start).toISOString();
     el("span", when.toLocaleDateString("en", { month: "short" }), date);
     el("strong", when.getDate(), date);
     var info = el("div", "", h);
     el("h3", e.title, info);
     var meta = el("p", "", info); meta.className = "ev-meta";
     if (e.type) e.type.split(", ").forEach(function (t) { el("span", t, meta).className = "ev-type"; });
-    el("span", when.toLocaleDateString("en", { weekday: "long" }) + " at " + when.toLocaleTimeString("en", { timeStyle: "short" }), meta);
+    el("span", when.toLocaleDateString("en", { weekday: "long" }) + " at " + new Date(e.start).toLocaleTimeString("en-US", zone ? { hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short" } : { timeStyle: "short" }), meta);
     if (e.place) el("p", e.place, info).className = "ev-place";
     if (e.icon) iconOf(e, h);
   }
@@ -258,6 +282,20 @@
       follow(card);
     } catch (_) {}
   }
+  var ICON_LINK = '<svg class="i-link" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"/></svg><svg class="i-ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  // the same little link button the artist cards have, after the title
+  function copyButton(e, h) {
+    var b = el("button", "", h), label = "Copy link to " + e.title;
+    b.type = "button"; b.className = "mx-share"; b.title = "Copy link to this event"; b.setAttribute("aria-label", label);
+    b.innerHTML = ICON_LINK;
+    b.onclick = function () {
+      var url = location.origin + home() + e.num;
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () {
+        b.classList.add("mx-copied"); b.setAttribute("aria-label", "Link copied");
+        setTimeout(function () { b.classList.remove("mx-copied"); b.setAttribute("aria-label", label); }, 1600);
+      }).catch(function () { window.prompt("Copy this link:", url); });
+    };
+  }
   function fill(e, message) {
     page.innerHTML = "";
     var back = el("a", "Back", page); back.className = "ev-back"; back.insertAdjacentHTML("afterbegin", '<span class="arw arw-l" aria-hidden="true"></span> '); back.href = "music/events/";
@@ -285,7 +323,7 @@
     var top = el("div", "", body); top.className = "ev-head";
     if (e.icon) { iconOf(e, top); until(top.lastChild, top.lastChild); }
     var heading = el("div", "", top); heading.className = "ev-htext";
-    el("h3", e.title, heading);
+    copyButton(e, el("h3", e.title, heading));
     var chips = el("div", "", heading); chips.className = "ev-chips";
     if (e.type) e.type.split(", ").forEach(function (t) { el("span", t, chips).className = "ev-type"; });
     countdown(when, el("span", "", chips));
@@ -295,12 +333,19 @@
     var main = el("div", "", cols); main.className = "ev-main";
     var facts = el("div", "", side); facts.className = "ev-facts";
     var date = el("time", "", facts); date.className = "ev-day"; date.dateTime = when.toISOString();
-    el("span", when.toLocaleString("en", { month: "short" }), date);
-    el("strong", String(when.getDate()), date);
+    var zone = venueZone(e), at = venueDate(e.start, zone);
+    el("span", at.toLocaleString("en", { month: "short" }), date);
+    el("strong", String(at.getDate()), date);
     var info = el("div", "", facts);
-    el("strong", when.toLocaleString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" }), info);
-    el("span", when.toLocaleString("en", { hour: "numeric", minute: "2-digit", timeZoneName: "short" }), info);
-    if (e.place) el("span", e.place, info).className = "ev-place";
+    // the tile already shows month and day, so only the weekday (and the year, if it is another one) is added
+    el("strong", at.toLocaleString("en", { weekday: "long" }) + (at.getFullYear() === new Date().getFullYear() ? "" : ", " + at.getFullYear()), info);
+    el("span", when.toLocaleString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone || undefined, timeZoneName: "short" }), info);
+    if (e.place) {
+      // a real-world address opens in a map
+      var inPerson = /Real World/i.test(e.type || "");
+      var pl = el(inPerson ? "a" : "span", e.place, info); pl.className = "ev-place";
+      if (inPerson) { pl.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(e.place); pl.target = "_blank"; pl.rel = "noopener"; }
+    }
     if (e.details) el("p", e.details, main).className = "ev-details";
     if (e.artists || (e.tags && e.tags.length)) el("h4", "Lineup", main);
     if (e.artists) el("p", e.artists, main).className = "ev-with";
@@ -312,16 +357,12 @@
     var row = el("div", "", side); row.className = "ev-actions";
     if (/^https?:/i.test(e.link)) {
       // the button names the site it leads to; the full address is in the tooltip
-      var l = el("a", e.link.replace(/^https?:\/\/(www\.)?/i, "").split(/[\/?#]/)[0], row);
-      l.className = "ev-link"; l.title = l.href = e.link; l.rel = "noopener nofollow"; l.target = "_blank";
+      var host = e.link.replace(/^https?:\/\/(www\.)?/i, "").split(/[\/?#]/)[0];
+      var tickets = /ticket|eventbrite|dice\.fm|posh\.vip/i.test(host);
+      var l = el("a", tickets ? "Get tickets" : host, row);
+      l.className = "ev-link ev-main-link"; l.insertAdjacentHTML("beforeend", ICON_LINK); l.title = l.href = e.link; l.rel = "noopener nofollow"; l.target = "_blank";
     }
-    var copy = el("button", "Copy link", row); copy.type = "button"; copy.className = "ev-link";
-    copy.onclick = function () {
-      var url = location.origin + home() + e.num;
-      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
-        .then(function () { copy.textContent = "Link copied"; })
-        .catch(function () { copy.textContent = url; });
-    };
+    if (!row.firstChild) row.remove();
   }
   // show whatever the address names: one event, or the calendar
   function sync() {
@@ -339,7 +380,7 @@
     var key = num + (e ? JSON.stringify(e) : message);
     if (key === shown1) return;
     shown1 = key;
-    if (e) { var d = new Date(e.start); month = new Date(d.getFullYear(), d.getMonth(), 1); day = 0; draw(); document.title = e.title + " | The Furrest"; }
+    if (e) { var d = venueDate(e.start, venueZone(e)); month = new Date(d.getFullYear(), d.getMonth(), 1); day = 0; draw(); document.title = e.title + " | The Furrest"; }
     fill(e, message);
   }
   function draw() {
@@ -347,7 +388,7 @@
     // with types ticked, only events carrying at least one of them are shown; with none ticked, all are
     var want = [].map.call($("filter").querySelectorAll("input:checked"), function (c) { return c.value; });
     var inMonth = events.filter(function (e) {
-      var d = new Date(e.start), types = String(e.type || "").split(", ");
+      var d = venueDate(e.start, venueZone(e)), types = String(e.type || "").split(", ");
       return d.getFullYear() === y && d.getMonth() === m && (!want.length || want.some(function (t) { return types.indexOf(t) > -1; }));
     });
     $("month").textContent = month.toLocaleDateString("en", { month: "long", year: "numeric" });
@@ -356,7 +397,7 @@
     for (var i = 0; i < month.getDay(); i++) el("span", "", grid);
     for (var n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) (function (n) {
       var b = el("button", n, grid);
-      var has = inMonth.some(function (e) { return new Date(e.start).getDate() === n; });
+      var has = inMonth.some(function (e) { return venueDate(e.start, venueZone(e)).getDate() === n; });
       b.type = "button";
       b.className = "btn qbtn " + (has ? "btn-primary qbtn-lit" : "btn-ghost qbtn-dark");
       if (n === day) b.className += " on";
@@ -369,7 +410,7 @@
         draw();
       };
     })(n);
-    var shown = inMonth.filter(function (e) { return !day || new Date(e.start).getDate() === day; });
+    var shown = inMonth.filter(function (e) { return !day || venueDate(e.start, venueZone(e)).getDate() === day; });
     if (!loaded && !failed) { cardShell(list); cardShell(list); }
     else if (!shown.length) el("p", want.length ? "No matching events." : "No events.", list).className = "card";
     shown.forEach(function (e) {
@@ -390,12 +431,41 @@
   }
   // the request form opens in a popup window; the X, Escape or a click outside closes it
   var dlg = $("dlg"), pressedOutside = false;
-  $("ask").onclick = function () { dlg.showModal(); };
-  $("close").onclick = function () { dlg.close(); };
+  // Requesting opens a new tab: a mock-up of the event page that is filled in place (#request).
+  var making = /^#request(=|$)/.test(location.hash);
+  $("ask").onclick = function () {
+    var date = $("form").elements.date.value;
+    window.open(home() + "#request" + (date ? "=" + date : ""), "_blank");
+  };
+  $("close").onclick = function () { if (making) location.href = home(); else dlg.close(); };
+  if (making) {
+    view.classList.add("ev-making");
+    document.title = "Request an event | The Furrest";
+    dlg.setAttribute("open", "");
+    $("close").className = "ev-back";
+    $("form").appendChild($("close")); // inside the card, where the event page has it
+    $("close").innerHTML = '<span class="arw arw-l" aria-hidden="true"></span> Back';
+    var when = $("form").elements.date;
+    var tile = function () {
+      var d = when.value ? new Date(when.value + "T12:00") : null;
+      $("m").textContent = d ? d.toLocaleString("en", { month: "short" }) : "Date";
+      $("d").textContent = d ? d.getDate() : "?";
+      $("w").textContent = d ? d.toLocaleString("en", { weekday: "long" }) : "Pick a date";
+    };
+    when.value = location.hash.split("=")[1] || "";
+    tile();
+    when.addEventListener("input", tile);
+    // take on the banner's colours, as the finished page does
+    $("form").addEventListener("load", function (e) {
+      if (e.target.closest(".ev-thumb-banner")) tint(e.target, $("form"));
+    }, true);
+    $("form").addEventListener("reset", function () { $("form").classList.remove("ev-tinted"); });
+    $("form").addEventListener("reset", function () { setTimeout(tile); });
+  }
   // only a press that starts and ends outside counts, so dragging a text selection out doesn't close it
   dlg.addEventListener("pointerdown", function (e) { pressedOutside = e.target === dlg; });
   dlg.addEventListener("click", function (e) { if (pressedOutside && e.target === dlg) dlg.close(); });
-  window.addEventListener("hashchange", function () { if (dlg.open) dlg.close(); });
+  window.addEventListener("hashchange", function () { if (dlg.open && !making) dlg.close(); });
   // fades the top or bottom of the list while there are more events that way
   var listBox = $("list");
   function fade() {
@@ -554,7 +624,7 @@
       if (r && data.tags.indexOf(r[0]) < 0) data.tags.push(r[0]);
       return s && !r;
     }).join(", ");
-    data.start = new Date(data.date + "T" + data.time).getTime();
+    data.start = venueStart(data.date + "T" + data.time, venueZone(data));
     b.disabled = true;
     var file = f.elements.banner.files[0];
     delete data.banner;
