@@ -173,28 +173,52 @@
   function glide(to) {
     if (!events || location.protocol === "file:") { window.__go(to); return; }
     var from = window.__route();
+    window.__gliding = true;
     setBusy(true); acc = 0; pinTo = null; anchor = "";
-    [radio, music].forEach(function (v) { v.style.animation = "none"; v.classList.add("on"); });
+    // going down, the big Music Index stays out until the glide has landed
+    var up = to === "events";
+    (up ? [radio, music] : [radio]).forEach(function (v) { v.style.animation = "none"; v.classList.add("on"); });
     var span = function () { return Math.round(radio.getBoundingClientRect().top - events.getBoundingClientRect().top); };
-    var up = to === "events", bottom = function () { return Math.max(0, span() - window.innerHeight); };
+    var bottom = function () { return Math.max(0, span() - window.innerHeight); };
     if (up) { events.style.animation = "none"; events.classList.add("on"); window.scrollTo({ top: span(), behavior: "instant" }); } // Radio stays where it was
     var target = up ? bottom : span, inst = instant() || (window.__lowfx && window.__lowfx()), t0 = performance.now(), top = target();
     window.scrollTo({ top: top, behavior: inst ? "instant" : "smooth" });
     (function wait() {
       // the address was changed some other way while gliding (Back, a tab): leave it to that
-      if (window.__route() !== from) { setBusy(false); return; }
+      if (window.__route() !== from) { window.__gliding = false; setBusy(false); return; }
       var now = target();
       if (now !== top) { top = now; window.scrollTo({ top: top, behavior: inst ? "instant" : "smooth" }); }
       if (inst || Math.abs(window.pageYOffset - top) <= 1 || performance.now() - t0 > 1000) {
         window.__glided = true;
+        if (!up) music.style.display = "none";
         window.__go(to);
         window.__glided = false;
         window.scrollTo({ top: up ? Math.max(0, de.scrollHeight - window.innerHeight) : 0, behavior: "instant" });
+        if (!up) addIndex();
+        setTimeout(function () { window.__gliding = false; }, 100); // after the landing's own scroll event
         setBusy(false); prevY = 0; gzone = ""; lastW = performance.now(); hold = lastW + (inst ? 0 : HOLD); note();
         return;
       }
       requestAnimationFrame(wait);
     })();
+  }
+
+  // puts the Index back under the Radio page once the landing has been painted, its artist cards a batch at a time so no one frame has to lay out all of them
+  function addIndex() {
+    var FIRST = 24, BATCH = 48;
+    function show() {
+      var cards = [].slice.call(music.querySelectorAll(".mx-card")), i;
+      for (i = FIRST; i < cards.length; i++) cards[i].style.display = "none";
+      music.style.animation = "none"; music.style.display = "";
+      i = FIRST;
+      (function more() {
+        for (var end = i + BATCH; i < end && i < cards.length; i++) cards[i].style.display = "";
+        if (i < cards.length) setTimeout(more, 30);
+        else if (window.__scrollFit) window.__scrollFit();
+      })();
+      if (window.__scrollFit) window.__scrollFit();
+    }
+    setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(show, { timeout: 500 }); else show(); }, 200);
   }
 
   // The Music Events button on PC: the same upward glide as scrolling there. False means switch pages the normal way.

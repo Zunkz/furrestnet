@@ -965,7 +965,7 @@
     var close = false, top = 0;
     var seen = function () { near = close && (scrolled || top < innerHeight - 2); if (near) check(); };
     new IntersectionObserver(function (es) { es.forEach(function (e) { close = e.isIntersecting; top = e.boundingClientRect.top; seen(); }); }, { rootMargin: "0px 0px 160px 0px" }).observe(root);
-    addEventListener("scroll", function () { if (!scrolled && pageYOffset > 0) { scrolled = true; seen(); } }, { passive: true });
+    addEventListener("scroll", function () { if (!scrolled && pageYOffset > 0 && !window.__gliding && !(window.__route && window.__route() === "events")) { scrolled = true; seen(); } }, { passive: true });
   } else near = true;
   check();
   addEventListener("hashchange", check);

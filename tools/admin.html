@@ -4590,11 +4590,14 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       wrap.appendChild(input); card.appendChild(wrap); f[key] = input;
     }
     function input(type, max) { var i = el("input"); i.type = type; if (max) i.maxLength = max; return i; }
-    var v = ev || {}, type = el("select"), when = "";
-    ["DJ set", "Show"].forEach(function (t) { var o = el("option", null, t); o.value = t; type.appendChild(o); });
-    if (v.start) when = new Date(v.start - new Date(v.start).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    var v = ev || {}, when = "", had = (v.type || "DJ set").split(", ");
+        if (v.start) when = new Date(v.start - new Date(v.start).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     add("title", "Name", input("text", 100), v.title || "");
-    add("type", "Type", type, v.type || "DJ set");
+    var typeRow = el("div", "meta", "Type"), types = ["DJ set", "Show", "Real World", "Virtual Reality"].map(function (t) {
+      var lab = el("label"), c = input("checkbox"); c.value = t; c.checked = had.indexOf(t) > -1; lab.style.marginLeft = "12px";
+      lab.appendChild(c); lab.appendChild(document.createTextNode(" " + t)); typeRow.appendChild(lab); return c;
+    });
+    card.appendChild(typeRow);
     add("start", "Date and time (your time zone)", input("datetime-local"), when);
     add("artists", "DJ or artists", input("text", 200), v.artists || "");
     add("tags", "Tagged artists from the Index (one per line)", el("textarea"), (v.tags || []).join("\n"));
@@ -4618,7 +4621,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       save.disabled = true;
       Promise.resolve([f.banner, f.icon].map(function (i) { return i.crop ? i.crop.out : ""; })).then(function (p) {
         var body = { id: v.id, start: start, banner: p[0], icon: p[1], removeIcon: removeIcon.checked, tags: f.tags.value.split("\n") };
-        ["title", "type", "artists", "place", "link", "details", "contact"].forEach(function (k) { body[k] = f[k].value; });
+        ["title", "artists", "place", "link", "details", "contact"].forEach(function (k) { body[k] = f[k].value; });
+        body.type = types.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }).join(", ");
         return api("/api/admin/events/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       }).then(function () {
         box.innerHTML = ""; toast(ev ? "Event saved." : "Event created."); loadEvents();

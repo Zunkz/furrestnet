@@ -16,7 +16,7 @@ window.FURREST_MOBILE_MQ =
       function (a) {
         if (
           !a.hasAttribute("data-scroll") &&
-          (a.getAttribute("data-v") || a.getAttribute("href")) === (v === "music" ? "radio" : v)
+          (a.getAttribute("data-v") || a.getAttribute("href")) === (v === "music" || v === "events" ? "radio" : v)
         )
           a.setAttribute("aria-current", "page");
         else a.removeAttribute("aria-current");
@@ -95,7 +95,7 @@ window.FURREST_MOBILE_MQ =
     contact = false;
   function place(v) {
     cur = v;
-    var pv = v === "music" ? "radio" : v;
+    var pv = v === "music" || v === "events" ? "radio" : v;
     links.forEach(function (l) {
       var on = l.dataset.v === pv;
       l.classList.toggle("act", on);
@@ -448,7 +448,7 @@ window.FURREST_MOBILE_MQ =
     }
     var l = null;
     links.forEach(function (x) {
-      if (x.dataset.v === (v === "music" ? "radio" : v)) l = x;
+      if (x.dataset.v === (v === "music" || v === "events" ? "radio" : v)) l = x;
     });
     var start = parseFloat(getComputedStyle(bub).left) || 0;
     place(v);

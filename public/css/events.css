@@ -259,3 +259,50 @@ main#events.view.ev-one{box-sizing:border-box;min-height:100vh;min-height:100dvh
 @media (max-width:640px){.ev-full>.ev-back{top:3px;left:0}}
 
 #ev-form .qbtn:hover,#ev-form .qbtn:focus-visible{transform:translateY(-3px) rotate(var(--tilt))}
+
+/* request form: several types can be ticked; link and contact share a row */
+#ev-form .ev-types{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+.ev-types>b{width:100%;font-weight:600;color:var(--soft)}
+.ev-types label{position:relative;margin:0;cursor:pointer}
+.ev-types input{position:absolute;opacity:0;width:1px;height:1px}
+.ev-types span{display:block;padding:8px 14px;color:#fff;border:3px solid rgba(var(--tc-edge),.55);background:rgba(var(--tc-c19),.7)}
+.ev-types input:checked+span{background:linear-gradient(135deg,rgb(var(--tc-accent)),rgb(var(--tc-accent2)));border-color:rgb(var(--tc-hi2))}
+.ev-types input:focus-visible+span{outline:2px solid #fff;outline-offset:2px}
+#ev-form>.fg:has(>[name=link]){grid-column:1}
+#ev-form>.fg:has(>[name=contact]){grid-column:2}
+
+/* type filter above the calendar */
+.ev-filter{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:12px}
+.ev-filter span{padding:6px 10px;font:400 15px "Digitalt","Figtree",sans-serif;letter-spacing:.04em;text-transform:uppercase}
+
+/* Event page with a banner: the panel is that banner blurred and dimmed; every border is the same blur, undimmed */
+#events .ev-full.ev-tinted{--dim:linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.62));background:var(--bn) center/cover}
+#events .ev-full.ev-tinted::before{background:var(--dim),var(--bn) center/cover}
+#events .ev-full.ev-tinted :is(.ev-type,.ev-count,.ev-link,.ev-art,.ev-facts){border:3px solid transparent;background:var(--dim) padding-box,var(--bn) center/cover border-box}
+#events .ev-full.ev-tinted .ev-link:is(:hover,:focus-visible){background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)) padding-box,var(--bn) center/cover border-box}
+#events .ev-full.ev-tinted .ev-icon{border:4px solid transparent;background:var(--bn) center/cover border-box}
+#events .ev-full.ev-tinted h4{position:relative;border:0;padding-bottom:9px}
+#events .ev-full.ev-tinted h4::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--bn) center/cover}
+/* loading shells: a band of gloss sweeps across each placeholder */
+.ev-gloss{position:relative;overflow:hidden;display:block;background-color:rgba(var(--tc-edge),.22)}
+.ev-gloss::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.2) 47%,rgba(255,255,255,.05) 55%,transparent 70%);transform:translateX(-100%);animation:ev-gloss 1.4s ease-in-out infinite}
+@keyframes ev-gloss{to{transform:translateX(100%)}}
+/* a picture can't carry the moving band itself, so the icon sweeps its background */
+img.ev-gloss{background-image:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.25) 50%,transparent 70%);background-size:300% 100%;animation:ev-gloss-bg 1.4s linear infinite}
+@keyframes ev-gloss-bg{from{background-position:100% 0}to{background-position:0 0}}
+.ev-shell{display:flex;gap:18px}
+.ev-shell>div{flex:1;min-width:0}
+.ev-sh-date{flex:none;width:76px;height:86px}
+.ev-sh-title{width:70%;height:36px;margin-bottom:14px}
+.ev-sh-line{width:45%;height:22px}
+.ev-sh-banner{width:100%;aspect-ratio:3/1}
+.ev-sh-page{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.ev-sh-text{height:18px;margin-top:14px;max-width:60ch}
+.ev-sh-text+.ev-sh-text{width:55%}
+.ev-sh-arts{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.ev-sh-art{width:160px;height:66px}
+.ev-sh-facts{height:140px}
+.ev-sh-btn{width:150px;height:44px;margin-top:12px}
+@media (min-width:821px){.ev-sh-page{grid-template-columns:minmax(0,1fr) 340px;gap:32px}}
+@media (prefers-reduced-motion:reduce){.ev-gloss,.ev-gloss::after{animation:none}}
+html.lowfx .ev-gloss,html.lowfx .ev-gloss::after{animation:none}

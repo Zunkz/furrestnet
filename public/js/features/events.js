@@ -132,7 +132,7 @@
     var info = el("div", "", h);
     el("h3", e.title, info);
     var meta = el("p", "", info); meta.className = "ev-meta";
-    if (e.type) el("span", e.type, meta).className = "ev-type";
+    if (e.type) e.type.split(", ").forEach(function (t) { el("span", t, meta).className = "ev-type"; });
     el("span", when.toLocaleDateString("en", { weekday: "long" }) + " at " + when.toLocaleTimeString("en", { timeStyle: "short" }), meta);
     if (e.place) el("p", e.place, info).className = "ev-place";
     if (e.icon) iconOf(e, h);
@@ -167,16 +167,57 @@
       if (left > 0) setTimeout(function () { if (chip.isConnected) tick(); }, left % 60000 || 60000);
     })();
   }
+  // glossy placeholder blocks, shown where something is still loading
+  function shell(cls, parent) { var n = el("i", "", parent); n.className = "ev-gloss " + cls; n.setAttribute("aria-hidden", "true"); return n; }
+  function cardShell(list) {
+    var c = el("div", "", list); c.className = "card ev-shell"; c.setAttribute("aria-hidden", "true");
+    shell("ev-sh-date", c);
+    var t = el("div", "", c); shell("ev-sh-title", t); shell("ev-sh-line", t);
+  }
+  function pageShell(card) {
+    card.setAttribute("aria-busy", "true");
+    shell("ev-sh-banner", card);
+    var body = el("div", "", card); body.className = "ev-body ev-sh-page";
+    var main = el("div", "", body);
+    ["ev-sh-title", "ev-sh-line", "ev-sh-text", "ev-sh-text"].forEach(function (k) { shell(k, main); });
+    var arts = el("div", "", main); arts.className = "ev-sh-arts";
+    for (var i = 0; i < 3; i++) shell("ev-sh-art", arts);
+    var side = el("div", "", body); shell("ev-sh-facts", side); shell("ev-sh-btn", side);
+  }
+  // keeps the gloss over a picture until it has arrived (or failed)
+  function until(img, holder) {
+    holder.classList.add("ev-gloss");
+    var done = function () { holder.classList.remove("ev-gloss"); };
+    img.addEventListener("load", done); img.addEventListener("error", done);
+  }
+  // A blurred copy of the banner, made once by shrinking it right down, for the panel and its borders to paint with
+  function tint(img, card) {
+    try {
+      var small = document.createElement("canvas"), out = document.createElement("canvas");
+      small.width = 24; small.height = 8; out.width = 240; out.height = 80;
+      small.getContext("2d").drawImage(img, 0, 0, 24, 8);
+      var g = out.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(small, 0, 0, 240, 80);
+      card.style.setProperty("--bn", "url(" + out.toDataURL("image/jpeg", 0.9) + ")");
+      card.classList.add("ev-tinted");
+    } catch (_) {}
+  }
   function fill(e, message) {
     page.innerHTML = "";
     var back = el("a", "Back", page); back.className = "ev-back"; back.insertAdjacentHTML("afterbegin", '<span class="arw arw-l" aria-hidden="true"></span> '); back.href = "music/events/";
     var card = el("article", "", page); card.className = "card ev-full";
     card.appendChild(back);
-    if (!e) { el("p", message, card).className = "ev-body"; return; }
+    if (!e) {
+      if (!loaded && !failed) pageShell(card); else el("p", message, card).className = "ev-body";
+      return;
+    }
     var banner = el("div", "", card); banner.className = "ev-banner";
     var pic = el("img", "", banner); pic.alt = "";
     pic.src = e.banner ? "api/events/banner?id=" + encodeURIComponent(e.id) : "assets/icons/embed-logo.png";
-    if (e.banner) banner.className += " ev-own";
+    if (e.banner) {
+      banner.className += " ev-own";
+      pic.addEventListener("load", function () { tint(pic, card); });
+      until(pic, banner);
+    }
     var body = el("div", "", card); body.className = "ev-body";
     var when = new Date(e.start);
     // the banner's own colours, blurred, glow behind the panel
@@ -185,11 +226,11 @@
       glow.setAttribute("aria-hidden", "true"); glow.src = pic.src;
     }
     var top = el("div", "", body); top.className = "ev-head";
-    if (e.icon) iconOf(e, top);
+    if (e.icon) { iconOf(e, top); until(top.lastChild, top.lastChild); }
     var heading = el("div", "", top); heading.className = "ev-htext";
     el("h3", e.title, heading);
     var chips = el("div", "", heading); chips.className = "ev-chips";
-    if (e.type) el("span", e.type, chips).className = "ev-type";
+    if (e.type) e.type.split(", ").forEach(function (t) { el("span", t, chips).className = "ev-type"; });
     countdown(when, el("span", "", chips));
     var cols = el("div", "", body); cols.className = "ev-cols";
     cols.appendChild(top);
@@ -208,7 +249,8 @@
     if (e.artists) el("p", e.artists, main).className = "ev-with";
     if (e.tags && e.tags.length) {
       var box = el("div", "", main); box.className = "ev-arts";
-      withArtists(function () { e.tags.forEach(function (t) { artistCard(t, box); }); });
+      e.tags.forEach(function () { shell("ev-sh-art", box); });
+      withArtists(function () { box.innerHTML = ""; e.tags.forEach(function (t) { artistCard(t, box); }); });
     }
     var row = el("div", "", side); row.className = "ev-actions";
     if (/^https?:/i.test(e.link)) {
@@ -245,7 +287,12 @@
   }
   function draw() {
     var y = month.getFullYear(), m = month.getMonth(), grid = $("grid"), list = $("list");
-    var inMonth = events.filter(function (e) { var d = new Date(e.start); return d.getFullYear() === y && d.getMonth() === m; });
+    // with types ticked, only events carrying at least one of them are shown; with none ticked, all are
+    var want = [].map.call($("filter").querySelectorAll("input:checked"), function (c) { return c.value; });
+    var inMonth = events.filter(function (e) {
+      var d = new Date(e.start), types = String(e.type || "").split(", ");
+      return d.getFullYear() === y && d.getMonth() === m && (!want.length || want.some(function (t) { return types.indexOf(t) > -1; }));
+    });
     $("month").textContent = month.toLocaleDateString("en", { month: "long", year: "numeric" });
     grid.innerHTML = list.innerHTML = "";
     ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(function (d) { el("b", d, grid); });
@@ -266,7 +313,8 @@
       };
     })(n);
     var shown = inMonth.filter(function (e) { return !day || new Date(e.start).getDate() === day; });
-    if (!shown.length) el("p", "No events.", list).className = "card";
+    if (!loaded && !failed) { cardShell(list); cardShell(list); }
+    else if (!shown.length) el("p", want.length ? "No matching events." : "No events.", list).className = "card";
     shown.forEach(function (e) {
       var card = el("article", "", list);
       card.className = "card ev-card";
@@ -300,6 +348,7 @@
   listBox.addEventListener("scroll", fade, { passive: true });
   if (window.ResizeObserver) new ResizeObserver(fade).observe(listBox);
   function move(by) { month = new Date(month.getFullYear(), month.getMonth() + by, 1); day = 0; draw(); }
+  $("filter").onchange = draw;
   $("prev").onclick = function () { move(-1); };
   $("next").onclick = function () { move(1); };
   draw();
@@ -426,6 +475,8 @@
   $("form").onsubmit = function (ev) {
     ev.preventDefault();
     var f = ev.target, b = f.querySelector("button[type=submit], button:not([type])"), data = Object.fromEntries(new FormData(f));
+    data.type = new FormData(f).getAll("type").join(", ");
+    if (!data.type) { $("status").textContent = "Pick at least one type."; return; }
     // names typed in full without picking a suggestion are tagged too
     data.tags = tags.slice();
     data.artists = parts().map(function (s) { return s.trim(); }).filter(function (s) {

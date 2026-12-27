@@ -10,6 +10,12 @@ import { sanitizeImage } from "./sanitize.js";
 //   GET  /api/events/icon?id=        its icon, the same way
 const KEY = "events.json";
 const MAX_PENDING = 100, MAX_PUBLISHED = 500;
+// an event can be several types at once, kept as "DJ set, Real World"
+const TYPES = ["DJ set", "Show", "Real World", "Virtual Reality"];
+const eventTypes = (v) => {
+  const picked = String(v || "").split(",").map((t) => t.trim());
+  return TYPES.filter((t) => picked.includes(t)).join(", ");
+};
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 // The number in an event's address (/music/events/<number>). Events saved before numbers existed get one worked out from their id, so it never changes.
 const withNum = (e) => (e.num ? e : { ...e, num: 100000 + (parseInt(String(e.id).slice(0, 8), 16) || 0) % 900000 });
@@ -97,7 +103,7 @@ export async function onEvents(request, env) {
   const e = {
     id: crypto.randomUUID(),
     title: clean(b.title, 100),
-    type: ["DJ set", "Show"].includes(b.type) ? b.type : "",
+    type: eventTypes(b.type),
     artists: clean(b.artists, 200),
     tags: [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => clean(t, 100)).filter(Boolean))].slice(0, 20),
     start: Number(b.start),
@@ -140,7 +146,7 @@ export async function saveEvent(env, b) {
   const id = String(b.id || "");
   const f = {
     title: clean(b.title, 100),
-    type: ["DJ set", "Show"].includes(b.type) ? b.type : "",
+    type: eventTypes(b.type),
     artists: clean(b.artists, 200),
     tags: [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => clean(t, 100)).filter(Boolean))].slice(0, 20),
     start: Number(b.start),
