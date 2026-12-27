@@ -53,11 +53,15 @@ export async function serveEventImage(request, env, isAdmin) {
   if (!live && !(data.pending.some((e) => e.id === id && e[kind]) && (await isAdmin()))) return none;
   const obj = await env.ASSET_STORE.get(imageKey(kind, id));
   if (!obj) return none;
+  // a replaced picture keeps its address, so browsers ask every time and get a short 304 while it is unchanged
+  const tag = obj.httpEtag, had = request.headers.get("if-none-match") || "";
+  if (live && had.split(",").some((t) => t.trim().replace(/^W\//, "") === tag)) return new Response(null, { status: 304, headers: { etag: tag, "cache-control": "public, no-cache" } });
   const pic = sanitizeImage(new Uint8Array(await obj.arrayBuffer()));
   if (!pic) return none;
   return new Response(pic.bytes, { headers: {
     "content-type": pic.type,
-    "cache-control": live ? "public, max-age=300" : "private, no-store",
+    "cache-control": live ? "public, no-cache" : "private, no-store",
+    etag: tag,
     "x-content-type-options": "nosniff",
     "content-security-policy": "default-src 'none'; sandbox",
   } });

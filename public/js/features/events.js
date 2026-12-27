@@ -190,6 +190,30 @@
     var done = function () { holder.classList.remove("ev-gloss"); };
     img.addEventListener("load", done); img.addEventListener("error", done);
   }
+  // each border paints the panel's own blur, shifted so it lines up with the part of the panel it sits on
+  function align(card) {
+    var cs = getComputedStyle(card, "::before"), px = parseFloat(cs.left) || 0, py = parseFloat(cs.top) || 0;
+    var w = card.clientWidth - px - (parseFloat(cs.right) || 0), h = card.clientHeight - py - (parseFloat(cs.bottom) || 0);
+    var k = Math.max(w / 240, h / 80), bw = 240 * k, bh = 80 * k;
+    [].forEach.call(card.querySelectorAll(".ev-type,.ev-count,.ev-link,.ev-art,.ev-facts,.ev-icon,h4"), function (n) {
+      var x = 0, y = 0;
+      for (var a = n; a && a !== card; a = a.offsetParent) {
+        x += a.offsetLeft; y += a.offsetTop;
+        if (a !== n) { x += a.clientLeft; y += a.clientTop; }
+      }
+      if (n.tagName === "H4") y += n.offsetHeight - 3;
+      n.style.setProperty("--bs", bw + "px " + bh + "px");
+      n.style.setProperty("--bp", (px + (w - bw) / 2 - x) + "px " + (py + (h - bh) / 2 - y) + "px");
+    });
+  }
+  // lines the borders up now, and again whenever the page's layout changes
+  function follow(card) {
+    var again = function () { if (card.isConnected) align(card); };
+    again();
+    if (window.ResizeObserver) new ResizeObserver(again).observe(card);
+    new MutationObserver(again).observe(card, { childList: true, subtree: true });
+    if (document.fonts) document.fonts.ready.then(again);
+  }
   // A blurred copy of the banner, made once by shrinking it right down, for the panel and its borders to paint with
   function tint(img, card) {
     try {
@@ -199,6 +223,7 @@
       var g = out.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(small, 0, 0, 240, 80);
       card.style.setProperty("--bn", "url(" + out.toDataURL("image/jpeg", 0.9) + ")");
       card.classList.add("ev-tinted");
+      follow(card);
     } catch (_) {}
   }
   function fill(e, message) {
