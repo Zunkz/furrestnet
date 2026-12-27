@@ -234,6 +234,7 @@
   function canDown(t) {
     var pill = document.getElementById("pill");
     if (/\/events\/\d+\/?$/i.test(location.pathname)) return false; // a single event's page stays put
+    if (/^#request/.test(location.hash)) return false; // so does the request page
     if (busy || !events || window.__route() !== "events" || window.pageYOffset < de.scrollHeight - window.innerHeight - 2) return false;
     if (document.querySelector("dialog[open]") || (pill && pill.classList.contains("open")) || skip(t)) return false;
     // the event list scrolls on its own: reaching its end doesn't leave the page

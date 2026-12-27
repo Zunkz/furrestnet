@@ -431,12 +431,14 @@
   }
   // the request form opens in a popup window; the X, Escape or a click outside closes it
   var dlg = $("dlg"), pressedOutside = false;
-  // Requesting opens a new tab: a mock-up of the event page that is filled in place (#request).
+  // Requesting opens in the same window: a mock-up of the event page that is filled in place (#request).
   var making = /^#request(=|$)/.test(location.hash);
   $("ask").onclick = function () {
     var date = $("form").elements.date.value;
-    window.open(home() + "#request" + (date ? "=" + date : ""), "_blank");
+    location.assign(home() + "#request" + (date ? "=" + date : ""));
   };
+  // the page is set up as it loads, so going into or out of #request loads it again (Back button included)
+  window.addEventListener("hashchange", function () { if (/^#request(=|$)/.test(location.hash) !== making) location.reload(); });
   $("close").onclick = function () { if (making) location.href = home(); else dlg.close(); };
   if (making) {
     view.classList.add("ev-making");

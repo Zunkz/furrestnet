@@ -364,3 +364,5 @@ html.lowfx .ev-gloss,html.lowfx .ev-gloss::after{animation:none}
 #events #ev-form.ev-live [name=title]{border-color:transparent;border-bottom-color:rgba(var(--tc-edge),.8);padding-left:0}
 #events #ev-form.ev-live .ev-facts{align-items:flex-start;transform:none;clip-path:none}
 .ev-live .ev-facts>div>strong{font-size:22px}
+/* nothing to scroll down into while requesting */
+html:has(#events.ev-making.on) .view:not(#events){display:none!important}
