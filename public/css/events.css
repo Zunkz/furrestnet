@@ -617,3 +617,13 @@ html:has(#events.ev-making.on) .view:not(#events){display:none!important}
 }
 #events #ev-form.ev-live .ev-cropping{background:none}
 #events #ev-form.ev-live.ev-tinted .ev-body{background:linear-gradient(transparent,rgba(var(--tc-panel),.8) 60px)}
+/* wide screens: one event's panel sits with the same gap above (to the menu) and below; only panels that reach under the logo start lower */
+@media (min-width:1121px){
+#events>.wrap.ev-page{--left:calc(64px + (100vw - max(1120px,150dvh))/2);--gap:clamp(22px,22px + (250px - var(--left))*100,40px);display:flex;flex-direction:column;justify-content:center;min-height:calc(100dvh - 82px);padding-top:var(--gap);padding-bottom:calc(var(--gap) + 4px)}
+#events>.wrap.ev-page>.ev-full{margin-top:0;margin-bottom:0}
+}
+/* the title sits level with the icon beside it */
+@media (min-width:641px){
+#events .ev-page>.ev-full:not(.ev-release) .ev-head:has(.ev-icon) .ev-htext{padding-top:0}
+#events .ev-page>.ev-full:not(.ev-release) .ev-head:has(.ev-icon) h3{min-height:148px;align-content:center;margin:0}
+}
