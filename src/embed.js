@@ -112,7 +112,7 @@ export async function addEmbed(res, request, env, event) {
           if (card_) image = origin + BANNER_PATH + "?artist=" + encodeURIComponent("event:" + e.id) + "&v=" + card_;
           else if (e.v) {
             // no card drawn yet: the uploaded banner
-            image = origin + "/api/events/banner?id=" + encodeURIComponent(e.id) + "&v=" + e.v;
+            image = origin + "/api/events/banner?id=" + encodeURIComponent(e.pic || e.id) + "&v=" + e.v;
             size = false;
           }
         }

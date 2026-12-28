@@ -821,6 +821,14 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
 .evedit .evtypes input:checked + span { color: #fff; background: linear-gradient(135deg, var(--coral), var(--coral2)); border-color: var(--lav); }
 .evedit .evtypes input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
 .evedit .evtags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.evdates { display: grid; gap: 12px; margin-top: 4px; }
+.evdates .evdate { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px 12px; padding: 12px 14px; border: 1px solid var(--line); background: var(--inset); }
+.evdates .evwide { grid-column: 1 / -1; }
+.evdates .evdacts { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.evdates .evgone { opacity: 0.65; }
+.evstops { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.evstops .evgone { text-decoration: line-through; }
+@media (max-width: 760px) { .evdates .evdate { grid-template-columns: minmax(0, 1fr); } }
 .evedit .evnow { display: block; max-width: 100%; max-height: 110px; margin: 6px 0; }
 @media (max-width: 700px) {
   .evedit > .half { grid-column: 1 / -1; }
@@ -1042,6 +1050,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
         </div>
         <input class="field" id="evSearch" type="search" placeholder="Search name, artist or place" aria-label="Search events" />
         <button class="btn pri sm" id="evNew" type="button">New event</button>
+        <button class="btn pri sm" id="evNewTour" type="button">New tour</button>
       </div>
       <div id="evForm"></div>
       <div class="evlist rows" id="evList"></div>
@@ -4824,15 +4833,31 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
   /* ---------- events ---------- */
   var evData = null, evView = "", evOpen = null; // evOpen: the form on screen, { id, row, changed }
   var EV_VIEWS = { req: "Requests", up: "Upcoming", past: "Past" };
+  // the dates of a tour are listed as one entry, which stands for all of them ("stops"); it sorts by its next date
+  function evTours(list, cut) {
+    var tours = {}, out = [];
+    list.slice().sort(function (a, b) { return a.start - b.start; }).forEach(function (e) {
+      if (!e.tour) return out.push(e);
+      if (!tours[e.tour]) out.push(tours[e.tour] = Object.assign({}, e, { id: e.tour, num: e.tourNum, place: "", link: "", artists: "", cancelled: false, stops: [] }));
+      tours[e.tour].stops.push(e);
+    });
+    Object.keys(tours).forEach(function (k) {
+      var t = tours[k], next = t.stops.filter(function (s) { return s.start >= cut; })[0] || t.stops[t.stops.length - 1];
+      t.start = next.start; t.tags = [];
+      t.stops.forEach(function (s) { (s.tags || []).concat(s.artists || []).forEach(function (n) { if (t.tags.indexOf(n) < 0) t.tags.push(n); }); });
+    });
+    return out.sort(function (a, b) { return a.start - b.start; });
+  }
   function evGroups() {
     // an event counts as past half a day after it starts, so tonight's show stays under Upcoming
-    var cut = Date.now() - 432e5, pub = evData.published.slice().sort(function (a, b) { return a.start - b.start; });
+    var cut = Date.now() - 432e5, pub = evTours(evData.published, cut);
     return {
-      req: evData.pending.slice().sort(function (a, b) { return a.start - b.start; }),
+      req: evTours(evData.pending, cut),
       up: pub.filter(function (e) { return e.start >= cut; }),
       past: pub.filter(function (e) { return e.start < cut; }).reverse()
     };
   }
+  function evWhen(ev) { return new Date(ev.start).toLocaleString(undefined, { timeZone: venueZone(ev) || undefined, weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }); }
   function loadEvents() {
     api("/api/admin/events").then(function (d) {
       evData = d;
@@ -4859,7 +4884,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       b.textContent = EV_VIEWS[k] + " (" + groups[k].length + ")"; b.setAttribute("aria-selected", String(k === evView));
     });
     var found = groups[evView].filter(function (e) {
-      return !q || [e.title, e.type, String(e.type || "").split(", ").map(evTypeName).join(" "), e.place, e.artists, (e.tags || []).join(" ")].join(" ").toLowerCase().indexOf(q) > -1;
+      return !q || [e.title, e.type, String(e.type || "").split(", ").map(evTypeName).join(" "), e.place, (e.stops || []).map(function (s) { return s.place; }).join(" "), e.artists, (e.tags || []).join(" ")].join(" ").toLowerCase().indexOf(q) > -1;
     });
     found.forEach(function (ev) {
       var row = eventRow(ev, evView === "req"); list.appendChild(row);
@@ -4881,13 +4906,26 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     });
     if (!ev.banner && !ev.icon) pic.textContent = new Date(ev.start).toLocaleDateString("en-US", { timeZone: venueZone(ev) || undefined, month: "short", day: "numeric" });
     info.appendChild(el("h4", "", ev.title));
-    var when = el("div", "evwhen", new Date(ev.start).toLocaleString(undefined, { timeZone: venueZone(ev) || undefined, weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
-    when.appendChild(el("span", "", eventAway(ev.start))); info.appendChild(when);
+    if (ev.stops) {
+      var stops = el("ul", "evstops");
+      ev.stops.forEach(function (s) {
+        var li = el("li", s.cancelled ? "evgone" : ""), t = el("span", "evwhen", evWhen(s));
+        li.appendChild(t); li.appendChild(document.createTextNode(" " + (s.place || "")));
+        var plays = (s.tags || []).concat(s.artists || []).filter(Boolean).join(", ");
+        if (plays) li.appendChild(el("div", "", plays));
+        if (s.link && /^https?:/i.test(s.link)) { var a = el("a", "", s.link); a.href = s.link; a.target = "_blank"; a.rel = "noopener noreferrer"; li.appendChild(a); }
+        stops.appendChild(li);
+      });
+      info.appendChild(stops);
+    } else {
+      var when = el("div", "evwhen", evWhen(ev));
+      when.appendChild(el("span", "", eventAway(ev.start))); info.appendChild(when);
+    }
     var kinds = el("div", "evkinds");
     String(ev.type || "").split(", ").filter(Boolean).forEach(function (t) { kinds.appendChild(el("span", "", evTypeName(t))); });
     info.appendChild(kinds);
     var who = (ev.tags || []).concat(ev.artists || []).filter(Boolean).join(", ");
-    if (who) info.appendChild(el("div", "", who));
+    if (who && !ev.stops) info.appendChild(el("div", "", who));
     if (ev.place) info.appendChild(el("div", "", ev.place));
     // a request is shown in full, since it has to be checked before it goes live
     if (ev.details || ev.link || ev.contact) {
@@ -4904,15 +4942,15 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     function button(label, cls, run) { var b = el("button", "btn sm" + (cls || ""), label); b.type = "button"; b.addEventListener("click", function () { run(b); }); acts.appendChild(b); }
     function send(action, done, b) {
       b.disabled = true;
-      api("/api/admin/events/" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: ev.id }) })
+      api("/api/admin/events/" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ev.stops ? { tour: ev.id } : { id: ev.id }) })
         .then(function () { toast(done); loadEvents(); }, function (e) { if (e.status === 401) show("login"); else toast(e.message, true); loadEvents(); });
     }
-    if (pending) button("Approve", " pri", function (b) { send("approve", "Event approved.", b); });
+    if (pending) button("Approve", " pri", function (b) { send("approve", ev.stops ? "Tour approved." : "Event approved.", b); });
     button("Edit", "", function () { eventForm(ev, row); });
     if (!pending && ev.num) button("View", "", function () { window.open("/music/events/" + ev.num, "_blank", "noopener"); });
     button(pending ? "Reject" : "Remove", " danger", function (b) {
-      if (!confirm("Delete \u201c" + ev.title + "\u201d? This can't be undone.")) return;
-      send("remove", pending ? "Request rejected." : "Event removed.", b);
+      if (!confirm("Delete \u201c" + ev.title + "\u201d" + (ev.stops ? " and all " + ev.stops.length + " of its dates" : "") + "? This can't be undone.")) return;
+      send("remove", pending ? "Request rejected." : ev.stops ? "Tour removed." : "Event removed.", b);
     });
     row.appendChild(pic); row.appendChild(info); row.appendChild(acts);
     return row;
@@ -4984,13 +5022,14 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     again.addEventListener("click", function () { open(file); });
   }
   // the create/edit form; no event means a new one
-  function eventForm(ev, row) {
+  function eventForm(ev, row, newTour) {
+    var tour = !!(newTour || ev && ev.stops);
     if (evOpen && ev && evOpen.id === ev.id) return;
     if (!closeEventForm()) return;
     var box = $("#evForm");
     var v0 = ev || {};
     var card = el("div", "dpanel fr evedit"), f = {};
-    card.appendChild(el("h3", "dig", ev ? "Edit event" : "New event"));
+    card.appendChild(el("h3", "dig", (ev ? "Edit " : "New ") + (tour ? "tour" : "event")));
     var open = { id: ev ? ev.id : "", row: row || null, card: card, changed: false };
     function changed() { open.changed = true; }
     card.addEventListener("input", changed); card.addEventListener("change", changed);
@@ -5003,11 +5042,22 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       return wrap;
     }
     // tagged artists: type to search the Index, Enter or Add to tag, press a tag to take it off
-    var tags = (v0.tags || []).slice(), known = {};
-    function artistPicker() {
-      var wrap = el("div", "meta", "Tagged artists"), line = el("div"), box = el("input", "field"), list = el("datalist"), add1 = el("button", "btn sm", "Add"), chips = el("div", "evtags");
+    // (for a tour, "tags" are the artists on every date; each date keeps its own others)
+    var every = tour ? ((v0.stops || [])[0] || { tags: [] }).tags.filter(function (t) { return v0.stops.length > 1 && v0.stops.every(function (s) { return (s.tags || []).indexOf(t) > -1; }); }) : v0.tags;
+    var tags = (every || []).slice(), known = {}, list = el("datalist"), draws = [];
+    list.id = "evNames"; card.appendChild(list);
+    api("/api/admin/artists").then(function (d) {
+      var gone = {}; d.removed.forEach(function (n) { gone[n.toLowerCase()] = 1; });
+      d.base.filter(function (r) { return !gone[r[0].toLowerCase()]; }).concat(d.added).forEach(function (r) {
+        known[r[0].toLowerCase()] = r[0];
+        var o = el("option"); o.value = r[0]; list.appendChild(o);
+      });
+      draws.forEach(function (f) { f(); });
+    }, function () {});
+    function artistPicker(parent, label, tags) {
+      var wrap = el("div", "meta", label), line = el("div"), box = el("input", "field"), add1 = el("button", "btn sm", "Add"), chips = el("div", "evtags");
       line.style.cssText = "display:flex;gap:8px;margin-top:4px"; box.style.flex = "1"; box.style.minWidth = "0";
-      list.id = "evNames"; box.setAttribute("list", "evNames"); box.placeholder = "Search the Artist Index"; box.setAttribute("aria-label", "Tag an artist"); add1.type = "button";
+      box.setAttribute("list", "evNames"); box.placeholder = "Search the Artist Index"; box.setAttribute("aria-label", "Tag an artist"); add1.type = "button";
       function draw() {
         chips.innerHTML = "";
         tags.forEach(function (t, i) {
@@ -5026,18 +5076,36 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       add1.addEventListener("click", take);
       box.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); take(); } });
       line.appendChild(box); line.appendChild(add1);
-      [line, list, chips].forEach(function (n) { wrap.appendChild(n); });
-      card.appendChild(wrap); draw();
-      api("/api/admin/artists").then(function (d) {
-        var gone = {}; d.removed.forEach(function (n) { gone[n.toLowerCase()] = 1; });
-        d.base.filter(function (r) { return !gone[r[0].toLowerCase()]; }).concat(d.added).forEach(function (r) {
-          known[r[0].toLowerCase()] = r[0];
-          var o = el("option"); o.value = r[0]; list.appendChild(o);
-        });
-        draw();
-      }, function () {});
+      [line, chips].forEach(function (n) { wrap.appendChild(n); });
+      parent.appendChild(wrap); draws.push(draw); draw();
       return take;
     }
+    // a time as the date box wants it, read at the venue
+    function localTime(e) { var at = venueDate(e.start, venueZone(e)); return new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+    // the dates of a tour, first to last; one that is taken off here goes when the tour is saved
+    var rows = [], datesBox = el("div", "evdates"), addDate = el("button", "btn sm", "Add date");
+    function dateRow(s) {
+      var r = { id: s.id || "", tags: (s.tags || []).filter(function (t) { return tags.indexOf(t) < 0; }), box: el("div", "evdate") };
+      function field(key, label, input, value, cls) {
+        var w = el("label", "meta" + (cls || ""), label); input.className = "field"; input.style.cssText = "display:block;width:100%;margin:4px 0 0"; input.value = value || "";
+        w.appendChild(input); r.box.appendChild(w); r[key] = input;
+      }
+      field("start", "Date and time", input("datetime-local"), s.start ? localTime(s) : "");
+      field("place", "Place", input("text", 120), s.place);
+      field("link", "Ticket link", input("url", 300), s.link);
+      r.take = artistPicker(r.box, "Artists on this date", r.tags); r.box.lastChild.className = "meta evwide";
+      field("artists", "Other performers (plain text, not linked)", input("text", 200), s.artists, " evwide");
+      var acts = el("div", "evdacts"), lab = el("label", "meta"), off = input("checkbox"), rm = el("button", "btn sm danger", "Remove date");
+      off.checked = !!s.cancelled; r.off = off; lab.appendChild(off); lab.appendChild(document.createTextNode(" Cancelled")); rm.type = "button";
+      function dim() { r.box.classList.toggle("evgone", off.checked); }
+      off.addEventListener("change", dim); dim();
+      rm.addEventListener("click", function () { rows.splice(rows.indexOf(r), 1); r.box.remove(); changed(); count(); });
+      acts.appendChild(lab); acts.appendChild(rm); r.box.appendChild(acts);
+      rows.push(r); datesBox.appendChild(r.box); count();
+      return r;
+    }
+    function count() { addDate.disabled = rows.length >= 20; rows.forEach(function (r) { r.box.lastChild.lastChild.disabled = rows.length < 2; }); }
+    addDate.type = "button"; addDate.addEventListener("click", function () { dateRow({}).start.focus(); changed(); });
     // a picture box: what the event has now, the file picker, then the crop preview
     function picture(kind, label, has) {
       var cell = el("div", "half"), title = kind === "banner" ? "Banner" : "Icon";
@@ -5052,21 +5120,25 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     }
     function input(type, max) { var i = el("input"); i.type = type; if (max) i.maxLength = max; return i; }
     var v = ev || {}, when = "", had = (v.type || "DJ set").split(", ");
-        if (v.start) { var at = venueDate(v.start, venueZone(v)); when = new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+    if (v.start && !tour) when = localTime(v);
     add("title", "Name", input("text", 100), v.title || "");
-    var typeRow = el("div", "meta", "Type"), typeBox = el("div", "evtypes"), types = ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"].map(function (t) {
+    var typeRow = el("div", "meta", "Type"), typeBox = el("div", "evtypes"), types = (tour ? ["DJ set", "Show", "Real World", "Virtual Reality"] : ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"]).map(function (t) {
       var lab = el("label"), c = el("input"); c.type = "checkbox"; c.value = t; c.checked = had.indexOf(t) > -1;
       lab.appendChild(c); lab.appendChild(el("span", "", evTypeName(t))); typeBox.appendChild(lab); return c;
     });
     typeRow.appendChild(typeBox); card.appendChild(typeRow);
-    section("When and where");
+    if (tour) {
+      section("Dates"); card.appendChild(datesBox); card.appendChild(addDate); addDate.style.justifySelf = "start";
+      (v.stops || [{}, {}]).forEach(dateRow);
+    } else section("When and where");
     var startRow = add("start", "Date and time (venue's for in-person, otherwise yours)", input("datetime-local"), when); startRow.className = "meta half";
     var placeRow = add("place", "Place", input("text", 120), v.place || ""); placeRow.className = "meta half";
-    section("Lineup");
-    var takeTyped = artistPicker();
-    add("artists", "Other performers (plain text, not linked)", input("text", 200), v.artists || "");
+    section(tour ? "Lineup for every date" : "Lineup");
+    var takeTyped = artistPicker(card, "Tagged artists", tags);
+    var alsoRow = add("artists", "Other performers (plain text, not linked)", input("text", 200), v.artists || "");
     section("About");
-    add("link", "Link", input("url", 300), v.link || "");
+    var linkRow = add("link", "Link", input("url", 300), v.link || "");
+    if (tour) [startRow, placeRow, alsoRow, linkRow].forEach(function (n) { n.remove(); });
     add("details", "Details", el("textarea"), v.details || "");
     add("contact", "Contact (never shown publicly)", input("text", 100), v.contact || "");
     section("Pictures");
@@ -5089,11 +5161,12 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     eventCropInput(f.icon, "Icon", 500, 500, "image/png");
     var removeIcon = input("checkbox");
     if (v.icon) { var lab = el("label", "meta"); lab.appendChild(removeIcon); lab.appendChild(document.createTextNode(" Remove the current icon")); iconCell.appendChild(lab); }
-    var acts = el("div", "dacts"), save = el("button", "btn pri sm", ev ? "Save changes" : "Create event"), cancel = el("button", "btn sm", "Cancel");
+    var acts = el("div", "dacts"), save = el("button", "btn pri sm", ev ? "Save changes" : tour ? "Create tour" : "Create event"), cancel = el("button", "btn sm", "Cancel");
     save.type = cancel.type = "button"; acts.appendChild(save); acts.appendChild(cancel); card.appendChild(acts);
     cancel.addEventListener("click", function () { open.changed = false; closeEventForm(); });
     save.addEventListener("click", function () {
       var type = types.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }).join(", ");
+      if (tour) return saveTour(type);
       if (isRelease()) f.place.value = "";
       var start = venueStart(f.start.value, venueZone({ type: type, place: f.place.value }));
       if (!f.title.value.trim() || !start) { toast("Give the event a name and a date.", true); return; }
@@ -5114,6 +5187,26 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
         if (e.status === 401) show("login"); else toast(e.message || "Couldn't save the event.", true);
       });
     });
+    function saveTour(type) {
+      takeTyped(); rows.forEach(function (r) { r.take(); });
+      var dates = rows.map(function (r) {
+        return { id: r.id, start: venueStart(r.start.value, venueZone({ type: type, place: r.place.value })), place: r.place.value, link: r.link.value, artists: r.artists.value, cancelled: r.off.checked,
+          tags: tags.concat(r.tags.filter(function (t) { return tags.indexOf(t) < 0; })) };
+      });
+      if (!f.title.value.trim() || !dates.every(function (d) { return d.start; })) { toast("Give the tour a name, and every date a day and time.", true); return; }
+      save.disabled = true;
+      api("/api/admin/events/tour", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+        tour: v.id, title: f.title.value, type: type, details: f.details.value, contact: f.contact.value, dates: dates,
+        banner: f.banner.crop ? f.banner.crop.out : "", icon: f.icon.crop ? f.icon.crop.out : "", removeIcon: removeIcon.checked
+      }) }).then(function () {
+        card.remove(); if (evOpen === open) evOpen = null;
+        if (!ev) evView = dates.some(function (d) { return d.start >= Date.now() - 432e5; }) ? "up" : "past";
+        toast(ev ? "Tour saved." : "Tour created."); loadEvents();
+      }).catch(function (e) {
+        save.disabled = false;
+        if (e.status === 401) show("login"); else toast(e.message || "Couldn't save the tour.", true);
+      });
+    }
     // editing happens where the event is; a new one opens above the list
     if (row) { row.hidden = true; row.parentNode.insertBefore(card, row); } else box.appendChild(card);
     evOpen = open;
@@ -5127,6 +5220,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
   });
   $("#evSearch").addEventListener("input", renderEvents);
   $("#evNew").addEventListener("click", function () { eventForm(null); });
+  $("#evNewTour").addEventListener("click", function () { eventForm(null, null, true); });
   $("#tabEvents").addEventListener("click", function () { setTab("events"); loadEvents(); });
 
   /* ---------- artist submissions ---------- */

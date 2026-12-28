@@ -17,7 +17,7 @@ import { describeBlacklist, saveBlacklist } from "./blocklist.js";
 import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
 import { whoFrom, cleanNote, logChange, readLog, listVersions, getVersion, isKind } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
-import { describeEvents, changeEvent, saveEvent, eventCards } from "./events.js";
+import { describeEvents, changeEvent, saveEvent, saveTour, eventCards } from "./events.js";
 import { describeTakedowns, takedownProof, dismissTakedown } from "./takedown.js";
 import { suggestArtist, playlistArtists, spotifyMatches, spotifyProfile, spotifyItem } from "./lookup.js";
 import { describeAnalytics } from "./analytics.js";
@@ -407,13 +407,24 @@ export async function handleAdmin(request, env) {
       return json({ error: "Something went wrong: " + (e && e.message) }, 500);
     }
   }
+  if (route === "events/tour" && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const r = await saveTour(env, body || {});
+      if (r.error) return json({ error: r.error }, r.status || 400);
+      await logChange(env, { kind: "submission", summary: (body.tour ? "Edited tour: " : "Created tour: ") + r.title, from: whoFrom(request) });
+      return json(r);
+    } catch (e) {
+      return json({ error: "Something went wrong: " + (e && e.message) }, 500);
+    }
+  }
   if ((route === "events/approve" || route === "events/remove") && request.method === "POST") {
     try {
       const body = await request.json();
       const action = route.split("/")[1];
-      const r = await changeEvent(env, action, String(body.id || ""));
+      const r = await changeEvent(env, action, String(body.id || ""), String(body.tour || ""));
       if (r.error) return json({ error: r.error }, r.status || 400);
-      await logChange(env, { kind: "submission", summary: (action === "approve" ? "Approved event: " : "Removed event: ") + r.title, from: whoFrom(request) });
+      await logChange(env, { kind: "submission", summary: (action === "approve" ? "Approved " : "Removed ") + (body.tour ? "tour: " : "event: ") + r.title, from: whoFrom(request) });
       return json(r);
     } catch (e) {
       return json({ error: "Something went wrong: " + (e && e.message) }, 500);

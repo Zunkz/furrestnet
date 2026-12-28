@@ -5,6 +5,9 @@
 //   POST /api/admin/events/approve   { id }
 //   POST /api/admin/events/remove    { id }  rejects a request or takes an event off the calendar
 //   POST /api/admin/events/save      { id?, title, type, start, ... }  creates an event (straight onto the calendar) or edits one
+//   POST /api/admin/events/tour      { tour?, title, type, ..., dates: [{ id?, start, place, link, tags, artists, cancelled }] }  creates or edits a whole tour
+//   (approve and remove also take { tour } for every date of a tour at once)
+//   A tour is several events, one per date, sharing "tour" (its id, which its pictures are kept under) and "tourNum" (its page's number).
 //   GET  /api/events/banner?id=      an event's banner; until the event is approved, only the admin can see it
 //   GET  /api/events/icon?id=        its icon, the same way
 import { sanitizeImage } from "./sanitize.js";
@@ -15,7 +18,8 @@ import { dropBanner } from "./banners.js";
 const KEY = "events.json";
 const MAX_PENDING = 100, MAX_PUBLISHED = 500;
 // an event can be several types at once, kept as "DJ set, Real World"
-const TYPES = ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"];
+const TYPES = ["DJ set", "Show", "Song release", "Tour", "Real World", "Virtual Reality"];
+const MAX_DATES = 20; // in one tour
 const eventTypes = (v) => {
   const picked = String(v || "").split(",").map((t) => t.trim());
   return TYPES.filter((t) => picked.includes(t)).join(", ");
@@ -24,13 +28,14 @@ const json = (o, status = 200) => new Response(JSON.stringify(o), { status, head
 // The number in an event's address (/music/events/<number>). Events saved before numbers existed get one worked out from their id, so it never changes.
 const withNum = (e) => (e.num ? e : { ...e, num: 100000 + (parseInt(String(e.id).slice(0, 8), 16) || 0) % 900000 });
 const newNum = (d) => {
-  const used = new Set([...d.pending, ...d.published].map((x) => x.num));
+  const used = new Set([...d.pending, ...d.published].flatMap((x) => [x.num, x.tourNum]));
   let n;
   do n = 100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000; while (used.has(n));
   return n;
 };
 // Banners: the request form shrinks the picture first, so anything bigger than this didn't come from it.
 const BANNER_MAX = 1024 * 1024, BODY_MAX = 2000000;
+const picId = (e) => e.tour || e.id; // a tour's dates share its pictures
 const imageKey = (kind, id) => "event-" + kind + "s/" + id; // kind: "banner" or "icon"
 function readImage(s) {
   const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+=*)$/.exec(String(s));
@@ -44,7 +49,11 @@ function readImage(s) {
 }
 
 async function dropImages(env, e) {
-  for (const kind of ["banner", "icon"]) if (e[kind]) await env.ASSET_STORE.delete(imageKey(kind, e.id));
+  // a tour's pictures go with its last date
+  const { data } = e.tour ? await read(env) : { data: null };
+  if (!data || !data.pending.concat(data.published).some((x) => x.tour === e.tour)) {
+    for (const kind of ["banner", "icon"]) if (e[kind]) await env.ASSET_STORE.delete(imageKey(kind, picId(e)));
+  }
   await dropBanner(env, "event:" + e.id);
 }
 
@@ -55,8 +64,8 @@ export async function serveEventImage(request, env, isAdmin) {
   const kind = url.pathname.endsWith("/icon") ? "icon" : "banner";
   // the picture is fetched alongside the list, but only used once the check below has passed
   const [{ data }, obj] = await Promise.all([read(env), /^[0-9a-f-]{36}$/.test(id) ? env.ASSET_STORE.get(imageKey(kind, id)) : null]);
-  const live = data.published.some((e) => e.id === id && e[kind]);
-  if (!live && !(data.pending.some((e) => e.id === id && e[kind]) && (await isAdmin()))) return none;
+  const live = data.published.some((e) => picId(e) === id && e[kind]);
+  if (!live && !(data.pending.some((e) => picId(e) === id && e[kind]) && (await isAdmin()))) return none;
   if (!obj) return none;
   // a replaced picture keeps its address, so browsers ask every time and get a short 304 while it is unchanged
   const tag = obj.httpEtag, had = request.headers.get("if-none-match") || "";
@@ -73,6 +82,16 @@ export async function serveEventImage(request, env, isAdmin) {
 }
 
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
+const cleanTags = (v) => [...new Set((Array.isArray(v) ? v : []).map((t) => clean(t, 100)).filter(Boolean))].slice(0, 20);
+const badLink = (s) => s && !/^https?:\/\/\S+$/i.test(s);
+// what differs from one date of a tour to the next
+const tourDate = (x) => {
+  x = x && typeof x === "object" ? x : {};
+  return { start: Number(x.start), place: clean(x.place, 120), link: clean(x.link, 300), artists: clean(x.artists, 200), tags: cleanTags(x.tags) };
+};
+// "Tour" is only ever set for events that have dates, and never next to "Song release"
+const tourType = (v) => eventTypes(String(v || "").replace("Song release", "") + ",Tour");
+const plainType = (v) => eventTypes(v).split(", ").filter((t) => t !== "Tour").join(", ");
 
 async function read(env) {
   const obj = await env.ASSET_STORE.get(KEY);
@@ -109,27 +128,32 @@ export async function onEvents(request, env) {
   try { b = JSON.parse(body); } catch (_) {}
   if (!b) return json({ error: "Bad request." }, 400);
   if (b.website) return json({ ok: true }); // honeypot
+  const dates = Array.isArray(b.dates) ? b.dates.slice(0, MAX_DATES + 1).map(tourDate).sort((x, y) => x.start - y.start) : null;
+  if (dates && dates.length < 2) return json({ error: "A tour needs at least two dates." }, 400);
+  if (dates && dates.length > MAX_DATES) return json({ error: "A tour can have up to " + MAX_DATES + " dates." }, 400);
   const e = {
     id: crypto.randomUUID(),
     title: clean(b.title, 100),
-    type: eventTypes(b.type),
+    type: dates ? tourType(b.type) : plainType(b.type),
     artists: clean(b.artists, 200),
-    tags: [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => clean(t, 100)).filter(Boolean))].slice(0, 20),
+    tags: cleanTags(b.tags),
     start: Number(b.start),
     place: clean(b.place, 120),
     link: clean(b.link, 300),
     details: clean(b.details, 1000),
     contact: clean(b.contact, 100),
   };
-  if (!e.title || !e.type || !(e.artists || e.tags.length) || !e.contact) return json({ error: "Name, type, DJ or artists, and contact are required." }, 400);
+  // a tour: "e" stands for the whole of it below, and becomes one event per date when it is saved
+  const stops = dates || [e];
+  if (!e.title || !e.type || !stops.every((s) => s.artists || s.tags.length) || !e.contact) return json({ error: "Name, type, DJ or artists, and contact are required." }, 400);
   const now = Date.now();
-  if (!(e.start > now - 864e5 && e.start < now + 2 * 366 * 864e5)) return json({ error: "Pick an upcoming date within two years." }, 400);
-  if (e.link && !/^https?:\/\/\S+$/i.test(e.link)) return json({ error: "Links must start with http:// or https://" }, 400);
+  if (!stops.every((s) => s.start > now - 864e5 && s.start < now + 2 * 366 * 864e5)) return json({ error: "Pick an upcoming date within two years." }, 400);
+  if (stops.some((s) => badLink(s.link))) return json({ error: "Links must start with http:// or https://" }, 400);
   // tagged names the index doesn't have yet are artist requests
   let wanted = [];
   try {
     const live = await liveRows(env, request.url), blocked = await blockChecker(env);
-    wanted = e.tags.filter((t) => !live.has(t.toLowerCase()));
+    wanted = [...new Set(stops.flatMap((s) => s.tags))].filter((t) => !live.has(t.toLowerCase()));
     const hit = wanted.map((t) => blocked(t)).find(Boolean);
     if (hit) return json({ error: blockMessage(hit) }, 403);
   } catch (err) {
@@ -150,9 +174,14 @@ export async function onEvents(request, env) {
     e[kind] = true;
   }
   const r = await mutate(env, (d) => {
-    if (d.pending.length >= MAX_PENDING) return { error: "Too many requests waiting. Try again later.", status: 429 };
-    e.num = newNum(d);
-    d.pending.push(e);
+    if (new Set(d.pending.map(picId)).size >= MAX_PENDING) return { error: "Too many requests waiting. Try again later.", status: 429 };
+    const num = newNum(d);
+    if (!dates) d.pending.push({ ...e, num });
+    else {
+      const { id, ...all } = e, first = d.pending.length;
+      for (const s of dates) d.pending.push({ ...all, ...s, id: crypto.randomUUID(), tour: id, tourNum: num });
+      for (const s of d.pending.slice(first)) s.num = newNum(d);
+    }
     return {};
   });
   if (r.error) await dropImages(env, e);
@@ -163,12 +192,13 @@ export async function onEvents(request, env) {
 /* One approved event by the number in its address, for its link preview (embed.js). "v" changes when its banner is replaced. */
 export async function eventPreview(env, num) {
   if (!env.ASSET_STORE) return null;
-  const e = (await read(env)).data.published.find((x) => x.num === num);
+  const list = (await read(env)).data.published, stop = list.find((x) => x.num === num);
+  const e = stop || list.find((x) => x.tourNum === num);
   if (!e) return null;
-  const o = e.banner ? await env.ASSET_STORE.head(imageKey("banner", e.id)) : null;
+  const o = e.banner ? await env.ASSET_STORE.head(imageKey("banner", picId(e))) : null;
   const v = o ? String(o.etag || "1").replace(/[^A-Za-z0-9]/g, "").slice(0, 24) : "";
   const { contact, ...safe } = e; // the contact is private
-  return { ...safe, v };
+  return { ...safe, ...(stop ? {} : { id: e.tour, num: e.tourNum }), pic: picId(e), v };
 }
 
 /* What the admin panel needs to draw the link card of every approved event. Each picture's address changes when the picture does. */
@@ -177,8 +207,8 @@ export async function eventCards(env) {
   return Promise.all((await read(env)).data.published.map(async (e) => {
     const pics = [];
     for (const kind of ["icon", "banner"]) {
-      const o = e[kind] ? await env.ASSET_STORE.head(imageKey(kind, e.id)) : null;
-      if (o) pics.push("/api/events/" + kind + "?id=" + encodeURIComponent(e.id) + "&v=" + String(o.etag || "1").replace(/[^A-Za-z0-9]/g, ""));
+      const o = e[kind] ? await env.ASSET_STORE.head(imageKey(kind, picId(e))) : null;
+      if (o) pics.push("/api/events/" + kind + "?id=" + encodeURIComponent(picId(e)) + "&v=" + String(o.etag || "1").replace(/[^A-Za-z0-9]/g, ""));
     }
     return { id: e.id, title: e.title, type: e.type, place: e.place, start: e.start, pics };
   }));
@@ -194,9 +224,9 @@ export async function saveEvent(env, b) {
   const id = String(b.id || "");
   const f = {
     title: clean(b.title, 100),
-    type: eventTypes(b.type),
+    type: plainType(b.type),
     artists: clean(b.artists, 200),
-    tags: [...new Set((Array.isArray(b.tags) ? b.tags : []).map((t) => clean(t, 100)).filter(Boolean))].slice(0, 20),
+    tags: cleanTags(b.tags),
     start: Number(b.start),
     place: clean(b.place, 120),
     link: clean(b.link, 300),
@@ -222,6 +252,7 @@ export async function saveEvent(env, b) {
     const list = d.pending.some((e) => e.id === key) ? "pending" : "published";
     let item = d[list].find((e) => e.id === key);
     if (id && !item) return { error: "That event is gone.", status: 404 };
+    if (item && item.tour) return { error: "That event is part of a tour. Edit the tour instead." };
     if (!item) d[list].push((item = { id: key, num: newNum(d) }));
     Object.assign(item, f);
     for (const kind of ["banner", "icon"]) {
@@ -241,20 +272,74 @@ export async function saveEvent(env, b) {
   return r;
 }
 
-export async function changeEvent(env, action, id) {
+// Create (no tour) or edit a tour from the admin panel. The dates sent are all it has: new ones are added, missing ones are taken off.
+export async function saveTour(env, b) {
+  if (!env.ASSET_STORE) return { error: "Storage isn't set up.", status: 500 };
+  const tour = String(b.tour || "");
+  const f = { title: clean(b.title, 100), type: tourType(b.type), details: clean(b.details, 1000), contact: clean(b.contact, 100) };
+  const dates = (Array.isArray(b.dates) ? b.dates : []).slice(0, MAX_DATES + 1).map((x) => ({ ...tourDate(x), id: String((x && x.id) || ""), cancelled: !!(x && x.cancelled) }));
+  if (!f.title || !dates.length || !dates.every((s) => s.start > 0 && s.start < 4e12)) return { error: "A name and a date and time for every stop are required." };
+  if (dates.length > MAX_DATES) return { error: "A tour can have up to " + MAX_DATES + " dates." };
+  if (dates.some((s) => badLink(s.link))) return { error: "Links must start with http:// or https://" };
+  const pics = {};
+  for (const kind of ["banner", "icon"]) {
+    if (!b[kind]) continue;
+    if (!(pics[kind] = readImage(b[kind]))) return { error: "That " + kind + " can't be used. Pick a JPG, PNG or WebP image." };
+  }
+  if (tour) {
+    const { data } = await read(env);
+    if (!data.pending.concat(data.published).some((e) => e.tour === tour)) return { error: "That tour is gone.", status: 404 };
+  }
+  const key = tour || crypto.randomUUID();
+  for (const kind in pics) await env.ASSET_STORE.put(imageKey(kind, key), pics[kind].bytes, { httpMetadata: { contentType: pics[kind].type } });
+  let gone = [];
+  const r = await mutate(env, (d) => {
+    gone = [];
+    const list = d.pending.some((e) => e.tour === key) ? "pending" : "published";
+    const old = d[list].filter((e) => e.tour === key);
+    if (tour && !old.length) return { error: "That tour is gone.", status: 404 };
+    const had = old[0] || {}, all = { ...f, tour: key, tourNum: had.tourNum || newNum(d) };
+    for (const kind of ["banner", "icon"]) if (pics[kind] || (had[kind] && !(kind === "icon" && b.removeIcon))) all[kind] = true;
+    d[list] = d[list].filter((e) => e.tour !== key);
+    const kept = new Set();
+    for (const { id, cancelled, ...s } of dates) {
+      const was = old.find((e) => e.id === id && !kept.has(id));
+      if (was) kept.add(id);
+      const item = { id: was ? was.id : crypto.randomUUID(), num: was ? was.num : 0, ...all, ...s };
+      if (cancelled) item.cancelled = true;
+      d[list].push(item);
+      if (!item.num) item.num = newNum(d);
+    }
+    gone = old.filter((e) => !kept.has(e.id));
+    d.published.sort((x, y) => x.start - y.start);
+    gone = gone.concat(d.published.splice(0, Math.max(0, d.published.length - MAX_PUBLISHED)));
+    return { ok: true, title: f.title };
+  });
+  if (r.error) {
+    if (!tour) for (const kind in pics) await env.ASSET_STORE.delete(imageKey(kind, key));
+  } else {
+    if (tour && b.removeIcon && !pics.icon) await env.ASSET_STORE.delete(imageKey("icon", key));
+    for (const e of gone) await dropImages(env, e);
+  }
+  return r;
+}
+
+// one event by its id, or with a tour's id every date of it
+export async function changeEvent(env, action, id, tour) {
   if (!env.ASSET_STORE) return { error: "Storage isn't set up.", status: 500 };
   let gone = [];
   const r = await mutate(env, (d) => {
     gone = [];
-    const from = d.pending.some((e) => e.id === id) ? "pending" : "published";
-    const item = d[from].find((e) => e.id === id);
+    const mine = (e) => (tour ? e.tour === tour : e.id === id);
+    const from = d.pending.some(mine) ? "pending" : "published";
+    const items = d[from].filter(mine), item = items[0];
     if (!item || (action === "approve" && from !== "pending")) return { error: "Already handled.", status: 404 };
-    d[from] = d[from].filter((e) => e.id !== id);
+    d[from] = d[from].filter((e) => !mine(e));
     if (action === "approve") {
-      const all = d.published.concat(item).sort((a, b) => a.start - b.start);
+      const all = d.published.concat(items).sort((a, b) => a.start - b.start);
       gone = all.slice(0, -MAX_PUBLISHED);
       d.published = all.slice(-MAX_PUBLISHED);
-    } else gone = [item];
+    } else gone = items;
     return { ok: true, title: item.title };
   });
   if (!r.error) for (const e of gone) await dropImages(env, e);
