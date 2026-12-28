@@ -139,12 +139,24 @@ button.ev-art:hover,button.ev-art:focus-visible{border-color:var(--lav)}
 .ev-full h4{margin-top:22px;font-size:20px}
 }
 /* The crop window, and the little preview under each upload button */
-.ev-crop{box-sizing:border-box;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:18px;color:#fff;background:rgb(var(--tc-panel));border:4px solid rgb(var(--tc-hi2))}
+/* crop popup: the same slanted frame, heading and buttons as the rest of the page */
+.ev-crop{box-sizing:border-box;width:min(560px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);padding:0;border:0;background:transparent;color:#fff;overflow:auto}
 .ev-crop::backdrop{background:rgba(0,0,0,.75)}
-.ev-crop h4{margin:0 0 12px;font-size:22px}
-.ev-crop canvas{display:block;max-width:100%;max-height:55dvh;margin:0 auto;touch-action:none;cursor:move}
-.ev-crop input[type=range]{width:100%;margin:14px 0 0;accent-color:rgb(var(--tc-cyan))}
-.ev-crop .ev-actions{margin-top:12px}
+.ev-crop-panel{--q:polygon(0 0,100% 8px,calc(100% - 5px) 100%,5px calc(100% - 9px));position:relative;isolation:isolate;padding:24px 22px;background:rgba(var(--tc-edge),.6);clip-path:var(--q)}
+.ev-crop-panel::before{content:"";position:absolute;inset:4px;z-index:-1;background:rgb(var(--tc-panel));clip-path:var(--q)}
+.ev-crop h4{margin:0 0 14px;text-align:center;font:400 32px/1.1 "Digitalt","Figtree",sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.ev-crop canvas{display:block;max-width:100%;max-height:52dvh;margin:0 auto;touch-action:none;cursor:move;border:3px solid rgba(var(--tc-edge),.6)}
+.ev-crop canvas:focus{outline:0}
+.ev-crop canvas:focus-visible{border-color:rgb(var(--tc-hi2))}
+.ev-zoom{display:flex;align-items:center;gap:12px;margin-top:16px;font:400 26px/1 "Digitalt","Figtree",sans-serif}
+.ev-zoom input{flex:1;min-width:0;height:28px;margin:0;background:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+.ev-zoom input::-webkit-slider-runnable-track{height:8px;background:rgba(var(--tc-edge),.6)}
+.ev-zoom input::-moz-range-track{height:8px;background:rgba(var(--tc-edge),.6)}
+.ev-zoom input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:28px;margin-top:-10px;border:0;background:rgb(var(--tc-hi2));clip-path:polygon(0 0,100% 8%,90% 100%,10% 92%)}
+.ev-zoom input::-moz-range-thumb{width:18px;height:28px;border:0;border-radius:0;background:rgb(var(--tc-hi2))}
+.ev-zoom input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.ev-crop .ev-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.ev-crop .qbtn{min-height:50px;font:400 20px "Digitalt","Figtree",sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
 .ev-thumb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font:inherit;font-size:13px;color:var(--soft);cursor:pointer;background:none;border:0}
 .ev-thumb[hidden]{display:none}
 .ev-thumb img{display:block;width:100%;max-width:160px;border:2px solid rgba(var(--tc-edge),.6)}
@@ -325,6 +337,14 @@ html.lowfx .ev-gloss,html.lowfx .ev-gloss::after{animation:none}
 .ev-side .ev-main-link::before{inset:3px;z-index:-1;background:linear-gradient(150deg,rgb(var(--tc-accent)),rgb(var(--tc-accent2)))}
 #events .ev-full .ev-side .ev-main-link:is(:hover,:focus-visible){transform:translateY(-2px) rotate(-1.8deg)}
 .ev-side .ev-main-link:focus-visible::after{background:#fff}
+/* with a banner, the ticket button takes the panel's look: the date box's shape and blurred-banner border, dimmed less so it still leads */
+#events .ev-full.ev-tinted .ev-side .ev-main-link,#events .ev-full.ev-tinted .ev-side .ev-main-link:is(:hover,:focus-visible){transform:none}
+#events .ev-full.ev-tinted .ev-side .ev-main-link:is(:hover,:focus-visible){transform:translateY(-2px)}
+#events .ev-full.ev-tinted .ev-side .ev-main-link::before,#events .ev-full.ev-tinted .ev-side .ev-main-link::after{clip-path:none}
+#events .ev-full.ev-tinted .ev-side .ev-main-link::after{background:var(--bn);background-size:var(--bs,cover);background-position:var(--bp,center)}
+#events .ev-full.ev-tinted .ev-side .ev-main-link::before{background:rgba(0,0,0,.42)}
+#events .ev-full.ev-tinted .ev-side .ev-main-link:is(:hover,:focus-visible)::before{background:rgba(0,0,0,.22)}
+#events .ev-full.ev-tinted .ev-side .ev-main-link:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .ev-full .ev-facts a.ev-place{margin-top:6px;text-decoration:underline;text-underline-offset:3px}
 /* the chain icon marks the panel's links */
 .ev-side .ev-main-link .i-ok{display:none}

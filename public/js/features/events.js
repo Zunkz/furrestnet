@@ -506,11 +506,15 @@
   function cropper(kind, img, last, done) {
     var k = KINDS[kind], box = el("dialog", "", document.body); box.className = "ev-crop";
     box.setAttribute("aria-label", k.title);
-    el("h4", k.title, box);
-    var c = el("canvas", "", box); c.width = k.w; c.height = k.h; c.tabIndex = 0;
+    var panel = el("div", "", box); panel.className = "ev-crop-panel";
+    el("h4", k.title, panel);
+    var c = el("canvas", "", panel); c.width = k.w; c.height = k.h; c.tabIndex = 0;
     c.setAttribute("aria-label", "Drag or use the arrow keys to position the picture");
-    var zoom = el("input", "", box); zoom.type = "range"; zoom.min = 1; zoom.max = 4; zoom.step = 0.01;
+    var bar = el("div", "", panel); bar.className = "ev-zoom";
+    el("span", "\u2212", bar).setAttribute("aria-hidden", "true");
+    var zoom = el("input", "", bar); zoom.type = "range"; zoom.min = 1; zoom.max = 4; zoom.step = 0.01;
     zoom.setAttribute("aria-label", "Zoom");
+    el("span", "+", bar).setAttribute("aria-hidden", "true");
     var base = Math.max(k.w / img.naturalWidth, k.h / img.naturalHeight);
     // the middle of the crop, in the picture's own pixels
     var at = last ? { x: last.x, y: last.y } : { x: img.naturalWidth / 2, y: img.naturalHeight / 2 };
@@ -543,9 +547,9 @@
       if (d) { e.preventDefault(); move(d[0], d[1]); }
     };
     zoom.oninput = draw;
-    var row = el("div", "", box); row.className = "ev-actions";
-    var use = el("button", "Crop", row), cancel = el("button", "Cancel", row);
-    use.type = cancel.type = "button"; use.className = cancel.className = "ev-link";
+    var row = el("div", "", panel); row.className = "ev-actions";
+    var cancel = el("button", "Cancel", row), use = el("button", "Crop", row);
+    use.type = cancel.type = "button"; cancel.className = "qbtn qbtn-dark"; use.className = "qbtn qbtn-lit";
     function finish(result) { window.removeEventListener("popstate", stop); box.close(); box.remove(); done(result); }
     function stop() { finish(null); }
     use.onclick = function () {

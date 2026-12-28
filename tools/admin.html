@@ -728,11 +728,23 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   .vside { position: relative; top: 0; max-height: none; }
 }
 #themePane.editing .group { display: none; }
-.cropbox { width: min(560px, 100vw - 24px); max-height: calc(100dvh - 24px); padding: 18px; color: var(--ink); background: rgb(var(--tc-panel)); border: 3px solid var(--frameC); }
+.cropbox { width: min(560px, 100vw - 20px); max-width: none; max-height: calc(100dvh - 20px); padding: 0; border: 0; background: transparent; color: var(--ink); }
 .cropbox::backdrop { background: rgba(5, 3, 24, 0.78); }
-.cropbox h3 { margin: 0 0 12px; }
-.cropbox canvas { display: block; max-width: 100%; max-height: 55dvh; margin: 0 auto; touch-action: none; cursor: move; outline: 1px solid var(--line); }
-.cropbox input { width: 100%; margin: 14px 0; accent-color: var(--cyan); }
+.croppanel { --q: polygon(0 0, 100% 8px, calc(100% - 5px) 100%, 5px calc(100% - 9px)); position: relative; isolation: isolate; padding: 24px 22px; background: var(--frameC); clip-path: var(--q); }
+.croppanel::before { content: ""; position: absolute; inset: 4px; z-index: -1; background: rgb(var(--tc-panel)); clip-path: var(--q); }
+.cropbox h3 { margin: 0 0 14px; text-align: center; font-size: 30px; }
+.cropbox canvas { display: block; max-width: 100%; max-height: 52dvh; margin: 0 auto; touch-action: none; cursor: move; border: 3px solid var(--frameC); }
+.cropbox canvas:focus { outline: 0; }
+.cropbox canvas:focus-visible { border-color: var(--lav); }
+.cropzoom { display: flex; align-items: center; gap: 12px; margin-top: 16px; font: 400 26px/1 "Digitalt", "Figtree", sans-serif; }
+.cropzoom input { flex: 1; min-width: 0; height: 28px; margin: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.cropzoom input::-webkit-slider-runnable-track { height: 8px; background: var(--frameC); }
+.cropzoom input::-moz-range-track { height: 8px; background: var(--frameC); }
+.cropzoom input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 28px; margin-top: -10px; border: 0; background: var(--lav); clip-path: polygon(0 0, 100% 8%, 90% 100%, 10% 92%); }
+.cropzoom input::-moz-range-thumb { width: 18px; height: 28px; border: 0; border-radius: 0; background: var(--lav); }
+.cropzoom input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.cropbox .dacts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+.cropbox .btn { min-height: 48px; }
 </style>
 </head>
 <body>
@@ -4648,12 +4660,16 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   // the crop window: drag (or arrow keys) to position, slider to zoom; done(null) means cancelled
   function eventCropper(title, img, w, h, type, last, done) {
     var box = el("dialog", "cropbox"), c = el("canvas"), zoom = el("input"), row = el("div", "dacts");
-    var use = el("button", "btn pri sm", "Crop"), cancel = el("button", "btn sm", "Cancel");
+    var use = el("button", "btn pri", "Crop"), cancel = el("button", "btn", "Cancel");
     box.setAttribute("aria-label", title);
     c.width = w; c.height = h; c.tabIndex = 0; c.setAttribute("aria-label", "Drag or use the arrow keys to position the picture");
     zoom.type = "range"; zoom.min = 1; zoom.max = 4; zoom.step = 0.01; zoom.value = last ? last.zoom : 1; zoom.setAttribute("aria-label", "Zoom");
-    use.type = cancel.type = "button"; row.appendChild(use); row.appendChild(cancel);
-    [el("h3", "dig", title), c, zoom, row].forEach(function (n) { box.appendChild(n); });
+    use.type = cancel.type = "button"; row.appendChild(cancel); row.appendChild(use);
+    var panel = el("div", "croppanel"), bar = el("div", "cropzoom"), less = el("span", null, "\u2212"), more = el("span", null, "+");
+    less.setAttribute("aria-hidden", "true"); more.setAttribute("aria-hidden", "true");
+    [less, zoom, more].forEach(function (n) { bar.appendChild(n); });
+    [el("h3", "dig", title), c, bar, row].forEach(function (n) { panel.appendChild(n); });
+    box.appendChild(panel);
     var base = Math.max(w / img.naturalWidth, h / img.naturalHeight), g = c.getContext("2d");
     var at = last ? { x: last.x, y: last.y } : { x: img.naturalWidth / 2, y: img.naturalHeight / 2 }; // middle of the crop, in picture pixels
     function draw() {
