@@ -291,7 +291,18 @@ body:has(.savebar:not([hidden])) .toast { bottom: 100px; }
 .srow .sn { color: var(--mute); font-weight: 700; font-size: 14px; text-align: center; }
 .srow .field { margin: 0; padding: 8px 10px; font-size: 14px; }
 .srow .sb { display: flex; gap: 6px; }
+.sfind { display: grid; gap: 14px; padding: 18px; --fl: color-mix(in srgb, var(--panel) 70%, rgb(var(--tc-night))); }
+.sfgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px 22px; }
+.sfg { display: grid; gap: 2px; align-content: start; min-width: 0; }
+.sfh { display: flex; align-items: center; gap: 10px; padding-bottom: 5px; border-bottom: 2px solid var(--line2); }
+.sfh a { padding-top: 3px; color: var(--ink); font-size: 17px; line-height: 1.1; text-decoration: none; } .sfh a:hover { color: var(--cyan); }
+.sfg label { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 4px 0; font-size: 14.5px; line-height: 1.3; cursor: pointer; }
+.sfg label span { min-width: 0; overflow-wrap: anywhere; }
+.sfg label:has(input:disabled) { cursor: default; } .sfg label:has(input:disabled:not(:checked)) { opacity: 0.5; }
+.sfg input:disabled { cursor: default; }
+.sfind .acts { align-items: center; }
 @media (max-width: 760px) {
+  .sfg label { min-height: 42px; }
   .srow { grid-template-columns: 22px minmax(0, 1fr); }
   .srow .su, .srow .sb { grid-column: 2; }
 }
@@ -833,6 +844,8 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
 .evedit .evtbd { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; cursor: pointer; }
 .evedit .evtbd input { margin: 0; }
 .evdates .evgone { opacity: 0.65; }
+.evedit .ev-zone { display: block; width: 100%; margin: 8px 0 0; }
+.evedit .ev-zone[hidden] { display: none; }
 .evstops { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
 .evstops .evgone { text-decoration: line-through; }
 @media (max-width: 760px) { .evdates .evdate { grid-template-columns: minmax(0, 1fr); } }
@@ -1161,6 +1174,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
             <button class="btn sm" id="aSongReset" type="button" hidden>Undo song changes</button>
           </div>
           <div class="meta" id="aSongsMsg" aria-live="polite"></div>
+          <div class="sfind fr" id="aSongPick" hidden></div>
         </div>
         <div class="chg" id="aDup" hidden aria-live="polite"></div>
         <div class="acts ffoot">
@@ -1327,19 +1341,112 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
 
 (function () {
   "use strict";
-  /* VENUE-TIME-START: in-person events read in the venue's time zone, taken from the US state in the address */
+  /* VENUE-TIME-START: in-person events read in the venue's time zone, taken from the address */
   var VZ = { America_New_York: "CT DC DE FL GA IN MA MD ME MI NC NH NJ NY OH PA RI SC VA VT WV KY", America_Chicago: "AL AR IA IL KS LA MN MO MS ND NE OK SD TN TX WI", America_Denver: "CO MT NM UT WY ID", America_Phoenix: "AZ", America_Los_Angeles: "CA NV OR WA", America_Anchorage: "AK", Pacific_Honolulu: "HI" };
-  function venueZone(e) {
-    if (!/Real World/i.test(e.type || "")) return "";
-    var m = /\b([A-Z]{2})\b[ ,]+(?:\d{5}(?:-\d{4})?\b|USA?\b|United States)/.exec(e.place || "");
+  // Other countries, by the name their address ends with: "zone|name|name". Those without a zone here are split up in VP.
+  var VC = ("Europe/London|uk|united kingdom|great britain|gb|england|scotland|wales|northern ireland;Europe/Dublin|ireland|republic of ireland;Europe/Lisbon|portugal;Europe/Madrid|spain|espana;Europe/Paris|france;Europe/Berlin|germany|deutschland;" +
+    "Europe/Amsterdam|netherlands|nederland;Europe/Brussels|belgium|belgique|belgie;Europe/Luxembourg|luxembourg;Europe/Zurich|switzerland|schweiz|suisse|svizzera;Europe/Vienna|austria|osterreich;Europe/Rome|italy|italia;Europe/Malta|malta;Europe/Monaco|monaco;" +
+    "Europe/Andorra|andorra;Europe/Vaduz|liechtenstein;Europe/San_Marino|san marino;Europe/Copenhagen|denmark|danmark;Europe/Oslo|norway|norge;Europe/Stockholm|sweden|sverige;Europe/Helsinki|finland|suomi;Atlantic/Reykjavik|iceland|island;Europe/Tallinn|estonia;Europe/Riga|latvia;" +
+    "Europe/Vilnius|lithuania;Europe/Warsaw|poland|polska;Europe/Prague|czechia|czech republic|cesko;Europe/Bratislava|slovakia|slovensko;Europe/Budapest|hungary|magyarorszag;Europe/Ljubljana|slovenia;Europe/Zagreb|croatia|hrvatska;Europe/Sarajevo|bosnia and herzegovina|bosnia;" +
+    "Europe/Belgrade|serbia|kosovo;Europe/Podgorica|montenegro;Europe/Skopje|north macedonia|macedonia;Europe/Tirane|albania;Europe/Athens|greece;Europe/Sofia|bulgaria;Europe/Bucharest|romania;Europe/Chisinau|moldova;Europe/Kiev|ukraine;Europe/Minsk|belarus;Asia/Nicosia|cyprus;" +
+    "Europe/Istanbul|turkey|turkiye;Asia/Tokyo|japan;Asia/Seoul|south korea|korea|republic of korea;Asia/Shanghai|china;Asia/Taipei|taiwan;Asia/Hong_Kong|hong kong;Asia/Macau|macau|macao;Asia/Singapore|singapore;Asia/Bangkok|thailand;Asia/Manila|philippines;Asia/Kuala_Lumpur|malaysia;" +
+    "Asia/Brunei|brunei;Asia/Ho_Chi_Minh|vietnam|viet nam;Asia/Phnom_Penh|cambodia;Asia/Vientiane|laos;Asia/Yangon|myanmar;Asia/Kolkata|india;Asia/Kathmandu|nepal;Asia/Colombo|sri lanka;Asia/Dhaka|bangladesh;Asia/Karachi|pakistan;Asia/Almaty|kazakhstan;Asia/Tashkent|uzbekistan;Asia/Yerevan|armenia;" +
+    "Asia/Baku|azerbaijan;Asia/Dubai|uae|united arab emirates|dubai;Asia/Qatar|qatar;Asia/Bahrain|bahrain;Asia/Kuwait|kuwait;Asia/Muscat|oman;Asia/Riyadh|saudi arabia;Asia/Jerusalem|israel;Asia/Amman|jordan;Asia/Beirut|lebanon;Africa/Cairo|egypt;Africa/Casablanca|morocco;Africa/Tunis|tunisia;Africa/Algiers|algeria;" +
+    "Africa/Lagos|nigeria;Africa/Accra|ghana;Africa/Nairobi|kenya;Africa/Johannesburg|south africa;Pacific/Auckland|new zealand|nz|aotearoa;America/Argentina/Buenos_Aires|argentina;America/Santiago|chile;America/Bogota|colombia;America/Lima|peru;America/Guayaquil|ecuador;America/La_Paz|bolivia;" +
+    "America/Caracas|venezuela;America/Montevideo|uruguay;America/Asuncion|paraguay;America/Costa_Rica|costa rica;America/Panama|panama;America/Guatemala|guatemala;America/El_Salvador|el salvador;America/Tegucigalpa|honduras;America/Managua|nicaragua;America/Santo_Domingo|dominican republic;America/Havana|cuba;" +
+    "America/Puerto_Rico|puerto rico;America/Nassau|bahamas;America/Mexico_City|mexico city|ciudad de mexico|cdmx;Australia/Perth|western australia;Australia/Adelaide|south australia;" +
+    "|canada;|australia;|mexico;|brazil|brasil;|indonesia;|russia|russian federation;|georgia;|jamaica").split(";").map(function (l) { return l.split("|"); });
+  // countries with several zones: by state, province or main city (codes in capitals have to be typed that way)
+  var VP = {
+    canada: "America/St_Johns|NL|newfoundland|st. john's;America/Halifax|NS|NB|PE|nova scotia|new brunswick|prince edward island|halifax|moncton;America/Toronto|QC|ON|quebec|ontario|toronto|ottawa|montreal|mississauga|hamilton;America/Winnipeg|MB|manitoba|winnipeg;America/Regina|SK|saskatchewan|regina|saskatoon;America/Edmonton|AB|NT|alberta|northwest territories|calgary|edmonton;America/Vancouver|BC|british columbia|vancouver|victoria;America/Whitehorse|YT|yukon|whitehorse;America/Iqaluit|NU|nunavut",
+    australia: "Australia/Sydney|NSW|ACT|new south wales|sydney|canberra|newcastle;Australia/Melbourne|VIC|victoria|melbourne|geelong;Australia/Hobart|TAS|tasmania|hobart;Australia/Brisbane|QLD|queensland|brisbane|gold coast|cairns;Australia/Adelaide|SA|south australia|adelaide;Australia/Perth|WA|western australia|perth|fremantle;Australia/Darwin|NT|northern territory|darwin",
+    mexico: "America/Mexico_City|CDMX|mexico city|ciudad de mexico|guadalajara|jalisco|jal|zapopan|monterrey|nuevo leon|puebla|queretaro|leon|guanajuato|merida|yucatan|oaxaca|veracruz|toluca|puerto vallarta|acapulco|morelia|aguascalientes|san luis potosi|san miguel de allende;America/Cancun|cancun|quintana roo|playa del carmen|tulum|cozumel;America/Tijuana|tijuana|mexicali|ensenada|rosarito|baja california;America/Mazatlan|mazatlan|sinaloa|culiacan|cabo san lucas|san jose del cabo|los cabos|la paz|baja california sur;America/Hermosillo|sonora|hermosillo;America/Chihuahua|chihuahua",
+    brazil: "America/Sao_Paulo|SP|RJ|MG|ES|PR|SC|RS|DF|GO|sao paulo|rio de janeiro|brasilia|curitiba|porto alegre|belo horizonte|florianopolis|goiania|campinas|vitoria;America/Bahia|BA|bahia|salvador;America/Recife|PE|recife|pernambuco;America/Fortaleza|CE|RN|PB|PI|MA|fortaleza|natal;America/Maceio|AL|SE|maceio;America/Belem|PA|AP|belem;America/Araguaina|TO;America/Manaus|AM|manaus;America/Porto_Velho|RO;America/Boa_Vista|RR;America/Cuiaba|MT|cuiaba;America/Campo_Grande|MS|campo grande;America/Rio_Branco|AC|rio branco",
+    indonesia: "Asia/Jakarta|jakarta|java|jawa|bandung|surabaya|yogyakarta|semarang|bekasi|tangerang|medan|batam|sumatra;Asia/Makassar|bali|denpasar|ubud|lombok|makassar;Asia/Jayapura|papua|jayapura",
+    russia: "Europe/Kaliningrad|kaliningrad;Europe/Moscow|moscow|moskva|saint petersburg|st. petersburg|st petersburg|kazan|sochi|krasnodar|voronezh|nizhny novgorod;Europe/Samara|samara;Asia/Yekaterinburg|yekaterinburg|ekaterinburg|chelyabinsk|ufa|perm;Asia/Omsk|omsk;Asia/Novosibirsk|novosibirsk;Asia/Krasnoyarsk|krasnoyarsk;Asia/Irkutsk|irkutsk;Asia/Vladivostok|vladivostok|khabarovsk",
+    georgia: "Asia/Tbilisi|tbilisi|batumi|kutaisi", jamaica: "America/Jamaica|kingston|montego bay|negril|ocho rios",
+    spain: "Atlantic/Canary|canarias|canary islands|las palmas|tenerife|gran canaria|lanzarote|fuerteventura", portugal: "Atlantic/Azores|azores|acores|ponta delgada;Atlantic/Madeira|madeira|funchal"
+  };
+  var VUS = /\b([A-Z]{2})\b[ ,]+(?:\d{5}(?:-\d{4})?\b|USA?\b|United States)/;
+  var CA_POST = /\b([ABCEGHJ-NPR-TVXY])\d[A-Z] ?\d[A-Z]\d\b/i, UK_POST = /\b[A-Z]{1,2}\d[A-Z\d]? ?\d[ABD-HJLNP-UW-Z]{2}$/i;
+  function venuePlain(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  // the zone of the state or city named last in "text"
+  function venuePart(key, text) {
+    var best = "", end = -1;
+    (VP[key] || "").split(";").forEach(function (l) {
+      l.split("|").slice(1).forEach(function (n) {
+        var re = new RegExp("(?:^|[^A-Za-z])" + n.replace(".", "\\.") + "(?![A-Za-z])", n === n.toUpperCase() ? "g" : "gi"), m;
+        while ((m = re.exec(text))) if (m.index + m[0].length > end) { end = m.index + m[0].length; best = l.split("|")[0]; }
+      });
+    });
+    return best;
+  }
+  // an address outside the US: { key: country, name: it as typed, parts: the address before it, zone }; null for any other
+  var lands = {};
+  function venueLand(place) {
+    place = String(place || "").trim();
+    if (place in lands) return lands[place];
+    var parts = place.split(",").map(function (s) { return s.trim(); }).filter(Boolean), last = (parts[parts.length - 1] || "").replace(UK_POST, "").trim();
+    var words = last.replace(/^[\d -]+ | [\d -]+$/g, "").split(/\s+/), row = null, name = "", n;
+    for (n = Math.min(4, words.length); n && !row; n--) {
+      var said = venuePlain(words.slice(-n).join(" ")).toLowerCase().replace(/\./g, "").replace(/^the /, "");
+      // without a comma before it, it has to look like the end of an address and not like "New Mexico" or "Rue de France"
+      if (n < words.length && (parts.length < 2 && !/\d/.test(last) || /^(new|north|south|east|west|little|old|port|de|di|da|du|del|della|of|the|rue|via|avenue|calle)$/i.test(words[words.length - n - 1]))) continue;
+      row = VC.filter(function (l) { return l.indexOf(said, 1) > 0; })[0];
+      if (row) { name = words.slice(-n).join(" "); parts.pop(); var rest = last.replace(name, "").trim(); if (rest) parts.push(rest); }
+    }
+    var text = venuePlain(place), key = row ? row[1] : "", post = CA_POST.exec(text), zone = "";
+    if (!row && !VUS.test(place)) {
+      if (post) key = "canada";
+      else if (/\b(?:(?:NSW|VIC|TAS|ACT|QLD)[ ,]+\d{4}|SA[ ,]+5\d{3}|WA[ ,]+6\d{3}|NT[ ,]+0\d{3})(?!\d)/.test(text)) key = "australia";
+      else if (UK_POST.test(text) && !/\d(st|nd|rd|th)$/.test(text)) key = "uk";
+    }
+    if (key === "canada" && post) {
+      n = post[1].toUpperCase();
+      zone = "America/" + (n === "X" ? /X0[ABC]/i.test(post[0]) ? "Iqaluit" : "Edmonton" : { A: "St_Johns", B: "Halifax", C: "Halifax", E: "Halifax", R: "Winnipeg", S: "Regina", T: "Edmonton", V: "Vancouver", Y: "Whitehorse" }[n] || "Toronto");
+    } else if (key) zone = venuePart(key, venuePlain(parts.join(", "))) || (row ? row[0] : key === "uk" ? "Europe/London" : "");
+    return (lands[place] = key ? { key: key, name: name, parts: parts, zone: zone } : null);
+  }
+  // the zone an address is in, "" if it doesn't say
+  function placeZone(place) {
+    var land = venueLand(place), m = VUS.exec(place || "");
+    if (land && land.zone) return land.zone;
     var k = m && Object.keys(VZ).filter(function (z) { return VZ[z].split(" ").indexOf(m[1]) > -1; })[0];
     return k ? k.replace("_", "/") : "";
+  }
+  // a zone picked by hand ("zone") counts when the address doesn't say
+  function venueZone(e) { return /Real World/i.test(e.type || "") ? placeZone(e.place) || goodZone(e.zone) : ""; }
+  var clocks = {}; // making a formatter is slow, so each zone keeps its own
+  function zoneClock(zone) { return clocks[zone] || (clocks[zone] = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })); }
+  function goodZone(zone) { try { if (zone) zoneClock(zone); return zone || ""; } catch (_) { return ""; } }
+  // the "Time zone" box that comes up under an address whose zone can't be worked out; "real" tells whether the event is in person
+  var ZONES = "Pacific/Honolulu America/Anchorage America/Los_Angeles America/Phoenix America/Denver America/Chicago America/Mexico_City America/New_York America/Toronto America/Bogota America/Halifax America/Puerto_Rico America/Santiago America/St_Johns America/Sao_Paulo America/Argentina/Buenos_Aires Atlantic/Azores Atlantic/Reykjavik Europe/London Europe/Lisbon Africa/Lagos Europe/Paris Europe/Berlin Europe/Madrid Europe/Rome Africa/Johannesburg Europe/Athens Europe/Helsinki Africa/Cairo Asia/Jerusalem Europe/Istanbul Europe/Moscow Africa/Nairobi Asia/Dubai Asia/Karachi Asia/Kolkata Asia/Dhaka Asia/Bangkok Asia/Jakarta Asia/Singapore Asia/Hong_Kong Asia/Shanghai Asia/Manila Australia/Perth Asia/Tokyo Asia/Seoul Australia/Darwin Australia/Adelaide Australia/Brisbane Australia/Sydney Australia/Melbourne Pacific/Auckland";
+  function zoneBox(place, real, saved) {
+    var box = document.createElement("select"), timer, mine = goodZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    function add(z) { var o = document.createElement("option"); o.value = z; o.textContent = z.split("/").pop().replace(/_/g, " "); box.appendChild(o); }
+    function pick(z) {
+      if (!box.options.length) [mine].concat(ZONES.split(" ")).forEach(function (o, i) { if (o && (!i || o !== mine) && goodZone(o)) add(o); });
+      box.value = z; if (box.value !== z) { add(z); box.value = z; }
+    }
+    function check() {
+      clearTimeout(timer);
+      var ask = real() && !!place.value.trim() && !placeZone(place.value);
+      if (ask && !box.options.length) pick(mine || "UTC");
+      box.hidden = !ask;
+    }
+    box.className = "field ev-zone"; box.title = "Time zone"; box.setAttribute("aria-label", "Time zone");
+    if (goodZone(saved)) pick(saved);
+    place.addEventListener("change", check);
+    place.addEventListener("input", function () { clearTimeout(timer); if (placeZone(place.value)) check(); else timer = setTimeout(check, 700); });
+    check();
+    // read(): what was picked, "" while the box isn't needed
+    return { box: box, check: check, read: function () { check(); return box.hidden ? "" : box.value; }, set: function (z) { if (goodZone(z)) pick(z); else box.textContent = ""; check(); } };
   }
   // a Date whose getDate(), getHours() and so on read as the clock at the venue (elsewhere: the visitor's clock)
   function venueDate(ms, zone) {
     if (!zone) return new Date(ms);
     var p = {};
-    new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = Number(x.value); });
+    zoneClock(zone).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = Number(x.value); });
     return new Date(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
   }
   // the other way round: "2026-12-31T20:00" typed as venue time, to the real moment
@@ -3493,6 +3600,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     $("#aSongAdd").disabled = n >= SONG_MAX;
     var raw = JSON.stringify(rows.map(function (r) { return [r._n.value.trim(), r._u.value.trim()]; }).filter(function (x) { return x[0] || x[1]; }));
     $("#aSongReset").hidden = raw === JSON.stringify(pf.songs.map(function (s) { return [s.n, songUrl(s)]; }));
+    pickUI();
   }
   function songRow(s) {
     var row = el("div", "srow"), i = el("span", "sn"), n = el("input", "field sf"), u = el("input", "field su"), bs = el("div", "sb");
@@ -3575,7 +3683,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
   function pfReset() {
     pf.seq++; pf.sgSeq++; pf.sp = ""; pf.img = ""; pf.pic = ""; pf.songs = []; pf.key = pfKey("", [], ""); pf.ready = true;
     $("#aPic").value = ""; picPrev(); picFindReset();
-    $("#aSongsBox").classList.remove("busy"); $("#aSongFind").disabled = false; fillSongs([]); songMsg("");
+    $("#aSongsBox").classList.remove("busy"); $("#aSongFind").disabled = false; pickClear(); fillSongs([]); songMsg("");
   }
   // editing an existing artist: fetch what is saved for them
   function pfLoad(name, after) {
@@ -3653,36 +3761,80 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     ev.preventDefault();
     var row = ev.target.closest && ev.target.closest(".srow"); if (row) songTitle(row);
   });
-  // "Find songs": look up this one artist on Spotify and put their top songs in the list (uses the Spotify link in the form, or finds it by name)
+  // "Find songs": look on every platform at once (Spotify through its own lookups, the rest through src/songfind.js) and let the admin pick.
+  // The artist's links in the form are used; without one the exact name is. Picking only ever adds to the list.
+  var picks = [];
+  function pickKey(v) { var it = parseSong(v), m = it && it.p === "YouTube" && /(?:[?&]v=|youtu\.be\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(it.u); return !it ? "" : m ? "yt:" + m[1] : songKey(it); }
+  function pickClear() { picks = []; var box = $("#aSongPick"); box.innerHTML = ""; box.hidden = true; }
+  function pickRoom() { return SONG_MAX - songRows().filter(function (r) { return r._n.value.trim() || r._u.value.trim(); }).length; }
+  // songs already in the list are ticked and locked; the rest lock once the list would be full
+  function pickUI() {
+    if (!picks.length) return;
+    var have = {}, room = pickRoom(), n = 0;
+    songRows().forEach(function (r) { var k = pickKey(r._u.value); if (k) have[k] = 1; });
+    picks.forEach(function (x) { x.had = !!have[x.key]; if (x.had) x.on = false; else if (x.on && ++n > room) { x.on = false; n--; } });
+    picks.forEach(function (x) { x.box.checked = x.had || x.on; x.box.disabled = x.had || (!x.on && n >= room); });
+    var b = $("#aSongPick")._add; b.disabled = !n; b.textContent = room > 0 ? "Add selected (" + n + ")" : "List is full";
+  }
+  function pickShow(groups) {
+    pickClear();
+    var box = $("#aSongPick"), grid = el("div", "sfgrid"), acts = el("div", "acts"), add = el("button", "btn sm pri"), close = el("button", "btn sm", "Close");
+    groups.forEach(function (g, gi) {
+      var sec = el("div", "sfg"), h = el("div", "sfh"), a = el("a", "dig", g.p);
+      a.href = g.url; a.target = "_blank"; a.rel = "noopener"; h.appendChild(a);
+      if (g.by === "name") h.appendChild(el("span", "chip", "By name"));
+      sec.setAttribute("role", "group"); sec.setAttribute("aria-label", g.p); sec.appendChild(h);
+      g.songs.slice(0, SONG_MAX).forEach(function (s) {
+        var l = el("label"), c = el("input"), x = { s: s, key: pickKey(songUrl(s)), box: c, on: gi === 0, had: false };
+        if (!x.key) return;
+        c.type = "checkbox"; c.addEventListener("change", function () { x.on = c.checked; pickUI(); });
+        l.appendChild(c); l.appendChild(el("span", null, s.n)); sec.appendChild(l); picks.push(x);
+      });
+      grid.appendChild(sec);
+    });
+    add.type = close.type = "button"; box._add = add;
+    add.addEventListener("click", function () {
+      var got = picks.filter(function (x) { return x.on; });
+      songRows().forEach(function (r) { if (!r._n.value.trim() && !r._u.value.trim()) r.remove(); });
+      got.forEach(function (x) { if (songRows().length < SONG_MAX) $("#aSongs").appendChild(songRow(x.s)); });
+      pickClear(); songsUI(); songMsg("Added " + got.length + (got.length === 1 ? " song." : " songs.")); $("#aSongFind").focus();
+    });
+    close.addEventListener("click", function () { pickClear(); songMsg(""); $("#aSongFind").focus(); });
+    acts.appendChild(add); acts.appendChild(close); box.appendChild(grid); box.appendChild(acts); box.hidden = false; pickUI();
+  }
   $("#aSongFind").addEventListener("click", function () {
     if (!pf.ready) { toast("Still loading this artist's songs. Try again in a moment.", true); return; }
     if (lookupBusy) { toast("A lookup is already running.", true); return; }
     var name = $("#aName").value.replace(/\s+/g, " ").trim();
     if (!name) { toast("Type the name first.", true); $("#aName").focus(); return; }
-    var btn = this, seq = ++pf.sgSeq, id = lkSpotifyId();
+    var btn = this, seq = ++pf.sgSeq, id = lkSpotifyId(), links = {}, shared = false, bad = "", pic = false;
     function live() { return seq === pf.sgSeq; }
-    function soft(t) { return Object.assign(new Error(t), { soft: true }); }
-    btn.disabled = true; songMsg("Finding songs on Spotify\u2026");
-    (id ? Promise.resolve(id) : postJSON("/api/admin/spotify", { name: name }).then(function (s) {
+    $("#aPlats").querySelectorAll("input[type=url][data-p]").forEach(function (u) { if (u.value.trim()) links[u.getAttribute("data-p")] = u.value.trim(); });
+    if (id) links.Spotify = id;
+    btn.disabled = true; pickClear(); songMsg("Finding songs\u2026");
+    var spot = (id ? Promise.resolve(id) : postJSON("/api/admin/spotify", { name: name }).then(function (s) {
       var ms = (s && s.matches) || [];
-      if (!ms.length) throw soft('No Spotify artist is called exactly "' + name + '", so there is nothing to find songs from. Add their Spotify link, or add songs by hand.');
-      if (ms.length > 1) throw soft("Several Spotify artists share this name. Use Find on Spotify (under Artist details) to pick the right one, then try again.");
+      shared = ms.length > 1;
+      if (ms.length !== 1) return "";
       if (live()) lkSetUrl("Spotify", "https://open.spotify.com/artist/" + ms[0].id);
       return ms[0].id;
     })).then(function (aid) {
-      if (!live()) return;
+      if (!aid || !live()) return null;
       return postJSON("/api/admin/profile", { name: name, id: aid }).then(function (p) {
-        if (!live()) return;
-        var songs = (p && p.songs) || [];
-        if (!songs.length) { songMsg("Spotify has no songs for this artist. You can add them by hand."); return; }
-        var keep = songRows().map(function (r) { var it = parseSong(r._u.value), n = r._n.value.replace(/\s+/g, " ").trim(); return it && it.u && n ? { n: n, p: it.p, u: it.u } : null; }).filter(Boolean); // songs from the other sites stay
-        fillSongs(songs.slice(0, Math.max(0, SONG_MAX - keep.length)).concat(keep));
-        var pic = !pf.img && p.img; if (pic) { pf.img = p.img; pf.sp = aid; }
-        songMsg("Found " + songs.length + (songs.length === 1 ? " song" : " songs") + (pic ? " and a picture" : "") + " on Spotify. Edit them if you like, then press " + $("#aSubmit").textContent + ".");
+        if (!live()) return null;
+        if (!pf.img && p && p.img) { pf.img = p.img; pf.sp = aid; pic = true; }
+        return p && p.songs && p.songs.length ? { p: "Spotify", url: "https://open.spotify.com/artist/" + aid, by: id ? "link" : "name", songs: p.songs } : null;
       });
-    }).then(null, function (e) {
-      if (live()) songMsg(e.soft ? e.message : e.status === 429 ? "Spotify is rate-limiting. Try again in a minute." : (e.message || "Lookup failed"), true);
-    }).then(function () { if (live()) btn.disabled = false; });
+    }).then(null, function (e) { bad = e.status === 429 ? "Spotify is rate-limiting. Try again in a minute." : (e.message || "Spotify lookup failed"); return null; });
+    var rest = postJSON("/api/admin/songfind", { name: name, links: links }).then(function (r) { return r || {}; }, function (e) { bad = bad || e.message || "Lookup failed"; return {}; });
+    Promise.all([spot, rest]).then(function (r) {
+      if (!live()) return;
+      btn.disabled = false;
+      // several Spotify artists have this name: only what came from the artist's own links is sure
+      var groups = (r[0] ? [r[0]] : []).concat((r[1].platforms || []).filter(function (g) { return !shared || g.by === "link"; }));
+      if (groups.length) { pickShow(groups); songMsg(pic ? "Picture found on Spotify too." : ""); }
+      else songMsg(bad ? "No songs found (" + bad.replace(/\.$/, "") + ")." : "No songs found.", true);
+    });
   });
   /* ---------- list tools: duplicate / typo finder, export, import ---------- */
   var APL = function () { return (adata && adata.platforms) || ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"]; };
@@ -5087,7 +5239,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     function djOn() { return types && types[0].checked; }
     function slots(e, when) {
       var typed = Object.create(null);
-      Object.keys(e.times || {}).forEach(function (n) { typed[n] = localTime({ start: e.times[n], type: e.type, place: e.place }).slice(11); });
+      Object.keys(e.times || {}).forEach(function (n) { typed[n] = localTime({ start: e.times[n], type: e.type, place: e.place, zone: e.zone }).slice(11); });
       return { typed: typed, begin: function () { return when().value.slice(11, 16); }, day: function () { return when().value.slice(0, 10); } };
     }
     function artistPicker(parent, label, tags, slot, everywhere) {
@@ -5155,7 +5307,8 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       }
       field("start", "Date and time", input("datetime-local"), s.start ? localTime(s) : "");
       var cell = el("div"); r.box.insertBefore(cell, r.start.parentNode); cell.appendChild(r.start.parentNode); r.tbd = tbdBox(r.start, s.tbd, cell);
-      field("place", "Address", input("text", 120), s.place);
+      field("place", "Address", input("text", 120), s.place); r.place.title = "Street, city, state ZIP or country";
+      r.zone = zoneBox(r.place, function () { return true; }, s.zone); r.place.parentNode.after(r.zone.box); cell = el("div"); r.box.insertBefore(cell, r.place.parentNode); cell.appendChild(r.place.parentNode); cell.appendChild(r.zone.box);
       field("link", "Ticket link", input("url", 300), s.link);
       r.slot = slots(s, function () { return r.start; });
       r.take = artistPicker(r.box, "Artists on this date", r.tags, r.slot); r.box.lastChild.className = "meta evwide";
@@ -5206,14 +5359,17 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     var startRow = add("start", "Date and time (venue's for in-person, otherwise yours)", input("datetime-local"), when); startRow.className = "meta";
     var startCell = el("div", "half"); card.insertBefore(startCell, startRow); startCell.appendChild(startRow);
     var tbd = tbdBox(f.start, v.tbd && !tour, startCell);
-    var placeRow = add("place", "Place", input("text", 120), v.place || ""); placeRow.className = "meta half";
+    var placeRow = add("place", "Place", input("text", 120), v.place || ""); placeRow.className = "meta";
+    f.place.title = "In person: street, city, state ZIP or country";
+    var placeCell = el("div", "half"), zones = zoneBox(f.place, function () { return types.some(function (c) { return c.checked && c.value === "Real World"; }); }, v.zone);
+    card.insertBefore(placeCell, placeRow); placeCell.appendChild(placeRow); placeCell.appendChild(zones.box);
     section(tour ? "Lineup for every date" : "Lineup");
     var slot = slots(tour ? {} : v, function () { return f.start; });
     var takeTyped = artistPicker(card, tour ? "Add an artist to every date" : "Tagged artists", tags, slot, tour ? onEveryDate : null);
     var alsoRow = add("artists", "Other performers (plain text, not linked)", input("text", 200), v.artists || "");
     section("About");
     var linkRow = add("link", "Link", input("url", 300), v.link || "");
-    if (tour) [startCell, placeRow, alsoRow, linkRow].forEach(function (n) { n.remove(); });
+    if (tour) [startCell, placeCell, alsoRow, linkRow].forEach(function (n) { n.remove(); });
     add("details", "Details", el("textarea"), v.details || "");
     add("contact", "Contact (never shown publicly)", input("text", 100), v.contact || "");
     section("Pictures");
@@ -5223,7 +5379,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     function isRelease() { return types.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }).join() === "Song release"; }
     function word() {
       var release = isRelease();
-      placeRow.style.display = release ? "none" : "";
+      placeCell.style.display = release ? "none" : ""; zones.check();
       tbd.parentNode.style.display = release ? "none" : "";
       if (release && tbd.checked) { tbd.checked = false; tbd.dispatchEvent(new Event("change")); }
       startRow.firstChild.textContent = release ? "Release date and time" : "Date and time (venue's for in-person, otherwise yours)";
@@ -5249,13 +5405,13 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       var type = types.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }).join(", ");
       if (tour) return saveTour(type);
       if (isRelease()) f.place.value = "";
-      var start = venueStart(typedStart(f.start), venueZone({ type: type, place: f.place.value }));
+      var picked = zones.read(), zone = venueZone({ type: type, place: f.place.value, zone: picked }), start = venueStart(typedStart(f.start), zone);
       if (!f.title.value.trim() || !start) { toast("Give the event a name and a date.", true); return; }
       takeTyped();
       save.disabled = true;
       Promise.resolve([f.banner, f.icon].map(function (i) { return i.crop ? i.crop.out : ""; })).then(function (p) {
-        var body = { id: v.id, start: start, tbd: tbd.checked, banner: p[0], icon: p[1], removeIcon: removeIcon.checked, tags: tags };
-        body.times = djOn() ? setMoments(slot.typed, tags, slot.day(), slot.begin(), venueZone({ type: type, place: f.place.value })) : {};
+        var body = { id: v.id, start: start, zone: picked, tbd: tbd.checked, banner: p[0], icon: p[1], removeIcon: removeIcon.checked, tags: tags };
+        body.times = djOn() ? setMoments(slot.typed, tags, slot.day(), slot.begin(), zone) : {};
         ["title", "artists", "place", "link", "details", "contact"].forEach(function (k) { body[k] = f[k].value; });
         body.type = types.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }).join(", ");
         return api("/api/admin/events/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -5272,8 +5428,8 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     function saveTour(type) {
       takeTyped(); rows.forEach(function (r) { r.take(); });
       var dates = rows.map(function (r) {
-        var zone = venueZone({ type: "Real World", place: r.place.value });
-        return { id: r.id, times: djOn() ? setMoments(r.slot.typed, r.tags, r.slot.day(), r.slot.begin(), zone) : {}, start: venueStart(typedStart(r.start), zone), place: r.place.value, link: r.link.value, artists: r.artists.value, cancelled: r.off.checked, tbd: r.tbd.checked, tags: r.tags };
+        var picked = r.zone.read(), zone = venueZone({ type: "Real World", place: r.place.value, zone: picked });
+        return { id: r.id, times: djOn() ? setMoments(r.slot.typed, r.tags, r.slot.day(), r.slot.begin(), zone) : {}, start: venueStart(typedStart(r.start), zone), place: r.place.value, zone: picked, link: r.link.value, artists: r.artists.value, cancelled: r.off.checked, tbd: r.tbd.checked, tags: r.tags };
       });
       if (!f.title.value.trim() || !dates.every(function (d) { return d.start; })) { toast("Give the tour a name, and every date a day and time.", true); return; }
       save.disabled = true;

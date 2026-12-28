@@ -20,7 +20,7 @@ const CANON = {
   "midwest emo": "EMO", emo: "EMO", "r&b": "RNB", rnb: "RNB", "dark ambient": "DARK AMBIENT",
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const norm = (s) => String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+export const norm = (s) => String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 const mbEscape = (s) => s.replace(/([+\-&|!(){}[\]^"~*?:\\/])/g, "\\$1");
 
 function cleanTags(pairs, limit = 3) {

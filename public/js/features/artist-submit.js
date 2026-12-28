@@ -435,6 +435,7 @@
         lg.width = 24;
         lg.height = 24;
         lg.draggable = false;
+        lg.onerror = function () { if (lg.parentNode !== sm) return; sm.className = "mx-song-plat"; sm.textContent = s; };
         sm.appendChild(lg);
       } else if (s) { sm.className = "mx-song-plat"; sm.textContent = s; }
     }

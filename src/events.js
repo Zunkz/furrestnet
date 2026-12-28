@@ -88,12 +88,21 @@ const setTimes = (v, tags, start) => Object.fromEntries(tags.map((t) => [t, v &&
 const keepTimes = (item, times) => {
   if (times && Object.keys(times).length && item.type.includes("DJ set")) item.times = times; else delete item.times;
 };
+// an in-person event whose address doesn't tell its time zone carries the one that was picked, by its IANA name
+const cleanZone = (v) => {
+  if (typeof v !== "string" || !/^[A-Za-z][A-Za-z0-9_+\/-]{1,39}$/.test(v)) return "";
+  try { new Intl.DateTimeFormat("en-US", { timeZone: v }); return v; } catch (_) { return ""; }
+};
+const keepZone = (item, v) => {
+  const zone = item.type.includes("Real World") && item.place ? cleanZone(v) : "";
+  if (zone) item.zone = zone; else delete item.zone;
+};
 const badLink = (s) => s && !/^https?:\/\/\S+$/i.test(s);
 // what differs from one date of a tour to the next; "tbd": only the day is known, and "start" is noon on it
 const tourDate = (x) => {
   x = x && typeof x === "object" ? x : {};
-  const tags = cleanTags(x.tags), start = Number(x.start);
-  return { start, place: clean(x.place, 120), link: clean(x.link, 300), artists: clean(x.artists, 200), tags, times: setTimes(x.times, tags, start), ...(x.tbd ? { tbd: true } : {}) };
+  const tags = cleanTags(x.tags), start = Number(x.start), place = clean(x.place, 120), zone = place && cleanZone(x.zone);
+  return { start, place, ...(zone ? { zone } : {}), link: clean(x.link, 300), artists: clean(x.artists, 200), tags, times: setTimes(x.times, tags, start), ...(x.tbd ? { tbd: true } : {}) };
 };
 // "Tour" is only ever set for events that have dates; a tour is always in person, never a song release or virtual
 const tourType = (v) => eventTypes(String(v || "").replace(/Song release|Virtual Reality/g, "") + ",Tour,Real World");
@@ -152,7 +161,10 @@ export async function onEvents(request, env) {
   };
   if (bothPlaces(e.type)) return json({ error: "Pick In-Person or Virtual, not both." }, 400);
   if (dates) dates.forEach((s) => keepTimes(Object.assign(s, { type: e.type }), s.times));
-  else keepTimes(e, setTimes(b.times, e.tags, e.start));
+  else {
+    keepTimes(e, setTimes(b.times, e.tags, e.start));
+    keepZone(e, b.zone);
+  }
   if (b.tbd && !dates && e.type !== "Song release") e.tbd = true;
   // a tour: "e" stands for the whole of it below, and becomes one event per date when it is saved
   const stops = dates || [e];
@@ -221,7 +233,7 @@ export async function eventCards(env) {
       const o = e[kind] ? await env.ASSET_STORE.head(imageKey(kind, picId(e))) : null;
       if (o) pics.push("/api/events/" + kind + "?id=" + encodeURIComponent(picId(e)) + "&v=" + String(o.etag || "1").replace(/[^A-Za-z0-9]/g, ""));
     }
-    return { id: e.id, title: e.title, type: e.type, place: e.place, start: e.start, tbd: !!e.tbd, pics };
+    return { id: e.id, title: e.title, type: e.type, place: e.place, ...(e.zone ? { zone: e.zone } : {}), start: e.start, tbd: !!e.tbd, pics };
   }));
 }
 
@@ -268,6 +280,7 @@ export async function saveEvent(env, b) {
     if (!item) d[list].push((item = { id: key, num: newNum(d) }));
     Object.assign(item, f);
     keepTimes(item, setTimes(b.times, f.tags, f.start));
+    keepZone(item, b.zone);
     if (b.tbd && f.type !== "Song release") item.tbd = true; else delete item.tbd;
     for (const kind of ["banner", "icon"]) {
       if (pics[kind]) item[kind] = true;

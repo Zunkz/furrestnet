@@ -302,7 +302,9 @@
   prof.innerHTML = '<button type="button" class="mx-prof-x" aria-label="' + TA("js.close", "Close") + '">×</button><div class="mx-prof-top"><div class="mx-prof-pic"></div><div class="mx-prof-main"><div class="mx-prof-namerow"><h2 id="mxProfName"></h2><button type="button" class="mx-share mx-prof-share" title="' + TA("js.mx.share", "Copy link to this artist") + '" aria-label="' + TA("js.mx.share", "Copy link to this artist") + '">' + ICON_LINK + '</button><a class="mx-web" target="_blank" rel="noopener noreferrer" data-p="Website" title="' + TA("js.mx.website", "Website") + '" hidden>' + ICON_GLOBE + '</a></div><div class="mx-menu mx-prof-links" role="group" aria-label="' + TA("js.mx.findon", "Find on") + '"></div><div class="mx-menu mx-prof-links mx-prof-socials" role="group" aria-label="' + TA("js.mx.social", "Social media") + '" hidden></div></div></div><div class="mx-genres"></div><div class="mx-prof-songs"></div>';
   var pBg = document.createElement("div"); pBg.className = "mx-prof-bg"; pBg.setAttribute("aria-hidden", "true"); prof.insertBefore(pBg, prof.firstChild);
   document.body.appendChild(prof);
-  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs"), pLinks = prof.querySelector(".mx-prof-links"), pSocials = prof.querySelector(".mx-prof-socials"), pShare = prof.querySelector(".mx-prof-share"), pWeb = prof.querySelector(".mx-web");
+  var pEvents = document.createElement("div"); pEvents.className = "mx-prof-songs mx-evs"; prof.insertBefore(pEvents, prof.querySelector(".mx-prof-songs"));
+  (window.requestIdleCallback || setTimeout)(function () { if (window.__artistEvents) window.__artistEvents(""); }); // so the list is there when a card opens
+  var pPic = prof.querySelector(".mx-prof-pic"), pName = prof.querySelector("h2"), pGen = prof.querySelector(".mx-genres"), pSongs = prof.querySelector(".mx-prof-songs:not(.mx-evs)"), pLinks = prof.querySelector(".mx-prof-links"), pSocials = prof.querySelector(".mx-prof-socials"), pShare = prof.querySelector(".mx-prof-share"), pWeb = prof.querySelector(".mx-web");
   function picBusy(on) { pPic.classList.toggle("mx-loading", !!on); pPic.setAttribute("aria-busy", on ? "true" : "false"); }
   function profBg(url) {
     var bg = new Image(); bg.alt = ""; bg.referrerPolicy = "no-referrer"; bg.decoding = "async"; bg.draggable = false; bg.src = url;
@@ -426,6 +428,36 @@
     try { var u = new URL(x.u); if (u.protocol === "https:" && !u.username && SONG_HOSTS[x.p] && SONG_HOSTS[x.p].test(u.hostname)) return [x.p, x.p === "YouTube" ? ytmUrl(u.href) : u.href]; } catch (_) {}
     return null;
   }
+  // the artist's coming events, above the songs; nothing shows when there are none
+  function profEvents(c, seq) {
+    pEvents.innerHTML = "";
+    if (!window.__artistEvents) return;
+    window.__artistEvents(c._n).then(function (list) {
+      if (seq !== profSeq || profCard !== c || !list.length) return;
+      var h = document.createElement("h3"); h.textContent = "Upcoming events"; pEvents.appendChild(h);
+      function add(ev) {
+        var a = ev.row(pEvents);
+        a.addEventListener("click", function (e) {
+          if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || location.protocol === "file:") return;
+          e.preventDefault();
+          // closing takes its own step out of the history (router.js); the event opens after that, or it would be undone too
+          if (history.state && history.state.layer) addEventListener("popstate", function () { setTimeout(ev.go); }, { once: true });
+          else prof.addEventListener("close", function () { setTimeout(ev.go); }, { once: true });
+          prof.close();
+        });
+        return a;
+      }
+      // three, and the rest on request
+      var first = list.length > 4 ? 3 : 4;
+      list.slice(0, first).forEach(add);
+      if (list.length > first) {
+        var more = document.createElement("button"); more.type = "button"; more.className = "mx-ev-more"; more.textContent = "Show all " + list.length;
+        more.addEventListener("click", function () { more.remove(); list.slice(first).map(add)[0].focus({ preventScroll: true }); paintRings(); });
+        pEvents.appendChild(more);
+      }
+      paintRings();
+    });
+  }
   function songsShell() {
     pSongs.setAttribute("aria-busy", "true");
     pSongs.innerHTML = '<h3 class="mx-prof-sk-h" aria-hidden="true"></h3>' + '<i class="mx-prof-sk" aria-hidden="true"></i>'.repeat(4);
@@ -445,7 +477,7 @@
       if ((x.t === "playlist" || x.t === "album") && /^[A-Za-z0-9]{22}$/.test(x.id || "")) { a.setAttribute("data-pl", x.id); a.setAttribute("data-plt", x.t); a.setAttribute("data-pln", x.n); }
       a.setAttribute("aria-label", T("js.mx.open.spotify", "Open {name} on Spotify", { name: x.n }).replace("Spotify", h[0]));
       var kind = songKind(x, x.u || h[1]); a.title = kind + x.n; t.className = "mx-song-t"; ti.textContent = kind + x.n; t.appendChild(ti);
-      if (SONG_LOGOS[h[0]]) { var lg = new Image(); lg.src = themed(SONG_LOGOS[h[0]]); lg.alt = ""; lg.width = 24; lg.height = 24; lg.draggable = false; sp.appendChild(lg); }
+      if (SONG_LOGOS[h[0]]) { var lg = new Image(); lg.src = themed(SONG_LOGOS[h[0]]); lg.alt = ""; lg.width = 24; lg.height = 24; lg.draggable = false; lg.onerror = function () { sp.className = "mx-song-plat"; sp.textContent = h[0]; }; sp.appendChild(lg); }
       else { sp.className = "mx-song-plat"; sp.textContent = h[0]; }
       a.appendChild(t); a.appendChild(sp); pSongs.appendChild(a);
     });
@@ -598,7 +630,7 @@
     } else { pWeb.removeAttribute("href"); pWeb.hidden = true; }
     pSocials.hidden = true; pLinks.hidden = !pLinks.children.length;
     pShare.setAttribute("aria-label", T("js.mx.share.aria", "Copy link to {name}", { name: c._n }));
-    profPic(""); profSongs(null);
+    profPic(""); profSongs(null); profEvents(c, seq);
     if (location.protocol !== "file:" && window.fetch) songsShell();
     picBusy(location.protocol !== "file:" && !!window.fetch);
     if (!prof.open) { prof.showModal(); prof.setAttribute("tabindex", "-1"); prof.focus({ preventScroll: true }); setSlants(); }

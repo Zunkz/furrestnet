@@ -170,6 +170,10 @@
   // then the address changes and the one left behind is hidden.
   var events = document.getElementById("events");
   if (events) radio.parentNode.insertBefore(events, radio);
+  function autoScroll() { try { history.scrollRestoration = "auto"; } catch (_) {} }
+  // back on Radio at its top: from here on its scroll is remembered as usual
+  autoScroll();
+  window.addEventListener("popstate", function () { setTimeout(autoScroll, 0); });
   function glide(to) {
     if (!events || location.protocol === "file:") { window.__go(to); return; }
     var from = window.__route();
@@ -191,7 +195,10 @@
       if (inst || Math.abs(window.pageYOffset - top) <= 1 || performance.now() - t0 > 1000) {
         window.__glided = true;
         if (!up) music.style.display = "none";
+        // the page has moved on by now: the browser must not note this position as where Radio was left, or Back lands on it
+        if (up) try { history.scrollRestoration = "manual"; } catch (_) {}
         window.__go(to);
+        if (up) autoScroll();
         window.__glided = false;
         window.scrollTo({ top: up ? Math.max(0, de.scrollHeight - window.innerHeight) : 0, behavior: "instant" });
         if (!up) addIndex();

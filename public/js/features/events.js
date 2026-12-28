@@ -1,19 +1,111 @@
 (function () {
   var $ = function (i) { return document.getElementById("ev-" + i); };
-  /* VENUE-TIME-START: in-person events read in the venue's time zone, taken from the US state in the address */
+  /* VENUE-TIME-START: in-person events read in the venue's time zone, taken from the address */
   var VZ = { America_New_York: "CT DC DE FL GA IN MA MD ME MI NC NH NJ NY OH PA RI SC VA VT WV KY", America_Chicago: "AL AR IA IL KS LA MN MO MS ND NE OK SD TN TX WI", America_Denver: "CO MT NM UT WY ID", America_Phoenix: "AZ", America_Los_Angeles: "CA NV OR WA", America_Anchorage: "AK", Pacific_Honolulu: "HI" };
-  function venueZone(e) {
-    if (!/Real World/i.test(e.type || "")) return "";
-    var m = /\b([A-Z]{2})\b[ ,]+(?:\d{5}(?:-\d{4})?\b|USA?\b|United States)/.exec(e.place || "");
+  // Other countries, by the name their address ends with: "zone|name|name". Those without a zone here are split up in VP.
+  var VC = ("Europe/London|uk|united kingdom|great britain|gb|england|scotland|wales|northern ireland;Europe/Dublin|ireland|republic of ireland;Europe/Lisbon|portugal;Europe/Madrid|spain|espana;Europe/Paris|france;Europe/Berlin|germany|deutschland;" +
+    "Europe/Amsterdam|netherlands|nederland;Europe/Brussels|belgium|belgique|belgie;Europe/Luxembourg|luxembourg;Europe/Zurich|switzerland|schweiz|suisse|svizzera;Europe/Vienna|austria|osterreich;Europe/Rome|italy|italia;Europe/Malta|malta;Europe/Monaco|monaco;" +
+    "Europe/Andorra|andorra;Europe/Vaduz|liechtenstein;Europe/San_Marino|san marino;Europe/Copenhagen|denmark|danmark;Europe/Oslo|norway|norge;Europe/Stockholm|sweden|sverige;Europe/Helsinki|finland|suomi;Atlantic/Reykjavik|iceland|island;Europe/Tallinn|estonia;Europe/Riga|latvia;" +
+    "Europe/Vilnius|lithuania;Europe/Warsaw|poland|polska;Europe/Prague|czechia|czech republic|cesko;Europe/Bratislava|slovakia|slovensko;Europe/Budapest|hungary|magyarorszag;Europe/Ljubljana|slovenia;Europe/Zagreb|croatia|hrvatska;Europe/Sarajevo|bosnia and herzegovina|bosnia;" +
+    "Europe/Belgrade|serbia|kosovo;Europe/Podgorica|montenegro;Europe/Skopje|north macedonia|macedonia;Europe/Tirane|albania;Europe/Athens|greece;Europe/Sofia|bulgaria;Europe/Bucharest|romania;Europe/Chisinau|moldova;Europe/Kiev|ukraine;Europe/Minsk|belarus;Asia/Nicosia|cyprus;" +
+    "Europe/Istanbul|turkey|turkiye;Asia/Tokyo|japan;Asia/Seoul|south korea|korea|republic of korea;Asia/Shanghai|china;Asia/Taipei|taiwan;Asia/Hong_Kong|hong kong;Asia/Macau|macau|macao;Asia/Singapore|singapore;Asia/Bangkok|thailand;Asia/Manila|philippines;Asia/Kuala_Lumpur|malaysia;" +
+    "Asia/Brunei|brunei;Asia/Ho_Chi_Minh|vietnam|viet nam;Asia/Phnom_Penh|cambodia;Asia/Vientiane|laos;Asia/Yangon|myanmar;Asia/Kolkata|india;Asia/Kathmandu|nepal;Asia/Colombo|sri lanka;Asia/Dhaka|bangladesh;Asia/Karachi|pakistan;Asia/Almaty|kazakhstan;Asia/Tashkent|uzbekistan;Asia/Yerevan|armenia;" +
+    "Asia/Baku|azerbaijan;Asia/Dubai|uae|united arab emirates|dubai;Asia/Qatar|qatar;Asia/Bahrain|bahrain;Asia/Kuwait|kuwait;Asia/Muscat|oman;Asia/Riyadh|saudi arabia;Asia/Jerusalem|israel;Asia/Amman|jordan;Asia/Beirut|lebanon;Africa/Cairo|egypt;Africa/Casablanca|morocco;Africa/Tunis|tunisia;Africa/Algiers|algeria;" +
+    "Africa/Lagos|nigeria;Africa/Accra|ghana;Africa/Nairobi|kenya;Africa/Johannesburg|south africa;Pacific/Auckland|new zealand|nz|aotearoa;America/Argentina/Buenos_Aires|argentina;America/Santiago|chile;America/Bogota|colombia;America/Lima|peru;America/Guayaquil|ecuador;America/La_Paz|bolivia;" +
+    "America/Caracas|venezuela;America/Montevideo|uruguay;America/Asuncion|paraguay;America/Costa_Rica|costa rica;America/Panama|panama;America/Guatemala|guatemala;America/El_Salvador|el salvador;America/Tegucigalpa|honduras;America/Managua|nicaragua;America/Santo_Domingo|dominican republic;America/Havana|cuba;" +
+    "America/Puerto_Rico|puerto rico;America/Nassau|bahamas;America/Mexico_City|mexico city|ciudad de mexico|cdmx;Australia/Perth|western australia;Australia/Adelaide|south australia;" +
+    "|canada;|australia;|mexico;|brazil|brasil;|indonesia;|russia|russian federation;|georgia;|jamaica").split(";").map(function (l) { return l.split("|"); });
+  // countries with several zones: by state, province or main city (codes in capitals have to be typed that way)
+  var VP = {
+    canada: "America/St_Johns|NL|newfoundland|st. john's;America/Halifax|NS|NB|PE|nova scotia|new brunswick|prince edward island|halifax|moncton;America/Toronto|QC|ON|quebec|ontario|toronto|ottawa|montreal|mississauga|hamilton;America/Winnipeg|MB|manitoba|winnipeg;America/Regina|SK|saskatchewan|regina|saskatoon;America/Edmonton|AB|NT|alberta|northwest territories|calgary|edmonton;America/Vancouver|BC|british columbia|vancouver|victoria;America/Whitehorse|YT|yukon|whitehorse;America/Iqaluit|NU|nunavut",
+    australia: "Australia/Sydney|NSW|ACT|new south wales|sydney|canberra|newcastle;Australia/Melbourne|VIC|victoria|melbourne|geelong;Australia/Hobart|TAS|tasmania|hobart;Australia/Brisbane|QLD|queensland|brisbane|gold coast|cairns;Australia/Adelaide|SA|south australia|adelaide;Australia/Perth|WA|western australia|perth|fremantle;Australia/Darwin|NT|northern territory|darwin",
+    mexico: "America/Mexico_City|CDMX|mexico city|ciudad de mexico|guadalajara|jalisco|jal|zapopan|monterrey|nuevo leon|puebla|queretaro|leon|guanajuato|merida|yucatan|oaxaca|veracruz|toluca|puerto vallarta|acapulco|morelia|aguascalientes|san luis potosi|san miguel de allende;America/Cancun|cancun|quintana roo|playa del carmen|tulum|cozumel;America/Tijuana|tijuana|mexicali|ensenada|rosarito|baja california;America/Mazatlan|mazatlan|sinaloa|culiacan|cabo san lucas|san jose del cabo|los cabos|la paz|baja california sur;America/Hermosillo|sonora|hermosillo;America/Chihuahua|chihuahua",
+    brazil: "America/Sao_Paulo|SP|RJ|MG|ES|PR|SC|RS|DF|GO|sao paulo|rio de janeiro|brasilia|curitiba|porto alegre|belo horizonte|florianopolis|goiania|campinas|vitoria;America/Bahia|BA|bahia|salvador;America/Recife|PE|recife|pernambuco;America/Fortaleza|CE|RN|PB|PI|MA|fortaleza|natal;America/Maceio|AL|SE|maceio;America/Belem|PA|AP|belem;America/Araguaina|TO;America/Manaus|AM|manaus;America/Porto_Velho|RO;America/Boa_Vista|RR;America/Cuiaba|MT|cuiaba;America/Campo_Grande|MS|campo grande;America/Rio_Branco|AC|rio branco",
+    indonesia: "Asia/Jakarta|jakarta|java|jawa|bandung|surabaya|yogyakarta|semarang|bekasi|tangerang|medan|batam|sumatra;Asia/Makassar|bali|denpasar|ubud|lombok|makassar;Asia/Jayapura|papua|jayapura",
+    russia: "Europe/Kaliningrad|kaliningrad;Europe/Moscow|moscow|moskva|saint petersburg|st. petersburg|st petersburg|kazan|sochi|krasnodar|voronezh|nizhny novgorod;Europe/Samara|samara;Asia/Yekaterinburg|yekaterinburg|ekaterinburg|chelyabinsk|ufa|perm;Asia/Omsk|omsk;Asia/Novosibirsk|novosibirsk;Asia/Krasnoyarsk|krasnoyarsk;Asia/Irkutsk|irkutsk;Asia/Vladivostok|vladivostok|khabarovsk",
+    georgia: "Asia/Tbilisi|tbilisi|batumi|kutaisi", jamaica: "America/Jamaica|kingston|montego bay|negril|ocho rios",
+    spain: "Atlantic/Canary|canarias|canary islands|las palmas|tenerife|gran canaria|lanzarote|fuerteventura", portugal: "Atlantic/Azores|azores|acores|ponta delgada;Atlantic/Madeira|madeira|funchal"
+  };
+  var VUS = /\b([A-Z]{2})\b[ ,]+(?:\d{5}(?:-\d{4})?\b|USA?\b|United States)/;
+  var CA_POST = /\b([ABCEGHJ-NPR-TVXY])\d[A-Z] ?\d[A-Z]\d\b/i, UK_POST = /\b[A-Z]{1,2}\d[A-Z\d]? ?\d[ABD-HJLNP-UW-Z]{2}$/i;
+  function venuePlain(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  // the zone of the state or city named last in "text"
+  function venuePart(key, text) {
+    var best = "", end = -1;
+    (VP[key] || "").split(";").forEach(function (l) {
+      l.split("|").slice(1).forEach(function (n) {
+        var re = new RegExp("(?:^|[^A-Za-z])" + n.replace(".", "\\.") + "(?![A-Za-z])", n === n.toUpperCase() ? "g" : "gi"), m;
+        while ((m = re.exec(text))) if (m.index + m[0].length > end) { end = m.index + m[0].length; best = l.split("|")[0]; }
+      });
+    });
+    return best;
+  }
+  // an address outside the US: { key: country, name: it as typed, parts: the address before it, zone }; null for any other
+  var lands = {};
+  function venueLand(place) {
+    place = String(place || "").trim();
+    if (place in lands) return lands[place];
+    var parts = place.split(",").map(function (s) { return s.trim(); }).filter(Boolean), last = (parts[parts.length - 1] || "").replace(UK_POST, "").trim();
+    var words = last.replace(/^[\d -]+ | [\d -]+$/g, "").split(/\s+/), row = null, name = "", n;
+    for (n = Math.min(4, words.length); n && !row; n--) {
+      var said = venuePlain(words.slice(-n).join(" ")).toLowerCase().replace(/\./g, "").replace(/^the /, "");
+      // without a comma before it, it has to look like the end of an address and not like "New Mexico" or "Rue de France"
+      if (n < words.length && (parts.length < 2 && !/\d/.test(last) || /^(new|north|south|east|west|little|old|port|de|di|da|du|del|della|of|the|rue|via|avenue|calle)$/i.test(words[words.length - n - 1]))) continue;
+      row = VC.filter(function (l) { return l.indexOf(said, 1) > 0; })[0];
+      if (row) { name = words.slice(-n).join(" "); parts.pop(); var rest = last.replace(name, "").trim(); if (rest) parts.push(rest); }
+    }
+    var text = venuePlain(place), key = row ? row[1] : "", post = CA_POST.exec(text), zone = "";
+    if (!row && !VUS.test(place)) {
+      if (post) key = "canada";
+      else if (/\b(?:(?:NSW|VIC|TAS|ACT|QLD)[ ,]+\d{4}|SA[ ,]+5\d{3}|WA[ ,]+6\d{3}|NT[ ,]+0\d{3})(?!\d)/.test(text)) key = "australia";
+      else if (UK_POST.test(text) && !/\d(st|nd|rd|th)$/.test(text)) key = "uk";
+    }
+    if (key === "canada" && post) {
+      n = post[1].toUpperCase();
+      zone = "America/" + (n === "X" ? /X0[ABC]/i.test(post[0]) ? "Iqaluit" : "Edmonton" : { A: "St_Johns", B: "Halifax", C: "Halifax", E: "Halifax", R: "Winnipeg", S: "Regina", T: "Edmonton", V: "Vancouver", Y: "Whitehorse" }[n] || "Toronto");
+    } else if (key) zone = venuePart(key, venuePlain(parts.join(", "))) || (row ? row[0] : key === "uk" ? "Europe/London" : "");
+    return (lands[place] = key ? { key: key, name: name, parts: parts, zone: zone } : null);
+  }
+  // the zone an address is in, "" if it doesn't say
+  function placeZone(place) {
+    var land = venueLand(place), m = VUS.exec(place || "");
+    if (land && land.zone) return land.zone;
     var k = m && Object.keys(VZ).filter(function (z) { return VZ[z].split(" ").indexOf(m[1]) > -1; })[0];
     return k ? k.replace("_", "/") : "";
   }
-  // a Date whose getDate(), getHours() and so on read as the clock at the venue (elsewhere: the visitor's clock)
+  // a zone picked by hand ("zone") counts when the address doesn't say
+  function venueZone(e) { return /Real World/i.test(e.type || "") ? placeZone(e.place) || goodZone(e.zone) : ""; }
   var clocks = {}; // making a formatter is slow, so each zone keeps its own
+  function zoneClock(zone) { return clocks[zone] || (clocks[zone] = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })); }
+  function goodZone(zone) { try { if (zone) zoneClock(zone); return zone || ""; } catch (_) { return ""; } }
+  // the "Time zone" box that comes up under an address whose zone can't be worked out; "real" tells whether the event is in person
+  var ZONES = "Pacific/Honolulu America/Anchorage America/Los_Angeles America/Phoenix America/Denver America/Chicago America/Mexico_City America/New_York America/Toronto America/Bogota America/Halifax America/Puerto_Rico America/Santiago America/St_Johns America/Sao_Paulo America/Argentina/Buenos_Aires Atlantic/Azores Atlantic/Reykjavik Europe/London Europe/Lisbon Africa/Lagos Europe/Paris Europe/Berlin Europe/Madrid Europe/Rome Africa/Johannesburg Europe/Athens Europe/Helsinki Africa/Cairo Asia/Jerusalem Europe/Istanbul Europe/Moscow Africa/Nairobi Asia/Dubai Asia/Karachi Asia/Kolkata Asia/Dhaka Asia/Bangkok Asia/Jakarta Asia/Singapore Asia/Hong_Kong Asia/Shanghai Asia/Manila Australia/Perth Asia/Tokyo Asia/Seoul Australia/Darwin Australia/Adelaide Australia/Brisbane Australia/Sydney Australia/Melbourne Pacific/Auckland";
+  function zoneBox(place, real, saved) {
+    var box = document.createElement("select"), timer, mine = goodZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    function add(z) { var o = document.createElement("option"); o.value = z; o.textContent = z.split("/").pop().replace(/_/g, " "); box.appendChild(o); }
+    function pick(z) {
+      if (!box.options.length) [mine].concat(ZONES.split(" ")).forEach(function (o, i) { if (o && (!i || o !== mine) && goodZone(o)) add(o); });
+      box.value = z; if (box.value !== z) { add(z); box.value = z; }
+    }
+    function check() {
+      clearTimeout(timer);
+      var ask = real() && !!place.value.trim() && !placeZone(place.value);
+      if (ask && !box.options.length) pick(mine || "UTC");
+      box.hidden = !ask;
+    }
+    box.className = "field ev-zone"; box.title = "Time zone"; box.setAttribute("aria-label", "Time zone");
+    if (goodZone(saved)) pick(saved);
+    place.addEventListener("change", check);
+    place.addEventListener("input", function () { clearTimeout(timer); if (placeZone(place.value)) check(); else timer = setTimeout(check, 700); });
+    check();
+    // read(): what was picked, "" while the box isn't needed
+    return { box: box, check: check, read: function () { check(); return box.hidden ? "" : box.value; }, set: function (z) { if (goodZone(z)) pick(z); else box.textContent = ""; check(); } };
+  }
+  // a Date whose getDate(), getHours() and so on read as the clock at the venue (elsewhere: the visitor's clock)
   function venueDate(ms, zone) {
     if (!zone) return new Date(ms);
     var p = {};
-    (clocks[zone] || (clocks[zone] = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }))).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = Number(x.value); });
+    zoneClock(zone).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = Number(x.value); });
     return new Date(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
   }
   // the other way round: "2026-12-31T20:00" typed as venue time, to the real moment
@@ -544,8 +636,27 @@
     }
     if (!row.firstChild) row.remove();
   }
-  // "1675 N Elston Ave, Chicago, IL 60642, US" reads as Chicago, IL with the street under it; anything else stays as typed
+  // "1675 N Elston Ave, Chicago, IL 60642, US" reads as Chicago, IL with the street under it, "10 Rue X, 75011 Paris, France" as Paris, France; anything else stays as typed
+  var POST_FIRST = /^(?:[A-Z]{1,2}-)?(?:\d{4} ?[A-Z]{2}|\d{3} \d{2}|\d{2}-\d{3}|\d{4,7}(?:-\d{3,4})?|[A-Z]\d{4}[A-Z]{0,3})(?:\s+|$)/, POST_LAST = /(?:^|\s+)(?:\d{3}-\d{4}|\d{5}-\d{3}|\d{3} \d{2,3}|\d{4,7}|[A-Z]\d[\dW] ?[\dA-Z]{4})$/;
+  // parts of an address between the town and the country
+  var SHORT = /^(?:[A-Z]{2,4}|[A-Z][a-z]{1,3}\.)$/, REGION = /^(?:.*(?:shire|sussex)|kent|surrey|essex|norfolk|suffolk|devon|cornwall|somerset|dorset|cumbria|merseyside|west midlands|tyne and wear|greater \w+|england|scotland|wales|northern ireland|co(?:unty|\.) .+|new south wales|victoria|queensland|tasmania|(?:south|western) australia|northern territory|ontario|quebec|alberta|british columbia|manitoba|saskatchewan|nova scotia|new brunswick|newfoundland.*|prince edward island|yukon|maharashtra|karnataka|tamil nadu|telangana|kerala|gujarat|rajasthan|west bengal|uttar pradesh|quintana roo|jalisco|nuevo leon|yucatan|baja california(?: sur)?|bali)$/i;
+  function town(land) {
+    var i, t, code = "", spare = "", at = 0, own = land.name || { uk: "UK", canada: "Canada", australia: "Australia" }[land.key];
+    if (/^(singapore|hong kong|macau|monaco|dubai|mexico city)$/.test(land.key)) return { name: own, rest: land.parts.join(", ") };
+    for (i = land.parts.length - 1; i >= 0; i--) {
+      t = land.parts[i].replace(CA_POST, "").replace(UK_POST, "").trim().replace(POST_FIRST, "").replace(POST_LAST, "");
+      var m = /^(.*?)[\s-]*\b([A-Z]{2,3})$/.exec(t);
+      if (m && (m[1] || i)) { if (land.key === "canada") code = m[2]; t = m[1]; }
+      if (i) t = t.replace(/ \d{1,2}$/, "");
+      if (!t || /\d/.test(t)) continue;
+      if (i && (SHORT.test(t) || REGION.test(venuePlain(t)))) { if (!spare) { spare = t; at = i; } continue; }
+      spare = t; at = i; break;
+    }
+    return spare && { name: spare + ", " + (code || own), rest: land.parts.slice(0, at).join(", ") };
+  }
   function city(place) {
+    var land = venueLand(place), abroad = land && (land.zone || !VUS.test(place)) && town(land);
+    if (abroad) return abroad;
     var m = /^(?:(.*?),\s*)?([^,]+),\s*([A-Z]{2})\b[^,]*(?:,[^,]*)?$/.exec(place || "");
     return m ? { name: m[2].trim() + ", " + m[3], rest: m[1] || "" } : { name: place || "To be announced", rest: "" };
   }
@@ -629,7 +740,7 @@
       (s.tags || []).forEach(function (t) { if (tags.indexOf(t) < 0) tags.push(t); });
       String(s.artists || "").split(",").forEach(function (n) { n = n.trim(); if (n && names.indexOf(n) < 0) names.push(n); });
     });
-    return Object.assign({}, stops[0], { num: stops[0].tourNum, start: next.start, tbd: next.tbd, cancelled: !on.length, place: "", link: "", tags: tags, artists: names.join(", "), stops: stops });
+    return Object.assign({}, stops[0], { num: stops[0].tourNum, start: next.start, tbd: next.tbd, cancelled: !on.length, place: "", zone: venueZone(next), link: "", tags: tags, artists: names.join(", "), stops: stops });
   }
   // show whatever the address names: one event, or the calendar
   function sync() {
@@ -718,7 +829,7 @@
   // the request form opens in a popup window; the X, Escape or a click outside closes it
   var dlg = $("dlg"), pressedOutside = false;
   // Requesting opens in the same window: a mock-up of the event page that is filled in place (#request).
-  var making = /^#request(=|$)/.test(location.hash), readDates = function () { return null; };
+  var making = /^#request(=|$)/.test(location.hash), readDates = function () { return null; }, placeZones = null;
   $("ask").onclick = function () {
     var date = $("form").elements.date.value;
     location.assign(home() + "#request" + (date ? "=" + date : ""));
@@ -759,6 +870,8 @@
     var oneTime = $("form").elements.time, oneTbd = tbdButton(oneTime, oneTime.parentNode);
     oneTime.parentNode.classList.add("ev-when");
     cast.startsAt(function () { return oneTime.value; });
+    placeZones = zoneBox($("form").elements.place, function () { return !!$("form").querySelector('input[value="Real World"]:checked'); });
+    $("form").elements.place.after(placeZones.box);
     var touring = false, rows = [], seq = 0, datesBox = $("dates"), addDate = $("add-date");
     var cell = function (row, cls, type, label, max) {
       var i = el("input", "", row.box); i.className = "field " + cls; i.type = type; i.setAttribute("aria-label", label);
@@ -774,9 +887,11 @@
       row.date = cell(row, "tr-date", "date", "Date"); row.time = cell(row, "tr-time", "time", "Time");
       var wrap = el("div", "", row.box); wrap.className = "ev-when tr-when"; wrap.appendChild(row.time); tbdButton(row.time, wrap);
       row.place = cell(row, "tr-place", "text", "Address", 120); row.link = cell(row, "tr-link", "url", "Ticket link", 300);
-      row.place.title = "Street, city, state ZIP";
+      row.place.title = "Street, city, state ZIP or country";
+      var where = el("div", "", row.box); where.className = "tr-place"; row.place.classList.remove("tr-place"); row.box.insertBefore(where, row.link); where.appendChild(row.place);
+      row.zone = zoneBox(row.place, function () { return true; }); where.appendChild(row.zone.box);
       row.date.required = row.time.required = true;
-      Object.keys(from || {}).forEach(function (k) { row[k].value = from[k]; });
+      Object.keys(from || {}).forEach(function (k) { row[k].value = from[k]; }); row.zone.check();
       var line = el("div", "", row.box); line.className = "tr-line fg";
       var chips = el("div", "", line); chips.className = "ev-tags";
       var box = el("input", "", line); box.className = "field"; box.type = "text"; box.maxLength = 200; box.autocomplete = "off"; box.placeholder = "Lineup for this date"; box.setAttribute("aria-label", "Lineup for this date");
@@ -817,18 +932,18 @@
       $("tour").disabled = !on; $("tour").hidden = !on;
       // what was already typed becomes the first date, and the first date goes back into the form when it stops being a tour
       if (!on) {
-        if (rows.length) { one.forEach(function (k) { f.elements[k].value = rows[0][k].value; }); oneTime.setTbd(rows[0].time.tbd); rows[0].cast.give(cast); }
+        if (rows.length) { one.forEach(function (k) { f.elements[k].value = rows[0][k].value; }); oneTime.setTbd(rows[0].time.tbd); placeZones.set(rows[0].zone.read()); rows[0].cast.give(cast); }
         return;
       }
-      var from = {}; one.forEach(function (k) { from[k] = f.elements[k].value; });
-      if (rows.length) { one.forEach(function (k) { rows[0][k].value = from[k]; }); rows[0].time.setTbd(oneTime.tbd); rows[0].date.dispatchEvent(new Event("input")); cast.give(rows[0].cast); return; }
-      var first = dateRow(from); first.time.setTbd(oneTime.tbd); cast.give(first.cast); dateRow();
+      var from = {}, picked = placeZones.read(); one.forEach(function (k) { from[k] = f.elements[k].value; });
+      if (rows.length) { one.forEach(function (k) { rows[0][k].value = from[k]; }); rows[0].time.setTbd(oneTime.tbd); rows[0].zone.set(picked); rows[0].date.dispatchEvent(new Event("input")); cast.give(rows[0].cast); return; }
+      var first = dateRow(from); first.time.setTbd(oneTime.tbd); if (picked) first.zone.set(picked); cast.give(first.cast); dateRow();
     };
-    $("form").addEventListener("reset", function () { rows = []; datesBox.innerHTML = ""; oneTime.setTbd(false); });
+    $("form").addEventListener("reset", function () { rows = []; datesBox.innerHTML = ""; oneTime.setTbd(false); setTimeout(function () { placeZones.set(""); }); });
     readDates = function () {
       return !touring ? null : rows.map(function (r) {
-        var zone = venueZone({ type: "Real World", place: r.place.value });
-        return Object.assign(r.cast.read(), { cast: r.cast, tbd: r.time.tbd, times: r.cast.moments(r.date.value, zone), start: venueStart(r.date.value + "T" + (r.time.tbd ? "12:00" : r.time.value), zone), place: r.place.value, link: r.link.value });
+        var picked = r.zone.read(), zone = venueZone({ type: "Real World", place: r.place.value, zone: picked });
+        return Object.assign(r.cast.read(), { cast: r.cast, tbd: r.time.tbd, times: r.cast.moments(r.date.value, zone), start: venueStart(r.date.value + "T" + (r.time.tbd ? "12:00" : r.time.value), zone), place: r.place.value, zone: picked, link: r.link.value });
       });
     };
     // ticking only "Song release" turns the mock-up into a release page
@@ -866,6 +981,7 @@
       if (!f.elements.icon.files.length) $("icon-name").textContent = release ? "+ Cover" : "+ Icon";
       $("lineup").textContent = release ? "Artists" : "Lineup";
       $("w").setAttribute("data-release", release ? "1" : "");
+      placeZones.check();
       tile();
     };
     $("form").addEventListener("change", function (e) {
@@ -920,6 +1036,32 @@
         sync();
       });
   }
+  // for the artist pop-up: what an artist is playing next, soonest first
+  var asked = null;
+  window.__artistEvents = function (name) {
+    var n = String(name).trim().toLowerCase();
+    if (!loaded && !asked) asked = fetch("/api/events").then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { if (!loaded) events = d.events; }).catch(function () { asked = null; });
+    return Promise.resolve(loaded ? null : asked).then(function () {
+      return events.filter(function (e) {
+        return !e.cancelled && !over(e) && (e.tags || []).concat(String(e.artists || "").split(",")).some(function (t) { return t.trim().toLowerCase() === n; });
+      }).sort(function (a, b) { return a.start - b.start; }).map(function (e) {
+        var zone = venueZone(e), tag = (e.tags || []).filter(function (t) { return t.toLowerCase() === n; })[0], set = setAt(e, tag);
+        var where = isRelease(e) ? "" : /Real World/i.test(e.type || "") ? e.place && city(e.place).name : e.place;
+        return {
+          row: function (parent) {
+            var a = el("a", "", parent); a.className = "mx-ev"; a.href = "music/events/" + e.num;
+            dayTile(venueDate(e.start, zone), e.start, a);
+            var text = el("span", "", a); text.className = "mx-ev-t";
+            el("strong", e.title, text);
+            el("small", [isRelease(e) ? "Song release" : e.tbd && !set ? "Time TBD" : new Date(set || e.start).toLocaleString("en-US", { hour: "numeric", minute: "2-digit", timeZone: zone || undefined, timeZoneName: "short" }), where].filter(Boolean).join(" \u00b7 "), text);
+            return a;
+          },
+          go: function () { if (urlNum() !== String(e.num)) visit(home() + e.num, { ev: 1 }); }
+        };
+      });
+    });
+  };
   function maybeLoad() { if (window.__route && window.__route() === "events") load(); }
   window.__loadEvents = load; // fetched before the page glides up to Events
   window.addEventListener("hashchange", function () { sync(); maybeLoad(); });
@@ -1077,12 +1219,13 @@
     Object.assign(data, stops ? { tags: [], artists: "" } : cast.read());
     if (stops) {
       // each date has its own lineup; the tour's page puts them together
-      data.dates = stops.map(function (t) { return { start: t.start, tbd: t.tbd, times: t.times, place: t.place, link: t.link, tags: t.tags, artists: t.artists }; });
+      data.dates = stops.map(function (t) { return { start: t.start, tbd: t.tbd, times: t.times, place: t.place, zone: t.zone || undefined, link: t.link, tags: t.tags, artists: t.artists }; });
       if (data.dates.some(function (t) { return !t.tags.length && !t.artists; })) { $("status").textContent = "Every date needs a lineup."; return; }
       data.link = data.place = "";
     }
     var release = isRelease(data);
     data.tbd = !!f.elements.time.tbd;
+    if (!stops && placeZones && placeZones.read()) data.zone = placeZones.read();
     data.start = venueStart(data.date + "T" + (data.tbd ? "12:00" : data.time), venueZone(data));
     if (!stops) data.times = cast.moments(data.date, venueZone(data));
     b.disabled = true;

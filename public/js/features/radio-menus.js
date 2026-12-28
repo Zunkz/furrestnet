@@ -21,6 +21,11 @@
     if (on.indexOf(a.getAttribute("data-menu-id")) < 0) { hide(a); return false; }
     a.hidden = false;
     a.style.removeProperty("display");
+    // a logo that is not uploaded leaves just the name
+    var logo = a.querySelector(".rico-img img");
+    function noLogo() { logo.parentNode.style.setProperty("display", "none", "important"); }
+    if (logo && logo.complete && !logo.naturalWidth) noLogo();
+    else if (logo) logo.addEventListener("error", noLogo);
     return true;
   });
   // platform buttons sit three to a row; one, two or four of them (and the last two of five) are wider, so every row is full

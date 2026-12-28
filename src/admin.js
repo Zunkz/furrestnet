@@ -8,6 +8,7 @@
 //   /api/admin/history      kept versions of artists.json / text.json (+ restore), and /api/admin/changelog
 // Needs: R2 bucket bound as ASSET_STORE, secret ADMIN_PASSWORD (optional ADMIN_SECRET). See docs/admin-setup.md.
 import { songTitle } from "./songtitle.js";
+import { findSongs } from "./songfind.js";
 import PAGE from "./admin-page.js";
 import { describeText, saveText, restoreText } from "./text.js";
 import { loadTheme, describeTheme, saveTheme, editTheme, putThemeImage, IMAGE_KINDS, IMAGE_MAX } from "./theme.js";
@@ -286,6 +287,16 @@ export async function handleAdmin(request, env) {
     } catch (_) {}
     const r = await songTitle(body && body.url);
     return r.error ? json({ error: r.error }, r.status || 400) : json(r);
+  }
+  // "Find songs" on the artist form: the platforms other than Spotify (see songfind.js)
+  if (route === "songfind" && request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    const name = String((body && body.name) || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    if (!name) return json({ error: "Missing name" }, 400);
+    return json(await findSongs(name, body.links));
   }
   if (route === "track" && request.method === "POST") {
     let body = {};
