@@ -83,11 +83,17 @@ export async function serveEventImage(request, env, isAdmin) {
 
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n);
 const cleanTags = (v) => [...new Set((Array.isArray(v) ? v : []).map((t) => clean(t, 100)).filter(Boolean))].slice(0, 20);
+// when each tagged artist plays: { name: moment }, only for DJ sets, and only around the event itself
+const setTimes = (v, tags, start) => Object.fromEntries(tags.map((t) => [t, v && typeof v === "object" && Object.hasOwn(v, t) ? Number(v[t]) : NaN]).filter(([, at]) => Math.abs(at - start) <= 36 * 3600000));
+const keepTimes = (item, times) => {
+  if (times && Object.keys(times).length && item.type.includes("DJ set")) item.times = times; else delete item.times;
+};
 const badLink = (s) => s && !/^https?:\/\/\S+$/i.test(s);
-// what differs from one date of a tour to the next
+// what differs from one date of a tour to the next; "tbd": only the day is known, and "start" is noon on it
 const tourDate = (x) => {
   x = x && typeof x === "object" ? x : {};
-  return { start: Number(x.start), place: clean(x.place, 120), link: clean(x.link, 300), artists: clean(x.artists, 200), tags: cleanTags(x.tags) };
+  const tags = cleanTags(x.tags), start = Number(x.start);
+  return { start, place: clean(x.place, 120), link: clean(x.link, 300), artists: clean(x.artists, 200), tags, times: setTimes(x.times, tags, start), ...(x.tbd ? { tbd: true } : {}) };
 };
 // "Tour" is only ever set for events that have dates; a tour is always in person, never a song release or virtual
 const tourType = (v) => eventTypes(String(v || "").replace(/Song release|Virtual Reality/g, "") + ",Tour,Real World");
@@ -145,6 +151,9 @@ export async function onEvents(request, env) {
     contact: clean(b.contact, 100),
   };
   if (bothPlaces(e.type)) return json({ error: "Pick In-Person or Virtual, not both." }, 400);
+  if (dates) dates.forEach((s) => keepTimes(Object.assign(s, { type: e.type }), s.times));
+  else keepTimes(e, setTimes(b.times, e.tags, e.start));
+  if (b.tbd && !dates && e.type !== "Song release") e.tbd = true;
   // a tour: "e" stands for the whole of it below, and becomes one event per date when it is saved
   const stops = dates || [e];
   if (!e.title || !e.type || !stops.every((s) => s.artists || s.tags.length) || !e.contact) return json({ error: "Name, type, DJ or artists, and contact are required." }, 400);
@@ -212,7 +221,7 @@ export async function eventCards(env) {
       const o = e[kind] ? await env.ASSET_STORE.head(imageKey(kind, picId(e))) : null;
       if (o) pics.push("/api/events/" + kind + "?id=" + encodeURIComponent(picId(e)) + "&v=" + String(o.etag || "1").replace(/[^A-Za-z0-9]/g, ""));
     }
-    return { id: e.id, title: e.title, type: e.type, place: e.place, start: e.start, pics };
+    return { id: e.id, title: e.title, type: e.type, place: e.place, start: e.start, tbd: !!e.tbd, pics };
   }));
 }
 
@@ -258,6 +267,8 @@ export async function saveEvent(env, b) {
     if (item && item.tour) return { error: "That event is part of a tour. Edit the tour instead." };
     if (!item) d[list].push((item = { id: key, num: newNum(d) }));
     Object.assign(item, f);
+    keepTimes(item, setTimes(b.times, f.tags, f.start));
+    if (b.tbd && f.type !== "Song release") item.tbd = true; else delete item.tbd;
     for (const kind of ["banner", "icon"]) {
       if (pics[kind]) item[kind] = true;
       else if (kind === "icon" && b.removeIcon) delete item.icon;
@@ -309,6 +320,7 @@ export async function saveTour(env, b) {
       const was = old.find((e) => e.id === id && !kept.has(id));
       if (was) kept.add(id);
       const item = { id: was ? was.id : crypto.randomUUID(), num: was ? was.num : 0, ...all, ...s };
+      keepTimes(item, s.times);
       if (cancelled) item.cancelled = true;
       d[list].push(item);
       if (!item.num) item.num = newNum(d);
