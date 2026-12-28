@@ -734,7 +734,13 @@
       $("w").setAttribute("data-release", release ? "1" : "");
       tile();
     };
-    $("form").addEventListener("change", function (e) { if (e.target.name === "type") word(); });
+    $("form").addEventListener("change", function (e) {
+      if (e.target.name !== "type") return;
+      // in person or virtual, never both: picking one lets go of the other
+      var where = e.target.closest(".ev-where");
+      if (where && e.target.checked) [].forEach.call(where.querySelectorAll("input"), function (c) { c.checked = c === e.target; });
+      word();
+    });
     $("form").addEventListener("reset", function () { setTimeout(word); });
     // take on the banner's colours, as the finished page does
     $("form").addEventListener("load", function (e) {

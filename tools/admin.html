@@ -5155,7 +5155,11 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       var art = f.icon.parentNode.firstChild;
       art.textContent = release ? (v.icon ? "Replace cover art (square)" : "Cover art (square)") : (v.icon ? "Replace icon (square)" : "Icon (square)");
     }
-    typeBox.addEventListener("change", word); word();
+    typeBox.addEventListener("change", function (e) {
+      // in person or virtual, never both
+      if (e.target.checked && /^(Real World|Virtual Reality)$/.test(e.target.value)) types.forEach(function (c) { if (c !== e.target && /^(Real World|Virtual Reality)$/.test(c.value)) c.checked = false; });
+      word();
+    }); word();
     f.banner.accept = f.icon.accept = "image/png,image/jpeg,image/webp";
     eventCropInput(f.banner, "Banner", 1500, 500, "image/jpeg");
     eventCropInput(f.icon, "Icon", 500, 500, "image/png");

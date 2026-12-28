@@ -91,6 +91,7 @@ const tourDate = (x) => {
 };
 // "Tour" is only ever set for events that have dates; a tour is always in person, never a song release or virtual
 const tourType = (v) => eventTypes(String(v || "").replace(/Song release|Virtual Reality/g, "") + ",Tour,Real World");
+const bothPlaces = (t) => t.includes("Real World") && t.includes("Virtual Reality");
 const plainType = (v) => eventTypes(v).split(", ").filter((t) => t !== "Tour").join(", ");
 
 async function read(env) {
@@ -143,6 +144,7 @@ export async function onEvents(request, env) {
     details: clean(b.details, 1000),
     contact: clean(b.contact, 100),
   };
+  if (bothPlaces(e.type)) return json({ error: "Pick In-Person or Virtual, not both." }, 400);
   // a tour: "e" stands for the whole of it below, and becomes one event per date when it is saved
   const stops = dates || [e];
   if (!e.title || !e.type || !stops.every((s) => s.artists || s.tags.length) || !e.contact) return json({ error: "Name, type, DJ or artists, and contact are required." }, 400);
@@ -234,6 +236,7 @@ export async function saveEvent(env, b) {
     contact: clean(b.contact, 100),
   };
   if (!f.title || !f.type || !(f.start > 0 && f.start < 4e12)) return { error: "Name, type and date are required." };
+  if (bothPlaces(f.type)) return { error: "Pick In-Person or Virtual, not both." };
   if (f.link && !/^https?:\/\/\S+$/i.test(f.link)) return { error: "Links must start with http:// or https://" };
   const pics = {};
   for (const kind of ["banner", "icon"]) {

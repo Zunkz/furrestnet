@@ -729,3 +729,16 @@ html:has(#events.ev-making.on) .view:not(#events){display:none!important}
 #events #ev-form.ev-live:not(.ev-rel) .ev-htext>.fg:first-child{min-height:148px;display:flex;flex-direction:column;justify-content:center}
 #events #ev-form.ev-live:not(.ev-rel) [name=title]{text-shadow:0 3px 0 rgb(var(--tc-night)),0 0 14px rgb(var(--tc-night))}
 }
+/* request form: what it is, then where it is, one row each */
+#events #ev-form.ev-live .ev-pick{display:grid;grid-template-columns:62px repeat(4,auto) minmax(0,1fr);align-items:center;gap:10px}
+#events #ev-form.ev-live .ev-pick>b{display:block;width:auto;font:400 20px/1 "Digitalt",sans-serif;text-transform:uppercase;letter-spacing:.03em;color:rgb(var(--tc-soft))}
+#events #ev-form.ev-live .ev-pick label:nth-of-type(n){grid-column:auto}
+#events #ev-form.ev-live .ev-pick label span{display:flex;align-items:center;justify-content:center;gap:9px;height:auto;min-height:46px;box-sizing:border-box;padding:6px 16px;font-size:17px;white-space:nowrap}
+#events .ev-pick svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#events #ev-form.ev-live .ev-pick label:hover span::before{background:rgb(var(--tc-hi))}
+#events #ev-form.ev-live.ev-rel .ev-where{display:none}
+@media (max-width:820px){
+#events #ev-form.ev-live .ev-pick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#events #ev-form.ev-live .ev-pick>b{grid-column:1/-1;margin-top:4px}
+#events #ev-form.ev-live .ev-pick label span{padding:6px 8px;font-size:16px}
+}
