@@ -5091,7 +5091,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
         w.appendChild(input); r.box.appendChild(w); r[key] = input;
       }
       field("start", "Date and time", input("datetime-local"), s.start ? localTime(s) : "");
-      field("place", "Place", input("text", 120), s.place);
+      field("place", "Address", input("text", 120), s.place);
       field("link", "Ticket link", input("url", 300), s.link);
       r.take = artistPicker(r.box, "Artists on this date", r.tags); r.box.lastChild.className = "meta evwide";
       field("artists", "Other performers (plain text, not linked)", input("text", 200), s.artists, " evwide");
@@ -5122,7 +5122,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     var v = ev || {}, when = "", had = (v.type || "DJ set").split(", ");
     if (v.start && !tour) when = localTime(v);
     add("title", "Name", input("text", 100), v.title || "");
-    var typeRow = el("div", "meta", "Type"), typeBox = el("div", "evtypes"), types = (tour ? ["DJ set", "Show", "Real World", "Virtual Reality"] : ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"]).map(function (t) {
+    var typeRow = el("div", "meta", "Type"), typeBox = el("div", "evtypes"), types = (tour ? ["DJ set", "Show"] : ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"]).map(function (t) {
       var lab = el("label"), c = el("input"); c.type = "checkbox"; c.value = t; c.checked = had.indexOf(t) > -1;
       lab.appendChild(c); lab.appendChild(el("span", "", evTypeName(t))); typeBox.appendChild(lab); return c;
     });
@@ -5190,7 +5190,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     function saveTour(type) {
       takeTyped(); rows.forEach(function (r) { r.take(); });
       var dates = rows.map(function (r) {
-        return { id: r.id, start: venueStart(r.start.value, venueZone({ type: type, place: r.place.value })), place: r.place.value, link: r.link.value, artists: r.artists.value, cancelled: r.off.checked,
+        return { id: r.id, start: venueStart(r.start.value, venueZone({ type: "Real World", place: r.place.value })), place: r.place.value, link: r.link.value, artists: r.artists.value, cancelled: r.off.checked,
           tags: tags.concat(r.tags.filter(function (t) { return tags.indexOf(t) < 0; })) };
       });
       if (!f.title.value.trim() || !dates.every(function (d) { return d.start; })) { toast("Give the tour a name, and every date a day and time.", true); return; }

@@ -89,8 +89,8 @@ const tourDate = (x) => {
   x = x && typeof x === "object" ? x : {};
   return { start: Number(x.start), place: clean(x.place, 120), link: clean(x.link, 300), artists: clean(x.artists, 200), tags: cleanTags(x.tags) };
 };
-// "Tour" is only ever set for events that have dates, and never next to "Song release"
-const tourType = (v) => eventTypes(String(v || "").replace("Song release", "") + ",Tour");
+// "Tour" is only ever set for events that have dates; a tour is always in person, never a song release or virtual
+const tourType = (v) => eventTypes(String(v || "").replace(/Song release|Virtual Reality/g, "") + ",Tour,Real World");
 const plainType = (v) => eventTypes(v).split(", ").filter((t) => t !== "Tour").join(", ");
 
 async function read(env) {

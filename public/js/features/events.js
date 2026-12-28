@@ -183,6 +183,9 @@
     return {
       tags: function () { return tags.slice(); },
       reset: function () { tags = []; prompted = ""; input.value = ""; drawTags(); },
+      // hands everyone in this box to another one
+      give: function (to) { to.take(tags, input.value); this.reset(); },
+      take: function (list, text) { tags = list.slice(); input.value = text; drawTags(); },
       // the first time, a typed name the index doesn't have brings up the offer to request it; true means stop and let them answer
       ask: function () {
         var unknown = window.FM_ARTISTS ? parts().map(function (s) { return s.trim(); }).filter(function (s) {
@@ -645,8 +648,8 @@
       var t = el("time", "", row.box); t.className = "ev-day";
       var mon = el("span", "Date", t), num = el("strong", "?", t);
       row.date = cell(row, "tr-date", "date", "Date"); row.time = cell(row, "tr-time", "time", "Time");
-      row.place = cell(row, "tr-place", "text", "Address or world", 120); row.link = cell(row, "tr-link", "url", "Ticket link", 300);
-      row.place.title = "For in-person events: street, city, state ZIP";
+      row.place = cell(row, "tr-place", "text", "Address", 120); row.link = cell(row, "tr-link", "url", "Ticket link", 300);
+      row.place.title = "Street, city, state ZIP";
       row.date.required = row.time.required = true;
       Object.keys(from || {}).forEach(function (k) { row[k].value = from[k]; });
       var line = el("div", "", row.box); line.className = "tr-line fg";
@@ -689,12 +692,12 @@
       if (!on || rows.length) return;
       // what was already typed becomes the first date
       var from = {}; one.forEach(function (k) { from[k] = f.elements[k].value; });
-      dateRow(from); dateRow();
+      cast.give(dateRow(from).cast); dateRow();
     };
     $("form").addEventListener("reset", function () { rows = []; datesBox.innerHTML = ""; });
-    readDates = function (type) {
+    readDates = function () {
       return !touring ? null : rows.map(function (r) {
-        return Object.assign(r.cast.read(), { cast: r.cast, start: venueStart(r.date.value + "T" + r.time.value, venueZone({ type: type, place: r.place.value })), place: r.place.value, link: r.link.value });
+        return Object.assign(r.cast.read(), { cast: r.cast, start: venueStart(r.date.value + "T" + r.time.value, venueZone({ type: "Real World", place: r.place.value })), place: r.place.value, link: r.link.value });
       });
     };
     // ticking only "Song release" turns the mock-up into a release page
@@ -702,15 +705,20 @@
       var f = $("form"), kinds = [].slice.call(f.querySelectorAll("input[name=type]")), on = kinds.filter(function (c) { return c.checked; });
       var release = on.some(isSong);
       function isSong(c) { return isRelease({ type: c.value }); }
-      // a song release and an event don't mix: ticking one side puts the other away until it's unticked
+      var has = function (v) { return on.some(function (c) { return c.value === v; }); }, tour = has("Tour") && !release, virtual = has("Virtual Reality") && !release;
+      // a song release and an event don't mix, and neither do a tour and a virtual event: ticking one side puts the other away until it's unticked
       kinds.forEach(function (c) {
-        var away = on.length > 0 && isSong(c) !== release;
+        var away = on.length > 0 && isSong(c) !== release || tour && c.value === "Virtual Reality" || virtual && !tour && c.value === "Tour";
         if (away) c.checked = false;
         c.parentNode.style.display = away ? "none" : "";
       });
       f.classList.toggle("ev-notrel", on.length > 0 && !release);
-      var tour = on.some(function (c) { return c.value === "Tour"; });
-      if (tour !== touring) tours(tour);
+      f.classList.toggle("ev-virtual", virtual);
+      if (tour !== touring) {
+        // a tour is always in person
+        if (tour) kinds.forEach(function (c) { if (c.value === "Real World") c.checked = true; });
+        tours(tour);
+      }
       var name = f.elements.title, date = f.elements.date;
       name.placeholder = release ? "Your song title" : tour ? "Your tour name" : "Your event name";
       name.setAttribute("aria-label", release ? "Song title" : tour ? "Tour name" : "Event name");
@@ -722,7 +730,7 @@
       f.elements.icon.required = release;
       f.elements.link.placeholder = release ? "Listen or pre-save link" : "Ticket or event link";
       if (!f.elements.icon.files.length) $("icon-name").textContent = release ? "+ Cover" : "+ Icon";
-      $("lineup").textContent = release ? "Artists" : tour ? "Lineup for every date" : "Lineup";
+      $("lineup").textContent = release ? "Artists" : "Lineup";
       $("w").setAttribute("data-release", release ? "1" : "");
       tile();
     };
@@ -910,14 +918,12 @@
     data.type = new FormData(f).getAll("type").join(", ");
     if (isRelease(data)) data.place = ""; // a venue typed before picking the type isn't sent
     if (!data.type) { $("status").textContent = "Pick at least one type."; return; }
-    var stops = readDates(data.type);
-    if (cast.ask() || stops && stops.some(function (t) { return t.cast.ask(); })) return;
-    Object.assign(data, cast.read());
+    var stops = readDates();
+    if (stops ? stops.some(function (t) { return t.cast.ask(); }) : cast.ask()) return;
+    Object.assign(data, stops ? { tags: [], artists: "" } : cast.read());
     if (stops) {
-      // everyone in the box for every date plays each one
-      data.dates = stops.map(function (t) {
-        return { start: t.start, place: t.place, link: t.link, tags: data.tags.concat(t.tags.filter(function (n) { return data.tags.indexOf(n) < 0; })), artists: [data.artists, t.artists].filter(Boolean).join(", ") };
-      });
+      // each date has its own lineup; the tour's page puts them together
+      data.dates = stops.map(function (t) { return { start: t.start, place: t.place, link: t.link, tags: t.tags, artists: t.artists }; });
       if (data.dates.some(function (t) { return !t.tags.length && !t.artists; })) { $("status").textContent = "Every date needs a lineup."; return; }
       data.link = data.place = "";
     }
