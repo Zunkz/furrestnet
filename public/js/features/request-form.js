@@ -137,7 +137,7 @@
       });
   }
   [name, ytm, spot, tid].forEach(function (i) {
-    if (i) i.addEventListener("input", function () { if (msg.classList.contains("ok")) say("", ""); });
+    if (i) i.addEventListener("input", function () { if (!msg.hidden) say("", ""); });
   });
   btn.addEventListener("click", send);
 })();

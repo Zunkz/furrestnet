@@ -329,7 +329,7 @@ html.lowfx .ev-gloss,html.lowfx .ev-gloss::after{animation:none}
 .ev-htext h3 .mx-share .i-ok{display:none}
 .ev-htext h3 .mx-share.mx-copied .i-link{display:none}
 .ev-htext h3 .mx-share.mx-copied .i-ok{display:block}
-.ev-htext:hover h3 .mx-share,.ev-htext h3 .mx-share:is(:focus-visible,.mx-copied){opacity:1}
+.ev-htext h3 .mx-share:is(:hover,:focus-visible,.mx-copied){opacity:1}
 /* date panel: the ticket button is the one main action, drawn like the lit button in the top nav */
 #events .ev-full .ev-side .ev-main-link,#events .ev-full .ev-side .ev-main-link:is(:hover,:focus-visible){position:relative;isolation:isolate;display:block;width:100%;padding:14px 18px 11px;text-align:center;font:400 22px/1.2 "Digitalt","Figtree",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#fff;border:0;background:none;transform:rotate(-.8deg);transition:transform .2s}
 .ev-side .ev-main-link::before,.ev-side .ev-main-link::after{content:"";position:absolute;clip-path:polygon(0 0,100% 6%,99% 100%,1% 94%)}
@@ -791,3 +791,19 @@ html:has(#events.ev-making.on) .view:not(#events){display:none!important}
 @media (max-width:640px){#events .ev-loading .ev-sh-name{height:62px}}
 @media (prefers-reduced-motion:reduce){#events .ev-page .ev-gloss{animation:none!important}}
 html.lowfx #events .ev-page .ev-gloss{animation:none!important}
+
+
+/* computers: a long one-word artist name or website shrinks to fit instead of dropping its last letters to a new line */
+@media (min-width:821px){
+#events .ev-page>.ev-full:not(.ev-release) .ev-art strong{font-size:max(9px,min(clamp(13px,10cqw,24px),calc((100cqw - 14px)/var(--len,1)/.54)))}
+#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link{padding-block:12px;font-size:max(14px,min(clamp(20px,2.2vw,30px),calc(270px/var(--len,1)/.56)))}
+}
+
+/* request form boxes: the slanted cut sliced through their thin borders */
+@media (min-width:821px){#events #ev-form.ev-live .field{clip-path:none}}
+/* request form on smaller PC screens: the Type buttons fit next to the date panel instead of going under it */
+@media (min-width:821px) and (max-width:1600px){
+#events #ev-form.ev-live .ev-pick{display:flex;flex-wrap:wrap;gap:8px 6px}
+#events #ev-form.ev-live .ev-pick>b{flex:0 0 60px}
+#events #ev-form.ev-live .ev-pick label span{padding:6px 9px;font-size:16px}
+}

@@ -542,6 +542,7 @@
     pop.addEventListener("click", function (e) {
       if (!msg.hidden && e.target.closest && e.target.closest('a, button, [role="button"]')) say("");
     }, true);
+    pop.addEventListener("input", function () { if (!msg.hidden) say(""); });
     function showSent() {
       scroll.innerHTML = "";
       wrap.classList.add("sub-sent");
@@ -590,7 +591,7 @@
         songsChanged = !!cur && exLoaded && (tr.length !== was.length || tr.some(function (v, k) { return v !== was[k]; })),
         anyTr = songsChanged;
       if (!n) return say(T("js.sub.e.name", "Please add your artist name.")), name.focus();
-      if (!cur && !g) return say(T("js.sub.e.genre", "Please add at least one genre.")), genres.focus();
+      if (!cur && !g) return say(T("js.sub.e.genre", "Please add at least one genre.")), gAdd.focus();
       if (!any && !gChanged && !(cur && (anyTr || picked))) return say(cur ? T("js.sub.e.link.edit", "Please add a link or change the genres.") : T("js.sub.e.link", "Please add at least one link to your music.")), (firstOpen || name).focus();
       var w = wait();
       if (w > 0) return say(T("js.sub.e.wait", "Please wait {n}s before sending another submission.", { n: Math.ceil(w / 1000) }));

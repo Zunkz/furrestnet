@@ -283,6 +283,7 @@
       msg.hidden = !t;
       if (t) msg.scrollIntoView({ block: "nearest" });
     }
+    pop.addEventListener("input", function () { if (!msg.hidden) say(""); });
     function showSent() {
       scroll.innerHTML = "";
       wrap.classList.add("sub-sent");

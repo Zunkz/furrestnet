@@ -2780,3 +2780,16 @@ html.no-audio #sfxBtn, html.no-audio #volBox { display: none !important; }
     padding-right: max(24px, env(safe-area-inset-right, 0px));
   }
 }
+
+
+/* low effects on a computer: the home page layout doesn't glide when the window changes size, so the logo is placed where it belongs */
+@media (min-width: 821px) {
+  html.lowfx body:not(.bubble),
+  html.lowfx #home.view,
+  html.lowfx #home .hero,
+  html.lowfx #home .col,
+  html.lowfx #home #heroLogo,
+  html.lowfx #home .socials {
+    transition: none !important;
+  }
+}

@@ -213,12 +213,14 @@
     };
   }
   var cast = lineup($("artists"), $("sug"), $("tags"));
+  // tells the stylesheet how long the longest word is, so it can shrink the text instead of breaking the word
+  function longest(n) { n.style.setProperty("--len", Math.max.apply(null, n.textContent.split(/\s+/).map(function (w) { return w.length; }))); }
   function artistCard(name, parent) {
     var r = find(name), b = el(r ? "button" : "div", "", parent);
     b.className = "ev-art";
     if (r) picture(r, b); else el("span", name.charAt(0).toUpperCase(), b).className = "ev-pic";
     var text = el("span", "", b);
-    el("strong", r ? r[0] : name, text);
+    longest(el("strong", r ? r[0] : name, text));
     if (!r) { el("small", "Not in the index yet", text); return; }
     b.type = "button";
     b.onclick = function () { if (window.__openArtist) window.__openArtist(r[0]); };
@@ -243,7 +245,7 @@
     if (e.icon) iconOf(e, h);
   }
   // One event has its own page, music/events/<number>, shown in place of the calendar and request form.
-  var view = document.getElementById("events"), page = document.createElement("div"), shown1 = "", loaded = false, failed = false, listY = 0, title = "";
+  var view = document.getElementById("events"), page = document.createElement("div"), shown1 = "", loaded = false, failed = false, listY = 0, title = "", left = null; // left: the calendar as it was when an event was opened from it
   page.className = "wrap ev-page";
   view.appendChild(page);
   function home() { return new URL("music/events/", document.baseURI).pathname; }
@@ -474,6 +476,7 @@
       var host = e.link.replace(/^https?:\/\/(www\.)?/i, "").split(/[\/?#]/)[0];
       var tickets = /ticket|eventbrite|dice\.fm|posh\.vip/i.test(host);
       var l = el("a", tickets ? "Get tickets" : host, row);
+      longest(l);
       l.className = "ev-link ev-main-link"; l.insertAdjacentHTML("beforeend", ICON_LINK); l.title = l.href = e.link; l.rel = "noopener nofollow"; l.target = "_blank";
     }
     if (e.tour && !e.stops) {
@@ -539,6 +542,7 @@
       if (!was) return;
       view.classList.remove("ev-one");
       page.innerHTML = ""; shown1 = ""; document.title = title;
+      if (left) { month = left.month; day = left.day; draw(); $("list").scrollTop = left.top; left = null; }
       window.scrollTo(0, listY);
       return;
     }
@@ -549,6 +553,7 @@
     if (key === shown1) return;
     shown1 = key;
     if (e) { var d = venueDate(e.start, venueZone(e)); month = new Date(d.getFullYear(), d.getMonth(), 1); day = 0; draw(); document.title = e.title + " | The Furrest"; }
+    else document.title = title;
     fill(e, message);
   }
   var drawn = false;
@@ -593,7 +598,7 @@
       if (!day) shown = pool.filter(function (e) { return ahead(e) && ticked(e); }).sort(function (a, b) { return a.start - b.start; });
     }
     if (!loaded && !failed) { cardShell(list); cardShell(list); }
-    else if (!shown.length) el("p", near ? "No events near " + near.name + (day ? " that day." : ". Try a bigger distance.") : want.length ? "No matching events." : "No events.", list).className = "card";
+    else if (!shown.length) el("p", !loaded ? "Couldn\u2019t load events." : near ? "No events near " + near.name + (day ? " that day." : ". Try a bigger distance.") : want.length ? "No matching events." : "No events.", list).className = "card";
     shown.forEach(function (e) {
       var card = el("article", "", list);
       card.className = "card ev-card" + (e.cancelled ? " ev-cancelled" : "");
@@ -609,7 +614,7 @@
         var away = Math.round(window.FMNear.distance(e));
         el("span", away < 1 ? "In " + near.name : away + (away === 1 ? " mile from " : " miles from ") + near.name, a).className = "ev-dist";
       }
-      follow(a, function () { listY = window.scrollY; visit(home() + e.num, { ev: 1 }); });
+      follow(a, function () { listY = window.scrollY; left = { month: month, day: day, top: $("list").scrollTop }; visit(home() + e.num, { ev: 1 }); });
     });
     // the first draw runs before the list's scroll watcher is set up
     requestAnimationFrame(function () { $("list").dispatchEvent(new Event("scroll")); });
@@ -698,9 +703,13 @@
       f.classList.toggle("ev-tour", on);
       f.elements.date.required = f.elements.time.required = !on;
       $("tour").disabled = !on; $("tour").hidden = !on;
-      if (!on || rows.length) return;
-      // what was already typed becomes the first date
+      // what was already typed becomes the first date, and the first date goes back into the form when it stops being a tour
+      if (!on) {
+        if (rows.length) { one.forEach(function (k) { f.elements[k].value = rows[0][k].value; }); rows[0].cast.give(cast); }
+        return;
+      }
       var from = {}; one.forEach(function (k) { from[k] = f.elements[k].value; });
+      if (rows.length) { one.forEach(function (k) { rows[0][k].value = from[k]; }); rows[0].date.dispatchEvent(new Event("input")); cast.give(rows[0].cast); return; }
       cast.give(dateRow(from).cast); dateRow();
     };
     $("form").addEventListener("reset", function () { rows = []; datesBox.innerHTML = ""; });
@@ -750,6 +759,10 @@
       if (where && e.target.checked) [].forEach.call(where.querySelectorAll("input"), function (c) { c.checked = c === e.target; });
       word();
     });
+    // a message about the last try goes away once something is changed (picking a picture sets its own)
+    ["input", "change"].forEach(function (type) {
+      $("form").addEventListener(type, function (e) { if (e.target.type !== "file") $("status").textContent = ""; });
+    });
     $("form").addEventListener("reset", function () { setTimeout(word); });
     // take on the banner's colours, as the finished page does
     $("form").addEventListener("load", function (e) {
@@ -782,7 +795,7 @@
   function load() {
     firstDraw();
     fetch("/api/events").then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (d) { events = d.events; loaded = true; draw(); sync(); })
+      .then(function (d) { events = d.events; loaded = true; var top = $("list").scrollTop; draw(); $("list").scrollTop = top; sync(); })
       .catch(function () {
       failed = true;
       // framed like the "No events." message

@@ -2069,3 +2069,20 @@ html body #request .sub.qbtn:not(:disabled):focus-visible { transform: translate
   html body #volBox { left: calc(17px + env(safe-area-inset-left, 0px)); }
   html body #npBox { left: calc(66px + env(safe-area-inset-left, 0px)); }
 }
+
+
+/* request form on PC: the slanted field frame is drawn as shapes, so no corner of the border is cut away */
+@media (min-width: 861px) and (pointer: fine) {
+  html body #radio #request .fg { --q: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); --line: rgba(var(--tc-edge), 0.55); position: relative; isolation: isolate; }
+  html body #radio #request .fg:nth-of-type(2n) { --q: polygon(0 4px, 100% 0, 100% calc(100% - 4px), 2px 100%); }
+  html body #radio #request .fg::before, html body #radio #request .fg::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--line); clip-path: var(--q); pointer-events: none; transition: background 0.2s; }
+  html body #radio #request .fg::after { inset: 3px; background: rgb(var(--tc-c19)); }
+  html body #radio #request .fg:has(.field:hover) { --line: #8f9ce6; }
+  html body #radio #request .fg:has(.field:focus) { --line: rgb(var(--tc-hi2)); }
+  html body #radio #request .fg .field { display: block; border-color: transparent; background: transparent; clip-path: none; }
+  html body #radio #request .reqmsg { --q: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); --line: rgb(var(--tc-edge)); position: relative; isolation: isolate; border-color: transparent; background: none; clip-path: none; }
+  html body #radio #request .reqmsg.ok { --line: #4b9c6d; --in: rgba(90, 220, 140, 0.16); }
+  html body #radio #request .reqmsg.err { --line: #a85555; --in: rgba(255, 120, 120, 0.1); }
+  html body #radio #request .reqmsg::before, html body #radio #request .reqmsg::after { content: ""; position: absolute; inset: -3px; z-index: -1; background: var(--line); clip-path: var(--q); pointer-events: none; }
+  html body #radio #request .reqmsg::after { inset: 0; background: linear-gradient(var(--in, transparent), var(--in, transparent)), rgb(var(--tc-panel)); }
+}

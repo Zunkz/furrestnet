@@ -114,6 +114,7 @@
       var b = document.createElement("button");
       b.type = "button"; b.id = "ev-near-" + i; b.tabIndex = -1; b.setAttribute("role", "option");
       b.textContent = c.label + (c.region ? ", " + c.country : "");
+      b.onmousemove = function () { if (active !== i) highlight(i); };
       b.onclick = function () { choose(c); box.blur(); };
       sug.appendChild(b);
     });

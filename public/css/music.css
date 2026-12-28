@@ -1266,3 +1266,9 @@ button.mx-takedown { font: inherit; font-size: 14px; cursor: pointer; }
   .subpop .sub-scroll { max-height: calc(100vh - 136px); max-height: calc(100dvh - 136px); }
   .subpop .sub-btns .btn { min-height: 42px; }
 }
+
+/* takedown card on PC: the name field fills the card, so its hint is not cut off */
+@media (min-width: 901px) {
+  .tdpop .mx-prof-main { flex: 1 1 0; width: 100%; }
+  .tdpop .sub-name::placeholder { font-size: 32px; }
+}

@@ -794,12 +794,16 @@
     run();
   }
   
+  var PC = matchMedia("(min-width: 821px) and (pointer: fine)");
   function sizePanel() {
     if (panel.hidden) return;
     var top = parseFloat(getComputedStyle(barwrap).top) || 0;
+    // on PC the bar can sit lower than where it sticks: keep the panel's end (and its button) on screen
+    if (PC.matches) top = Math.max(top, barwrap.getBoundingClientRect().top);
     panel.style.maxHeight = Math.max(160, Math.min(560, innerHeight - top - panel.offsetTop - 34)) + "px";
   }
   addEventListener("resize", sizePanel);
+  addEventListener("scroll", function () { if (PC.matches) sizePanel(); }, { passive: true });
   panel.addEventListener("wheel", function (e) {
     if (e.ctrlKey) return;
     e.preventDefault();
@@ -863,7 +867,7 @@
     none.hidden = shown > 0;
   });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { openPanel(false); fbtn.focus(); } });
-  document.addEventListener("click", function (e) { if (!panel.hidden && !e.target.closest("#mxBar")) openPanel(false); });
+  document.addEventListener("click", function (e) { if (!panel.hidden && e.target.isConnected && !e.target.closest("#mxBar")) openPanel(false); });
   
   var PARAMS = ["q", "genre", "platform", "radio", "new", "match", "sort", "artist"], booting = true, quiet = false, focusParam = "", toastEl, toastT, toastH;
   function enc(list) { return list.map(encodeURIComponent).join(","); }
@@ -979,7 +983,7 @@
   var topBtn = document.getElementById("mxTop");
   function topVis() {
     if (!topBtn) return;
-    var show = root.classList.contains("on") && pageYOffset > 600 && !document.querySelector(".mx-prof[open]");
+    var show = root.classList.contains("on") && root.getBoundingClientRect().top < -600 && !document.querySelector(".mx-prof[open]");
     topBtn.hidden = false; topBtn.classList.toggle("show", show); topBtn.tabIndex = show ? 0 : -1;
   }
   if (topBtn) topBtn.addEventListener("click", function () { scrollTo({ top: Math.round(root.getBoundingClientRect().top + pageYOffset), behavior: pageYOffset > innerHeight * 3 || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); });
