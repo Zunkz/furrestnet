@@ -32,6 +32,8 @@
     return (words[key] || (words[key] = new Intl.DateTimeFormat(locale, options))).format(date);
   }
   // a song release with nothing to attend (no set, show, venue or world) is worded as a release, not an event
+  // saved events keep the older names "Real World" and "Virtual Reality"; these are the words shown
+  function typeName(t) { return { "Real World": "In-Person", "Virtual Reality": "Virtual" }[t] || t; }
   function isRelease(e) { return String(e.type || "") === "Song release"; }
   var events = [], now = new Date(), month = new Date(now.getFullYear(), now.getMonth(), 1), day = 0;
   function el(tag, text, parent) { var n = document.createElement(tag); n.textContent = text; parent.appendChild(n); return n; }
@@ -197,7 +199,7 @@
     var info = el("div", "", h);
     el("h3", e.title, info);
     var meta = el("p", "", info); meta.className = "ev-meta";
-    if (e.type) e.type.split(", ").forEach(function (t) { el("span", t, meta).className = "ev-type"; });
+    if (e.type) e.type.split(", ").forEach(function (t) { el("span", typeName(t), meta).className = "ev-type"; });
     el("span", (isRelease(e) ? "Out " : "") + say(when, "en", { weekday: "long" }) + " at " + say(new Date(e.start), "en-US", zone ? { hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short" } : { timeStyle: "short" }), meta);
     if (e.place && !isRelease(e)) el("p", e.place, info).className = "ev-place";
     if (e.icon) iconOf(e, h);
@@ -388,7 +390,7 @@
     var heading = el("div", "", top); heading.className = "ev-htext";
     copyButton(e, el("h3", e.title, heading));
     var chips = el("div", "", heading); chips.className = "ev-chips";
-    if (e.type) e.type.split(", ").forEach(function (t) { el("span", t, chips).className = "ev-type"; });
+    if (e.type) e.type.split(", ").forEach(function (t) { el("span", typeName(t), chips).className = "ev-type"; });
     countdown(when, el("span", "", chips));
     var cols = el("div", "", body); cols.className = "ev-cols";
     cols.appendChild(top);
@@ -540,7 +542,16 @@
     when.addEventListener("input", tile);
     // ticking only "Song release" turns the mock-up into a release page
     var word = function () {
-      var f = $("form"), release = isRelease({ type: [].map.call(f.querySelectorAll("input[name=type]:checked"), function (c) { return c.value; }).join(", ") });
+      var f = $("form"), kinds = [].slice.call(f.querySelectorAll("input[name=type]")), on = kinds.filter(function (c) { return c.checked; });
+      var release = on.some(isSong);
+      function isSong(c) { return isRelease({ type: c.value }); }
+      // a song release and an event don't mix: ticking one side puts the other away until it's unticked
+      kinds.forEach(function (c) {
+        var away = on.length > 0 && isSong(c) !== release;
+        if (away) c.checked = false;
+        c.parentNode.style.display = away ? "none" : "";
+      });
+      f.classList.toggle("ev-notrel", on.length > 0 && !release);
       var name = f.elements.title, date = f.elements.date;
       name.placeholder = release ? "Your song title" : "Your event name";
       name.setAttribute("aria-label", release ? "Song title" : "Event name");
@@ -604,17 +615,22 @@
   sync();
   maybeLoad();
   // Picked pictures are cropped before they're sent (redrawing also drops a photo's location and camera details).
-  var crops = {};
+  // The banner is cropped right where it sits in the form; the icon gets a small window.
+  var crops = {}, inForm = null; // inForm: the banner crop that is open now
   var KINDS = {
-    banner: { label: "file-name", w: 750, h: 250, out: 1500, type: "image/jpeg", title: "Crop Banner" },
+    banner: { label: "file-name", w: 1500, h: 500, out: 1500, type: "image/jpeg", title: "Crop Banner" },
     icon: { label: "icon-name", w: 500, h: 500, out: 500, type: "image/png", title: "Crop Image" }
   };
   function cropper(kind, img, last, done) {
-    var k = KINDS[kind], box = el("dialog", "", document.body); box.className = "ev-crop";
+    var k = KINDS[kind], inline = kind === "banner", place = inline ? $("form").elements.banner.closest(".ev-l-banner") : document.body;
+    var box = el(inline ? "div" : "dialog", "", place), panel = box;
+    box.className = inline ? "ev-crop-in" : "ev-crop";
     box.setAttribute("aria-label", k.title);
-    var panel = el("div", "", box); panel.className = "ev-crop-panel";
-    el("h4", k.title, panel);
-    var c = el("canvas", "", panel); c.width = k.w; c.height = k.h; c.tabIndex = 0;
+    if (inline) { box.setAttribute("role", "group"); place.classList.add("ev-cropping"); }
+    else { panel = el("div", "", box); panel.className = "ev-crop-panel"; el("h4", k.title, panel); }
+    var stage = inline ? el("div", "", box) : panel;
+    if (inline) { stage.className = "ev-crop-stage"; panel = el("div", "", box); panel.className = "ev-crop-bar"; }
+    var c = el("canvas", "", stage); c.width = k.w; c.height = k.h; c.tabIndex = 0;
     c.setAttribute("aria-label", "Drag or use the arrow keys to position the picture");
     var bar = el("div", "", panel); bar.className = "ev-zoom";
     el("span", "\u2212", bar).setAttribute("aria-hidden", "true");
@@ -640,14 +656,21 @@
     function draw() { paint(g, k.w, k.h); }
     // dx and dy are how far the picture moves on screen, in canvas pixels
     function move(dx, dy) { var s = area().s; at.x -= dx / s; at.y -= dy / s; draw(); }
-    var from = null;
-    c.onpointerdown = function (e) { from = e; c.setPointerCapture(e.pointerId); };
+    function zoomTo(z) { zoom.value = z; draw(); }
+    // one finger or the mouse moves the picture, two fingers zoom it
+    var held = {};
+    function spread() { var p = Object.keys(held).map(function (i) { return held[i]; }); return p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0; }
+    c.onpointerdown = function (e) { held[e.pointerId] = { x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); };
     c.onpointermove = function (e) {
-      if (!from) return;
-      var r = k.w / c.clientWidth;
-      move((e.clientX - from.clientX) * r, (e.clientY - from.clientY) * r); from = e;
+      var p = held[e.pointerId];
+      if (!p) return;
+      var r = k.w / c.clientWidth, n = Object.keys(held).length, was = spread(), dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      if (was) zoomTo(zoom.value * spread() / was);
+      move(dx * r / n, dy * r / n);
     };
-    c.onpointerup = c.onpointercancel = function () { from = null; };
+    c.onpointerup = c.onpointercancel = function (e) { delete held[e.pointerId]; };
+    c.addEventListener("wheel", function (e) { e.preventDefault(); zoomTo(zoom.value * Math.exp(-e.deltaY * (e.deltaMode ? 0.03 : 0.0015))); }, { passive: false });
     c.onkeydown = function (e) {
       var d = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
       if (d) { e.preventDefault(); move(d[0], d[1]); }
@@ -656,7 +679,7 @@
     var row = el("div", "", panel); row.className = "ev-actions";
     var cancel = el("button", "Cancel", row), use = el("button", "Crop", row);
     use.type = cancel.type = "button"; cancel.className = "qbtn qbtn-dark"; use.className = "qbtn qbtn-lit";
-    function finish(result) { window.removeEventListener("popstate", stop); box.close(); box.remove(); done(result); }
+    function finish(result) { window.removeEventListener("popstate", stop); if (inline) { inForm = null; place.classList.remove("ev-cropping"); } else box.close(); box.remove(); done(result); }
     function stop() { finish(null); }
     use.onclick = function () {
       var r = area(), o = document.createElement("canvas"), out = "";
@@ -670,9 +693,19 @@
       finish({ out: out, x: at.x, y: at.y, zoom: zoom.value });
     };
     cancel.onclick = stop;
-    box.addEventListener("cancel", function (e) { e.preventDefault(); stop(); });
     window.addEventListener("popstate", stop);
-    box.showModal(); draw();
+    draw();
+    if (inline) {
+      inForm = { use: use.onclick, stop: stop };
+      box.onkeydown = function (e) {
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); stop(); }
+        else if (e.key === "Enter" && e.target === zoom) { e.preventDefault(); use.onclick(); }
+      };
+      c.focus({ preventScroll: true });
+      return;
+    }
+    box.addEventListener("cancel", function (e) { e.preventDefault(); stop(); });
+    box.showModal();
   }
   Object.keys(KINDS).forEach(function (kind) {
     var k = KINDS[kind], picker = $("form").elements[kind], label = $(k.label), none = label.textContent;
@@ -709,10 +742,11 @@
       open(f);
     };
     thumb.onclick = function () { open(crops[kind].file); };
-    $("form").addEventListener("reset", function () { clear(); });
+    $("form").addEventListener("reset", function () { if (kind === "banner" && inForm) inForm.stop(); clear(); });
   });
   $("form").onsubmit = function (ev) {
     ev.preventDefault();
+    if (inForm) inForm.use(); // sent without pressing Crop: it goes as shown
     var f = ev.target, b = f.querySelector("button[type=submit], button:not([type])"), data = Object.fromEntries(new FormData(f));
     data.type = new FormData(f).getAll("type").join(", ");
     if (isRelease(data)) data.place = ""; // a venue typed before picking the type isn't sent

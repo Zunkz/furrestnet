@@ -36,9 +36,9 @@
 })();
 </script>
     <base href="../" />
-    <script src="js/core/router.js?v=f30fd846"></script>
-    <script src="js/core/low-effects-mode.js?v=f30fd846"></script>
-    <script defer src="js/core/debug-downloads.js?v=f30fd846"></script>
+    <script src="js/core/router.js?v=8176240a"></script>
+    <script src="js/core/low-effects-mode.js?v=8176240a"></script>
+    <script defer src="js/core/debug-downloads.js?v=8176240a"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -68,12 +68,12 @@
         rel="stylesheet"
     /></noscript>
     <link rel="preload" href="assets/fonts/Digitalt.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="css/themes.css?v=f30fd846" />
-    <link rel="stylesheet" href="css/main.css?v=f30fd846" />
-    <link rel="stylesheet" href="css/radio-player.css?v=f30fd846" />
-    <link rel="stylesheet" href="css/music.css?v=f30fd846" />
-    <link rel="stylesheet" href="css/events.css?v=f30fd846" />
-    <link rel="stylesheet" href="css/mobile-menu.css?v=f30fd846" />
+    <link rel="stylesheet" href="css/themes.css?v=8176240a" />
+    <link rel="stylesheet" href="css/main.css?v=8176240a" />
+    <link rel="stylesheet" href="css/radio-player.css?v=8176240a" />
+    <link rel="stylesheet" href="css/music.css?v=8176240a" />
+    <link rel="stylesheet" href="css/events.css?v=8176240a" />
+    <link rel="stylesheet" href="css/mobile-menu.css?v=8176240a" />
   </head>
   <body>
     <header class="top">
@@ -365,7 +365,7 @@
         <div>
           <div class="card">
             <div class="ev-bar"><button class="btn btn-ghost qbtn qbtn-dark" type="button" id="ev-prev" aria-label="Previous month"><span class="arw arw-l" aria-hidden="true"></span></button><h2 id="ev-month"></h2><button class="btn btn-ghost qbtn qbtn-dark" type="button" id="ev-next" aria-label="Next month"><span class="arw" aria-hidden="true"></span></button></div>
-            <div class="ev-types ev-filter" id="ev-filter" role="group" aria-label="Filter events by type"><label><input type="checkbox" value="DJ set" /><span>DJ set</span></label><label><input type="checkbox" value="Show" /><span>Show</span></label><label><input type="checkbox" value="Song release" /><span>Song release</span></label><label><input type="checkbox" value="Real World" /><span>Real World</span></label><label><input type="checkbox" value="Virtual Reality" /><span>Virtual Reality</span></label></div>
+            <div class="ev-types ev-filter" id="ev-filter" role="group" aria-label="Filter events by type"><label><input type="checkbox" value="DJ set" /><span>DJ set</span></label><label><input type="checkbox" value="Show" /><span>Show</span></label><label><input type="checkbox" value="Song release" /><span>Song release</span></label><label><input type="checkbox" value="Real World" /><span>In-Person</span></label><label><input type="checkbox" value="Virtual Reality" /><span>Virtual</span></label></div>
             <div class="ev-near" role="search" aria-label="Events near a city">
               <div class="ev-near-city"><input class="field" id="ev-near" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Near a city" aria-label="Show events near a city" role="combobox" aria-autocomplete="list" aria-controls="ev-near-sug" aria-expanded="false" /><button type="button" id="ev-near-clear" aria-label="Stop filtering by city" hidden>×</button><div class="ev-sug" id="ev-near-sug" role="listbox" aria-label="Cities"></div></div>
               <select class="field" id="ev-near-radius" aria-label="Distance"><option value="25">25 miles</option><option value="50">50 miles</option><option value="100" selected>100 miles</option><option value="250">250 miles</option><option value="500">500 miles</option></select>
@@ -384,7 +384,7 @@
           <form id="ev-form" class="ev-live card ev-full">
             <div class="ev-banner ev-l-banner"><label class="btn btn-ghost qbtn qbtn-dark ev-file"><span id="ev-file-name">+ Add your banner</span><input name="banner" type="file" required aria-describedby="ev-banner-size" accept="image/jpeg,image/png,image/webp" /></label><small class="ev-size" id="ev-banner-size">1500 × 500 px</small></div>
             <div class="ev-body"><div class="ev-cols">
-            <div class="ev-head"><div class="ev-icon ev-l-icon"><label class="btn btn-ghost qbtn qbtn-dark ev-file"><span id="ev-icon-name">+ Icon</span><input name="icon" type="file" aria-describedby="ev-icon-size" accept="image/jpeg,image/png,image/webp" /></label><small class="ev-size" id="ev-icon-size">500 × 500 px</small></div><div class="ev-htext ev-l-name"><div class="fg"><input class="field" aria-label="Event name" placeholder="Your event name" name="title" type="text" maxlength="100" required /></div><div class="fg ev-types" role="group" aria-labelledby="ev-types-label"><b id="ev-types-label">Type</b><label><input type="checkbox" name="type" value="DJ set" /><span>DJ set</span></label><label><input type="checkbox" name="type" value="Show" /><span>Show</span></label><label><input type="checkbox" name="type" value="Song release" /><span>Song release</span></label><label><input type="checkbox" name="type" value="Real World" /><span>Real World</span></label><label><input type="checkbox" name="type" value="Virtual Reality" /><span>Virtual Reality</span></label></div></div></div>
+            <div class="ev-head"><div class="ev-icon ev-l-icon"><label class="btn btn-ghost qbtn qbtn-dark ev-file"><span id="ev-icon-name">+ Icon</span><input name="icon" type="file" aria-describedby="ev-icon-size" accept="image/jpeg,image/png,image/webp" /></label><small class="ev-size" id="ev-icon-size">500 × 500 px</small></div><div class="ev-htext ev-l-name"><div class="fg"><input class="field" aria-label="Event name" placeholder="Your event name" name="title" type="text" maxlength="100" required /></div><div class="fg ev-types" role="group" aria-labelledby="ev-types-label"><b id="ev-types-label">Type</b><label><input type="checkbox" name="type" value="DJ set" /><span>DJ set</span></label><label><input type="checkbox" name="type" value="Show" /><span>Show</span></label><label><input type="checkbox" name="type" value="Song release" /><span>Song release</span></label><label><input type="checkbox" name="type" value="Real World" /><span>In-Person</span></label><label><input type="checkbox" name="type" value="Virtual Reality" /><span>Virtual</span></label></div></div></div>
             <aside class="ev-side ev-l-side"><div class="ev-facts"><time class="ev-day"><span id="ev-m">Date</span><strong id="ev-d">?</strong></time><div><strong id="ev-w">Pick a date</strong><div class="fg"><input class="field" aria-label="Date" placeholder="Date" name="date" type="date" required /></div><div class="fg"><input class="field" aria-label="Time" placeholder="Time" name="time" type="time" required /></div><div class="fg"><input class="field" aria-label="Venue" placeholder="Address or world" title="For in-person events: street, city, state ZIP" name="place" type="text" maxlength="120" /></div></div></div><div class="fg"><input class="field" aria-label="Link" placeholder="Ticket or event link" name="link" type="url" maxlength="300" /></div><button class="btn btn-primary sub qbtn qbtn-lit" type="submit">Send request</button><div id="ev-status" role="status"></div></aside>
             <div class="ev-main ev-l-main"><h4>Lineup</h4><div class="fg"><div class="ev-tags" id="ev-tags"></div><input class="field" aria-label="DJ or artists" placeholder="DJ or artists" name="artists" id="ev-artists" type="text" maxlength="200" autocomplete="off" /><div class="ev-sug" id="ev-sug"></div></div><h4>Details</h4><div class="fg"><textarea class="field" aria-label="Details" placeholder="Details" name="details" maxlength="1000" rows="4"></textarea></div><h4>Only we see this</h4><div class="fg"><input class="field" aria-label="Your contact" placeholder="Your contact" name="contact" type="text" maxlength="100" required /></div></div>
             </div></div>
@@ -455,19 +455,19 @@
 
     <button id="mxTop" class="mx-top" type="button" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
-    <script src="js/data/logo.js?v=f30fd846"></script>
-    <script src="js/data/covers.js?v=f30fd846"></script>
-    <script src="js/core/page-core.js?v=f30fd846"></script>
-    <script src="js/features/near.js?v=f30fd846"></script>
-    <script src="js/features/events.js?v=f30fd846"></script>
-    <script src="js/core/scroll-fit.js?v=f30fd846"></script>
-    <script src="js/features/scroll-gate.js?v=f30fd846"></script>
-    <script src="js/features/throw-physics.js?v=f30fd846"></script>
-    <script src="js/features/stars.js?v=f30fd846"></script>
-    <script src="js/features/snow.js?v=f30fd846"></script>
-    <script src="js/features/fireworks.js?v=f30fd846"></script>
-    <script src="js/features/cover-mosaic.js?v=f30fd846"></script>
-    <script src="js/features/music.js?v=f30fd846"></script>
+    <script src="js/data/logo.js?v=8176240a"></script>
+    <script src="js/data/covers.js?v=8176240a"></script>
+    <script src="js/core/page-core.js?v=8176240a"></script>
+    <script src="js/features/near.js?v=8176240a"></script>
+    <script src="js/features/events.js?v=8176240a"></script>
+    <script src="js/core/scroll-fit.js?v=8176240a"></script>
+    <script src="js/features/scroll-gate.js?v=8176240a"></script>
+    <script src="js/features/throw-physics.js?v=8176240a"></script>
+    <script src="js/features/stars.js?v=8176240a"></script>
+    <script src="js/features/snow.js?v=8176240a"></script>
+    <script src="js/features/fireworks.js?v=8176240a"></script>
+    <script src="js/features/cover-mosaic.js?v=8176240a"></script>
+    <script src="js/features/music.js?v=8176240a"></script>
     <button
       id="sfxBtn"
       type="button"
@@ -605,12 +605,12 @@
         <ol id="npHistList"></ol>
       </div>
     </div>
-    <script src="js/features/sounds-and-music.js?v=f30fd846"></script>
-    <script src="js/features/spotlight-theme.js?v=f30fd846"></script>
-    <script src="js/features/radio-menus.js?v=f30fd846"></script>
-    <script src="js/features/request-form.js?v=f30fd846"></script>
-    <script src="js/features/request-overlay.js?v=f30fd846"></script>
-    <script src="js/features/takedown.js?v=f30fd846"></script>
-    <script src="js/features/artist-submit.js?v=f30fd846"></script>
+    <script src="js/features/sounds-and-music.js?v=8176240a"></script>
+    <script src="js/features/spotlight-theme.js?v=8176240a"></script>
+    <script src="js/features/radio-menus.js?v=8176240a"></script>
+    <script src="js/features/request-form.js?v=8176240a"></script>
+    <script src="js/features/request-overlay.js?v=8176240a"></script>
+    <script src="js/features/takedown.js?v=8176240a"></script>
+    <script src="js/features/artist-submit.js?v=8176240a"></script>
   </body>
 </html>

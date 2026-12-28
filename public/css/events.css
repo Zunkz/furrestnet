@@ -541,9 +541,10 @@ html:has(#events.ev-making.on) .view:not(#events){display:none!important}
 #events .ev-page>.ev-full:not(.ev-release) .ev-art .ev-pic{clip-path:polygon(0 0,100% 4%,calc(100% - 1px) 100%,2px 100%);width:100%;height:auto;aspect-ratio:1;font-size:48px}
 #events .ev-page>.ev-full:not(.ev-release) .ev-art>span:last-child{display:block;padding:10px 6px 8px;text-align:center}
 #events .ev-page>.ev-full:not(.ev-release) .ev-art strong{display:block;font:400 clamp(13px,10cqw,24px)/1.1 "Digitalt",sans-serif;text-transform:uppercase;letter-spacing:.02em}
-@media (max-width:640px){#events .ev-page>.ev-full:not(.ev-release) .ev-own{aspect-ratio:3/1}}
+@media (max-width:640px){#events .ev-page>.ev-full:not(.ev-release) .ev-own{aspect-ratio:3/1}
+#events .ev-page>.ev-full:not(.ev-release) .ev-art .ev-pic{aspect-ratio:1.2/1}}
 @media (min-width:641px){
-#events .ev-page>.ev-full:not(.ev-release) .ev-arts{grid-template-columns:repeat(4,minmax(0,1fr))}
+#events .ev-page>.ev-full:not(.ev-release) .ev-arts{grid-template-columns:repeat(5,minmax(0,1fr))}
 #events .ev-page>.ev-full:not(.ev-release) .ev-icon{width:148px;height:148px}
 #events .ev-page>.ev-full:not(.ev-release) .ev-head:has(.ev-icon){align-items:flex-start;gap:22px;margin-top:-58px}
 #events .ev-page>.ev-full:not(.ev-release) .ev-chips{margin-top:14px}
@@ -554,7 +555,65 @@ html:has(#events.ev-making.on) .view:not(#events){display:none!important}
 #events .ev-page>.ev-full:not(.ev-release) .ev-main{grid-column:1/-1;grid-row:2}
 }
 @media (min-width:1101px){
-#events .ev-page>.ev-full:not(.ev-release) .ev-arts{grid-template-columns:repeat(6,minmax(0,1fr))}
-#events .ev-page>.ev-full:not(.ev-release) .ev-arts:has(>:nth-child(7)){grid-template-columns:repeat(7,minmax(0,1fr))}
-#events .ev-page>.ev-full:not(.ev-release) .ev-arts:has(>:nth-child(8):last-child){grid-template-columns:repeat(8,minmax(0,1fr))}
+#events .ev-page>.ev-full:not(.ev-release) .ev-arts{grid-template-columns:repeat(8,minmax(0,1fr))}
 }
+
+/* request form: the banner is cropped in its own spot; the shaded edges are what a wide event page trims */
+#events #ev-form.ev-live .ev-cropping{overflow:visible}
+.ev-crop-in{position:absolute;inset:0;z-index:4}
+#events #ev-form .ev-cropping>:not(.ev-crop-in){display:none!important}
+.ev-crop-stage{position:relative;height:100%}
+.ev-crop-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:move}
+.ev-crop-stage canvas:focus{outline:0}
+.ev-crop-stage canvas:focus-visible{outline:3px solid rgb(var(--tc-hi2));outline-offset:-3px}
+.ev-crop-stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(0,0,0,.45) 14.3%,transparent 14.3% 85.7%,rgba(0,0,0,.45) 85.7%)}
+.ev-crop-bar{position:absolute;top:12px;right:12px;display:flex;align-items:center;gap:12px;padding:8px 10px;background:rgba(var(--tc-night),.88)}
+.ev-crop-bar .ev-zoom{width:180px;margin:0}
+.ev-crop-bar .ev-actions{display:flex;flex-wrap:nowrap;gap:8px;margin:0}
+#events #ev-form .ev-crop-bar .qbtn{width:auto;min-width:0;min-height:44px;padding:0 18px;font:400 18px "Digitalt","Figtree",sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
+/* the row below overlaps the banner; let presses through to the picture */
+.ev-cropping+.ev-body,.ev-cropping+.ev-body .ev-head{pointer-events:none}
+.ev-cropping+.ev-body :is(input,textarea,button,label,a),.ev-cropping+.ev-body .ev-main,.ev-cropping+.ev-body .ev-side{pointer-events:auto}
+@media (max-width:640px){
+#events #ev-form.ev-live .ev-cropping{display:block;aspect-ratio:auto;padding-bottom:58px}
+.ev-crop-in{position:relative}
+.ev-crop-stage{height:auto;aspect-ratio:3/1}
+.ev-crop-bar{position:static;flex-wrap:wrap;justify-content:center;gap:10px}
+.ev-crop-bar .ev-zoom{width:100%}
+.ev-crop-bar .ev-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+}
+
+/* request form: the same look as the finished event page */
+@media (min-width:641px){
+#events #ev-form.ev-live .ev-l-banner{height:auto;aspect-ratio:4.2/1}
+#events #ev-form.ev-live .ev-l-banner.ev-cropping{aspect-ratio:3/1}
+#events #ev-form.ev-live:not(.ev-rel) .ev-l-icon{width:148px;height:148px}
+#events #ev-form.ev-live:not(.ev-rel) .ev-head{align-items:flex-start;gap:22px;margin-top:-58px}
+#events #ev-form.ev-live:not(.ev-rel) .ev-htext{padding-top:62px}
+}
+#events #ev-form.ev-live .ev-thumb-banner img{-webkit-mask-image:linear-gradient(#000 72%,rgba(0,0,0,.55) 88%,transparent);mask-image:linear-gradient(#000 72%,rgba(0,0,0,.55) 88%,transparent)}
+#events #ev-form.ev-live .ev-l-banner:has(.ev-thumb:not([hidden])){background:none}
+#events #ev-form.ev-live .ev-l-banner:has(.ev-thumb:not([hidden]))>:not(.ev-thumb):not(.ev-crop-in){visibility:hidden}
+#events #ev-form.ev-live .ev-thumb-banner span{top:12px;right:12px;bottom:auto}
+#events #ev-form.ev-live [name=title]{font-size:clamp(30px,4.1vw,60px);line-height:1.1}
+#events #ev-form.ev-live :is(.ev-main h4){font:400 28px/1.2 "Digitalt",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+#events #ev-form.ev-live h4::after{background:rgb(var(--tc-edge))}
+#events #ev-form.ev-live .ev-l-icon{background:rgb(var(--tc-edge));border-color:rgb(var(--tc-edge))}
+#events #ev-form.ev-live .ev-types label span,#events #ev-form.ev-live .ev-facts{position:relative;isolation:isolate;border:3px solid transparent;background:none;clip-path:none}
+#events #ev-form.ev-live .ev-types label span::before,#events #ev-form.ev-live .ev-types label span::after,#events #ev-form.ev-live .ev-facts::before,#events #ev-form.ev-live .ev-facts::after{content:"";display:block;position:absolute;inset:-3px;z-index:-2;background:rgb(var(--tc-edge));clip-path:polygon(0 0,100% 3%,calc(100% - 4px) 100%,4px 97%)}
+#events #ev-form.ev-live .ev-types label span::after,#events #ev-form.ev-live .ev-facts::after{inset:0;z-index:-1;background:rgb(var(--tc-night))}
+#events #ev-form.ev-live .ev-types input:checked+span{background:none}
+#events #ev-form.ev-live .ev-types input:checked+span::before{background:rgb(var(--tc-hi2))}
+#events #ev-form.ev-live .ev-types input:checked+span::after{background:linear-gradient(135deg,rgb(var(--tc-accent)),rgb(var(--tc-accent2)))}
+#events #ev-form.ev-live .ev-facts{display:grid;grid-template-columns:92px minmax(0,1fr);gap:0;align-items:stretch;width:100%;padding:0}
+#events #ev-form.ev-live .ev-day{display:flex;flex-direction:column;align-items:center;justify-content:center;width:auto;height:auto;margin:0;padding:10px 0;box-sizing:border-box;transform:none;border:0;color:#fff;background:rgba(var(--tc-edge),.4);clip-path:polygon(0 0,100% 2%,calc(100% - 10px) 99%,4px 97%)}
+#events #ev-form.ev-live .ev-day span{font:400 20px/1 "Digitalt",sans-serif;text-transform:uppercase;letter-spacing:.05em}
+#events #ev-form.ev-live .ev-day strong{font:400 52px/1 "Digitalt",sans-serif}
+#events #ev-form.ev-live .ev-facts>div{padding:16px 14px 16px 10px}
+#events #ev-form.ev-live .ev-facts>div>strong{font:400 26px/1 "Digitalt",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+@media (max-width:640px){
+#events #ev-form.ev-live.ev-notrel .ev-types label:nth-of-type(n){grid-column:span 3}
+#events #ev-form.ev-live.ev-rel .ev-types label:nth-of-type(n){grid-column:1/-1}
+}
+#events #ev-form.ev-live .ev-cropping{background:none}
+#events #ev-form.ev-live.ev-tinted .ev-body{background:linear-gradient(transparent,rgba(var(--tc-panel),.8) 60px)}

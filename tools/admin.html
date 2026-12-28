@@ -1760,6 +1760,8 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     return { name: bnClean({ name: e.title }).name, genres: [on({ month: "short", day: "numeric" }), on({ hour: "numeric", minute: "2-digit", timeZoneName: "short" }), short[type] || type].filter(Boolean) };
   }
   /* BANNER-DRAW-END */
+  // saved events keep the older names; these are the words shown
+  function evTypeName(t) { return { "Real World": "In-Person", "Virtual Reality": "Virtual" }[t] || t; }
   var bnHave = {}, bnList = [], bnBusy = false, bnStopNow = false;
   function bnHex(buf) { return Array.prototype.slice.call(new Uint8Array(buf), 0, 8).map(function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""); }
   function bnSrc(a) { // fingerprint of everything drawn on this artist's banner
@@ -4857,7 +4859,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       b.textContent = EV_VIEWS[k] + " (" + groups[k].length + ")"; b.setAttribute("aria-selected", String(k === evView));
     });
     var found = groups[evView].filter(function (e) {
-      return !q || [e.title, e.type, e.place, e.artists, (e.tags || []).join(" ")].join(" ").toLowerCase().indexOf(q) > -1;
+      return !q || [e.title, e.type, String(e.type || "").split(", ").map(evTypeName).join(" "), e.place, e.artists, (e.tags || []).join(" ")].join(" ").toLowerCase().indexOf(q) > -1;
     });
     found.forEach(function (ev) {
       var row = eventRow(ev, evView === "req"); list.appendChild(row);
@@ -4882,7 +4884,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     var when = el("div", "evwhen", new Date(ev.start).toLocaleString(undefined, { timeZone: venueZone(ev) || undefined, weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
     when.appendChild(el("span", "", eventAway(ev.start))); info.appendChild(when);
     var kinds = el("div", "evkinds");
-    String(ev.type || "").split(", ").filter(Boolean).forEach(function (t) { kinds.appendChild(el("span", "", t)); });
+    String(ev.type || "").split(", ").filter(Boolean).forEach(function (t) { kinds.appendChild(el("span", "", evTypeName(t))); });
     info.appendChild(kinds);
     var who = (ev.tags || []).concat(ev.artists || []).filter(Boolean).join(", ");
     if (who) info.appendChild(el("div", "", who));
@@ -5054,7 +5056,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     add("title", "Name", input("text", 100), v.title || "");
     var typeRow = el("div", "meta", "Type"), typeBox = el("div", "evtypes"), types = ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"].map(function (t) {
       var lab = el("label"), c = el("input"); c.type = "checkbox"; c.value = t; c.checked = had.indexOf(t) > -1;
-      lab.appendChild(c); lab.appendChild(el("span", "", t)); typeBox.appendChild(lab); return c;
+      lab.appendChild(c); lab.appendChild(el("span", "", evTypeName(t))); typeBox.appendChild(lab); return c;
     });
     typeRow.appendChild(typeBox); card.appendChild(typeRow);
     section("When and where");
