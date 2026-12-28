@@ -321,10 +321,40 @@ body:has(.savebar:not([hidden])) .toast { bottom: 96px; }
 .savebar .meta b { color: var(--ink); }
 .dpanel { padding: 14px 16px 12px; margin: 0 0 12px; display: grid; gap: 8px; --frame: var(--cyan); }
 .dpanel h3 { margin: 0; font-size: 19px; }
+/* ---- events ---- */
+.evbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.evbar .tabs { margin: 0; }
+.evbar .field { flex: 1 1 200px; width: auto; min-width: 0; margin: 0; }
+.evlist { display: grid; gap: 12px; }
+.evlist > .meta { padding: 24px; text-align: center; border: 1px dashed var(--line); }
+.evrow { grid-template-columns: 220px minmax(0, 1fr) auto; gap: 16px; align-items: start; overflow-wrap: anywhere; }
+.evrow .evpic { position: relative; aspect-ratio: 3 / 1; display: grid; place-items: center; background: rgba(0, 0, 0, 0.3); color: var(--mute); font-size: 12px; }
+.evrow .evpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.evrow .evpic img.evico { inset: auto auto -10px -6px; width: 40px; height: 40px; border: 2px solid var(--lav); }
+.evrow h4 { font-size: 18px; color: var(--ink); }
+.evinfo { display: grid; gap: 5px; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--soft); }
+.evinfo .evwhen { color: var(--ink); font-weight: 700; }
+.evinfo .evwhen span { color: var(--mute); font-weight: 400; margin-left: 8px; }
+.evkinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.evkinds span { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 7px; border: 1px solid var(--line); color: var(--lav); }
+.evinfo summary { cursor: pointer; color: var(--mute); font-size: 13px; }
+.evinfo details p { margin: 6px 0 0; white-space: pre-wrap; }
+.evinfo a { color: var(--cyan); }
+.evrow > .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; max-width: 250px; margin: 0; }
+.evrow .btn, .evbar .btn, .evedit .btn { --tilt: 0deg; }
+@media (max-width: 860px) { .evrow { grid-template-columns: minmax(0, 1fr); } .evrow .evpic { max-width: 420px; } .evrow > .acts { justify-content: flex-start; max-width: none; } }
+
 .evedit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: start; }
 .evedit > * { grid-column: 1 / -1; min-width: 0; }
 .evedit > .half { grid-column: auto; }
+.evedit > .dsec { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .evedit textarea { min-height: 96px; resize: vertical; }
+.evedit .evtypes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.evedit .evtypes label { position: relative; cursor: pointer; }
+.evedit .evtypes input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.evedit .evtypes span { display: block; padding: 7px 12px; color: var(--soft); border: 2px solid var(--line); }
+.evedit .evtypes input:checked + span { color: #fff; background: linear-gradient(135deg, var(--coral), var(--coral2)); border-color: var(--lav); }
+.evedit .evtypes input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
 .evedit .evtags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .evedit .evnow { display: block; max-width: 100%; max-height: 110px; margin: 6px 0; }
 @media (max-width: 700px) { .evedit > .half { grid-column: 1 / -1; } }
@@ -789,9 +819,17 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
       </div>
     </section>
     <section id="eventsPane" hidden>
-      <button class="btn pri sm" id="evNew" type="button" style="margin-bottom:12px">New event</button>
+      <div class="evbar">
+        <div class="tabs" role="tablist" aria-label="Which events">
+          <button class="btn sm" id="evViewReq" type="button" role="tab" aria-selected="false">Requests</button>
+          <button class="btn sm" id="evViewUp" type="button" role="tab" aria-selected="true">Upcoming</button>
+          <button class="btn sm" id="evViewPast" type="button" role="tab" aria-selected="false">Past</button>
+        </div>
+        <input class="field" id="evSearch" type="search" placeholder="Search name, artist or place" aria-label="Search events" />
+        <button class="btn pri sm" id="evNew" type="button">New event</button>
+      </div>
       <div id="evForm"></div>
-      <div class="alist" id="evList"></div>
+      <div class="evlist" id="evList"></div>
     </section>
     <section id="artistsPane">
       <div class="tabs" role="tablist" aria-label="Artists section" style="margin-bottom:14px">
@@ -4513,51 +4551,99 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
   $("#tabArtists").addEventListener("click", function () { setTab("artists"); });
 
   /* ---------- events ---------- */
+  var evData = null, evView = "", evOpen = null; // evOpen: the form on screen, { id, row, changed }
+  var EV_VIEWS = { req: "Requests", up: "Upcoming", past: "Past" };
+  function evGroups() {
+    // an event counts as past half a day after it starts, so tonight's show stays under Upcoming
+    var cut = Date.now() - 432e5, pub = evData.published.slice().sort(function (a, b) { return a.start - b.start; });
+    return {
+      req: evData.pending.slice().sort(function (a, b) { return a.start - b.start; }),
+      up: pub.filter(function (e) { return e.start >= cut; }),
+      past: pub.filter(function (e) { return e.start < cut; }).reverse()
+    };
+  }
   function loadEvents() {
     api("/api/admin/events").then(function (d) {
-      var list = $("#evList"); list.innerHTML = "";
-      [["Requests", d.pending, true], ["On the calendar", d.published, false]].forEach(function (g) {
-        list.appendChild(el("div", "meta", g[0] + " (" + g[1].length + ")"));
-        g[1].forEach(function (ev) {
-          var row = el("div", "fsec");
-          row.style.overflowWrap = "anywhere";
-          // title on the left, buttons in the top-right corner
-          var head = el("div"), acts = el("div");
-          head.style.cssText = "display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 16px";
-          acts.style.cssText = "display:flex;gap:8px;margin-left:auto";
-          var title = el("div", "", ev.title); title.style.cssText = "flex:1 1 200px;min-width:0";
-          head.appendChild(title); head.appendChild(acts); row.appendChild(head);
-          [[ev.type].concat(ev.tags || [], ev.artists).filter(Boolean).join(" \u00b7 "), new Date(ev.start).toLocaleString(undefined, { timeZone: venueZone(ev) || undefined, timeZoneName: "short" }), ev.place, ev.link, ev.details, ev.contact].forEach(function (t, i) {
-            if (t) row.appendChild(el("div", "meta", t));
-          });
-          if (ev.banner) {
-            var img = el("img"); img.src = "/api/events/banner?id=" + encodeURIComponent(ev.id); img.alt = "Banner for " + ev.title;
-            img.style.cssText = "display:block;width:100%;max-width:480px;margin:8px 0";
-            row.appendChild(img);
-          }
-          if (ev.icon) {
-            var ic = el("img"); ic.src = "/api/events/icon?id=" + encodeURIComponent(ev.id); ic.alt = "Icon for " + ev.title;
-            ic.style.cssText = "display:block;width:96px;height:96px;margin:8px 0";
-            row.appendChild(ic);
-          }
-          (g[2] ? ["approve", "remove"] : ["remove"]).forEach(function (a) {
-            var b = el("button", "btn sm", a === "approve" ? "Approve" : g[2] ? "Reject" : "Remove");
-            b.type = "button";
-            b.addEventListener("click", function () {
-              if (a === "remove" && !confirm("Delete \u201c" + ev.title + "\u201d?")) return;
-              b.disabled = true;
-              api("/api/admin/events/" + a, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: ev.id }) })
-                .then(loadEvents, function (e) { toast(e.message, true); loadEvents(); });
-            });
-            acts.appendChild(b);
-          });
-          var ed = el("button", "btn sm", "Edit"); ed.type = "button";
-          ed.addEventListener("click", function () { eventForm(ev); });
-          acts.appendChild(ed);
-          list.appendChild(row);
-        });
-      });
+      evData = d;
+      if (!evView) evView = d.pending.length ? "req" : "up";
+      renderEvents();
     }).catch(function (e) { if (e.status === 401) show("login"); else toast(e.message, true); });
+  }
+  // closes the form; asks first if something in it was changed
+  function closeEventForm() {
+    if (!evOpen) return true;
+    if (evOpen.changed && !confirm("Throw away the changes you haven't saved?")) return false;
+    if (evOpen.row) evOpen.row.hidden = false;
+    evOpen.card.remove(); evOpen = null;
+    return true;
+  }
+  function renderEvents() {
+    if (!evData) return;
+    var list = $("#evList"), groups = evGroups(), q = $("#evSearch").value.trim().toLowerCase();
+    // a form sitting in the list is moved out of the way, so redrawing doesn't lose what was typed
+    if (evOpen && list.contains(evOpen.card)) { $("#evForm").appendChild(evOpen.card); }
+    list.innerHTML = "";
+    Object.keys(EV_VIEWS).forEach(function (k) {
+      var b = $("#evView" + k.charAt(0).toUpperCase() + k.slice(1));
+      b.textContent = EV_VIEWS[k] + " (" + groups[k].length + ")"; b.setAttribute("aria-selected", String(k === evView));
+    });
+    var found = groups[evView].filter(function (e) {
+      return !q || [e.title, e.type, e.place, e.artists, (e.tags || []).join(" ")].join(" ").toLowerCase().indexOf(q) > -1;
+    });
+    found.forEach(function (ev) {
+      var row = eventRow(ev, evView === "req"); list.appendChild(row);
+      if (evOpen && evOpen.id === ev.id) { evOpen.row = row; row.hidden = true; list.insertBefore(evOpen.card, row); }
+    });
+    if (!found.length) list.appendChild(el("div", "meta", q ? "No events here match that search." : evView === "req" ? "No requests waiting." : evView === "up" ? "Nothing coming up." : "No past events."));
+  }
+  function eventAway(start) {
+    var day = function (t) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+    var n = Math.round((day(start) - day(Date.now())) / 864e5);
+    return n === 0 ? "today" : n === 1 ? "tomorrow" : n === -1 ? "yesterday" : n > 0 ? "in " + n + " days" : -n + " days ago";
+  }
+  function eventRow(ev, pending) {
+    var row = el("div", "fsec evrow"), pic = el("div", "evpic", ev.banner ? "" : "No banner"), info = el("div", "evinfo"), acts = el("div", "acts");
+    var idq = "?id=" + encodeURIComponent(ev.id);
+    [["banner", "Banner", ""], ["icon", "Icon", "evico"]].forEach(function (k) {
+      if (!ev[k[0]]) return;
+      var img = el("img", k[2]); img.loading = "lazy"; img.src = "/api/events/" + k[0] + idq; img.alt = k[1] + " for " + ev.title; pic.appendChild(img);
+    });
+    info.appendChild(el("h4", "", ev.title));
+    var when = el("div", "evwhen", new Date(ev.start).toLocaleString(undefined, { timeZone: venueZone(ev) || undefined, weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
+    when.appendChild(el("span", "", eventAway(ev.start))); info.appendChild(when);
+    var kinds = el("div", "evkinds");
+    String(ev.type || "").split(", ").filter(Boolean).forEach(function (t) { kinds.appendChild(el("span", "", t)); });
+    info.appendChild(kinds);
+    var who = (ev.tags || []).concat(ev.artists || []).filter(Boolean).join(", ");
+    if (who) info.appendChild(el("div", "", who));
+    if (ev.place) info.appendChild(el("div", "", ev.place));
+    // a request is shown in full, since it has to be checked before it goes live
+    if (ev.details || ev.link || ev.contact) {
+      var more = el("details"); more.open = pending; more.appendChild(el("summary", "", "Details and contact"));
+      if (ev.details) more.appendChild(el("p", "", ev.details));
+      if (ev.link) {
+        var line = el("p"), a = el("a", "", ev.link);
+        if (/^https?:/i.test(ev.link)) { a.href = ev.link; a.target = "_blank"; a.rel = "noopener noreferrer"; }
+        line.appendChild(a); more.appendChild(line);
+      }
+      if (ev.contact) more.appendChild(el("p", "", "Contact: " + ev.contact));
+      info.appendChild(more);
+    }
+    function button(label, cls, run) { var b = el("button", "btn sm" + (cls || ""), label); b.type = "button"; b.addEventListener("click", function () { run(b); }); acts.appendChild(b); }
+    function send(action, done, b) {
+      b.disabled = true;
+      api("/api/admin/events/" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: ev.id }) })
+        .then(function () { toast(done); loadEvents(); }, function (e) { if (e.status === 401) show("login"); else toast(e.message, true); loadEvents(); });
+    }
+    if (pending) button("Approve", " pri", function (b) { send("approve", "Event approved.", b); });
+    button("Edit", "", function () { eventForm(ev, row); });
+    if (!pending && ev.num) button("View", "", function () { window.open("/music/events/" + ev.num, "_blank", "noopener"); });
+    button(pending ? "Reject" : "Remove", " danger", function (b) {
+      if (!confirm("Delete \u201c" + ev.title + "\u201d? This can't be undone.")) return;
+      send("remove", pending ? "Request rejected." : "Event removed.", b);
+    });
+    row.appendChild(pic); row.appendChild(info); row.appendChild(acts);
+    return row;
   }
   // the crop window: drag (or arrow keys) to position, slider to zoom; done(null) means cancelled
   function eventCropper(title, img, w, h, type, last, done) {
@@ -4622,11 +4708,17 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     again.addEventListener("click", function () { open(file); });
   }
   // the create/edit form; no event means a new one
-  function eventForm(ev) {
-    var box = $("#evForm"); box.innerHTML = "";
+  function eventForm(ev, row) {
+    if (evOpen && ev && evOpen.id === ev.id) return;
+    if (!closeEventForm()) return;
+    var box = $("#evForm");
     var v0 = ev || {};
     var card = el("div", "dpanel fr evedit"), f = {};
     card.appendChild(el("h3", "dig", ev ? "Edit event" : "New event"));
+    var open = { id: ev ? ev.id : "", row: row || null, card: card, changed: false };
+    function changed() { open.changed = true; }
+    card.addEventListener("input", changed); card.addEventListener("change", changed);
+    function section(name) { card.appendChild(el("div", "dsec", name)); }
     function add(key, label, input, value) {
       var wrap = el("label", "meta", label);
       input.className = "field"; input.style.margin = "4px 0 0"; input.style.display = "block"; input.style.width = "100%";
@@ -4645,14 +4737,14 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         tags.forEach(function (t, i) {
           var missing = list.options.length && !known[t.toLowerCase()];
           var b = el("button", "btn sm", t + (missing ? " (not in index)" : "") + " \u00d7"); b.type = "button"; b.setAttribute("aria-label", "Remove " + t);
-          b.addEventListener("click", function () { tags.splice(i, 1); draw(); });
+          b.addEventListener("click", function () { tags.splice(i, 1); changed(); draw(); });
           chips.appendChild(b);
         });
       }
       function take() {
         var n = box.value.trim(); if (!n) return;
         n = known[n.toLowerCase()] || n;
-        if (!tags.some(function (t) { return t.toLowerCase() === n.toLowerCase(); }) && tags.length < 20) tags.push(n);
+        if (!tags.some(function (t) { return t.toLowerCase() === n.toLowerCase(); }) && tags.length < 20) { tags.push(n); changed(); }
         box.value = ""; draw();
       }
       add1.addEventListener("click", take);
@@ -4686,18 +4778,22 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     var v = ev || {}, when = "", had = (v.type || "DJ set").split(", ");
         if (v.start) { var at = venueDate(v.start, venueZone(v)); when = new Date(at - at.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
     add("title", "Name", input("text", 100), v.title || "");
-    var typeRow = el("div", "meta", "Type"), types = ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"].map(function (t) {
-      var lab = el("label"), c = input("checkbox"); c.value = t; c.checked = had.indexOf(t) > -1; lab.style.marginLeft = "12px";
-      lab.appendChild(c); lab.appendChild(document.createTextNode(" " + t)); typeRow.appendChild(lab); return c;
+    var typeRow = el("div", "meta", "Type"), typeBox = el("div", "evtypes"), types = ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"].map(function (t) {
+      var lab = el("label"), c = el("input"); c.type = "checkbox"; c.value = t; c.checked = had.indexOf(t) > -1;
+      lab.appendChild(c); lab.appendChild(el("span", "", t)); typeBox.appendChild(lab); return c;
     });
-    card.appendChild(typeRow);
+    typeRow.appendChild(typeBox); card.appendChild(typeRow);
+    section("When and where");
     add("start", "Date and time (venue's for in-person, otherwise yours)", input("datetime-local"), when).className = "meta half";
     add("place", "Place", input("text", 120), v.place || "").className = "meta half";
+    section("Lineup");
     var takeTyped = artistPicker();
     add("artists", "Other performers (plain text, not linked)", input("text", 200), v.artists || "");
+    section("About");
     add("link", "Link", input("url", 300), v.link || "");
     add("details", "Details", el("textarea"), v.details || "");
     add("contact", "Contact (never shown publicly)", input("text", 100), v.contact || "");
+    section("Pictures");
     picture("banner", "(3:1, 1500 \u00d7 500)", v.banner);
     var iconCell = picture("icon", "(square)", v.icon);
     f.banner.accept = f.icon.accept = "image/png,image/jpeg,image/webp";
@@ -4707,7 +4803,7 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
     if (v.icon) { var lab = el("label", "meta"); lab.appendChild(removeIcon); lab.appendChild(document.createTextNode(" Remove the current icon")); iconCell.appendChild(lab); }
     var acts = el("div", "dacts"), save = el("button", "btn pri sm", ev ? "Save changes" : "Create event"), cancel = el("button", "btn sm", "Cancel");
     save.type = cancel.type = "button"; acts.appendChild(save); acts.appendChild(cancel); card.appendChild(acts);
-    cancel.addEventListener("click", function () { box.innerHTML = ""; });
+    cancel.addEventListener("click", function () { open.changed = false; closeEventForm(); });
     save.addEventListener("click", function () {
       var type = types.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }).join(", ");
       var start = venueStart(f.start.value, venueZone({ type: type, place: f.place.value }));
@@ -4720,15 +4816,27 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
         body.type = types.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }).join(", ");
         return api("/api/admin/events/save", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       }).then(function () {
-        box.innerHTML = ""; toast(ev ? "Event saved." : "Event created."); loadEvents();
+        card.remove(); if (evOpen === open) evOpen = null;
+        // a new event goes straight onto the calendar, so show where it landed
+        if (!ev) evView = start >= Date.now() - 432e5 ? "up" : "past";
+        toast(ev ? "Event saved." : "Event created."); loadEvents();
       }).catch(function (e) {
         save.disabled = false;
         if (e.status === 401) show("login"); else toast(e.message || "Couldn't save the event.", true);
       });
     });
-    box.appendChild(card);
+    // editing happens where the event is; a new one opens above the list
+    if (row) { row.hidden = true; row.parentNode.insertBefore(card, row); } else box.appendChild(card);
+    evOpen = open;
     card.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  Object.keys(EV_VIEWS).forEach(function (k) {
+    $("#evView" + k.charAt(0).toUpperCase() + k.slice(1)).addEventListener("click", function () {
+      if (k === evView || !closeEventForm()) return;
+      evView = k; renderEvents();
+    });
+  });
+  $("#evSearch").addEventListener("input", renderEvents);
   $("#evNew").addEventListener("click", function () { eventForm(null); });
   $("#tabEvents").addEventListener("click", function () { setTab("events"); loadEvents(); });
 
