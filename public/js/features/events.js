@@ -434,6 +434,8 @@
     var cols = el("div", "", body); cols.className = "ev-cols";
     cols.appendChild(top);
     var side = el("aside", "", cols); side.className = "ev-side";
+    // the description goes right under the name, beside the date panel
+    if (e.details) { el("p", e.details, cols).className = "ev-details"; cols.classList.add("ev-told"); }
     var main = el("div", "", cols); main.className = "ev-main";
     if (e.stops) { side.remove(); card.classList.add("ev-tourpage"); dates(e.stops, main); }
     var facts = el("div", "", side); facts.className = "ev-facts";
@@ -451,7 +453,6 @@
       var pl = el(inPerson ? "a" : "span", e.place, info); pl.className = "ev-place";
       if (inPerson) { pl.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(e.place); pl.target = "_blank"; pl.rel = "noopener"; }
     }
-    if (e.details) el("p", e.details, main).className = "ev-details";
     if (e.artists || (e.tags && e.tags.length)) el("h4", "Lineup", main);
     if (e.artists) el("p", e.artists, main).className = "ev-with";
     if (e.tags && e.tags.length) {
