@@ -886,34 +886,44 @@
     var thumb = el("button", "", $(kind + "-size").parentNode); thumb.type = "button"; thumb.hidden = true;
     thumb.className = "ev-thumb ev-thumb-" + kind;
     var shown = el("img", "", thumb); shown.alt = "";
-    el("span", "Adjust crop", thumb);
+    el("span", "Crop", thumb);
+    thumb.setAttribute("aria-label", "Crop the " + kind);
+    // the picture covers the upload button, so it gets its own way to pick another
+    var swap = el("button", "Change", thumb.parentNode); swap.type = "button"; swap.className = "ev-swap"; swap.hidden = true;
+    swap.setAttribute("aria-label", "Change the " + kind);
+    swap.onclick = function () { picker.click(); };
+    function hand(file) { var keep = new DataTransfer(); keep.items.add(file); picker.files = keep.files; }
     function clear(message) {
-      delete crops[kind]; picker.value = ""; thumb.hidden = true;
+      delete crops[kind]; picker.value = ""; thumb.hidden = swap.hidden = true;
       label.textContent = message || none; picker.parentNode.classList.remove("has-file");
     }
-    function open(file) {
+    // the new picture didn't work out: the one from before stays, if there was one
+    function undo(before, message) {
+      if (!before) return clear(message);
+      crops[kind] = before; hand(before.file);
+      if (message) $("status").textContent = message;
+    }
+    function open(file, before) {
       var img = new Image(), url = URL.createObjectURL(file);
-      img.onerror = function () { URL.revokeObjectURL(url); clear("Couldn\u2019t read that image"); };
+      img.onerror = function () { URL.revokeObjectURL(url); undo(before, "Couldn\u2019t read that image"); };
       img.onload = function () {
         URL.revokeObjectURL(url);
         var last = crops[kind] && crops[kind].file === file ? crops[kind] : null;
         cropper(kind, img, last, function (result) {
-          if (!result) { if (!last) clear(); return; }
+          if (!result) { if (!last) undo(before); return; }
           result.file = file; crops[kind] = result;
-          shown.src = result.out; thumb.hidden = false;
+          shown.src = result.out; thumb.hidden = swap.hidden = false;
           label.textContent = file.name; picker.parentNode.classList.add("has-file");
         });
       };
       img.src = url;
     }
     picker.onchange = function () {
-      var f = picker.files[0];
-      clear();
-      if (!f) return;
-      if (f.size > 3 * 1024 * 1024) return clear("Too big (3 MB max)");
-      // clear() emptied the box, so hand the file back to it
-      var keep = new DataTransfer(); keep.items.add(f); picker.files = keep.files;
-      open(f);
+      var f = picker.files[0], before = crops[kind];
+      if (!f) return undo(before);
+      if (f.size > 3 * 1024 * 1024) return undo(before, "Too big (3 MB max)");
+      if (before) $("status").textContent = "";
+      open(f, before);
     };
     thumb.onclick = function () { open(crops[kind].file); };
     $("form").addEventListener("reset", function () { if (kind === "banner" && inForm) inForm.stop(); clear(); });

@@ -593,7 +593,7 @@ html:has(#events.ev-making.on) .view:not(#events){display:none!important}
 }
 #events #ev-form.ev-live .ev-thumb-banner img{-webkit-mask-image:linear-gradient(#000 72%,rgba(0,0,0,.55) 88%,transparent);mask-image:linear-gradient(#000 72%,rgba(0,0,0,.55) 88%,transparent)}
 #events #ev-form.ev-live .ev-l-banner:has(.ev-thumb:not([hidden])){background:none}
-#events #ev-form.ev-live .ev-l-banner:has(.ev-thumb:not([hidden]))>:not(.ev-thumb):not(.ev-crop-in){visibility:hidden}
+#events #ev-form.ev-live .ev-l-banner:has(.ev-thumb:not([hidden]))>:not(.ev-thumb):not(.ev-swap):not(.ev-crop-in){visibility:hidden}
 #events #ev-form.ev-live .ev-thumb-banner span{top:12px;right:12px;bottom:auto}
 #events #ev-form.ev-live [name=title]{font-size:clamp(30px,4.1vw,60px);line-height:1.1}
 #events #ev-form.ev-live :is(.ev-main h4){font:400 28px/1.2 "Digitalt",sans-serif;text-transform:uppercase;letter-spacing:.03em}
@@ -759,3 +759,11 @@ html:has(#events.ev-making.on) .view:not(#events){display:none!important}
 #events .ev-page>.ev-full:not(.ev-release) .ev-chips{margin-top:12px}
 #events #ev-form.ev-live:not(.ev-rel) .ev-htext>.fg:first-child{min-height:0;padding-top:41px}
 }
+/* a picked picture: Change and Crop, side by side on it */
+#events #ev-form.ev-live .ev-thumb span,#events #ev-form.ev-live .ev-swap{position:absolute;z-index:4;box-sizing:border-box;min-height:34px;padding:9px 12px 6px;border:0;font:400 16px/1.15 "Digitalt","Figtree",sans-serif;text-transform:uppercase;letter-spacing:.03em;color:#fff;background:rgba(var(--tc-night),.86);cursor:pointer}
+#events #ev-form.ev-live .ev-swap[hidden]{display:none}
+#events #ev-form.ev-live :is(.ev-thumb:is(:hover,:focus-visible) span,.ev-swap:is(:hover,:focus-visible)){color:rgb(var(--tc-hi))}
+#events #ev-form.ev-live .ev-l-banner .ev-thumb span{top:12px;right:12px;bottom:auto}
+#events #ev-form.ev-live .ev-l-banner .ev-swap{top:12px;right:82px}
+#events #ev-form.ev-live .ev-l-icon .ev-thumb span{left:auto;right:0;bottom:0;padding-inline:9px}
+#events #ev-form.ev-live .ev-l-icon .ev-swap{left:0;bottom:0;padding-inline:9px}
