@@ -389,3 +389,74 @@ html:has(#events.ev-making.on) .view:not(#events){display:none!important}
 /* the banner stays in its own layer, under the icon that overlaps it and under Back */
 .ev-live .ev-l-banner{z-index:0}
 .ev-live .ev-body{position:relative;z-index:1}
+
+/* events near a city: a box and a distance above the calendar */
+.ev-near{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ev-near-city{position:relative;flex:1 1 170px;min-width:0}
+#events .ev-near .field{margin:0;padding:8px 36px 8px 12px;font:inherit;color:#fff}
+#events .ev-near select.field{width:auto;flex:0 0 auto;padding-right:8px}
+#ev-near-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:32px;height:32px;font-size:22px;line-height:1;color:#fff;cursor:pointer;background:none;border:0}
+#ev-near-clear[hidden]{display:none}
+.ev-sug small{display:block;padding:6px 8px 0;font-size:11px;opacity:.6}
+#ev-near-sug button[aria-selected=true]{background:rgba(var(--tc-edge),.45)}
+#ev-near-note{flex-basis:100%;margin:0;font-size:14px;color:var(--soft);text-align:center}
+#ev-near-note:empty{display:none}
+.ev-dist{display:block;margin-top:8px;font-size:14px;font-weight:600;color:rgb(var(--tc-cyan))}
+/* the city box takes a row of the calendar panel, so the panel grows rather than cutting off the last week */
+@media (min-width:821px){#events .ev-wrap>div:first-child>.card{height:auto;min-height:clamp(440px,calc(100dvh - 300px),640px)}}
+
+/* song release page: big cover art beside the title, a countdown and the listen button */
+#events .ev-full.ev-release{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:36px;align-items:start;padding:72px 36px 36px}
+#events .ev-release .ev-cover{aspect-ratio:1;border:4px solid rgb(var(--tc-hi2));box-shadow:0 18px 40px rgba(0,0,0,.45);transform:rotate(-1.5deg);overflow:hidden;background:rgb(var(--tc-panel))}
+.ev-release .ev-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.ev-release .ev-cover.ev-noart img{object-fit:contain;padding:12%;box-sizing:border-box}
+.ev-rinfo{min-width:0;overflow-wrap:anywhere}
+.ev-kicker{margin:0 0 4px;font:400 18px/1.2 "Digitalt","Figtree",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgb(var(--tc-cyan))}
+#events .ev-release .ev-htext{padding:0;margin-bottom:14px}
+.ev-release .ev-with{margin:0 0 12px}
+.ev-release .ev-arts{margin-bottom:18px}
+.ev-clock{display:flex;gap:10px;margin:4px 0 10px}
+.ev-clock span{min-width:76px;padding:10px 8px 8px;text-align:center;background:rgba(0,0,0,.35)}
+.ev-clock strong{display:block;font:400 38px/1 "Digitalt","Figtree",sans-serif;font-variant-numeric:tabular-nums}
+.ev-clock small{font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
+.ev-clock.ev-is-out>strong{font-size:46px;text-transform:uppercase}
+.ev-rdate{display:block;margin-bottom:18px;opacity:.85}
+.ev-release .ev-side{position:static;max-width:340px}
+.ev-release .ev-details{margin:22px 0 0;white-space:pre-line}
+@media (max-width:760px){#events .ev-full.ev-release{grid-template-columns:minmax(0,1fr);gap:22px;padding:64px 18px 24px;text-align:center}#events .ev-release .ev-cover{width:100%;max-width:320px;margin:0 auto}.ev-clock,.ev-release .ev-arts{justify-content:center}.ev-release .ev-side{margin:0 auto}}
+#events .ev-full.ev-release .ev-side{margin-top:6px;padding:0}
+@media (max-width:760px){#events .ev-full.ev-release .ev-htext h3{text-align:center}#events .ev-full.ev-release .ev-side{margin:6px auto 0;width:100%}}
+/* phones: the little cover / icon box only has room for its label */
+@media (max-width:640px){.ev-live .ev-head .ev-l-icon .ev-size{display:none}#events .ev-live .ev-head .ev-l-icon .ev-file{padding:0;font-size:13px;letter-spacing:0}#events .ev-live .ev-head .ev-l-icon .ev-file span{overflow:visible;white-space:normal;text-align:center}}
+
+/* request form, song release: no banner, one large square cover */
+#events #ev-form.ev-rel .ev-l-banner{display:none}
+#events #ev-form.ev-rel .ev-body{padding-top:72px}
+#events #ev-form.ev-rel .ev-head{margin:0 0 18px;align-items:flex-start}
+#events #ev-form.ev-rel .ev-head .ev-l-icon{width:220px;height:220px}
+#events #ev-form.ev-rel .ev-l-icon .ev-size{display:block}
+#events #ev-form.ev-rel .ev-l-icon .ev-file{font-size:18px}
+#events #ev-form.ev-rel .ev-htext{padding-top:0}
+@media (min-width:821px){#events #ev-form.ev-rel .ev-side{margin-top:0}}
+/* request form on phones: one column, top to bottom, ending with the send button */
+@media (max-width:640px){
+#events #ev-form.ev-live .ev-head{flex-direction:column;align-items:stretch;gap:14px;margin:-52px 0 16px}
+#events #ev-form.ev-live .ev-head .ev-l-icon{align-self:center;width:128px;height:128px}
+#events #ev-form.ev-live .ev-head .ev-l-icon .ev-file{font-size:17px!important}
+#events #ev-form.ev-live .ev-htext{padding-top:0}
+#events #ev-form.ev-live .ev-types{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+#events #ev-form.ev-live .ev-types label{grid-column:span 2}
+#events #ev-form.ev-live .ev-types label:nth-of-type(n+4){grid-column:span 3}
+#events #ev-form.ev-live .ev-types label span{height:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 4px;font-size:14px}
+#events #ev-form.ev-live .ev-cols{display:flex;flex-direction:column;gap:12px}
+#events #ev-form.ev-live .ev-side{display:contents}
+#events #ev-form.ev-live .ev-head{order:1}
+#events #ev-form.ev-live .ev-facts{order:2;margin:0}
+#events #ev-form.ev-live .ev-side>.fg{order:3}
+#events #ev-form.ev-live .ev-main{order:4}
+#events #ev-form.ev-live .ev-side>button{order:5;width:100%;min-height:52px;margin-top:6px}
+#events #ev-form.ev-live #ev-status{order:6;text-align:center}
+#events #ev-form.ev-rel .ev-body{padding-top:60px}
+#events #ev-form.ev-rel .ev-head{margin:0 0 16px}
+#events #ev-form.ev-rel .ev-head .ev-l-icon{width:100%;max-width:280px;height:auto;aspect-ratio:1}
+}

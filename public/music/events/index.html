@@ -36,9 +36,9 @@
 })();
 </script>
     <base href="../../" />
-    <script src="js/core/router.js?v=e716d130"></script>
-    <script src="js/core/low-effects-mode.js?v=e716d130"></script>
-    <script src="js/core/debug-downloads.js?v=e716d130"></script>
+    <script src="js/core/router.js?v=bf1e3dad"></script>
+    <script src="js/core/low-effects-mode.js?v=bf1e3dad"></script>
+    <script src="js/core/debug-downloads.js?v=bf1e3dad"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -68,12 +68,12 @@
         rel="stylesheet"
     /></noscript>
     <link rel="preload" href="assets/fonts/Digitalt.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="css/themes.css?v=e716d130" />
-    <link rel="stylesheet" href="css/main.css?v=e716d130" />
-    <link rel="stylesheet" href="css/radio-player.css?v=e716d130" />
-    <link rel="stylesheet" href="css/music.css?v=e716d130" />
-    <link rel="stylesheet" href="css/events.css?v=e716d130" />
-    <link rel="stylesheet" href="css/mobile-menu.css?v=e716d130" />
+    <link rel="stylesheet" href="css/themes.css?v=bf1e3dad" />
+    <link rel="stylesheet" href="css/main.css?v=bf1e3dad" />
+    <link rel="stylesheet" href="css/radio-player.css?v=bf1e3dad" />
+    <link rel="stylesheet" href="css/music.css?v=bf1e3dad" />
+    <link rel="stylesheet" href="css/events.css?v=bf1e3dad" />
+    <link rel="stylesheet" href="css/mobile-menu.css?v=bf1e3dad" />
   </head>
   <body>
     <header class="top">
@@ -366,6 +366,11 @@
           <div class="card">
             <div class="ev-bar"><button class="btn btn-ghost qbtn qbtn-dark" type="button" id="ev-prev" aria-label="Previous month"><span class="arw arw-l" aria-hidden="true"></span></button><h2 id="ev-month"></h2><button class="btn btn-ghost qbtn qbtn-dark" type="button" id="ev-next" aria-label="Next month"><span class="arw" aria-hidden="true"></span></button></div>
             <div class="ev-types ev-filter" id="ev-filter" role="group" aria-label="Filter events by type"><label><input type="checkbox" value="DJ set" /><span>DJ set</span></label><label><input type="checkbox" value="Show" /><span>Show</span></label><label><input type="checkbox" value="Song release" /><span>Song release</span></label><label><input type="checkbox" value="Real World" /><span>Real World</span></label><label><input type="checkbox" value="Virtual Reality" /><span>Virtual Reality</span></label></div>
+            <div class="ev-near" role="search" aria-label="Events near a city">
+              <div class="ev-near-city"><input class="field" id="ev-near" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Near a city" aria-label="Show events near a city" role="combobox" aria-autocomplete="list" aria-controls="ev-near-sug" aria-expanded="false" /><button type="button" id="ev-near-clear" aria-label="Stop filtering by city" hidden>×</button><div class="ev-sug" id="ev-near-sug" role="listbox" aria-label="Cities"></div></div>
+              <select class="field" id="ev-near-radius" aria-label="Distance"><option value="25">25 miles</option><option value="50">50 miles</option><option value="100" selected>100 miles</option><option value="250">250 miles</option><option value="500">500 miles</option></select>
+              <p id="ev-near-note" role="status"></p>
+            </div>
             <div class="ev-grid" id="ev-grid"></div>
             <button class="btn btn-primary qbtn qbtn-lit ev-ask" type="button" id="ev-ask" aria-haspopup="dialog">Request an event</button>
           </div>
@@ -450,18 +455,19 @@
 
     <button id="mxTop" class="mx-top" type="button" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
-    <script src="js/data/logo.js?v=e716d130"></script>
-    <script src="js/data/covers.js?v=e716d130"></script>
-    <script src="js/core/page-core.js?v=e716d130"></script>
-    <script src="js/features/events.js?v=e716d130"></script>
-    <script src="js/core/scroll-fit.js?v=e716d130"></script>
-    <script src="js/features/scroll-gate.js?v=e716d130"></script>
-    <script src="js/features/throw-physics.js?v=e716d130"></script>
-    <script src="js/features/stars.js?v=e716d130"></script>
-    <script src="js/features/snow.js?v=e716d130"></script>
-    <script src="js/features/fireworks.js?v=e716d130"></script>
-    <script src="js/features/cover-mosaic.js?v=e716d130"></script>
-    <script src="js/features/music.js?v=e716d130"></script>
+    <script src="js/data/logo.js?v=bf1e3dad"></script>
+    <script src="js/data/covers.js?v=bf1e3dad"></script>
+    <script src="js/core/page-core.js?v=bf1e3dad"></script>
+    <script src="js/features/near.js?v=bf1e3dad"></script>
+    <script src="js/features/events.js?v=bf1e3dad"></script>
+    <script src="js/core/scroll-fit.js?v=bf1e3dad"></script>
+    <script src="js/features/scroll-gate.js?v=bf1e3dad"></script>
+    <script src="js/features/throw-physics.js?v=bf1e3dad"></script>
+    <script src="js/features/stars.js?v=bf1e3dad"></script>
+    <script src="js/features/snow.js?v=bf1e3dad"></script>
+    <script src="js/features/fireworks.js?v=bf1e3dad"></script>
+    <script src="js/features/cover-mosaic.js?v=bf1e3dad"></script>
+    <script src="js/features/music.js?v=bf1e3dad"></script>
     <button
       id="sfxBtn"
       type="button"
@@ -599,12 +605,12 @@
         <ol id="npHistList"></ol>
       </div>
     </div>
-    <script src="js/features/sounds-and-music.js?v=e716d130"></script>
-    <script src="js/features/spotlight-theme.js?v=e716d130"></script>
-    <script src="js/features/radio-menus.js?v=e716d130"></script>
-    <script src="js/features/request-form.js?v=e716d130"></script>
-    <script src="js/features/request-overlay.js?v=e716d130"></script>
-    <script src="js/features/takedown.js?v=e716d130"></script>
-    <script src="js/features/artist-submit.js?v=e716d130"></script>
+    <script src="js/features/sounds-and-music.js?v=bf1e3dad"></script>
+    <script src="js/features/spotlight-theme.js?v=bf1e3dad"></script>
+    <script src="js/features/radio-menus.js?v=bf1e3dad"></script>
+    <script src="js/features/request-form.js?v=bf1e3dad"></script>
+    <script src="js/features/request-overlay.js?v=bf1e3dad"></script>
+    <script src="js/features/takedown.js?v=bf1e3dad"></script>
+    <script src="js/features/artist-submit.js?v=bf1e3dad"></script>
   </body>
 </html>

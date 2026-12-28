@@ -24,6 +24,8 @@
     return ms;
   }
   /* VENUE-TIME-END */
+  // a song release with nothing to attend (no set, show, venue or world) is worded as a release, not an event
+  function isRelease(e) { return String(e.type || "") === "Song release"; }
   var events = [], now = new Date(), month = new Date(now.getFullYear(), now.getMonth(), 1), day = 0;
   function el(tag, text, parent) { var n = document.createElement(tag); n.textContent = text; parent.appendChild(n); return n; }
   // Tagged artists: names from the Music Index, shown as cards that open the artist's pop-up
@@ -189,8 +191,8 @@
     el("h3", e.title, info);
     var meta = el("p", "", info); meta.className = "ev-meta";
     if (e.type) e.type.split(", ").forEach(function (t) { el("span", t, meta).className = "ev-type"; });
-    el("span", when.toLocaleDateString("en", { weekday: "long" }) + " at " + new Date(e.start).toLocaleTimeString("en-US", zone ? { hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short" } : { timeStyle: "short" }), meta);
-    if (e.place) el("p", e.place, info).className = "ev-place";
+    el("span", (isRelease(e) ? "Out " : "") + when.toLocaleDateString("en", { weekday: "long" }) + " at " + new Date(e.start).toLocaleTimeString("en-US", zone ? { hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short" } : { timeStyle: "short" }), meta);
+    if (e.place && !isRelease(e)) el("p", e.place, info).className = "ev-place";
     if (e.icon) iconOf(e, h);
   }
   // One event has its own page, music/events/<number>, shown in place of the calendar and request form.
@@ -296,6 +298,56 @@
       }).catch(function () { window.prompt("Copy this link:", url); });
     };
   }
+  // days, hours and minutes until a release; "Out now" once it's out
+  function releaseClock(when, box) {
+    (function tick() {
+      var left = when - Date.now(), mins = Math.ceil(left / 60000);
+      box.innerHTML = "";
+      box.classList.toggle("ev-is-out", left <= 0);
+      if (left <= 0) return el("strong", "Out now", box);
+      [[Math.floor(mins / 1440), "day"], [Math.floor(mins / 60) % 24, "hour"], [mins % 60, "min"]].forEach(function (p) {
+        var cell = el("span", "", box);
+        el("strong", p[0], cell); el("small", p[1] + (p[0] === 1 ? "" : "s"), cell);
+      });
+      setTimeout(function () { if (box.isConnected) tick(); }, left % 60000 || 60000);
+    })();
+  }
+  // a song release has its own page: the cover art, who made it, when it's out and where to hear it
+  function fillRelease(e, card) {
+    card.classList.add("ev-release");
+    var id = encodeURIComponent(e.id), art = e.icon ? "api/events/icon?id=" + id : e.banner ? "api/events/banner?id=" + id : "";
+    if (art) {
+      var bg = el("div", "", card); bg.className = "ev-card-bg"; bg.setAttribute("aria-hidden", "true");
+      el("img", "", bg).src = art; bg.firstChild.alt = "";
+    }
+    var cover = el("div", "", card); cover.className = "ev-cover";
+    var pic = el("img", "", cover); pic.alt = art ? "Cover art for " + e.title : ""; pic.src = art || "assets/icons/embed-logo.png";
+    if (art) until(pic, cover); else cover.className += " ev-noart";
+    var info = el("div", "", card); info.className = "ev-rinfo";
+    var at = new Date(e.start), date = at.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+    el("p", "Song release", info).className = "ev-kicker";
+    var heading = el("div", "", info); heading.className = "ev-htext";
+    copyButton(e, el("h3", e.title, heading));
+    if (e.artists || (e.tags && e.tags.length)) {
+      if (e.artists) el("p", e.artists, info).className = "ev-with";
+      if (e.tags && e.tags.length) {
+        var box = el("div", "", info); box.className = "ev-arts";
+        e.tags.forEach(function () { shell("ev-sh-art", box); });
+        withArtists(function () { box.innerHTML = ""; e.tags.forEach(function (t) { artistCard(t, box); }); });
+      }
+    }
+    var clock = el("div", "", info); clock.className = "ev-clock";
+    releaseClock(e.start, clock);
+    var time = el("time", (e.start > Date.now() ? "Out " : "Released ") + date + (e.start > Date.now() ? " at " + at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : ""), info);
+    time.dateTime = at.toISOString(); time.className = "ev-rdate";
+    if (/^https?:/i.test(e.link)) {
+      var side = el("div", "", info); side.className = "ev-side";
+      var label = e.start <= Date.now() ? "Listen now" : /pre-?save|distrokid|ffm\.to/i.test(e.link) ? "Pre-save" : "Release page";
+      var l = el("a", label, side); l.className = "ev-link ev-main-link"; l.insertAdjacentHTML("beforeend", ICON_LINK);
+      l.title = l.href = e.link; l.rel = "noopener nofollow"; l.target = "_blank";
+    }
+    if (e.details) el("p", e.details, info).className = "ev-details";
+  }
   function fill(e, message) {
     page.innerHTML = "";
     var back = el("a", "Back", page); back.className = "ev-back"; back.insertAdjacentHTML("afterbegin", '<span class="arw arw-l" aria-hidden="true"></span> '); back.href = "music/events/";
@@ -305,6 +357,7 @@
       if (!loaded && !failed) pageShell(card); else el("p", message, card).className = "ev-body";
       return;
     }
+    if (isRelease(e)) return fillRelease(e, card);
     var banner = el("div", "", card); banner.className = "ev-banner";
     var pic = el("img", "", banner); pic.alt = "";
     pic.src = e.banner ? "api/events/banner?id=" + encodeURIComponent(e.id) : "assets/icons/embed-logo.png";
@@ -387,7 +440,10 @@
     var y = month.getFullYear(), m = month.getMonth(), grid = $("grid"), list = $("list");
     // with types ticked, only events carrying at least one of them are shown; with none ticked, all are
     var want = [].map.call($("filter").querySelectorAll("input:checked"), function (c) { return c.value; });
-    var inMonth = events.filter(function (e) {
+    // with a city chosen, only events within the chosen distance of it
+    var near = window.FMNear && window.FMNear.city(), reach = near ? window.FMNear.radius() : 0;
+    var pool = !near ? events : events.filter(function (e) { var d = window.FMNear.distance(e); return d !== null && d <= reach; });
+    var inMonth = pool.filter(function (e) {
       var d = venueDate(e.start, venueZone(e)), types = String(e.type || "").split(", ");
       return d.getFullYear() === y && d.getMonth() === m && (!want.length || want.some(function (t) { return types.indexOf(t) > -1; }));
     });
@@ -411,19 +467,29 @@
       };
     })(n);
     var shown = inMonth.filter(function (e) { return !day || venueDate(e.start, venueZone(e)).getDate() === day; });
+    if (near && loaded) {
+      var ticked = function (e) { var t = String(e.type || "").split(", "); return !want.length || want.some(function (w) { return t.indexOf(w) > -1; }); };
+      var ahead = function (e) { return e.start >= Date.now() - 432e5; };
+      // a search covers every upcoming month, soonest first; picking a day narrows it to that day
+      if (!day) shown = pool.filter(function (e) { return ahead(e) && ticked(e); }).sort(function (a, b) { return a.start - b.start; });
+    }
     if (!loaded && !failed) { cardShell(list); cardShell(list); }
-    else if (!shown.length) el("p", want.length ? "No matching events." : "No events.", list).className = "card";
+    else if (!shown.length) el("p", near ? "No events near " + near.name + (day ? " that day." : ". Try a bigger distance.") : want.length ? "No matching events." : "No events.", list).className = "card";
     shown.forEach(function (e) {
       var card = el("article", "", list);
       card.className = "card ev-card";
       // the banner, blurred and dimmed behind the card (like the artist cards)
-      if (e.banner) {
+      if (e.banner || e.icon && isRelease(e)) {
         var bg = el("div", "", card); bg.className = "ev-card-bg"; bg.setAttribute("aria-hidden", "true");
-        var im = el("img", "", bg); im.alt = ""; im.loading = "lazy"; im.src = "api/events/banner?id=" + encodeURIComponent(e.id);
+        var im = el("img", "", bg); im.alt = ""; im.loading = "lazy"; im.src = "api/events/" + (e.banner ? "banner" : "icon") + "?id=" + encodeURIComponent(e.id);
       }
       var a = el("a", "", card);
       a.className = "ev-open"; a.href = "music/events/" + e.num;
       head(e, a);
+      if (near) {
+        var away = Math.round(window.FMNear.distance(e));
+        el("span", away < 1 ? "In " + near.name : away + (away === 1 ? " mile from " : " miles from ") + near.name, a).className = "ev-dist";
+      }
       follow(a, function () { listY = window.scrollY; visit(home() + e.num, { ev: 1 }); });
     });
     // the first draw runs before the list's scroll watcher is set up
@@ -452,11 +518,32 @@
       var d = when.value ? new Date(when.value + "T12:00") : null;
       $("m").textContent = d ? d.toLocaleString("en", { month: "short" }) : "Date";
       $("d").textContent = d ? d.getDate() : "?";
-      $("w").textContent = d ? d.toLocaleString("en", { weekday: "long" }) : "Pick a date";
+      var release = $("w").getAttribute("data-release");
+      $("w").textContent = d ? (release ? "Out " : "") + d.toLocaleString("en", { weekday: "long" }) : release ? "Release date" : "Pick a date";
     };
     when.value = location.hash.split("=")[1] || "";
     tile();
     when.addEventListener("input", tile);
+    // ticking only "Song release" turns the mock-up into a release page
+    var word = function () {
+      var f = $("form"), release = isRelease({ type: [].map.call(f.querySelectorAll("input[name=type]:checked"), function (c) { return c.value; }).join(", ") });
+      var name = f.elements.title, date = f.elements.date;
+      name.placeholder = release ? "Your song title" : "Your event name";
+      name.setAttribute("aria-label", release ? "Song title" : "Event name");
+      date.setAttribute("aria-label", release ? "Release date" : "Date");
+      f.elements.place.parentNode.style.display = release ? "none" : "";
+      // a release asks for one big cover and no banner
+      f.classList.toggle("ev-rel", release);
+      f.elements.banner.required = !release;
+      f.elements.icon.required = release;
+      f.elements.link.placeholder = release ? "Listen or pre-save link" : "Ticket or event link";
+      if (!f.elements.icon.files.length) $("icon-name").textContent = release ? "+ Cover" : "+ Icon";
+      f.querySelector(".ev-main h4").textContent = release ? "Artists" : "Lineup";
+      $("w").setAttribute("data-release", release ? "1" : "");
+      tile();
+    };
+    $("form").addEventListener("change", function (e) { if (e.target.name === "type") word(); });
+    $("form").addEventListener("reset", function () { setTimeout(word); });
     // take on the banner's colours, as the finished page does
     $("form").addEventListener("load", function (e) {
       if (e.target.closest(".ev-thumb-banner")) tint(e.target, $("form"));
@@ -478,6 +565,7 @@
   if (window.ResizeObserver) new ResizeObserver(fade).observe(listBox);
   function move(by) { month = new Date(month.getFullYear(), month.getMonth() + by, 1); day = 0; draw(); }
   $("filter").onchange = draw;
+  if (window.FMNear) window.FMNear.onChange(draw);
   $("prev").onclick = function () { move(-1); };
   $("next").onclick = function () { move(1); };
   draw();
@@ -501,7 +589,7 @@
   var crops = {};
   var KINDS = {
     banner: { label: "file-name", w: 750, h: 250, out: 1500, type: "image/jpeg", title: "Crop Banner" },
-    icon: { label: "icon-name", w: 500, h: 500, out: 256, type: "image/png", title: "Crop Icon" }
+    icon: { label: "icon-name", w: 500, h: 500, out: 500, type: "image/png", title: "Crop Image" }
   };
   function cropper(kind, img, last, done) {
     var k = KINDS[kind], box = el("dialog", "", document.body); box.className = "ev-crop";
@@ -609,6 +697,7 @@
     ev.preventDefault();
     var f = ev.target, b = f.querySelector("button[type=submit], button:not([type])"), data = Object.fromEntries(new FormData(f));
     data.type = new FormData(f).getAll("type").join(", ");
+    if (isRelease(data)) data.place = ""; // a venue typed before picking the type isn't sent
     if (!data.type) { $("status").textContent = "Pick at least one type."; return; }
     // the first time, a typed name the index doesn't have brings up the offer to request it
     var unknown = window.FM_ARTISTS ? parts().map(function (s) { return s.trim(); }).filter(function (s) {
@@ -630,9 +719,10 @@
       if (r && data.tags.indexOf(r[0]) < 0) data.tags.push(r[0]);
       return s && !r;
     }).join(", ");
+    var release = isRelease(data);
     data.start = venueStart(data.date + "T" + data.time, venueZone(data));
     b.disabled = true;
-    var file = f.elements.banner.files[0];
+    var file = release ? null : f.elements.banner.files[0]; // a banner picked before ticking "Song release" isn't sent
     delete data.banner;
     var iconFile = f.elements.icon.files[0];
     delete data.icon;

@@ -136,9 +136,12 @@ export async function onEvents(request, env) {
     console.error("artist request check failed: " + (err && err.message));
   }
   if (wanted.length > 8) return json({ error: "Please request 8 new artists or fewer at a time." }, 400);
-  if (!b.banner) return json({ error: "A banner image is required." }, 400);
-  const banner = readImage(b.banner);
-  if (!banner) return json({ error: "That banner can't be used. Pick a JPG, PNG or WebP image." }, 400);
+  // a song release is shown by its square cover art (stored as the icon), so it needs that instead of a banner
+  const release = e.type === "Song release";
+  if (release && !b.icon && !b.banner) return json({ error: "Cover art is required." }, 400);
+  if (!release && !b.banner) return json({ error: "A banner image is required." }, 400);
+  const banner = b.banner ? readImage(b.banner) : null;
+  if (b.banner && !banner) return json({ error: "That banner can't be used. Pick a JPG, PNG or WebP image." }, 400);
   const icon = b.icon ? readImage(b.icon) : null;
   if (b.icon && !icon) return json({ error: "That icon can't be used. Pick a JPG, PNG or WebP image." }, 400);
   for (const [kind, img] of [["banner", banner], ["icon", icon]]) {
