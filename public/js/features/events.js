@@ -720,7 +720,7 @@
         tours(tour);
       }
       var name = f.elements.title, date = f.elements.date;
-      name.placeholder = release ? "Your song title" : tour ? "Your tour name" : "Your event name";
+      name.placeholder = release ? "Song title" : tour ? "Tour name" : "Event name";
       name.setAttribute("aria-label", release ? "Song title" : tour ? "Tour name" : "Event name");
       date.setAttribute("aria-label", release ? "Release date" : "Date");
       f.elements.place.parentNode.style.display = release ? "none" : "";
