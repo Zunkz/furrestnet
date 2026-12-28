@@ -279,15 +279,23 @@
     shell("ev-sh-date", c);
     var t = el("div", "", c); shell("ev-sh-title", t); shell("ev-sh-line", t);
   }
+  // a lineup tile that is still loading: the picture's square and a line for the name
+  function tileShell(box) {
+    var t = el("div", "", box); t.className = "ev-art"; t.setAttribute("aria-hidden", "true");
+    shell("ev-pic", t); shell("ev-sh-n", el("span", "", t));
+  }
+  // the event page before its event is here: the same layout, so nothing moves when it is filled in
   function pageShell(card) {
-    card.setAttribute("aria-busy", "true");
-    shell("ev-sh-banner", card);
-    var body = el("div", "", card); body.className = "ev-body ev-sh-page";
-    var main = el("div", "", body);
-    ["ev-sh-title", "ev-sh-line", "ev-sh-text", "ev-sh-text"].forEach(function (k) { shell(k, main); });
-    var arts = el("div", "", main); arts.className = "ev-sh-arts";
-    for (var i = 0; i < 3; i++) shell("ev-sh-art", arts);
-    var side = el("div", "", body); shell("ev-sh-facts", side); shell("ev-sh-btn", side);
+    card.setAttribute("aria-busy", "true"); card.classList.add("ev-loading");
+    var part = function (cls, parent, tag) { var n = el(tag || "div", "", parent); n.className = cls; return n; };
+    shell("ev-banner ev-own", card);
+    var cols = part("ev-cols", part("ev-body", card));
+    var top = part("ev-head", cols); shell("ev-icon", top);
+    var words = part("ev-htext", top); shell("ev-sh-name", words);
+    var chips = part("ev-chips", words); for (var i = 0; i < 3; i++) shell("ev-sh-chip", chips);
+    var side = part("ev-side", cols, "aside"); shell("ev-sh-facts", side); shell("ev-sh-btn", part("ev-actions", side));
+    var main = part("ev-main", cols); shell("ev-sh-h", main);
+    var arts = part("ev-arts", main); for (i = 0; i < 7; i++) tileShell(arts);
   }
   // keeps the gloss over a picture until it has arrived (or failed)
   function until(img, holder) {
@@ -457,7 +465,7 @@
     if (e.artists) el("p", e.artists, main).className = "ev-with";
     if (e.tags && e.tags.length) {
       var box = el("div", "", main); box.className = "ev-arts";
-      e.tags.forEach(function () { shell("ev-sh-art", box); });
+      e.tags.forEach(function () { tileShell(box); });
       withArtists(function () { box.innerHTML = ""; e.tags.forEach(function (t) { artistCard(t, box); }); });
     }
     var row = el("div", "", side); row.className = "ev-actions";

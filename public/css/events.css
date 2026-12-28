@@ -766,3 +766,28 @@ html:has(#events.ev-making.on) .view:not(#events){display:none!important}
 #events #ev-form.ev-live .ev-l-banner .ev-swap{top:12px;right:82px}
 #events #ev-form.ev-live .ev-l-icon .ev-thumb span{left:auto;right:0;bottom:0;padding-inline:9px}
 #events #ev-form.ev-live .ev-l-icon .ev-swap{left:0;bottom:0;padding-inline:9px}
+/* lineup tiles: straight sides, so the frame lines up with the picture all the way down; only the top and bottom slant */
+#events .ev-page>.ev-full:not(.ev-release) .ev-art::before,#events .ev-page>.ev-full:not(.ev-release) .ev-art::after{clip-path:polygon(0 0,100% 5px,100% 100%,0 calc(100% - 5px))}
+#events .ev-page>.ev-full:not(.ev-release) .ev-art .ev-pic{clip-path:polygon(0 0,100% 5px,100% 100%,0 100%)}
+/* ticket button: words and link icon on one centre line, and an even frame */
+#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link{display:flex;align-items:center;justify-content:center;gap:10px;min-height:66px;box-sizing:border-box;padding:0 18px;line-height:1}
+#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link .i-link{flex:none;width:20px;height:20px;margin:0;vertical-align:0}
+#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link::before,#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link::after{clip-path:polygon(0 0,100% 5px,calc(100% - 5px) 100%,5px calc(100% - 5px))}
+/* loading blocks on an event's page: the Artist Index's shimmer, in the shape of the page */
+#events .ev-page .ev-gloss,#events .ev-page>.ev-full:not(.ev-release) .ev-gloss:is(.ev-own,.ev-icon,.ev-pic){background:linear-gradient(100deg,rgba(var(--tc-edge),.16) 30%,rgba(var(--tc-edge),.34) 50%,rgba(var(--tc-edge),.16) 70%) 0 0/250% 100%;animation:ev-shimmer 1.4s linear infinite}
+#events .ev-page .ev-gloss::after{display:none}
+@keyframes ev-shimmer{from{background-position:125% 0}to{background-position:-125% 0}}
+#events .ev-page>.ev-full:not(.ev-release) i.ev-icon{border-color:rgb(var(--tc-edge));background-color:rgb(var(--tc-panel))}
+#events .ev-loading .ev-htext{flex:1;min-width:0}
+#events .ev-loading .ev-sh-name{width:min(420px,90%);height:54px}
+#events .ev-loading .ev-sh-chip{width:74px;height:34px}
+#events .ev-loading .ev-sh-chip+.ev-sh-chip{width:96px}
+#events .ev-loading .ev-sh-chip:last-child{width:136px}
+#events .ev-loading .ev-sh-facts{height:146px}
+#events .ev-loading .ev-sh-btn{width:100%;height:66px;margin:0}
+#events .ev-loading .ev-sh-h{width:110px;height:26px;margin-bottom:22px}
+#events .ev-page .ev-sh-n{height:18px;margin:0 auto;width:70%}
+#events .ev-loading .ev-pic{font-size:0}
+@media (max-width:640px){#events .ev-loading .ev-sh-name{height:62px}}
+@media (prefers-reduced-motion:reduce){#events .ev-page .ev-gloss{animation:none!important}}
+html.lowfx #events .ev-page .ev-gloss{animation:none!important}
