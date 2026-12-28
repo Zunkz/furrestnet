@@ -149,28 +149,34 @@ function describe(a, ov) {
 
 /* ---------------- serving /assets/* ---------------- */
 
+const UPLOAD = /^assets\/(?:artists\/[a-z0-9]{8}|spotlight\/[0-9a-f]{8}|theme\/[a-z]+-[0-9a-f]{8})\.(?:png|jpg|webp|gif|svg)$/;
+
 export async function handleAsset(request, env) {
   if ((request.method !== "GET" && request.method !== "HEAD") || !env.ASSET_STORE) return env.ASSETS.fetch(request);
   try {
     const path = decodeURIComponent(new URL(request.url).pathname.slice(1));
-    const ov = await overrides(env);
-    const meta = ov.get(path);
+    const had = (request.headers.get("if-none-match") || "").replace(/^W\//, ""); // compression on the way out turns a tag into W/"..."
+    const upload = UPLOAD.test(path); // these only exist in R2, so the list of swapped files isn't needed
+    const ov = upload ? null : await overrides(env);
+    const meta = upload ? {} : ov.get(path);
     if (!meta) return env.ASSETS.fetch(request);
-    if (request.headers.get("if-none-match") === meta.etag)
+    if (had && had === meta.etag)
       return new Response(null, { status: 304, headers: { etag: meta.etag, "cache-control": "public, no-cache" } });
     const obj = await env.ASSET_STORE.get(PREFIX + path);
     if (!obj) {
       cache.at = 0;
       return env.ASSETS.fetch(request);
     }
-    const type = meta.type || obj.httpMetadata?.contentType || "application/octet-stream";
+    const type = meta.type || obj.customMetadata?.type || obj.httpMetadata?.contentType || "application/octet-stream";
     const headers = {
       "content-type": type,
       etag: obj.httpEtag,
       // Revalidates on every load, so a swap shows up right away for anyone whose browser re-asks.
-      "cache-control": "public, no-cache",
+      // An uploaded picture's name is never used again (a new picture gets a new name), so that one can be kept for an hour.
+      "cache-control": upload ? "public, max-age=3600" : "public, no-cache",
       "x-content-type-options": "nosniff",
     };
+    if (upload && had === obj.httpEtag) return new Response(null, { status: 304, headers });
     if (type === "image/svg+xml") headers["content-security-policy"] = "default-src 'none'; style-src 'self' 'unsafe-inline'; sandbox";
     return new Response(request.method === "HEAD" ? null : obj.body, { headers });
   } catch (_) {
@@ -309,7 +315,7 @@ export async function handleAdmin(request, env) {
 
   // link-preview banners drawn by the panel (Artists > Embed Cards), see banners.js
   if (route === "banners" && request.method === "GET") return json(await describeBanners(env));
-  if (route === "banner-data" && request.method === "GET") return json({ ...(await bannerData(env, request.url)), events: await eventCards(env) });
+  if (route === "banner-data" && request.method === "GET") return json(await Promise.all([bannerData(env, request.url), eventCards(env)]).then(([d, events]) => ({ ...d, events })));
   if (route === "banner" && request.method === "PUT") return putBanner(request, env);
   if (route === "pic" && request.method === "GET") return proxyPic(request, env);
   // the artist form's "Find on their other sites": picture candidates from the links typed in the form (see picfind.js)

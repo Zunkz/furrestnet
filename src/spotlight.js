@@ -134,15 +134,7 @@ export async function applySpotlight(res, e, env) {
 /* ---------------- admin API helpers (called from admin.js once the request is authenticated) ---------------- */
 
 export async function describeSpotlight(env, url) {
-  const data = await read(env);
-  let rows = new Map();
-  try {
-    rows = await liveRows(env, url);
-  } catch (_) {}
-  let profiles = {};
-  try {
-    profiles = await loadProfiles(env, true);
-  } catch (_) {}
+  const [data, rows, profiles] = await Promise.all([read(env), liveRows(env, url).catch(() => new Map()), loadProfiles(env, true).catch(() => ({}))]);
   const now = new Date();
   const today = todayIn(data.tz, now);
   const live = liveEntry(data, now);

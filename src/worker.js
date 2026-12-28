@@ -1,17 +1,17 @@
-import { onEvents, serveEventImage } from "./events.js";
+import { onEvents, serveEventImage, eventPreview } from "./events.js";
 import { onRequestPost, onRequest } from "./request.js";
 import { handleAdmin, handleAsset, authed } from "./admin.js";
 import { loadText, applyText } from "./text.js";
 import { loadMenus, applyMenus } from "./menus.js";
 import { loadSpotlight, liveEntry, applySpotlight, previewEntry } from "./spotlight.js";
 import { loadTheme, applyTheme, changesPages } from "./theme.js";
-import { serveArtists } from "./artists.js";
+import { serveArtists, loadArtists } from "./artists.js";
 import { onSubmitPost, onSubmitOther } from "./submissions.js";
 import { onTakedownPost, onTakedownOther } from "./takedown.js";
 import { onPublicPicfind } from "./picfind.js";
 import { blacklistLookup } from "./blocklist.js";
-import { servePublicProfile, servePlaylist } from "./profiles.js";
-import { embedRequest, addEmbed } from "./embed.js";
+import { servePublicProfile, servePlaylist, loadProfiles } from "./profiles.js";
+import { embedRequest, addEmbed, isArtistLink } from "./embed.js";
 import { serveBanner, BANNER_PATH } from "./banners.js";
 import { track, isPageView } from "./analytics.js";
 
@@ -88,17 +88,25 @@ const handle = {
       h.delete("if-modified-since");
       assetReq = new Request(page.toString(), { method: request.method, headers: h });
     }
+    // The page's saved settings are read from R2 at the same time, not one after another (none of these throws).
+    const saved = request.method === "GET" ? Promise.all([
+      loadTheme(env),
+      env.ASSET_STORE ? loadText(env) : {},
+      loadMenus(env),
+      env.ASSET_STORE ? loadSpotlight(env).then(async (d) => { const e = liveEntry(d); if (e) await loadProfiles(env); return e; }) : null, // the live artist's picture is in the profiles
+      isArtistLink(request) && loadArtists(env), // kept for addEmbed below
+    ]) : null;
+    const event = request.method === "GET" && eventPath ? eventPreview(env, Number(url.pathname.split("/")[3])).catch(() => null) : null;
     let res = await env.ASSETS.fetch(assetReq);
     if (request.method !== "GET") return res;
+    if (res.status !== 304 && !/text\/html/i.test(res.headers.get("content-type") || "")) return res; // not a page: nothing below applies
 
     // Pages: put the theme chosen in the admin panel on them (an unedited Standard is served as it is; see theme.js),
     // then apply the text edits made in the admin panel (Text tab), if there are any.
-    const theme = await loadTheme(env);
-    const edits = env.ASSET_STORE ? await loadText(env) : {};
+    const [theme, edits, menus, live] = await saved;
     const hasText = Object.keys(edits).length > 0;
-    const menus = await loadMenus(env);
     const hasMenus = Object.keys(menus).length > 0;
-    let spot = env.ASSET_STORE ? liveEntry(await loadSpotlight(env)) : null;
+    let spot = live;
     // The admin panel's Spotlight "Preview" button: the page with the entry typed in the form on its card (admin only).
     if (url.searchParams.has("spprev") && (await authed(request, env))) spot = previewEntry(url.searchParams) || spot;
     if (res.status === 304 && (hasText || hasMenus || spot || changesPages(theme)) && /text\/html/i.test(request.headers.get("accept") || "")) {
@@ -124,7 +132,7 @@ const handle = {
       res = new Response(html, { status: 200, headers });
     }
     // Link previews (Discord, Bluesky, X, Telegram...): the shared artist's picture, name and genres, or the site's own image (see embed.js).
-    if (res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) res = await addEmbed(res, request, env);
+    if (res.status === 200 && /text\/html/i.test(res.headers.get("content-type") || "")) res = await addEmbed(res, request, env, event);
     return res;
   },
 };

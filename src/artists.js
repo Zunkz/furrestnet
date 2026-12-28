@@ -227,9 +227,8 @@ async function sha(s) {
 
 /* GET /js/data/artists.js */
 export async function serveArtists(request, env) {
-  const ed = await loadArtists(env);
-  const dates = await loadDates(env);
-  const updated = { ...(await loadUpdated(env)) };
+  const [ed, dates, upd] = await Promise.all([loadArtists(env), loadDates(env), loadUpdated(env)]);
+  const updated = { ...upd };
   // Entries edited before changes were being dated have no date. Rank them by their place in the edits (later = more recent), above the untouched shipped list, so "Recently updated" never falls back to A-Z for them.
   ed.added.forEach((r, i) => {
     const k = lc(r[0]);
@@ -241,7 +240,8 @@ export async function serveArtists(request, env) {
   const body = patched(await res.text(), ed, dates, updated);
   const etag = '"' + (await sha(body)) + '"';
   const headers = { "content-type": "text/javascript; charset=utf-8", etag, "cache-control": "public, no-cache" };
-  if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
+  // (compression on the way out turns the tag into W/"...", which is what browsers then send back)
+  if ((request.headers.get("if-none-match") || "").replace(/^W\//, "") === etag) return new Response(null, { status: 304, headers });
   return new Response(body, { headers });
 }
 
@@ -372,8 +372,8 @@ export async function updateArtist(env, url, offered, edited, ctx, clearGenres) 
 }
 
 export async function describeArtists(env, url) {
-  const ed = await loadArtists(env, true);
-  return { base: await baseList(env, url), added: ed.added, removed: ed.removed, platforms: PLATS, updated: await loadUpdated(env, true) };
+  const [ed, base, updated] = await Promise.all([loadArtists(env, true), baseList(env, url), loadUpdated(env, true)]);
+  return { base, added: ed.added, removed: ed.removed, platforms: PLATS, updated };
 }
 
 export async function saveArtists(env, body, ctx, url) {

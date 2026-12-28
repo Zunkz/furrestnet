@@ -43,11 +43,12 @@
     P.qvy += (-k * (P.qy - ty) - c * P.qvy) * dt;
     P.qy = clamp(P.qy + P.qvy * dt, -0.25, 0.5);
   }
-  function draw(P) {
+  function draw(P, dry) {
     if (P.kt != null && P.k !== P.kt) {
       P.k += (P.kt - P.k) * 0.22;
       if (Math.abs(P.kt - P.k) < 0.003) P.k = P.kt;
     }
+    if (dry) return; // collideAll() draws it again in the same frame
     var q = sq(P),
       k = (P.held && P.held.moved ? 1.05 : 1) * (P.k || 1),
       sx = q.x * k,
@@ -159,7 +160,7 @@
         if (P.vy > 0) P.vy = 0;
       }
     }
-    draw(P);
+    draw(P, true);
   }
   function fly(P, dt) {
     var W = innerWidth,
@@ -254,7 +255,6 @@
       P.vx *= Math.exp(-3 * dt);
     }
     squish(P, dt, 0, 0);
-    draw(P);
     if (
       (floorHit || P.kt != null) &&
       sp < (P.kt != null ? 70 : 20) &&
@@ -262,7 +262,9 @@
     )
       P.restT += dt;
     else P.restT = 0;
-    return P.restT > 0.9 || P.age > 12;
+    var done = P.restT > 0.9 || P.age > 12;
+    draw(P, !done);
+    return done;
   }
   function fadeClone(el) {
     var m = el.parentNode;
@@ -769,15 +771,29 @@
       els,
       rg = document.createRange(),
       skip = ".rule,.chips,#socials,.mosaic,.veil,#logo,.form";
-    els = document.querySelectorAll(
-      ".view.on h1,.view.on h2,.view.on h3,.view.on h4,.view.on p,.view.on li,.view.on label,.view.on summary,.view.on small,.view.on figcaption,#pill .navlink",
+    // the logo never leaves the screen, so nothing well outside it can be hit
+    function off(r) {
+      return r.bottom < -200 || r.top > innerHeight + 200;
+    }
+    els = [].slice.call(
+      document.querySelectorAll(
+        ".view.on :is(h1,h2,h3,h4,p,li,label,summary,small,figcaption):not(.mx-card *),#pill .navlink",
+      ),
     );
+    // of the Index's many cards, only the ones on screen
+    var cards = document.querySelectorAll(".view.on .mx-card");
+    for (i = 0; i < cards.length; i++) {
+      var cr = cards[i].getBoundingClientRect();
+      if (!cr.height || cr.bottom < -200) continue;
+      if (off(cr)) break;
+      els.push.apply(els, cards[i].querySelectorAll("h1,h2,h3,h4,p,li,label,summary,small,figcaption"));
+    }
     for (i = 0; i < els.length; i++) {
       if (els[i].parentElement.closest(skip)) continue;
       rg.selectNodeContents(els[i]);
       var rs = rg.getClientRects();
       for (j = 0; j < rs.length; j++)
-        if (rs[j].width > 2 && rs[j].height > 2)
+        if (rs[j].width > 2 && rs[j].height > 2 && !off(rs[j]))
           out.push(sbody(rs[j], Math.min(rs[j].height / 2, 12)));
     }
     els = document.querySelectorAll(
@@ -786,7 +802,7 @@
     for (i = 0; i < els.length; i++) {
       if (els[i].parentElement.closest(skip)) continue;
       var r = els[i].getBoundingClientRect();
-      if (r.width > 2 && r.height > 2)
+      if (r.width > 2 && r.height > 2 && !off(r))
         out.push(sbody(r, radiusOf(els[i], r.width, r.height)));
     }
     for (i = 0; i < targets.length; i++) {
@@ -801,11 +817,25 @@
     }
     return out;
   }
+  // the page hardly changes from one frame to the next: look for obstacles again after a scroll, a page change, or 150 ms
+  var obs = null,
+    obsKey = "",
+    obsAt = 0;
+  function obstaclesNow() {
+    var now = performance.now(),
+      key = pageYOffset + "|" + innerWidth + "|" + innerHeight + "|" + bodies.length + "|" + location.pathname;
+    if (!obs || key !== obsKey || now - obsAt > 150) {
+      obs = obstacles();
+      obsKey = key;
+      obsAt = now;
+    }
+    return obs;
+  }
   function collideAll() {
     var L = window.__logoBody && window.__logoBody();
     if (L && L.virtual) L = null;
     if (!bodies.length && !L) return;
-    var S = L && L.mode === "nav" ? obstacles() : null;
+    var S = L && L.mode === "nav" ? obstaclesNow() : null;
     for (var it = 0; it < 2; it++) {
       for (var i = 0; i < bodies.length; i++)
         for (var k = i + 1; k < bodies.length; k++) {

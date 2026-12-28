@@ -52,8 +52,8 @@ function tag(kind, key, value) {
   return '<meta ' + kind + '="' + key + '" content="' + esc(value) + '" />';
 }
 
-/* res = the page (HTML, 200). Returns it with the preview tags added. */
-export async function addEmbed(res, request, env) {
+/* res = the page (HTML, 200); event = its eventPreview() if that was already started. Returns the page with the preview tags added. */
+export async function addEmbed(res, request, env, event) {
   try {
     const html = await res.clone().text();
     const end = html.search(/<\/head>/i);
@@ -102,7 +102,7 @@ export async function addEmbed(res, request, env) {
     const eventLink = EVENT_PATH.exec(url.pathname);
     if (eventLink) {
       try {
-        const e = await eventPreview(env, Number(eventLink[1]));
+        const e = await (event || eventPreview(env, Number(eventLink[1])));
         if (e) {
           title = e.title + " \u00b7 Furry Music Events";
           desc = ""; noDesc = true; // like artist links: the card says it all

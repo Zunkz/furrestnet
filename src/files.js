@@ -31,22 +31,23 @@ async function readText(env, key) {
 /* What still uses each uploaded picture: { "<r2 key>": "Artist name" | "Theme" | "Spotlight" } */
 async function usage(env) {
   const use = {};
+  const [saved, spot, ...theme] = await Promise.all(["profiles.json", "spotlight.json", "themes.json", "theme.json"].map((k) => readText(env, k)));
   try {
-    const profiles = JSON.parse((await readText(env, "profiles.json")) || "{}");
+    const profiles = JSON.parse(saved || "{}");
     for (const [name, p] of Object.entries(profiles)) {
       const m = p && p.pic && /\/assets\/artists\/([a-z0-9]{8}\.\w+)$/.exec(p.pic);
       if (m) use["o/assets/artists/" + m[1]] = name;
     }
   } catch (_) {}
-  const themes = (await readText(env, "themes.json")) + (await readText(env, "theme.json"));
+  const themes = theme.join("");
   for (const m of themes.matchAll(/assets\/theme\/[\w.-]+/g)) use["o/" + m[0]] = "Theme";
-  const spot = await readText(env, "spotlight.json");
   for (const m of spot.matchAll(/assets\/spotlight\/[\w.-]+/g)) use["o/" + m[0]] = "Spotlight";
   return use;
 }
 
 /* GET /api/admin/files */
 export async function listFiles(env) {
+  const using = usage(env); // read alongside the list (never throws)
   const files = [];
   let cursor, truncated = false, pages = 0;
   do {
@@ -61,7 +62,7 @@ export async function listFiles(env) {
     cursor = l.truncated ? l.cursor : undefined;
     if (cursor && ++pages >= MAX_PAGES) { truncated = true; break; }
   } while (cursor);
-  const use = await usage(env);
+  const use = await using;
   for (const f of files) if (use[f.key]) f.use = use[f.key];
   return { files, truncated, groups: GROUPS.map((g) => ({ id: g[0], label: g[1] })).concat([{ id: "data", label: "Site data" }]) };
 }

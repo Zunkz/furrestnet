@@ -350,6 +350,7 @@
     return true;
   }
   function randomVisible() {
+    if (rd.getBoundingClientRect().bottom <= 0) return null; // the Radio page is scrolled away
     var v = tiles.filter(function (t) {
       return !t.busy && visible(t);
     });

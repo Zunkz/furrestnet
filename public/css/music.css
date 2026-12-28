@@ -799,6 +799,8 @@ html:has(.mx-prof[open]) { overflow: hidden; }
 
 .mx-grid { gap: 14px; }
 .mx-card { gap: 10px; padding: 18px 20px; min-height: 104px; }
+/* cards away from the screen are not styled, laid out or painted until they come near it (find-in-page still finds them); min-height is their usual height */
+.mx-card { content-visibility: auto; }
 .mx-card::after { display: none; }
 .mx-card h3 {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
@@ -1222,3 +1224,45 @@ button.mx-takedown { font: inherit; font-size: 14px; cursor: pointer; }
 .mx-prof h2, .mx-prof .mx-genres span, .mx-card h3, .mx-card .mx-genres span { -webkit-user-select: text; user-select: text; }
 .mx-prof .mx-genres span[hidden], .mx-card .mx-new { -webkit-user-select: none; user-select: none; }
 .mx-prof-namerow .mx-web:not([hidden]) + .mx-share, .mx-prof-namerow .mx-share + .mx-web { margin-left: -10px; }
+
+/* touch screens: 16px fields (iOS zooms the page into anything smaller) and easier taps */
+@media (max-width: 640px), (pointer: coarse) {
+  .mx-row .mx-q, .mx-gs, .subpop .sub-strip .sub-f, .subpop .sub-chip-in { font-size: 16px; }
+  .sub-song-in { font-size: 16px; }
+  .mx-clear { padding: 12px 0; margin-top: -12px; margin-bottom: -12px; }
+  .mx-card h3 { padding-top: 8px; margin-top: -8px; }
+  .mx-share { position: relative; }
+  .mx-share::after { content: ""; position: absolute; inset: -8px -10px -4px; }
+  .mx-prof-namerow .mx-share::after, .mx-prof-namerow .mx-web::after { display: block; background: none; clip-path: none; z-index: 1; inset: -6px -8px -6px 2px; }
+  .mx-prof-namerow .mx-share:first-of-type::after { inset: -6px 2px -6px -8px; }
+  .mx-done { bottom: -22px; margin: 0 -24px -22px; }
+}
+/* no hover to slide a long title along: show it on more lines instead */
+@media (hover: none) {
+  .mx-prof-song:not(.sub-song) .mx-song-t, .mx-prof-song:not(.sub-song) .mx-song-t > span { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 640px) {
+  .sub-name { text-overflow: ellipsis; }
+  .sub-name::placeholder { font-size: 20px; }
+  .tdpop .sub-name::placeholder { font-size: 14px; }
+}
+@media (max-width: 350px) {
+  .mx-row { gap: 6px; }
+  .mx-row .mx-count, .mx-row .mx-submit { padding-left: 8px; padding-right: 8px; font-size: 14px; }
+  .tdpop .reqpop-btns .btn { padding-left: 6px; padding-right: 6px; font-size: 16px; }
+}
+/* tablets and phones on their side: icon buttons, so the search box keeps its width */
+@media (min-width: 641px) and (max-width: 900px) and (pointer: coarse) {
+  .mx-row .mx-fbtn { width: 42px; padding: 0; position: relative; }
+  .mx-row .mx-fbtn > span { display: none; }
+  .mx-row .mx-fbtn b { position: absolute; top: -7px; right: -7px; z-index: 2; }
+  .tdpop .sub-name::placeholder { font-size: 26px; }
+}
+@media (max-height: 480px) and (pointer: coarse) {
+  .reqpop.subpop { padding-top: 8px; padding-bottom: 8px; }
+  .sub-wrap { gap: 8px; }
+  .subpop .sub-title { font-size: 26px; }
+  .subpop .reqpop-card.mx-prof { padding-top: 14px; padding-bottom: 14px; }
+  .subpop .sub-scroll { max-height: calc(100vh - 136px); max-height: calc(100dvh - 136px); }
+  .subpop .sub-btns .btn { min-height: 42px; }
+}

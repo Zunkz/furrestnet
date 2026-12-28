@@ -269,13 +269,7 @@ export function onSubmitOther() {
 /* ---------------- admin API helpers ---------------- */
 
 export async function describeSubmissions(env, url) {
-  const q = await readQueue(env);
-  let rows = new Map();
-  try {
-    rows = await liveRows(env, url);
-  } catch (_) {}
-  let profs = {};
-  try { profs = await loadProfiles(env, true); } catch (_) {}
+  const [q, rows, profs] = await Promise.all([readQueue(env), liveRows(env, url).catch(() => new Map()), loadProfiles(env, true).catch(() => ({}))]);
   const tracks = q.items.filter((s) => s.kind === "track").map((s) => ({ id: s.id, at: s.at, name: s.name || "", bluesky: s.bluesky || null, twitter: s.twitter || null, instagram: s.instagram || null, note: s.note || "", links: Array.isArray(s.links) ? s.links : [], more: s.more || 0 }));
   const submissions = q.items.filter((s) => s.row).map((s) => {
     const tr = Array.isArray(s.tracks) ? s.tracks.map((x) => [x.p, x.id ? "https://open.spotify.com/" + (x.t === "album" || x.t === "playlist" ? x.t : "track") + "/" + x.id : x.u]) : [];

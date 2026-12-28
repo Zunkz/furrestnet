@@ -2767,3 +2767,16 @@ html.no-audio #sfxBtn, html.no-audio #volBox { display: none !important; }
 .arw-l {
   transform: scaleX(-1);
 }
+
+/* short phones: the Rules heading starts below the logo */
+@media (max-width: 640px) and (max-height: 700px) {
+  html body #rules.view { padding-top: calc(96px + env(safe-area-inset-top, 0px)); }
+}
+
+/* a phone on its side: the logo and the page buttons keep clear of the notch (Home, Radio, Rules and the 404 page) */
+@media (min-width: 641px) and (pointer: coarse) and (max-height: 500px) {
+  body:not(:has(#events.on)) .top .nav {
+    padding-left: max(24px, env(safe-area-inset-left, 0px));
+    padding-right: max(24px, env(safe-area-inset-right, 0px));
+  }
+}

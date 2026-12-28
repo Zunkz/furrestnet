@@ -66,21 +66,27 @@ export async function putArtistPicture(env, buf, kind, mime, name) {
 const json = (obj, status = 200, headers = {}) =>
   new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json", ...headers } });
 
-let cache = { at: 0, map: null };
+let cache = { at: 0, map: null, etag: "" };
 export async function loadProfiles(env, force) {
   if (!env.ASSET_STORE) return {};
   if (!force && cache.map && Date.now() - cache.at < 15000) return cache.map;
-  let map = {};
+  let map = {}, etag = "";
   try {
-    const obj = await env.ASSET_STORE.get(KEY);
-    if (obj) {
+    // the file is big: when it hasn't changed since it was last read, R2 answers without it and the copy in memory stays
+    const had = cache;
+    const obj = await env.ASSET_STORE.get(KEY, had.etag ? { onlyIf: { etagDoesNotMatch: had.etag } } : undefined);
+    if (obj && !obj.body) {
+      map = had.map;
+      etag = had.etag;
+    } else if (obj) {
       const raw = JSON.parse(await obj.text());
       if (raw && typeof raw === "object" && !Array.isArray(raw)) map = raw;
+      etag = obj.etag;
     }
   } catch (_) {
     map = cache.map || map;
   }
-  cache = { at: Date.now(), map };
+  cache = { at: Date.now(), map, etag };
   return map;
 }
 
@@ -99,7 +105,7 @@ export async function servePublicProfile(request, env) {
   const body = JSON.stringify(p ? { sp: p.sp || "", img: p.img || "", pic: p.pic || "", songs: p.songs || [] } : {});
   const etag = '"' + (await sha(body)) + '"';
   const headers = { "content-type": "application/json", etag, "cache-control": "public, no-cache" };
-  if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
+  if ((request.headers.get("if-none-match") || "").replace(/^W\//, "") === etag) return new Response(null, { status: 304, headers });
   return new Response(body, { headers });
 }
 

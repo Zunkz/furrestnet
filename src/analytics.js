@@ -65,11 +65,22 @@ export function isPageView(request, url, res) {
     !url.searchParams.has("vedit") && !url.pathname.startsWith("/admin") && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/dist/");
 }
 
+// Housekeeping: drop day files past the retention window (cheap, runs when the panel's tab is opened).
+async function dropOld(env) {
+  try {
+    const cutoff = day(new Date(Date.now() - KEEP_DAYS * 864e5));
+    const l = await env.ASSET_STORE.list({ prefix: PREFIX });
+    const old = l.objects.map((o) => o.key).filter((k) => k.slice(PREFIX.length, PREFIX.length + 10) < cutoff);
+    if (old.length) await env.ASSET_STORE.delete(old);
+  } catch (_) {}
+}
+
 /* Totals for the last `days` days (default 30), oldest first, plus top lists. */
 export async function describeAnalytics(env, days = 30) {
   days = Math.max(1, Math.min(KEEP_DAYS, Number(days) || 30));
   const dates = [];
   for (let i = days - 1; i >= 0; i--) dates.push(day(new Date(Date.now() - i * 864e5)));
+  const tidied = dropOld(env); // alongside the reads
   const recs = await Promise.all(dates.map(async (d) => {
     try { const o = await env.ASSET_STORE.get(PREFIX + d + ".json"); return o ? JSON.parse(await o.text()) : null; } catch (_) { return null; }
   }));
@@ -91,13 +102,7 @@ export async function describeAnalytics(env, days = 30) {
     return { name, opens: sum.artists[name] || 0, clicks: sum.artistLinks[name] || 0, links };
   }).sort((a, b) => b.clicks - a.clicks || b.opens - a.opens || a.name.localeCompare(b.name)).slice(0, 1000);
   const top = (m) => Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, count]) => ({ name, count }));
-  // Housekeeping: drop day files past the retention window (cheap, runs when the panel's tab is opened).
-  try {
-    const cutoff = day(new Date(Date.now() - KEEP_DAYS * 864e5));
-    const l = await env.ASSET_STORE.list({ prefix: PREFIX });
-    const old = l.objects.map((o) => o.key).filter((k) => k.slice(PREFIX.length, PREFIX.length + 10) < cutoff);
-    if (old.length) await env.ASSET_STORE.delete(old);
-  } catch (_) {}
+  await tidied;
   return { days, series, total: sum.views, today: series[series.length - 1].views, events: sum.events, musicViews: sum.paths["/music/index"] || 0, artists: top(sum.artists),
     artistOpens: total(sum.artists), artistLinks: top(sum.artistLinks), artistTable, artistLinkTotal: total(sum.artistLinks), platforms: top(sum.platforms),
     radioViews: sum.paths["/music"] || 0, radioLinks: top(sum.radioLinks), radioLinkTotal: total(sum.radioLinks), paths: top(sum.paths), countries: top(sum.countries), refs: top(sum.refs) };

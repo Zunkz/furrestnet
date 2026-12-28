@@ -891,6 +891,50 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
 #fList.rows > .sel { --bar: var(--cyan); background: rgba(var(--tc-cyan), 0.08); }
 #fLb .ab { display: flex; flex-wrap: wrap; gap: 8px; }
 #aBody .alist.rows .arow .ap { margin: 0; }
+/* ---------- phones and tablets ---------- */
+#aForm, #artDiff, #textDiff { scroll-margin-top: 14px; }
+@media (max-width: 900px) {
+  :root { --sb: 0px; --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --sbm: env(safe-area-inset-bottom, 0px); }
+  /* scroll clear of the header and the save bar */
+  html { scroll-padding: 64px 0 calc(var(--sb) + 24px + var(--sbm)); }
+  #textGroups .tgroup, .group { scroll-margin-top: 62px; }
+  body.navopen, body:has(.pvmask), body:has(#fLb:not([hidden])) { overflow: hidden; }
+  .side { overscroll-behavior: contain; width: calc(min(290px, 84vw) + var(--sl)); padding-left: calc(14px + var(--sl)); padding-bottom: calc(16px + var(--sbm)); }
+  .mbar { padding: 0 max(16px, var(--sr)) 0 max(16px, var(--sl)); }
+  .wrap { padding-left: max(16px, var(--sl)); padding-right: max(16px, var(--sr)); }
+  .savebar { left: max(12px, var(--sl)); right: max(12px, var(--sr)); }
+  body:has(.savebar:not([hidden])) .wrap { padding-bottom: calc(var(--sb) + 40px + var(--sbm)); }
+  .toast, body:has(.savebar:not([hidden])) .toast { bottom: calc(var(--sb) + 24px + var(--sbm)); }
+  .pvmask, #fLb { padding: 12px max(12px, var(--sr)) calc(12px + var(--sbm)) max(12px, var(--sl)); }
+  .pvbar h3 { min-width: 0; overflow-wrap: anywhere; }
+  #fLbName { overflow-wrap: anywhere; }
+  .aform .ffoot { padding-bottom: calc(12px + var(--sbm)); }
+  body:has(#artBar:not([hidden])) .aform .ffoot { bottom: calc(var(--sb) + 10px + var(--sbm)); padding-bottom: 12px; }
+  .jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .jump .btn { flex: none; }
+  /* 16px stops iPhones zooming in on a tapped field */
+  .field.field, #aIndexView .atools .field, .plist .pi .field, .vbar select.field, .chex { font-size: 16px; }
+  #aIndexView .atools .field { padding-left: 6px; padding-right: 2px; text-overflow: ellipsis; }
+  /* room for a finger */
+  .selrow input, .arow .pick, .fcard .pick { width: 28px; height: 28px; }
+  .selrow label, .checks label, .plist .pi label, .bulk .bplats label, .pl label, #menusPane .row label { min-height: 40px; align-items: center; }
+  .bulk .bplats { gap: 0 18px; }
+  label.l:has(input) { min-height: 36px; margin-bottom: 2px; }
+  .needs .btn, .trow .ra .btn { min-height: 38px; }
+  .evinfo summary, .lrow summary, .atool summary { padding: 9px 0; }
+  .arow .al a { padding: 6px 0; }
+  .crow.mini { grid-template-columns: 40px minmax(0, 1fr) 92px 24px; } .crow.mini .csw { width: 40px; height: 38px; }
+  .cundo { min-height: 40px; }
+}
+@media (max-width: 560px) {
+  .aform .ffoot { flex-wrap: nowrap; } .aform .ffoot .btn { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; font-size: 14px; }
+}
+@media (max-width: 400px) {
+  #aList .arow:has(.ab .btn:nth-child(3)) .ab { grid-column: 1 / -1; flex-direction: row; }
+}
+@media (max-height: 480px) {
+  .croppanel { padding: 14px 18px; } .cropbox h3 { margin-bottom: 8px; font-size: 22px; }
+  .cropbox canvas { max-height: 42dvh; } .cropzoom, .cropbox .dacts { margin-top: 10px; } .cropbox .btn { min-height: 42px; }
+}
 </style>
 </head>
 <body>
@@ -1335,6 +1379,14 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     var s = b.parentNode, br = b.getBoundingClientRect(), sr = s.getBoundingClientRect();
     if (s.scrollWidth > s.clientWidth) s.scrollBy({ left: br.left + br.width / 2 - sr.left - sr.width / 2, behavior: "smooth" });
   });
+  // the save bar's height, so nothing on a phone ends up behind it (0 when it is hidden)
+  if (window.ResizeObserver) {
+    var barSize = new ResizeObserver(function () {
+      var h = 0; [].forEach.call(document.querySelectorAll(".savebar"), function (b) { h = Math.max(h, b.offsetHeight); });
+      document.documentElement.style.setProperty("--sb", h + "px");
+    });
+    [].forEach.call(document.querySelectorAll(".savebar"), function (b) { barSize.observe(b); });
+  }
   function navOpen(on) {
     document.body.classList.toggle("navopen", on);
     $("#navBtn").setAttribute("aria-expanded", String(on));
@@ -1787,6 +1839,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
   function setTab(which) {
     // the theme editor only belongs to the Theme tab
     if (which !== "theme" && V && vDirtyTheme() && !confirm("Throw away the theme changes you haven't saved?")) return;
+    if ($("#" + which + "Pane").hidden) window.scrollTo({ top: 0, behavior: "instant" }); // a new tab starts at its top
     ["events", "text", "artists", "images", "menus", "spotlight", "theme", "history", "analytics", "files"].forEach(function (n) {
       var on = n === which;
       $("#" + n + "Pane").hidden = !on;
@@ -2817,7 +2870,9 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     entries().forEach(function (e) { if (e.state !== "removed" && !(skip && e.src === skip.src && e.idx === skip.idx)) o[lc(e.row[0])] = 1; });
     return o;
   }
-  function sortKey(n) { return String(n).replace(/^[^\p{L}\p{N}]+/u, "") || String(n); }
+  var sortKeys = {}; // worked out once per name: a sort asks for them thousands of times
+  function sortKey(n) { return sortKeys["$" + n] || (sortKeys["$" + n] = String(n).replace(/^[^\p{L}\p{N}]+/u, "") || String(n)); }
+  var byBase = new Intl.Collator(undefined, { sensitivity: "base" }).compare; // same order as localeCompare with these options, which sets itself up again on every call
   function genresOf(r) { return r[1] ? r[1].split(",").map(function (x) { return x.trim().toUpperCase(); }).filter(Boolean) : []; }
   function platsOf(r) { return r[2] ? r[2].split(",").map(function (x) { return x.trim(); }).filter(Boolean) : []; }
   // genre / platform drop-downs: options come from the list itself (with counts) and keep the current choice
@@ -2849,7 +2904,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
   }
   function hasLinks(r) { return hasPlatLinks(r[5]); }
   function allHidden(r) { return Array.isArray(r[6]) && APL().filter(function (p) { return r[6].indexOf(p) >= 0; }).length >= APL().length; }
-  function cmpE(a, b) { return sortKey(a.row[0]).localeCompare(sortKey(b.row[0]), undefined, { sensitivity: "base" }) || String(a.row[0]).localeCompare(String(b.row[0])); }
+  function cmpE(a, b) { return byBase(sortKey(a.row[0]), sortKey(b.row[0])) || String(a.row[0]).localeCompare(String(b.row[0])); }
   function platCount(r) { var n = platsOf(r).length; if (r[4] && platsOf(r).indexOf("Spotify") < 0) n++; return n; }
   var aUpdated = {}; // lower-case name -> when the entry was last added or changed (from the server)
   function updKey(e) { return aUpdated[lc(e.row[0])] || ""; }
@@ -2864,10 +2919,9 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     upd: function (a, b) { return updKey(b).localeCompare(updKey(a)) || cmpE(a, b); },
     mine: function (a, b) { return (b.state !== "base" ? 1 : 0) - (a.state !== "base" ? 1 : 0) || updKey(b).localeCompare(updKey(a)) || cmpE(a, b); }
   };
-  function renderArtists() {
+  function renderArtists(typing) { // typing: only the search text changed, so the filter menus and totals stay as they are
     var all = entries(), q = lc($("#aSearch").value.trim()), f = $("#aFilter").value;
-    fillFilters(all);
-    renderNeeds(all);
+    if (typing !== true) { fillFilters(all); renderNeeds(all); }
     // drop selections for artists that are no longer on the site (removed, renamed away, reloaded)
     var liveK = {}; all.forEach(function (e) { if (e.state !== "removed") liveK[lc(e.row[0])] = 1; });
     Object.keys(aSel).forEach(function (k) { if (!liveK[k]) delete aSel[k]; });
@@ -2929,7 +2983,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     function btn(t, cls, fn) { var b = el("button", "btn sm " + cls, t); b.type = "button"; b.addEventListener("click", fn); ab.appendChild(b); }
     if (e.state === "removed") btn("Restore", "pri", function () { delete aRemoved[lc(r[0])]; renderArtists(); });
     else {
-      btn("Edit", "", function () { aEdit = e; aEditKey = lc(r[0]); rowToForm(r); pfLoad(r[0]); $("#aFormTitle").textContent = "Edit artist"; $("#aSubmit").textContent = "Update artist"; $("#aCancel").hidden = false; $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus(); });
+      btn("Edit", "", function () { aEdit = e; aEditKey = lc(r[0]); rowToForm(r); pfLoad(r[0]); $("#aFormTitle").textContent = "Edit artist"; $("#aSubmit").textContent = "Update artist"; $("#aCancel").hidden = false; $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "start" }); $("#aName").focus({ preventScroll: true }); });
       if (e.state === "edited") btn("Back to original", "", function () { aAdded.splice(e.idx, 1); delete aRemoved[lc(r[0])]; if (aEdit) resetForm(); renderArtists(); });
       btn("Remove", "danger", function () {
         if (e.src === "added") { aAdded.splice(e.idx, 1); }
@@ -3078,7 +3132,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     var keep = $("#aSearch").value; resetForm(); $("#aSearch").value = keep; renderArtists();
   });
   $("#aCancel").addEventListener("click", function () { var wasSub = !!aSubEdit; resetForm(); if (wasSub) { setTab("artists"); artView("artreq"); } });
-  $("#aSearch").addEventListener("input", function () { aShown = 60; renderArtists(); });
+  $("#aSearch").addEventListener("input", function () { aShown = 60; renderArtists(true); });
   $("#aFilter").addEventListener("change", function () { aShown = 60; renderArtists(); });
   ["#fGenre", "#fPlat", "#fRadio", "#fMissing", "#aSort"].forEach(function (id) { $(id).addEventListener("change", function () { aShown = 60; renderArtists(); }); });
   $("#aClearF").addEventListener("click", function () { $("#fGenre").value = ""; $("#fPlat").value = ""; $("#fRadio").value = ""; $("#fMissing").value = ""; aShown = 60; renderArtists(); });
@@ -3979,7 +4033,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
   }
   $("#aAddBtn").addEventListener("click", function () {
     if (!$("#aForm").hidden && !aEdit && !aSubEdit) { resetForm(); return; }
-    resetForm(); $("#aForm").hidden = false; $("#aCancel").hidden = false; $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();
+    resetForm(); $("#aForm").hidden = false; $("#aCancel").hidden = false; $("#aForm").scrollIntoView({ behavior: "smooth", block: "start" }); $("#aName").focus({ preventScroll: true });
   });
   $("#aForm").addEventListener("keydown", function (ev) { if (ev.key === "Escape") $("#aCancel").click(); });
   $("#aMoreMenu .menu").addEventListener("click", function (ev) { if (ev.target.closest("button")) $("#aMoreMenu").open = false; });
@@ -5283,7 +5337,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       if (s.update) pfLoad(r[0], function () { pfAddSent(s.tracks, s.pic, s.replaceTracks); }); else pfAddSent(s.tracks, s.pic);
       $("#aFormTitle").textContent = s.update ? "Review links for " + r[0] : "Review submission"; $("#aSubmit").textContent = s.update ? "Save links" : "Add to Artist Index"; $("#aCancel").hidden = false;
       setTab("artists"); artView("index");
-      $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();
+      $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "start" }); $("#aName").focus({ preventScroll: true });
     });
     yes.addEventListener("click", function () {
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
@@ -5476,7 +5530,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
   }
   $("#artReview").addEventListener("click", function () {
     artReviewOpen = !artReviewOpen;
-    if (artReviewOpen) paintArtistDiff(); else { $("#artDiff").hidden = true; $("#artReview").textContent = "Review changes"; }
+    if (artReviewOpen) { paintArtistDiff(); $("#artDiff").scrollIntoView({ behavior: "smooth", block: "start" }); } else { $("#artDiff").hidden = true; $("#artReview").textContent = "Review changes"; }
   });
 
   // text: what changed, as rows of { item, from, to }
@@ -5527,7 +5581,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
   }
   $("#textReview").addEventListener("click", function () {
     textReviewOpen = !textReviewOpen;
-    if (textReviewOpen) paintTextDiff(); else { $("#textDiff").hidden = true; $("#textReview").textContent = "Review changes"; }
+    if (textReviewOpen) { paintTextDiff(); $("#textDiff").scrollIntoView({ behavior: "smooth", block: "start" }); } else { $("#textDiff").hidden = true; $("#textReview").textContent = "Review changes"; }
   });
 
   /* ---------- History tab: kept versions + change log ---------- */
@@ -5878,7 +5932,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       count.textContent = out.length === rows.length ? plural(rows.length, "artist") : out.length + " of " + plural(rows.length, "artist");
       if (!out.length) { list.appendChild(el("div", "meta", rows.length ? "No artists match that search." : "Nothing yet.")); return; }
       out.forEach(function (r) {
-        var item = el("div", "arow fr");
+        var item = el("div", "arow fr"); item.style.cssText = "content-visibility:auto;contain-intrinsic-size:auto " + (innerWidth < 480 ? 94 : 42) + "px"; // up to 1,000 rows: only the ones on screen are laid out
         var info = el("div", "ai");
         info.appendChild(el("div", "an", r.name));
         info.appendChild(el("div", "ag", plural(r.opens, "open") + " · " + plural(r.clicks, "link click")));

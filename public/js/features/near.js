@@ -3,7 +3,11 @@
   var src = document.currentScript.src, vq = src.indexOf("?") > -1 ? src.slice(src.indexOf("?")) : "";
   var list = null, byName = null, waiting = null;
   // lower case, without accents or punctuation, so "St. Louis" and "st louis" are the same
-  function plain(s) { return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\bsaint\b/g, "st").replace(/\bft\b/g, "fort").replace(/[^a-z0-9,]+/g, " ").trim(); }
+  function plain(s) {
+    s = String(s);
+    if (/^[A-Za-z]+$/.test(s)) { s = s.toLowerCase(); return s === "saint" ? "st" : s === "ft" ? "fort" : s; } // most city names: nothing to clean up
+    return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\bsaint\b/g, "st").replace(/\bft\b/g, "fort").replace(/[^a-z0-9,]+/g, " ").trim();
+  }
   var STATES = {};
   "Alabama AL,Alaska AK,Arizona AZ,Arkansas AR,California CA,Colorado CO,Connecticut CT,Delaware DE,Florida FL,Georgia GA,Hawaii HI,Idaho ID,Illinois IL,Indiana IN,Iowa IA,Kansas KS,Kentucky KY,Louisiana LA,Maine ME,Maryland MD,Massachusetts MA,Michigan MI,Minnesota MN,Mississippi MS,Missouri MO,Montana MT,Nebraska NE,Nevada NV,New Hampshire NH,New Jersey NJ,New Mexico NM,New York NY,North Carolina NC,North Dakota ND,Ohio OH,Oklahoma OK,Oregon OR,Pennsylvania PA,Rhode Island RI,South Carolina SC,South Dakota SD,Tennessee TN,Texas TX,Utah UT,Vermont VT,Virginia VA,Washington WA,West Virginia WV,Wisconsin WI,Wyoming WY,District of Columbia DC,Ontario ON,Quebec QC,British Columbia BC,Alberta AB,Manitoba MB,Saskatchewan SK,Nova Scotia NS,New Brunswick NB"
     .split(",").forEach(function (p) { var i = p.lastIndexOf(" "); STATES[plain(p.slice(0, i))] = p.slice(i + 1); });
@@ -19,15 +23,21 @@
     s.src = "js/data/cities.js" + vq;
     s.onload = function () {
       byName = Object.create(null);
-      list = window.FM_CITIES.split("\n").map(function (line) {
-        var p = line.split("|");
-        var c = { name: p[0], region: p[1], country: p[2], lat: +p[3], lon: +p[4], key: plain(p[0]) };
-        c.label = c.name + ", " + (c.region || c.country);
-        (byName[c.key] || (byName[c.key] = [])).push(c);
-        return c;
-      });
+      var rows = window.FM_CITIES.split("\n"), all = [], i = 0;
       window.FM_CITIES = null;
-      done();
+      function read(line) {
+        var p = line.split("|");
+        var c = { name: p[0], region: p[1], country: p[2], lat: +p[3], lon: +p[4], key: plain(p[0]), label: "" };
+        (byName[c.key] || (byName[c.key] = [])).push(c);
+        all.push(c);
+      }
+      // a few thousand at a time, so typing doesn't freeze while the list is read
+      (function part() {
+        for (var end = Math.min(i + 2500, rows.length); i < end; i++) read(rows[i]);
+        if (i < rows.length) return setTimeout(part, 0);
+        list = all;
+        done();
+      })();
     };
     s.onerror = function () { s.remove(); done(); };
     document.head.appendChild(s);
@@ -37,11 +47,14 @@
     var bits = plain(text).split(",").map(function (b) { return b.trim(); }), name = bits[0], where = bits[1] || "";
     if (!list || name.length < 2) return [];
     var tail = !where && /^(.+) ([a-z]{2})$/.exec(name);
-    if (tail && !list.some(function (c) { return c.key.indexOf(name) === 0; })) { name = tail[1]; where = tail[2]; }
+    if (tail && !list.some(function (c) { return c.key.startsWith(name); })) { name = tail[1]; where = tail[2]; }
     var out = [], code = (STATES[where] || COUNTRIES[where] || where).toUpperCase();
     for (var i = 0; i < list.length && out.length < 6; i++) {
       var c = list[i];
-      if (c.key.indexOf(name) === 0 && (!code || c.region.indexOf(code) === 0 || c.country.indexOf(code) === 0)) out.push(c);
+      if (c.key.startsWith(name) && (!code || c.region.indexOf(code) === 0 || c.country.indexOf(code) === 0)) {
+        c.label = c.name + ", " + (c.region || c.country);
+        out.push(c);
+      }
     }
     return out;
   }

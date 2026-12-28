@@ -1,6 +1,7 @@
 (function () {
   var de = document.documentElement;
-  function need(v) {
+  // stops as soon as something reaches past "enough": only "taller than the window" matters
+  function need(v, enough) {
     var t = v.getBoundingClientRect().top,
       m = 0,
       st = [v],
@@ -14,6 +15,7 @@
           continue;
         b = c.getBoundingClientRect().bottom;
         if (b > m) m = b;
+        if (b - t > enough) return m - t;
         st.push(c);
       }
     }
@@ -24,7 +26,8 @@
     if (!vs.length) return;
     var v = vs[0], last = vs[vs.length - 1];
     // the Radio page has the Music Index under it, so the page height runs to the last view
-    var total = need(last) + (last.getBoundingClientRect().top - v.getBoundingClientRect().top);
+    var above = last.getBoundingClientRect().top - v.getBoundingClientRect().top;
+    var total = need(last, window.innerHeight + 1 - above) + above;
     de.style.overflowY = total > window.innerHeight + 1 ? "auto" : "hidden";
   }
   window.__scrollFit = fit;

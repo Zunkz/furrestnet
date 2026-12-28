@@ -35,11 +35,8 @@ window.FURREST_MOBILE_MQ =
       y += el.offsetTop;
       el = el.offsetParent;
     }
-    var b = document.body.getBoundingClientRect();
-    return {
-      x: x + b.left + window.pageXOffset,
-      y: y + b.top + window.pageYOffset,
-    };
+    // offsets that end at the body already count from the top of the page, notch padding included
+    return { x: x, y: y };
   }
   var mode = null,
     animT = null,
@@ -509,7 +506,7 @@ window.FURREST_MOBILE_MQ =
 
   function buildMask(src) {
     var im = new Image();
-    im.onload = function () {
+    var read = function (pic) {
       try {
         var mw = 280,
           mh = Math.max(
@@ -520,7 +517,7 @@ window.FURREST_MOBILE_MQ =
         cv.width = mw;
         cv.height = mh;
         var cx = cv.getContext("2d");
-        cx.drawImage(im, 0, 0, mw, mh);
+        cx.drawImage(pic, 0, 0, mw, mh);
         var d = cx.getImageData(0, 0, mw, mh).data,
           m = new Uint8Array(mw * mh),
           pts = [],
@@ -576,6 +573,11 @@ window.FURREST_MOBILE_MQ =
         MASK = { m: m, w: mw, h: mh };
         if (phys) phys.hp = scaleHull(phys.w, phys.h);
       } catch (_) {}
+    };
+    // decoded in the background first, so reading its outline doesn't freeze the page while it opens
+    im.onload = function () {
+      if (!window.createImageBitmap || !window.fetch) return read(im);
+      fetch(src).then(function (r) { return r.blob(); }).then(createImageBitmap).then(read, function () { read(im); });
     };
     im.src = src;
   }

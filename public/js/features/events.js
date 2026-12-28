@@ -9,10 +9,11 @@
     return k ? k.replace("_", "/") : "";
   }
   // a Date whose getDate(), getHours() and so on read as the clock at the venue (elsewhere: the visitor's clock)
+  var clocks = {}; // making a formatter is slow, so each zone keeps its own
   function venueDate(ms, zone) {
     if (!zone) return new Date(ms);
     var p = {};
-    new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = Number(x.value); });
+    (clocks[zone] || (clocks[zone] = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }))).formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = Number(x.value); });
     return new Date(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
   }
   // the other way round: "2026-12-31T20:00" typed as venue time, to the real moment
@@ -24,6 +25,12 @@
     return ms;
   }
   /* VENUE-TIME-END */
+  // the same words as date.toLocaleString(), from formatters that are kept instead of made again for every card
+  var words = {};
+  function say(date, locale, options) {
+    var key = locale + JSON.stringify(options);
+    return (words[key] || (words[key] = new Intl.DateTimeFormat(locale, options))).format(date);
+  }
   // a song release with nothing to attend (no set, show, venue or world) is worded as a release, not an event
   function isRelease(e) { return String(e.type || "") === "Song release"; }
   var events = [], now = new Date(), month = new Date(now.getFullYear(), now.getMonth(), 1), day = 0;
@@ -185,13 +192,13 @@
   function head(e, parent) {
     var zone = venueZone(e), when = venueDate(e.start, zone), h = el("header", "", parent);
     var date = el("time", "", h); date.className = "ev-date"; date.dateTime = new Date(e.start).toISOString();
-    el("span", when.toLocaleDateString("en", { month: "short" }), date);
+    el("span", say(when, "en", { month: "short" }), date);
     el("strong", when.getDate(), date);
     var info = el("div", "", h);
     el("h3", e.title, info);
     var meta = el("p", "", info); meta.className = "ev-meta";
     if (e.type) e.type.split(", ").forEach(function (t) { el("span", t, meta).className = "ev-type"; });
-    el("span", (isRelease(e) ? "Out " : "") + when.toLocaleDateString("en", { weekday: "long" }) + " at " + new Date(e.start).toLocaleTimeString("en-US", zone ? { hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short" } : { timeStyle: "short" }), meta);
+    el("span", (isRelease(e) ? "Out " : "") + say(when, "en", { weekday: "long" }) + " at " + say(new Date(e.start), "en-US", zone ? { hour: "numeric", minute: "2-digit", timeZone: zone, timeZoneName: "short" } : { timeStyle: "short" }), meta);
     if (e.place && !isRelease(e)) el("p", e.place, info).className = "ev-place";
     if (e.icon) iconOf(e, h);
   }
@@ -253,19 +260,22 @@
     var cs = getComputedStyle(card, "::before"), px = parseFloat(cs.left) || 0, py = parseFloat(cs.top) || 0;
     var w = card.clientWidth - px - (parseFloat(cs.right) || 0), h = card.clientHeight - py - (parseFloat(cs.bottom) || 0);
     var k = Math.max(w / 240, h / 80), bw = 240 * k, bh = 80 * k;
-    [].forEach.call(card.querySelectorAll(".ev-type,.ev-count,.ev-link,.ev-art,.ev-facts,.ev-icon,h4"), function (n) {
+    // measure everything first, then write, so the page is laid out once
+    [].map.call(card.querySelectorAll(".ev-type,.ev-count,.ev-link,.ev-art,.ev-facts,.ev-icon,h4"), function (n) {
       var x = 0, y = 0;
       for (var a = n; a && a !== card; a = a.offsetParent) {
         x += a.offsetLeft; y += a.offsetTop;
         if (a !== n) { x += a.clientLeft; y += a.clientTop; }
       }
       if (n.tagName === "H4") y += n.offsetHeight - 3;
-      n.style.setProperty("--bs", bw + "px " + bh + "px");
-      n.style.setProperty("--bp", (px + (w - bw) / 2 - x) + "px " + (py + (h - bh) / 2 - y) + "px");
+      return [n, (px + (w - bw) / 2 - x) + "px " + (py + (h - bh) / 2 - y) + "px"];
+    }).forEach(function (p) {
+      p[0].style.setProperty("--bs", bw + "px " + bh + "px");
+      p[0].style.setProperty("--bp", p[1]);
     });
   }
   // lines the borders up now, and again whenever the page's layout changes
-  function follow(card) {
+  function keepAligned(card) {
     var again = function () { if (card.isConnected) align(card); };
     again();
     if (window.ResizeObserver) new ResizeObserver(again).observe(card);
@@ -281,7 +291,7 @@
       var g = out.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(small, 0, 0, 240, 80);
       card.style.setProperty("--bn", "url(" + out.toDataURL("image/jpeg", 0.9) + ")");
       card.classList.add("ev-tinted");
-      follow(card);
+      keepAligned(card);
     } catch (_) {}
   }
   var ICON_LINK = '<svg class="i-link" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.7-1.7"/></svg><svg class="i-ok" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -436,7 +446,9 @@
     if (e) { var d = venueDate(e.start, venueZone(e)); month = new Date(d.getFullYear(), d.getMonth(), 1); day = 0; draw(); document.title = e.title + " | The Furrest"; }
     fill(e, message);
   }
+  var drawn = false;
   function draw() {
+    drawn = true;
     var y = month.getFullYear(), m = month.getMonth(), grid = $("grid"), list = $("list");
     // with types ticked, only events carrying at least one of them are shown; with none ticked, all are
     var want = [].map.call($("filter").querySelectorAll("input:checked"), function (c) { return c.value; });
@@ -447,13 +459,15 @@
       var d = venueDate(e.start, venueZone(e)), types = String(e.type || "").split(", ");
       return d.getFullYear() === y && d.getMonth() === m && (!want.length || want.some(function (t) { return types.indexOf(t) > -1; }));
     });
+    var busy = {};
+    inMonth.forEach(function (e) { busy[venueDate(e.start, venueZone(e)).getDate()] = 1; });
     $("month").textContent = month.toLocaleDateString("en", { month: "long", year: "numeric" });
     grid.innerHTML = list.innerHTML = "";
     ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].forEach(function (d) { el("b", d, grid); });
     for (var i = 0; i < month.getDay(); i++) el("span", "", grid);
     for (var n = 1; n <= new Date(y, m + 1, 0).getDate(); n++) (function (n) {
       var b = el("button", n, grid);
-      var has = inMonth.some(function (e) { return venueDate(e.start, venueZone(e)).getDate() === n; });
+      var has = !!busy[n];
       b.type = "button";
       b.className = "btn qbtn " + (has ? "btn-primary qbtn-lit" : "btn-ghost qbtn-dark");
       if (n === day) b.className += " on";
@@ -568,8 +582,12 @@
   if (window.FMNear) window.FMNear.onChange(draw);
   $("prev").onclick = function () { move(-1); };
   $("next").onclick = function () { move(1); };
-  draw();
+  // on the other pages the calendar isn't on screen yet, so its first draw waits until the page has settled
+  function firstDraw() { if (!drawn) draw(); }
+  if (making || !window.__route || window.__route() === "events") draw();
+  else addEventListener("load", function () { (window.requestIdleCallback || function (f) { setTimeout(f, 1500); })(firstDraw, { timeout: 4000 }); });
   function load() {
+    firstDraw();
     fetch("/api/events").then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) { events = d.events; loaded = true; draw(); sync(); })
       .catch(function () {

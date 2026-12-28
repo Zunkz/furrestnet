@@ -2030,3 +2030,42 @@ html body #radio #spot .qbtn:hover,
 html body #radio #spot .qbtn:focus-visible,
 html body #request .sub.qbtn:not(:disabled):hover,
 html body #request .sub.qbtn:not(:disabled):focus-visible { transform: translateY(-3px) rotate(var(--tilt)); }
+
+/* phones: the player opens on its own row under the logo and the sound button, so its buttons and song list fit the screen */
+@media (max-width: 500px) {
+  html body #npBox,
+  html body #npBox.shift {
+    top: calc(100px + env(safe-area-inset-top, 0px));
+    right: 112px;
+    min-width: 0;
+    max-width: calc(100vw - 124px);
+  }
+  html body #npCtl { flex-wrap: nowrap; justify-content: flex-end; width: auto; margin-left: 0; }
+  html body #npCtl > button { flex: 0 1 40px; width: 40px; min-width: 0; height: 40px; }
+  html body #npHistPanel { right: -100px; width: min(340px, calc(100vw - 24px)); max-height: min(60dvh, 380px, calc(100dvh - 222px - env(safe-area-inset-top, 0px))); }
+  html body #npHistList .hrow .hcopy { width: 40px; height: 40px; }
+}
+
+/* narrow phones: smaller lettering keeps every button label inside its frame */
+@media (max-width: 389px) {
+  html body #radio #listen .rlinks .rbtn { font-size: 13px; }
+}
+@media (max-width: 350px) {
+  html body #radio #listen .rlinks .rbtn { font-size: 12px; gap: 4px; padding: 4px 5px; }
+  html body #radio #listen .rlinks .rbtn .rico.rico-brand { width: 20px; height: 20px; }
+  html body #radio #spot .spl { letter-spacing: 0.04em; }
+  html body #radio #request .field { padding-left: 12px; padding-right: 4px; }
+}
+
+/* short phones: the spotlight caption stays inside its frame, and the request fields are tall enough to tap */
+@media (max-width: 640px) and (max-height: 700px) {
+  html body #radio #rside #spot { padding-bottom: 22px; }
+  html body #radio #request .field { height: 40px; min-height: 40px; }
+}
+
+/* a phone on its side: the sound button, slider and player keep clear of the notch */
+@media (min-width: 641px) and (pointer: coarse) and (max-height: 500px) {
+  html body #sfxBtn { left: calc(16px + env(safe-area-inset-left, 0px)); }
+  html body #volBox { left: calc(17px + env(safe-area-inset-left, 0px)); }
+  html body #npBox { left: calc(66px + env(safe-area-inset-left, 0px)); }
+}

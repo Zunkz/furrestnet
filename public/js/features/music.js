@@ -310,11 +310,17 @@
     pBg.innerHTML = ""; pBg.appendChild(bg); pBg.appendChild(shade); void pBg.offsetWidth; pBg.classList.add("on");
   }
   var ringUrl = "";
+  // the picture behind the card covers all of a long card, not only the first screen of it
+  function sizeBg() {
+    pBg.style.height = "";
+    if (prof.open && prof.scrollHeight > prof.clientHeight + 1) pBg.style.height = prof.scrollHeight + "px";
+  }
   function paintRings() {
+    sizeBg();
     var on = !!ringUrl && prof.open;
     prof.classList.toggle("mx-ringed", on);
     if (!on) { [].forEach.call(prof.querySelectorAll(".mx-ringl"), function (e) { e.remove(); }); return; }
-    var pr = prof.getBoundingClientRect(), W = prof.clientWidth, H = prof.clientHeight;
+    var pr = prof.getBoundingClientRect(), W = prof.clientWidth, H = prof.scrollHeight, sy = prof.scrollTop;
     [pPic, prof.querySelector(".mx-prof-namerow")].concat([].slice.call(pGen.children)).forEach(function (h) {
       if (!h) return;
       var l = h.querySelector(":scope > .mx-ringl"), im;
@@ -326,7 +332,7 @@
       im = l.firstChild;
       if (im.getAttribute("src") !== ringUrl) im.src = ringUrl;
       var r = h.getBoundingClientRect();
-      im.style.left = (pr.left + prof.clientLeft - r.left) + "px"; im.style.top = (pr.top + prof.clientTop - r.top) + "px";
+      im.style.left = (pr.left + prof.clientLeft - r.left) + "px"; im.style.top = (pr.top + prof.clientTop - sy - r.top) + "px";
       im.style.width = W + "px"; im.style.height = H + "px";
     });
   }
@@ -445,7 +451,7 @@
     });
     measureSongs();
   }
-  var plBox = null, plFor = null, plSeq = 0, plCache = {}, ARROW = '<svg class="rmenu-arrow" viewBox="96 96 1008 1008" aria-hidden="true"><path d="M120 480H648V288c0-20 23-31 39-19L1095 581c12 10 12 28 0 38L687 931c-16 12-39 1-39-19V720H120c-13 0-24-11-24-24V504c0-13 11-24 24-24Z" transform="rotate(-45 600 600)" style="fill:currentColor;stroke:none"/></svg>';
+  var plBox = null, plTap = 0, plFor = null, plSeq = 0, plCache = {}, ARROW = '<svg class="rmenu-arrow" viewBox="96 96 1008 1008" aria-hidden="true"><path d="M120 480H648V288c0-20 23-31 39-19L1095 581c12 10 12 28 0 38L687 931c-16 12-39 1-39-19V720H120c-13 0-24-11-24-24V504c0-13 11-24 24-24Z" transform="rotate(-45 600 600)" style="fill:currentColor;stroke:none"/></svg>';
   function plItem(url, label, note) {
     var a = document.createElement("a"), l = document.createElement("span");
     a.className = "rmenu-item"; a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("role", "menuitem");
@@ -477,7 +483,8 @@
     up = !mob && plBox.offsetHeight > below - 16 && above > below;
     list.style.maxHeight = Math.min(cap, mob ? vh - 64 : Math.max(96, up ? above : below) - 16) + "px";
     plBox.classList.toggle("up", up);
-    plBox.style.top = mob ? Math.max(16, (vh - plBox.offsetHeight) / 2) + "px" : (up ? r.top - 8 - plBox.offsetHeight : r.bottom + 8) + "px";
+    plBox.style.top = mob ? Math.max(16, (vh - plBox.offsetHeight) / 2) + "px" : up ? "auto" : r.bottom + 8 + "px";
+    plBox.style.bottom = up ? vh - r.top + 8 + "px" : "auto"; // held by its lower edge: its height may still be changing
   }
   function plClose(refocus) {
     if (!plBox) return;
@@ -531,7 +538,15 @@
   document.addEventListener("pointerdown", function (e) {
     if (!plBox) return;
     var br = plBox.getBoundingClientRect(), onBackdrop = e.target === plBox && (e.clientX < br.left || e.clientX > br.right || e.clientY < br.top || e.clientY > br.bottom);
-    if (onBackdrop || (!plBox.contains(e.target) && !(plFor && plFor.contains(e.target)))) plClose();
+    if (onBackdrop || (!plBox.contains(e.target) && !(plFor && plFor.contains(e.target)))) {
+      // on touch screens the tap that closes the list must not also press what is under it
+      if (e.pointerType === "touch" || plBox.classList.contains("mob")) plTap = performance.now();
+      plClose();
+    }
+  }, true);
+  document.addEventListener("click", function (e) {
+    if (plTap && performance.now() - plTap < 700) { e.preventDefault(); e.stopPropagation(); }
+    plTap = 0;
   }, true);
   document.addEventListener("keydown", function (e) {
     if (!plBox) return;
@@ -587,14 +602,14 @@
     if (location.protocol !== "file:" && window.fetch) songsShell();
     picBusy(location.protocol !== "file:" && !!window.fetch);
     if (!prof.open) { prof.showModal(); prof.setAttribute("tabindex", "-1"); prof.focus({ preventScroll: true }); setSlants(); }
-    prof.scrollTop = 0;
+    prof.scrollTop = 0; sizeBg();
     syncUrl();
     var settled = false;
     function settle(p) {
       if (settled || (seq !== profSeq && profCard !== c)) return;
       settled = true;
       try {
-        if (!prof.open || !p) { picBusy(false); profSongs(null); return; }
+        if (!prof.open || !p) { picBusy(false); profSongs(null); sizeBg(); return; }
         profPic(p.pic || p.img); profSongs(p); paintRings();
       } catch (_) { picBusy(false); profSongs(null); }
     }
@@ -636,6 +651,9 @@
   var epoch = 0;
   // Fits each card's genre tags on one line (the rest go behind a "+N" button). Cards are done together, all the measuring then all the changing, so the page is laid out a few times instead of once per card.
   function fitCards(list) {
+    // cards the browser is still skipping (content-visibility) would each need a layout of their own to be measured: bring them back together
+    var skipped = list.filter(function (c) { return c.checkVisibility && !c.firstElementChild.checkVisibility({ contentVisibilityAuto: true }); });
+    skipped.forEach(function (c) { c.style.contentVisibility = "visible"; });
     var info = list.map(function (c) {
       var box = c.querySelector(".mx-genres"), old = box.querySelector(".mx-more");
       if (old) old.remove();
@@ -647,11 +665,16 @@
       if (i.tags.length < 2) return;
       i.top = i.tags[0].offsetTop;
       i.over = i.tags.filter(function (s) { return s.offsetTop > i.top + 2; }).length;
-      if (i.over) todo.push(i);
+      if (i.over) { i.w = i.tags.map(function (s) { return s.offsetWidth; }); i.max = i.box.clientWidth; todo.push(i); }
     });
+    // skips the counts that can't fit going by the widths (with some slack), so fewer tries need the page laid out again
+    function skip(i, btnW) {
+      for (var sum = 0, j = 0; j < i.k; j++) sum += i.w[j];
+      while (i.k > 1 && sum + btnW - 6 > i.max) sum -= i.w[--i.k];
+    }
     todo.forEach(function (i) {
       var btn = document.createElement("button");
-      btn.type = "button"; btn.className = "mx-more"; i.box.appendChild(btn); i.btn = btn; i.k = i.tags.length - i.over;
+      btn.type = "button"; btn.className = "mx-more"; i.box.appendChild(btn); i.btn = btn; i.k = i.tags.length - i.over; skip(i, 24);
     });
     while (todo.length) {
       todo.forEach(function (i) {
@@ -660,21 +683,22 @@
       });
       todo = todo.filter(function (i) {
         if (i.k <= 1 || i.btn.offsetTop <= i.top + 2) return false;
-        i.k--; return true;
+        i.k--; skip(i, i.btn.offsetWidth); return true;
       });
     }
+    skipped.forEach(function (c) { c.style.contentVisibility = ""; });
   }
   function fitCard(c) { fitCards([c]); }
   var io = "IntersectionObserver" in window && new IntersectionObserver(function (es) {
     var w = grid.clientWidth + ":" + epoch;
     var list = es.filter(function (e) { var c = e.target; return e.isIntersecting && !c.hidden && c._fw !== w; }).map(function (e) { return e.target; });
     if (!list.length) return;
-    fitCards(list); list.forEach(function (c) { c._fw = w; });
+    fitCards(list); list.forEach(function (c) { c._fw = w; io.unobserve(c); }); // fitted: nothing left to watch for until the width changes
   }, { rootMargin: "700px 0px" });
   function fitAll() {
     if (!grid.clientWidth) return;
-    if (io) { io.disconnect(); cards.forEach(function (c) { if (!c.hidden) io.observe(c); }); return; }
     var w = grid.clientWidth + ":" + epoch;
+    if (io) { io.disconnect(); cards.forEach(function (c) { if (!c.hidden && c._fw !== w) io.observe(c); }); return; }
     var list = cards.filter(function (c) { return !c.hidden && c._fw !== w; });
     fitCards(list); list.forEach(function (c) { c._fw = w; });
   }
@@ -795,7 +819,13 @@
   function openPanel(o) {
     if (o && !panelDone && window.__layer) panelDone = window.__layer(function () { panelDone = null; openPanel(false); });
     else if (!o && panelDone) { var pd = panelDone; panelDone = null; pd(); }
-    panel.hidden = !o; fbtn.setAttribute("aria-expanded", o); if (!o) lockPage(false); sizePanel(); window.dispatchEvent(new Event("resize")); }
+    panel.hidden = !o; fbtn.setAttribute("aria-expanded", o); if (!o) lockPage(false); sizePanel(); window.dispatchEvent(new Event("resize")); if (o) showPanel(); }
+  // on touch screens dragging the panel doesn't move the page, so bring all of it (and its button) on screen when it opens
+  function showPanel() {
+    if (!matchMedia("(max-width: 640px), (pointer: coarse)").matches) return;
+    var over = panel.getBoundingClientRect().top + Math.min(parseFloat(panel.style.maxHeight), panel.scrollHeight + 6) + 12 - innerHeight, room = barwrap.getBoundingClientRect().top - (parseFloat(getComputedStyle(barwrap).top) || 0);
+    if (over > 0 && room > 0) scrollBy({ top: Math.min(over, room), behavior: "instant" });
+  }
   function lockPage(on) { document.documentElement.classList.toggle("mx-lock", !!on); }
   panel.addEventListener("mouseenter", function () { lockPage(true); });
   panel.addEventListener("mouseleave", function () { lockPage(false); });
@@ -804,7 +834,13 @@
   addEventListener("hashchange", function () { if (!panel.hidden) openPanel(false); });
   q.addEventListener("input", function () { clearTimeout(t); t = setTimeout(run, 80); });
   fbtn.addEventListener("click", function () { openPanel(panel.hidden); });
-  done.addEventListener("click", function () { openPanel(false); scrollTo({ top: Math.max(0, grid.getBoundingClientRect().top + pageYOffset - 150) }); });
+  done.addEventListener("click", function () {
+    function go() { scrollTo({ top: Math.max(0, grid.getBoundingClientRect().top + pageYOffset - 150) }); }
+    // closing the panel steps back in the history, and the browser then puts the old scroll position back: scroll again after that
+    var at = performance.now();
+    addEventListener("popstate", function () { if (performance.now() - at < 1000) setTimeout(go, 60); }, { once: true });
+    openPanel(false); go();
+  });
   function pick(e) { var b = e.target.closest("[data-n]"); if (b) toggle(b.dataset.n, b.dataset.k); }
   gp.addEventListener("click", pick); pp.addEventListener("click", pick); rp.addEventListener("click", pick); act.addEventListener("click", pick);
   $("mxClear").addEventListener("click", function () {

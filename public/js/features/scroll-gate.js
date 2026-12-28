@@ -288,6 +288,14 @@
     if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.key !== "ArrowUp" && e.key !== "PageUp") || !canUp(e.target)) return;
     e.preventDefault(); glide("events");
   });
+  // The Index's loading placeholders shimmer only while they are near the screen, not all the time below the Radio page.
+  var grid = document.getElementById("mxGrid");
+  if (grid && window.IntersectionObserver) {
+    var still = document.createElement("style");
+    still.textContent = "#mxGrid.mx-still .mx-skel i { animation-play-state: paused; }";
+    document.head.appendChild(still);
+    new IntersectionObserver(function (es) { grid.classList.toggle("mx-still", !es[es.length - 1].isIntersecting); }, { rootMargin: "200px 0px" }).observe(grid);
+  }
   note();
   routeLock(); applyLock();
   window.addEventListener("hashchange", function () { routeLock(); applyLock(); });

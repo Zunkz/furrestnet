@@ -53,10 +53,10 @@ export async function serveEventImage(request, env, isAdmin) {
   if (!env.ASSET_STORE || (request.method !== "GET" && request.method !== "HEAD")) return none;
   const url = new URL(request.url), id = url.searchParams.get("id") || "";
   const kind = url.pathname.endsWith("/icon") ? "icon" : "banner";
-  const { data } = await read(env);
+  // the picture is fetched alongside the list, but only used once the check below has passed
+  const [{ data }, obj] = await Promise.all([read(env), /^[0-9a-f-]{36}$/.test(id) ? env.ASSET_STORE.get(imageKey(kind, id)) : null]);
   const live = data.published.some((e) => e.id === id && e[kind]);
   if (!live && !(data.pending.some((e) => e.id === id && e[kind]) && (await isAdmin()))) return none;
-  const obj = await env.ASSET_STORE.get(imageKey(kind, id));
   if (!obj) return none;
   // a replaced picture keeps its address, so browsers ask every time and get a short 304 while it is unchanged
   const tag = obj.httpEtag, had = request.headers.get("if-none-match") || "";

@@ -71,8 +71,7 @@ export async function describeBanners(env) {
 
 /* GET /api/admin/banner-data -> everything the panel needs to draw every artist's banner */
 export async function bannerData(env, requestUrl) {
-  const rows = await liveRows(env, requestUrl);
-  const profiles = await loadProfiles(env, true);
+  const [rows, profiles] = await Promise.all([liveRows(env, requestUrl), loadProfiles(env, true)]);
   const artists = [];
   for (const row of rows.values()) {
     const p = profiles[lc(row[0])];

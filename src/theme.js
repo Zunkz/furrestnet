@@ -135,7 +135,7 @@ export async function loadTheme(env, force) {
   if (!force && cache.at && Date.now() - cache.at < 15000) return cache.theme;
   let theme = cache.theme; // R2 hiccup: keep what we had
   try {
-    theme = resolve(await readStore(env), await readCurrent(env));
+    theme = resolve(...(await Promise.all([readStore(env), readCurrent(env)])));
   } catch (_) {}
   cache = { at: Date.now(), theme };
   return theme;
@@ -199,8 +199,7 @@ export function applyTheme(res, t) {
 
 export async function describeTheme(env) {
   const bases = await loadPalettes(env);
-  const saved = await readStore(env);
-  const current = (await loadTheme(env, true)).id;
+  const [saved, { id: current }] = await Promise.all([readStore(env), loadTheme(env, true)]);
   const ids = Object.keys(BUILTIN).concat(Object.keys(saved).filter((id) => !own(BUILTIN, id) && exists(saved, id)));
   return {
     current,
