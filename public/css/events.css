@@ -723,3 +723,9 @@ html:has(#events.ev-making.on) .view:not(#events){display:none!important}
 @media (max-width:820px){#events #ev-form.ev-live .tr-row .ev-day span{font-size:14px}#events #ev-form.ev-live .tr-row .ev-day strong{font-size:25px}}
 @media (max-width:640px){#events #ev-form.ev-live:is(.ev-tour,.ev-virtual) .ev-types label:nth-of-type(n){grid-column:span 3}}
 #events #ev-form.ev-tour :is(#ev-lineup,#ev-lineup+.fg){display:none}
+/* request form: the name sits level with the icon, as on the finished page */
+@media (min-width:641px){
+#events #ev-form.ev-live:not(.ev-rel) .ev-htext{padding-top:0;gap:14px}
+#events #ev-form.ev-live:not(.ev-rel) .ev-htext>.fg:first-child{min-height:148px;display:flex;flex-direction:column;justify-content:center}
+#events #ev-form.ev-live:not(.ev-rel) [name=title]{text-shadow:0 3px 0 rgb(var(--tc-night)),0 0 14px rgb(var(--tc-night))}
+}
