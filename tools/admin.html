@@ -433,6 +433,8 @@ body:has(#artBar:not([hidden])) .aform .ffoot { bottom: 92px; }
 .fpic .hint { margin-top: 4px; color: var(--mute); font-size: 13px; }
 .atool { padding: 20px 22px; }
 .tsec { margin-top: 12px; color: var(--lav); font: 400 17px/1.1 var(--disp); letter-spacing: 0.04em; text-transform: uppercase; }
+.improw { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.improw .field { flex: 1 1 260px; margin: 0; }
 .bfbar { height: 10px; background: var(--inset); overflow: hidden; }
 .pvbox { --frame: var(--line2); position: relative; isolation: isolate; width: min(820px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 20px; }
 .pvbox::after, .pvbox::before { content: ""; position: absolute; clip-path: var(--qpanel); }
@@ -1316,7 +1318,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
 
   /* ---------- shell: page titles and the phone menu ---------- */
   var PAGES = {
-    artists: ["Artists", "The Music Index, requests from visitors, and the blacklist"],
+    artists: ["Artists", "The Artist Index, requests from visitors, and the blacklist"],
     events: ["Events", "The events calendar and event requests"],
     spotlight: ["Spotlight", "Choose who is featured on the Radio page, and when"],
     text: ["Text", "Wording and button links on every page"],
@@ -2280,7 +2282,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     ["radio", "Radio", "/music", ["Whole site", "Radio page", "Music player"]],
     ["rules", "Rules", "/rules", ["Whole site", "Rules page"]],
     ["events", "Events", "/music/events/", ["Whole site"]],
-    ["music", "Music Index", "/music/index/", ["Whole site", "Music Index page", "Music player"]],
+    ["music", "Artist Index", "/music/index/", ["Whole site", "Artist Index page", "Music player"]],
     ["404", "404", "/this-page-does-not-exist", ["Whole site", "404 page"]]
   ];
   var VPROPS = [["color", "Text"], ["background-color", "Background"], ["background-image", "Gradient"], ["border-top-color", "Border"], ["box-shadow", "Glow"], ["text-shadow", "Text glow"], ["fill", "Fill"], ["stroke", "Outline"]];
@@ -2851,7 +2853,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
   function platCount(r) { var n = platsOf(r).length; if (r[4] && platsOf(r).indexOf("Spotify") < 0) n++; return n; }
   var aUpdated = {}; // lower-case name -> when the entry was last added or changed (from the server)
   function updKey(e) { return aUpdated[lc(e.row[0])] || ""; }
-  // same sorts as the Music Index page, plus "added / edited by you first"
+  // same sorts as the Artist Index page, plus "added / edited by you first"
   var CMPS = {
     az: cmpE,
     za: function (a, b) { return cmpE(b, a); },
@@ -3054,12 +3056,12 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     if (!aEdit && isBl(r[0])) { toast(r[0] + " is on the blacklist" + blWhy(isBl(r[0])) + ". Remove it from the blacklist first (Artists > Blacklist).", true); return; }
     var snap = pfSnapshot(ps.songs, aEdit ? aEdit.row[0] : "", ps.pic);
     if (aSubEdit) {
-      // reviewing a submission: add it to the Music Index with the edits and take it off the queue
+      // reviewing a submission: add it to the Artist Index with the edits and take it off the queue
       if (artDirty()) { toast("Save or discard your unsaved artist changes first.", true); return; }
       var sid = aSubEdit, sb = $("#aSubmit"); sb.disabled = true;
       api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: sid, row: r }) })
         .then(function () { return pfSave(snap, r[0], r[4] || ""); })
-        .then(function () { toast(aSubUpd ? "Links saved for " + r[0] + "." : r[0] + " is now in the Music Index!"); resetForm(); return Promise.all([loadSubs(), loadArtists()]); })
+        .then(function () { toast(aSubUpd ? "Links saved for " + r[0] + "." : r[0] + " is now in the Artist Index!"); resetForm(); return Promise.all([loadSubs(), loadArtists()]); })
         .then(function () { setTab("artists"); artView("artreq"); })
         .catch(function (e) { toast(e.message, true); if (e.status === 404 || e.status === 409) loadSubs(); })
         .then(function () { sb.disabled = false; });
@@ -3084,12 +3086,12 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
   $("#artSave").addEventListener("click", function () {
     var b = $("#artSave"); b.disabled = true;
     api("/api/admin/artists", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ added: aAdded, removed: Object.keys(aRemoved).map(function (k) { return aRemoved[k]; }), summary: artistsDiffNow().summary || "Saved changes to the artist list", details: artistsDiffNow().lines }) })
-      .then(function () { return loadArtists(); }).then(function () { toast("Saved! The Music Index is updated."); })
+      .then(function () { return loadArtists(); }).then(function () { toast("Saved! The Artist Index is updated."); })
       .catch(function (e) { toast(e.message, true); }).then(function () { b.disabled = false; });
   });
   $("#artDiscard").addEventListener("click", function () { if (confirm("Throw away the artist changes you haven't saved?")) loadArtists(); });
-  /* ---------- preview: the artist's profile pop-up as the Music Index would show it ---------- */
-  // Drawn in a sandboxed frame that loads the site's own stylesheets (the same ones the Music Index page links), with the same markup music.js builds.
+  /* ---------- preview: the artist's profile pop-up as the Artist Index would show it ---------- */
+  // Drawn in a sandboxed frame that loads the site's own stylesheets (the same ones the Artist Index page links), with the same markup music.js builds.
   var PV_FIND = [["Spotify", "https://open.spotify.com/search/"], ["YouTube", "https://www.youtube.com/results?search_query="], ["Apple Music", "https://music.apple.com/us/search?term="], ["Tidal", "https://tidal.com/search?q="], ["SoundCloud", "https://soundcloud.com/search?q="], ["Bandcamp", "https://bandcamp.com/search?q="], ["Mixcloud", "https://www.mixcloud.com/search/?mixcloud_query="]];
   var PV_AVATAR = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   var pvCss = null;
@@ -3750,7 +3752,28 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     });
     return plan;
   }
-  $("#aImport").addEventListener("click", function () { $("#aImportFile").value = ""; $("#aImportFile").click(); });
+  // Import: the first artist of every track in a Spotify playlist, or a CSV / JSON file
+  $("#aImport").addEventListener("click", function () {
+    if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
+    checkOn = false;
+    var box = toolsOpen("Import"), form = el("form", "improw"), url = el("input", "field"), get = el("button", "btn pri sm", "Get artists"), file = el("button", "btn sm", "Choose file"), out = el("div");
+    url.placeholder = "Spotify playlist link"; url.setAttribute("aria-label", "Spotify playlist link"); url.autocomplete = "off"; url.autocapitalize = "off"; url.spellcheck = false;
+    get.type = "submit"; file.type = "button";
+    form.appendChild(url); form.appendChild(get); form.appendChild(file); box.appendChild(form); box.appendChild(out);
+    file.addEventListener("click", function () { $("#aImportFile").value = ""; $("#aImportFile").click(); });
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (!url.value.trim()) { toast("Paste a playlist link first.", true); return; }
+      get.disabled = true; get.textContent = "Fetching\u2026"; out.innerHTML = "";
+      postJSON("/api/admin/playlist", { url: url.value.trim() }).then(function (j) {
+        var ids = {};
+        if (!j.artists.length) { toast("No artists found in that playlist.", true); return; }
+        namesPreview(out, j.artists.map(function (a) { var n = a.name.replace(/\s+/g, " ").trim(); ids[lc(n)] = a.id; return n; }).join("\n"), ids);
+        if (j.truncated) toast("Only the first 1000 tracks were read.");
+      }).catch(function (e) { toast(e.message, true); }).then(function () { get.disabled = false; get.textContent = "Get artists"; });
+    });
+    $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" }); url.focus({ preventScroll: true });
+  });
   $("#aImportFile").addEventListener("change", function () {
     var f = this.files && this.files[0]; if (!f) return;
     if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
@@ -4008,72 +4031,63 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     });
     box.appendChild(d); return boxes;
   }
+  // sorts names (one per line) into new / look-alike / already there, with ticks to stage them. ids: Spotify ID by lower-case name. Returns the names not on the index yet
+  function namesPreview(out, text, ids) {
+    var live = {}, liveIds = {}, loose = {}, seen = {}, g = { add: [], same: [], like: [], multi: [], black: [], rep: 0 };
+    liveEntries().forEach(function (e) { live[lc(e.row[0])] = 1; if (e.row[4]) liveIds[e.row[4]] = 1; var n = normName(e.row[0]); if (!loose[n]) loose[n] = e.row[0]; });
+    var keep = [];
+    text.split(/\r?\n/).forEach(function (line) {
+      var name = line.replace(/\s+/g, " ").trim(); if (!name) return;
+      var k = lc(name); if (seen[k]) { g.rep++; return; } seen[k] = 1;
+      if (live[k] || (ids[k] && liveIds[ids[k]])) { g.same.push(name); return; }
+      keep.push(line.trim());
+      if (isBl(name)) { g.black.push(name + blWhy(isBl(name))); return; }
+      var n = normName(name);
+      if (loose[n]) { g.like.push({ label: name, note: "looks like " + loose[n] }); return; }
+      if (!ids[k] && MULTI.test(name)) { g.multi.push({ label: name, note: "may credit two artists" }); return; }
+      g.add.push({ label: name, name: name });
+    });
+    g.like.forEach(function (x) { x.name = x.label; }); g.multi.forEach(function (x) { x.name = x.label; });
+    out.innerHTML = "";
+    out.appendChild(el("div", "meta", g.add.length + " new · " + g.same.length + " already on the index · " + g.like.length + " look-alikes · " + g.multi.length + " may credit two artists" + (g.black.length ? " · " + g.black.length + " blacklisted (skipped)" : "") + (g.rep ? " · " + g.rep + " repeated" : "")));
+    var boxes = [];
+    if (g.add.length) boxes = boxes.concat(checkList(out, "New", g.add, true, true));
+    if (g.like.length) boxes = boxes.concat(checkList(out, "Probably already on the index (tick to add anyway)", g.like, false, false));
+    if (g.multi.length) boxes = boxes.concat(checkList(out, "May credit two artists (tick to add anyway)", g.multi, false, false));
+    if (g.black.length) { var db = el("details"); db.appendChild(el("summary", null, "Blacklisted, skipped (" + g.black.length + ")")); db.appendChild(el("div", "meta", g.black.join(" · "))); out.appendChild(db); }
+    if (g.same.length) { var ds = el("details"); ds.appendChild(el("summary", null, "Already on the index (" + g.same.length + ")")); ds.appendChild(el("div", "meta", g.same.join(" · "))); out.appendChild(ds); }
+    var acts = el("div", "acts"), go = el("button", "btn pri sm", "Stage ticked artists"), no = el("button", "btn sm", "Cancel"); go.type = "button"; no.type = "button";
+    go.addEventListener("click", function () {
+      var rows = [], bad = 0;
+      boxes.forEach(function (b) {
+        if (!b.cb.checked) return;
+        var r = objToRow({ name: b.it.name, spotify: ids[lc(b.it.name)] || "" });
+        if (r.error) bad++; else rows.push(r.row);
+      });
+      if (!rows.length) { toast("Nothing is ticked.", true); return; }
+      if (aAdded.length + rows.length > 3000) { toast("That would go over the 3000 added-artist limit. Save your changes first.", true); return; }
+      rows.forEach(function (r) { aAdded.push(r); });
+      $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; aShown = 60; renderArtists();
+      toast(rows.length + " added" + (bad ? ", " + bad + " skipped (invalid name)" : "") + ".");
+    });
+    no.addEventListener("click", function () { $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; });
+    if (!boxes.length) go.disabled = true;
+    acts.appendChild(go); acts.appendChild(no); out.appendChild(acts);
+    return keep.join("\n");
+  }
   $("#aPaste").addEventListener("click", function () {
     if (!adata) { toast("The artist list hasn't loaded yet.", true); return; }
     checkOn = false;
-    var box = toolsOpen("Paste names"), ids = {};
+    var box = toolsOpen("Paste names");
     var ta = el("textarea", "field pastebox"); ta.setAttribute("aria-label", "Artist names, one per line"); ta.placeholder = "polyana\nelliestation\nCan of Bliss";
-    var pr = el("div", "acts"), url = el("input", "field"), getB = el("button", "btn sm", "Get artists from playlist"), prevB = el("button", "btn pri sm", "Preview");
-    url.placeholder = "…or paste a Spotify playlist link"; url.setAttribute("aria-label", "Spotify playlist link"); getB.type = "button"; prevB.type = "button";
-    pr.appendChild(url); pr.appendChild(getB); pr.appendChild(prevB);
+    var pr = el("div", "acts"), prevB = el("button", "btn pri sm", "Preview"); prevB.type = "button"; pr.appendChild(prevB);
     var out = el("div");
     box.appendChild(ta); box.appendChild(pr); box.appendChild(out);
-    getB.addEventListener("click", function () {
-      if (!url.value.trim()) { toast("Paste a playlist link first.", true); return; }
-      getB.disabled = true; getB.textContent = "Fetching…";
-      postJSON("/api/admin/playlist", { url: url.value.trim() }).then(function (j) {
-        var names = j.artists.map(function (a) { ids[lc(a.name)] = a.id; return a.name; });
-        ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, "") + "\n" : "") + names.join("\n");
-        toast(names.length + " artists fetched" + (j.truncated ? " (only the first 1000 tracks were read)" : "") + ". Press Preview.");
-      }).catch(function (e) { toast(e.message, true); }).then(function () { getB.disabled = false; getB.textContent = "Get artists from playlist"; });
-    });
-    prevB.addEventListener("click", function () {
-      var live = {}, loose = {}, seen = {}, g = { add: [], same: [], like: [], multi: [], black: [], rep: 0 };
-      liveEntries().forEach(function (e) { live[lc(e.row[0])] = 1; var n = normName(e.row[0]); if (!loose[n]) loose[n] = e.row[0]; });
-      var keep = [];
-      ta.value.split(/\r?\n/).forEach(function (line) {
-        var name = line.replace(/\s+/g, " ").trim(); if (!name) return;
-        var k = lc(name); if (seen[k]) { g.rep++; return; } seen[k] = 1;
-        if (live[k]) { g.same.push(name); return; }
-        keep.push(line.trim());
-        if (isBl(name)) { g.black.push(name + blWhy(isBl(name))); return; }
-        var n = normName(name);
-        if (loose[n]) { g.like.push({ label: name, note: "looks like " + loose[n] }); return; }
-        if (MULTI.test(name)) { g.multi.push({ label: name, note: "may credit two artists" }); return; }
-        g.add.push({ label: name, name: name });
-      });
-      ta.value = keep.join("\n");
-      g.like.forEach(function (x) { x.name = x.label; }); g.multi.forEach(function (x) { x.name = x.label; });
-      out.innerHTML = "";
-      out.appendChild(el("div", "meta", g.add.length + " new · " + g.same.length + " already on the index · " + g.like.length + " look-alikes · " + g.multi.length + " may credit two artists" + (g.black.length ? " · " + g.black.length + " blacklisted (skipped)" : "") + (g.rep ? " · " + g.rep + " repeated" : "")));
-      var boxes = [];
-      if (g.add.length) boxes = boxes.concat(checkList(out, "New", g.add, true, true));
-      if (g.like.length) boxes = boxes.concat(checkList(out, "Probably already on the index (tick to add anyway)", g.like, false, false));
-      if (g.multi.length) boxes = boxes.concat(checkList(out, "May credit two artists (tick to add anyway)", g.multi, false, false));
-      if (g.black.length) { var db = el("details"); db.appendChild(el("summary", null, "Blacklisted, skipped (" + g.black.length + ")")); db.appendChild(el("div", "meta", g.black.join(" · "))); out.appendChild(db); }
-      if (g.same.length) { var ds = el("details"); ds.appendChild(el("summary", null, "Already on the index (" + g.same.length + ")")); ds.appendChild(el("div", "meta", g.same.join(" · "))); out.appendChild(ds); }
-      var acts = el("div", "acts"), go = el("button", "btn pri sm", "Stage ticked artists"), no = el("button", "btn sm", "Cancel"); go.type = "button"; no.type = "button";
-      go.addEventListener("click", function () {
-        var rows = [], bad = 0;
-        boxes.forEach(function (b) {
-          if (!b.cb.checked) return;
-          var r = objToRow({ name: b.it.name, spotify: ids[lc(b.it.name)] || "" });
-          if (r.error) bad++; else rows.push(r.row);
-        });
-        if (!rows.length) { toast("Nothing is ticked.", true); return; }
-        if (aAdded.length + rows.length > 3000) { toast("That would go over the 3000 added-artist limit. Save your changes first.", true); return; }
-        rows.forEach(function (r) { aAdded.push(r); });
-        $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; aShown = 60; renderArtists();
-        toast(rows.length + " added" + (bad ? ", " + bad + " skipped (invalid name)" : "") + ".");
-      });
-      no.addEventListener("click", function () { $("#aTools").hidden = true; $("#aToolsBody").innerHTML = ""; });
-      if (!boxes.length) go.disabled = true;
-      acts.appendChild(go); acts.appendChild(no); out.appendChild(acts);
-    });
+    prevB.addEventListener("click", function () { ta.value = namesPreview(out, ta.value, {}); });
     $("#aTools").scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
 
-  /* ---------- blacklist: names that can't be added to the Music Index ---------- */
+  /* ---------- blacklist: names that can't be added to the Artist Index ---------- */
   var bl = [], blKeys = {}; // bl: [{ name, reason }]
   function blSet(names) { bl = (names || []).slice(); blKeys = {}; bl.forEach(function (e) { blKeys[normName(e.name)] = e; }); }
   function isBl(n) { return blKeys[normName(n)] || null; } // the entry, or null
@@ -4126,7 +4140,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     hit.appendChild(el("div", "dwarn", plural(m.length, "artist") + " in the index: " + m.slice(0, 20).map(function (e) { return e.row[0] + blWhy(isBl(e.row[0])); }).join(", ") + (m.length > 20 ? "…" : "")));
     var rm = el("button", "btn sm danger", "Remove from index"); rm.type = "button";
     rm.addEventListener("click", function () {
-      if (!confirm("Remove " + plural(m.length, "artist") + " from the Music Index?")) return;
+      if (!confirm("Remove " + plural(m.length, "artist") + " from the Artist Index?")) return;
       var idx = [];
       m.forEach(function (e) { if (e.src === "added") idx.push(e.idx); else aRemoved[lc(e.row[0])] = e.row[0]; });
       idx.sort(function (a, b) { return b - a; }).forEach(function (i) { aAdded.splice(i, 1); });
@@ -4671,7 +4685,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
   });
   $("#bRemove").addEventListener("click", function () {
     var sel = selEntries(); if (!sel.length) return;
-    if (!confirm("Remove " + plural(sel.length, "artist") + " from the Music Index?")) return;
+    if (!confirm("Remove " + plural(sel.length, "artist") + " from the Artist Index?")) return;
     var idx = [];
     sel.forEach(function (e) { if (e.src === "added") idx.push(e.idx); else aRemoved[lc(e.row[0])] = e.row[0]; });
     idx.sort(function (a, b) { return b - a; }).forEach(function (i) { aAdded.splice(i, 1); });
@@ -4937,7 +4951,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
     function artistPicker() {
       var wrap = el("div", "meta", "Tagged artists"), line = el("div"), box = el("input", "field"), list = el("datalist"), add1 = el("button", "btn sm", "Add"), chips = el("div", "evtags");
       line.style.cssText = "display:flex;gap:8px;margin-top:4px"; box.style.flex = "1"; box.style.minWidth = "0";
-      list.id = "evNames"; box.setAttribute("list", "evNames"); box.placeholder = "Search the Music Index"; box.setAttribute("aria-label", "Tag an artist"); add1.type = "button";
+      list.id = "evNames"; box.setAttribute("list", "evNames"); box.placeholder = "Search the Artist Index"; box.setAttribute("aria-label", "Tag an artist"); add1.type = "button";
       function draw() {
         chips.innerHTML = "";
         tags.forEach(function (t, i) {
@@ -5267,7 +5281,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       resetForm(); rowToForm(r); aSubEdit = s.id;
       if (s.update) { aSubUpd = r; $("#aName").readOnly = true; }
       if (s.update) pfLoad(r[0], function () { pfAddSent(s.tracks, s.pic, s.replaceTracks); }); else pfAddSent(s.tracks, s.pic);
-      $("#aFormTitle").textContent = s.update ? "Review links for " + r[0] : "Review submission"; $("#aSubmit").textContent = s.update ? "Save links" : "Add to Music Index"; $("#aCancel").hidden = false;
+      $("#aFormTitle").textContent = s.update ? "Review links for " + r[0] : "Review submission"; $("#aSubmit").textContent = s.update ? "Save links" : "Add to Artist Index"; $("#aCancel").hidden = false;
       setTab("artists"); artView("index");
       $("#aForm").hidden = false; placeForm(); $("#aForm").scrollIntoView({ behavior: "smooth", block: "center" }); $("#aName").focus();
     });
@@ -5275,7 +5289,7 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       if (artDirty()) { toast("Save or discard your unsaved changes in the Artists tab first.", true); return; }
       lock(true);
       api("/api/admin/submissions/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: s.id }) })
-        .then(function (d) { toast(d && d.update ? "Links saved for " + r[0] + "." : r[0] + " is now in the Music Index!"); return Promise.all([loadSubs(), loadArtists()]); })
+        .then(function (d) { toast(d && d.update ? "Links saved for " + r[0] + "." : r[0] + " is now in the Artist Index!"); return Promise.all([loadSubs(), loadArtists()]); })
         .catch(function (e) { lock(false); toast(e.message, true); if (e.status === 404 || e.status === 409) loadSubs(); });
     });
     no.addEventListener("click", function () {
@@ -5909,9 +5923,9 @@ body:has(#vBar:not([hidden])) .vstage, body:has(#vBar:not([hidden])) .vside { he
       rl.appendChild(aList("Radio page links clicked", d.radioLinks || [], d.radioLinkTotal));
       body.appendChild(rl);
 
-      body.appendChild(head("Music Index"));
+      body.appendChild(head("Artist Index"));
       var mc = row();
-      mc.appendChild(aCard("Music Index views", d.musicViews || 0));
+      mc.appendChild(aCard("Artist Index views", d.musicViews || 0));
       mc.appendChild(aCard("Artists opened", d.artistOpens || 0));
       mc.appendChild(aCard("Artist link clicks", d.artistLinkTotal || 0));
       body.appendChild(mc);

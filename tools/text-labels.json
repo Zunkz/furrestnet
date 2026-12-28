@@ -17,7 +17,7 @@
       "page": "/rules"
     },
     {
-      "name": "Music Index page",
+      "name": "Artist Index page",
       "page": "/music/index/"
     },
     {
@@ -108,7 +108,7 @@
   ],
   "radio.btn.index": [
     "Radio page",
-    "Music Index button: text"
+    "Artist Index button: text"
   ],
   "radio.btn.events": ["Radio page", "Music Events button: text"],
   "radio.spot.label": [
@@ -249,75 +249,75 @@
     "Zero tolerance 8: link"
   ],
   "music.title": [
-    "Music Index page",
+    "Artist Index page",
     "Main heading"
   ],
   "music.credit.label3": [
-    "Music Index page",
+    "Artist Index page",
     "Credit 3: label"
   ],
   "music.credit3": [
-    "Music Index page",
+    "Artist Index page",
     "Credit 3: name"
   ],
   "music.takedown.btn": [
-    "Music Index page",
+    "Artist Index page",
     "Request takedown button (next to the credit)"
   ],
   "music.submit.btn": [
-    "Music Index page",
+    "Artist Index page",
     "Request button (next to the artist count)"
   ],
   "music.random": [
-    "Music Index page",
+    "Artist Index page",
     "Random artist button"
   ],
   "music.search": [
-    "Music Index page",
+    "Artist Index page",
     "Search box hint"
   ],
   "music.filter": [
-    "Music Index page",
+    "Artist Index page",
     "Filter button"
   ],
   "music.matchany": [
-    "Music Index page",
+    "Artist Index page",
     "Filter: Match any"
   ],
   "music.matchall": [
-    "Music Index page",
+    "Artist Index page",
     "Filter: Match all"
   ],
   "music.genresearch": [
-    "Music Index page",
+    "Artist Index page",
     "Filter: genre search hint"
   ],
   "music.clear": [
-    "Music Index page",
+    "Artist Index page",
     "Filter: Clear all"
   ],
   "music.fh.sort": [
-    "Music Index page",
+    "Artist Index page",
     "Filter section: Sort by"
   ],
   "music.fh.radio": [
-    "Music Index page",
+    "Artist Index page",
     "Filter section: Extra"
   ],
   "music.fh.plat": [
-    "Music Index page",
+    "Artist Index page",
     "Filter section: Platform"
   ],
   "music.fh.genre": [
-    "Music Index page",
+    "Artist Index page",
     "Filter section: Genre"
   ],
   "music.nogenres": [
-    "Music Index page",
+    "Artist Index page",
     "Filter: no genres message"
   ],
   "music.showartists": [
-    "Music Index page",
+    "Artist Index page",
     "Filter: Show artists button"
   ],
   "player.pick": [

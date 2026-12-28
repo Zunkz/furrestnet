@@ -1,391 +1,391 @@
 [
   [
     "js.mx.loadfail",
-    "Music Index page",
+    "Artist Index page",
     "Artist list failed to load",
     "Could not load the artist list."
   ],
   [
     "js.mx.loading",
-    "Music Index page",
+    "Artist Index page",
     "Artist list loading",
     "Loading artists…"
   ],
   [
     "js.mx.empty",
-    "Music Index page",
+    "Artist Index page",
     "No search results",
     "No artists match your search."
   ],
   [
     "js.mx.new",
-    "Music Index page",
+    "Artist Index page",
     "New badge",
     "New"
   ],
   [
     "js.mx.new.title",
-    "Music Index page",
+    "Artist Index page",
     "New badge tooltip",
     "Added recently"
   ],
   [
     "js.mx.spot",
-    "Music Index page",
+    "Artist Index page",
     "Spotlight badge",
     "Spotlight"
   ],
   [
     "js.mx.share",
-    "Music Index page",
+    "Artist Index page",
     "Share button tooltip",
     "Copy link to this artist"
   ],
   [
     "js.mx.share.aria",
-    "Music Index page",
+    "Artist Index page",
     "Share button label ({name})",
     "Copy link to {name}"
   ],
   [
     "js.mx.radio",
-    "Music Index page",
+    "Artist Index page",
     "Furry Radio star label",
     "Furry Radio"
   ],
   [
     "js.mx.moregenres",
-    "Music Index page",
+    "Artist Index page",
     "More genres label",
     "More genres"
   ],
   [
     "js.mx.open.spotify",
-    "Music Index page",
+    "Artist Index page",
     "Spotify link label ({name})",
     "Open {name} on Spotify"
   ],
   [
     "js.mx.open.other",
-    "Music Index page",
+    "Artist Index page",
     "Platform link label ({name}, {platform})",
     "Open {name} on {platform}"
   ],
   [
     "js.close",
-    "Music Index page",
+    "Artist Index page",
     "Close button label",
     "Close"
   ],
   [
     "js.mx.website",
-    "Music Index page",
+    "Artist Index page",
     "Website button tooltip",
     "Website"
   ],
   [
     "js.mx.findon",
-    "Music Index page",
+    "Artist Index page",
     "Platform links label",
     "Find on"
   ],
   [
     "js.mx.social",
-    "Music Index page",
+    "Artist Index page",
     "Social links label",
     "Social media"
   ],
   [
     "js.mx.releases",
-    "Music Index page",
+    "Artist Index page",
     "Profile: albums heading",
     "Latest releases"
   ],
   [
     "js.mx.songs",
-    "Music Index page",
+    "Artist Index page",
     "Profile: songs heading",
     "Top Songs"
   ],
   [
     "js.mx.social.link",
-    "Music Index page",
+    "Artist Index page",
     "Social link label ({name}, {platform})",
     "{name} on {platform}"
   ],
   [
     "js.mx.web.aria",
-    "Music Index page",
+    "Artist Index page",
     "Website button label ({name})",
     "{name}'s website"
   ],
   [
     "js.mx.copied",
-    "Music Index page",
+    "Artist Index page",
     "Link copied message ({name})",
     "Link to {name} copied"
   ],
   [
     "js.mx.showmore",
-    "Music Index page",
+    "Artist Index page",
     "More genres button label ({n})",
     "Show {n} more genres"
   ],
   [
     "js.mx.sort.az",
-    "Music Index page",
+    "Artist Index page",
     "Sort: A to Z",
     "Name A–Z"
   ],
   [
     "js.mx.sort.za",
-    "Music Index page",
+    "Artist Index page",
     "Sort: Z to A",
     "Name Z–A"
   ],
   [
     "js.mx.sort.gen",
-    "Music Index page",
+    "Artist Index page",
     "Sort: most genres",
     "Most genres"
   ],
   [
     "js.mx.sort.genl",
-    "Music Index page",
+    "Artist Index page",
     "Sort: fewest genres",
     "Fewest genres"
   ],
   [
     "js.mx.sort.radio",
-    "Music Index page",
+    "Artist Index page",
     "Sort: Furry Radio first",
     "Furry Radio first"
   ],
   [
     "js.mx.sort.plat",
-    "Music Index page",
+    "Artist Index page",
     "Sort: most platforms",
     "Most platforms"
   ],
   [
     "js.mx.sort.upd",
-    "Music Index page",
+    "Artist Index page",
     "Sort: recently updated",
     "Recently updated"
   ],
   [
     "js.mx.count.of",
-    "Music Index page",
+    "Artist Index page",
     "Result count ({n}, {total})",
     "{n} of {total}"
   ],
   [
     "js.mx.count.all",
-    "Music Index page",
+    "Artist Index page",
     "Artist count ({total})",
     "{total} artists"
   ],
   [
     "js.mx.show.one",
-    "Music Index page",
+    "Artist Index page",
     "Show results button, one ({n})",
     "Show {n} artist"
   ],
   [
     "js.mx.show.many",
-    "Music Index page",
+    "Artist Index page",
     "Show results button, many ({n})",
     "Show {n} artists"
   ],
   [
     "js.mx.removefilter",
-    "Music Index page",
+    "Artist Index page",
     "Remove filter label ({name})",
     "Remove filter {name}"
   ],
   [
     "js.sub.hint.user",
-    "Music Index page",
+    "Artist Index page",
     "Link box hint: username or link",
     "Username or link"
   ],
   [
     "js.sub.hint.artist",
-    "Music Index page",
+    "Artist Index page",
     "Link box hint: artist link",
     "Artist link"
   ],
   [
     "js.sub.hint.handle",
-    "Music Index page",
+    "Artist Index page",
     "Link box hint: handle or link",
     "@handle or link"
   ],
   [
     "js.sub.hint.web",
-    "Music Index page",
+    "Artist Index page",
     "Link box hint: website",
     "yoursite.com"
   ],
   [
     "js.sub.hint.bsky",
-    "Music Index page",
+    "Artist Index page",
     "Link box hint: Bluesky",
     "name.bsky.social or link"
   ],
   [
     "js.blocked.reason",
-    "Music Index page",
+    "Artist Index page",
     "Blacklisted notice with a reason",
     "Artist Blacklisted - Reason: "
   ],
   [
     "js.blocked",
-    "Music Index page",
+    "Artist Index page",
     "Blacklisted notice",
     "Artist Blacklisted"
   ],
   [
     "js.sub.title",
-    "Music Index page",
+    "Artist Index page",
     "Request form title",
     "Request"
   ],
   [
     "js.sub.name",
-    "Music Index page",
+    "Artist Index page",
     "Request form: artist name",
     "Artist name"
   ],
   [
     "js.sub.genres",
-    "Music Index page",
+    "Artist Index page",
     "Request form: genres",
     "Genres (separate with commas)"
   ],
   [
     "js.sub.genres.ph",
-    "Music Index page",
+    "Artist Index page",
     "Request form: genres example",
     "e.g. Electronic, Ambient"
   ],
   [
     "js.sub.genre.add",
-    "Music Index page",
+    "Artist Index page",
     "Request form: add genre tag",
     "+ Genre"
   ],
   [
     "js.sub.links",
-    "Music Index page",
+    "Artist Index page",
     "Request form: music links",
     "Music links"
   ],
   [
     "js.sub.web",
-    "Music Index page",
+    "Artist Index page",
     "Request form: website",
     "Website address (optional)"
   ],
   [
     "js.sub.social",
-    "Music Index page",
+    "Artist Index page",
     "Request form: social media",
     "Social media (optional)"
   ],
   [
     "js.sub.note",
-    "Music Index page",
+    "Artist Index page",
     "Request form: anything else",
     "Anything else? (optional)"
   ],
   [
     "js.sub.send",
-    "Music Index page",
+    "Artist Index page",
     "Request form: send button",
     "Send"
   ],
   [
     "js.sub.cancel",
-    "Music Index page",
+    "Artist Index page",
     "Request form: cancel button",
     "Cancel"
   ],
   [
     "js.sub.done.a",
-    "Music Index page",
+    "Artist Index page",
     "Request sent title: first word",
     "Request "
   ],
   [
     "js.sub.done.b",
-    "Music Index page",
+    "Artist Index page",
     "Request sent title: gradient word",
     "sent!"
   ],
   [
     "js.sub.done.edit",
-    "Music Index page",
+    "Artist Index page",
     "Request sent message, edit ({name})",
     "Thanks, if everything checks out the changes will show up on {name}'s card!"
   ],
   [
     "js.sub.done.new",
-    "Music Index page",
+    "Artist Index page",
     "Request sent message, new artist",
     "Thanks, if everything checks out you'll be added to the index!"
   ],
   [
     "js.sub.e.name",
-    "Music Index page",
+    "Artist Index page",
     "Request form error: no name",
     "Please add your artist name."
   ],
   [
     "js.sub.e.genre",
-    "Music Index page",
+    "Artist Index page",
     "Request form error: no genre",
     "Please add at least one genre."
   ],
   [
     "js.sub.e.link.edit",
-    "Music Index page",
+    "Artist Index page",
     "Request form error: no change",
     "Please add a link or change the genres."
   ],
   [
     "js.sub.e.link",
-    "Music Index page",
+    "Artist Index page",
     "Request form error: no link",
     "Please add at least one link to your music."
   ],
   [
     "js.sub.e.wait",
-    "Music Index page",
+    "Artist Index page",
     "Request form error: wait ({n} seconds)",
     "Please wait {n}s before sending another submission."
   ],
   [
     "js.sub.e.file",
-    "Music Index page",
+    "Artist Index page",
     "Request form error: offline copy",
     "Submissions only work on the live site."
   ],
   [
     "js.sending",
-    "Music Index page",
+    "Artist Index page",
     "Sending... button text",
     "Sending..."
   ],
   [
     "js.sub.e.later",
-    "Music Index page",
+    "Artist Index page",
     "Request form error: try later",
     "Couldn't send your submission. Try again later."
   ],
   [
     "js.sub.e.net",
-    "Music Index page",
+    "Artist Index page",
     "Request form error: connection",
     "Couldn't send your submission. Check your connection and try again."
   ],
@@ -481,103 +481,103 @@
   ],
   [
     "js.td.title",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form title",
     "Request takedown"
   ],
   [
     "js.td.user",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: username label",
     "Username"
   ],
   [
     "js.td.user.ph",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: username placeholder",
     "Artist name or username"
   ],
   [
     "js.td.reason",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: reason label",
     "Reason for takedown"
   ],
   [
     "js.td.reason.ph",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: reason placeholder",
     "Why should this be taken down?"
   ],
   [
     "js.td.proof",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: proof label",
     "Proof of ownership (image)"
   ],
   [
     "js.td.proof.pick",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: proof of ownership button",
     "Proof of ownership"
   ],
   [
     "js.td.proof.none",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: no image chosen",
     "No image chosen"
   ],
   [
     "js.td.proof.clear",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: remove image (screen reader)",
     "Remove image"
   ],
   [
     "js.td.send",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: send button",
     "Send request"
   ],
   [
     "js.td.e.user",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: username missing",
     "Please add a username."
   ],
   [
     "js.td.e.reason",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: reason missing",
     "Please add a reason for the takedown."
   ],
   [
     "js.td.e.type",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: wrong image type",
     "The proof has to be a PNG, JPG, WebP or GIF image."
   ],
   [
     "js.td.e.size",
-    "Music Index page",
+    "Artist Index page",
     "Takedown form: image too big",
     "That image is too big (4 MB max)."
   ],
   [
     "js.td.done.a",
-    "Music Index page",
+    "Artist Index page",
     "Takedown sent title, first part",
     "Request "
   ],
   [
     "js.td.done.b",
-    "Music Index page",
+    "Artist Index page",
     "Takedown sent title, second part (colour)",
     "sent!"
   ],
   [
     "js.td.done.msg",
-    "Music Index page",
+    "Artist Index page",
     "Takedown sent message",
     "Thanks, your takedown request will be reviewed."
   ]

@@ -320,7 +320,7 @@
         pbtn[q].textContent = q;
         pbtn[q].classList.toggle("typed", t);
         pbtn[q].classList.toggle("empty", !h && !t);
-        pbtn[q].setAttribute("aria-label", q + (h ? ", already in the Music Index" : "") + (t ? ", new link added" : ""));
+        pbtn[q].setAttribute("aria-label", q + (h ? ", already in the Artist Index" : "") + (t ? ", new link added" : ""));
         pin[q].placeholder = h || p[1];
       });
     }

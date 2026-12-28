@@ -2,7 +2,7 @@
 // Saved in R2 as spotlight.json: { "tz": "America/Los_Angeles", "queue": [{ id, name, start, label, artist, picture }] }.
 //   start    the day (YYYY-MM-DD, in tz) the artist goes live; it stays live until the next entry's day
 //   label    optional: the text after "Artist spotlight ·" (blank = the month of start, e.g. "December 2026")
-//   artist   optional: the Music Index artist whose card the spotlight's button opens (the index's own spelling; blank = the name)
+//   artist   optional: the Artist Index artist whose card the spotlight's button opens (the index's own spelling; blank = the name)
 //   picture  (legacy, no longer chosen in the admin panel) a file kept in R2 at o/assets/spotlight/<name> (served by admin.js like any swapped file)
 // The picture shown is the artist card's own picture (its custom picture link, else its Spotify picture), looked up by `artist` (or the name).
 // With no entry live yet (nothing queued, or every entry starts in the future) the page shows the Spotlight texts from the Text tab.
@@ -197,7 +197,7 @@ export async function saveSpotlight(env, body, ctx) {
     let artist = oneLine(raw.artist, MAX_NAME + 1);
     if (artist) {
       const row = (await liveRows(env, ctx && ctx.url)).get(artist.toLowerCase());
-      if (!row) return { error: "That artist isn't in the Music Index.", status: 400 };
+      if (!row) return { error: "That artist isn't in the Artist Index.", status: 400 };
       artist = row[0];
     }
     if (!name) return { error: "The artist needs a name.", status: 400 };

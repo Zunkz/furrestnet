@@ -1,4 +1,4 @@
-// Music Index artists: add / remove / edit from the admin panel (Artists tab).
+// Artist Index artists: add / remove / edit from the admin panel (Artists tab).
 // The shipped list stays in public/js/data/artists.js. Edits are kept in R2 (artists.json) as
 //   { added: [ [name, genres, platforms, onRadio?, spotifyId?], ... ], removed: [ "artist name", ... ] }
 // and the Worker appends a few lines to artists.js as it serves it, so the page sees the edited list straight away.
@@ -8,7 +8,7 @@ import { blockChecker, withReason } from "./blocklist.js";
 
 const KEY = "artists.json";
 const UPDATED_KEY = "artist-updated.json"; // { "lower-case name": "YYYY-MM-DDTHH:MM:SS.mmmZ" }: when each artist's entry was last added or changed (drives "Recently updated" sorting). Older entries may be just "YYYY-MM-DD".
-const DATES_KEY = "artist-dates.json"; // { "lower-case name": "YYYY-MM-DD" }: the day each artist was added (drives the "New" tag on the Music Index)
+const DATES_KEY = "artist-dates.json"; // { "lower-case name": "YYYY-MM-DD" }: the day each artist was added (drives the "New" tag on the Artist Index)
 export const PLATS = ["Bandcamp", "Spotify", "SoundCloud", "YouTube", "Apple Music", "Tidal", "Mixcloud"];
 // Social accounts shown on the artist's profile pop-up. They live in the same "links" object as the platform links ({ "Bluesky": "https://bsky.app/profile/...", "Twitter": "https://x.com/...", "Instagram": "https://www.instagram.com/..." }).
 export const SOCIALS = ["Bluesky", "Twitter", "Instagram"];
@@ -321,7 +321,7 @@ export async function addArtist(env, url, row, ctx) {
   const ed = await loadArtists(env, true);
   const hit = (await blockChecker(env, true))(c.row[0]);
   if (hit) return { error: `${c.row[0]} is on the blacklist${withReason(hit)}. Remove it from the blacklist (Artists > Blacklist) first if you want to add it.`, status: 403 };
-  if ((await liveNames(env, url)).has(lc(c.row[0]))) return { error: `${c.row[0]} is already in the Music Index.`, status: 409 };
+  if ((await liveNames(env, url)).has(lc(c.row[0]))) return { error: `${c.row[0]} is already in the Artist Index.`, status: 409 };
   if (ed.added.length >= MAX_ADDED) return { error: "The list of added artists is full.", status: 400 };
   const next = { added: [...ed.added, c.row], removed: ed.removed };
   await env.ASSET_STORE.put(KEY, JSON.stringify(next), { httpMetadata: { contentType: "application/json" } });
@@ -338,7 +338,7 @@ export async function addArtist(env, url, row, ctx) {
 export async function updateArtist(env, url, offered, edited, ctx, clearGenres) {
   const ed = await loadArtists(env, true);
   const cur = (await liveRows(env, url)).get(lc(offered[0]));
-  if (!cur) return { error: `${offered[0]} isn't in the Music Index any more.`, status: 404 };
+  if (!cur) return { error: `${offered[0]} isn't in the Artist Index any more.`, status: 404 };
   let row, fresh, replaced = [], genresDone = false;
   if (edited) {
     const c = cleanRow(edited);

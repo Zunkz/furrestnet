@@ -3,8 +3,8 @@
 Go to `https://your-site/admin` and log in. The main tabs are:
 
 - **Text**: change the wording on the site (headings, menu, rules, buttons, the artist spotlight, form hints, the page title and description) and where its buttons link to. Edit the boxes, press **Save changes**, and it is live straight away.
-- **Artists**: add, edit or remove artists in the Music Index. Changes are staged until you press **Save changes**, then they are live straight away.
-- **Artists > Artist Requests**: artists who used the **Request** button on the Music Index page wait here for review. **Approve** adds them to the index straight away, **Reject** removes them from the queue.
+- **Artists**: add, edit or remove artists in the Artist Index. Changes are staged until you press **Save changes**, then they are live straight away.
+- **Artists > Artist Requests**: artists who used the **Request** button on the Artist Index page wait here for review. **Approve** adds them to the index straight away, **Reject** removes them from the queue.
 - **Images & fonts**: replace any logo, icon, font or cover sheet. Also live straight away.
 - **Radio menus**: the options in the dropdowns on the Radio page's Spotify and YouTube Music buttons (name, small text, link; up to 12 each). Until you add some, each dropdown has one option, *Open playlist*, using the button's link from the Text tab. **Turn off dropdown** makes the button a plain link again. Saved as `menus.json` in the same bucket, live within about 15 seconds.
 - **Theme**: switch the whole site between **Standard** and **Snow** (colours, logo, falling snow, first song). One click, live straight away, and the admin panel changes colour with it. See `docs/themes.md`.
@@ -25,7 +25,7 @@ No rebuild, no redeploy for either.
 - **Original** on a box (or typing the original text back in) removes the edit for that spot.
 - Put `{{double braces}}` around words in a heading to give them the gradient colour (e.g. `Furry {{Radio}}`).
 - Links must start with `https://` (or `mailto:`); anything else is refused.
-- Not editable from here: text the site's JavaScript writes itself (the request form's success/error messages, "Loading artists…", the "Now playing" labels) and the artists and genres in the Music Index (those come from `js/data/artists.js`).
+- Not editable from here: text the site's JavaScript writes itself (the request form's success/error messages, "Loading artists…", the "Now playing" labels) and the artists and genres in the Artist Index (those come from `js/data/artists.js`).
 - `run_worker_first` now covers every page (only `css/` and `js/` skip the Worker), so page views count toward Workers requests.
 
 ### Making more text editable
@@ -35,7 +35,7 @@ No rebuild, no redeploy for either.
 
 ## Finding gaps and filling them in (Artists tab)
 - The bar above the list shows how many artists are complete (genres, a platform, a Spotify ID) and has a button per gap that filters the list to it.
-- **Paste names:** one artist per line, or a Spotify playlist link. Preview splits them into new, look-alikes (e.g. `r u s s e l b u c k` vs `RUSSELBUCK`) and possible two-artist credits; only the new ones are ticked.
+- **Paste names:** one artist per line. **Import** takes a Spotify playlist link (only the first artist on each track) or a CSV / JSON file. Preview splits them into new, look-alikes (e.g. `r u s s e l b u c k` vs `RUSSELBUCK`) and possible two-artist credits; only the new ones are ticked.
 - **MusicBrainz links** (button above the list): does what `tools/fill-genres.py` does, from the panel. It looks up every artist with a blank genre or link (Spotify, Bandcamp, SoundCloud, YouTube, Apple Music, Tidal, Mixcloud), about 2 seconds each, so keep the tab open (about 45 minutes for ~1,300 artists). Answers are remembered in your browser for 60 days, so Stop / Continue and reloads pick up where they left off. Results are split into *backed up* (ticked) and *not backed up* (unticked, with a MusicBrainz link to check). Names shared by several MusicBrainz artists are skipped. Tick, **Stage ticked**, then **Save changes**. Only blanks are filled.
 - **Profile pictures & songs** (button above the list): fills the artist profile pop-up that opens when you click a card, or from a shared `?artist=Name` link. For every artist with a Spotify ID it fetches their Spotify picture and four songs (Spotify no longer offers a "top tracks" call, so these are the best-matching tracks from a search, or their latest releases if none). Needs the same Spotify keys as Find Spotify IDs. Results are saved as it runs, not staged. Artists without a Spotify ID still get a profile with their genres and links, just no picture or songs.
 - **Select artists, then:** **Suggest genres & links** (MusicBrainz, 40 at a time, blanks only) or **Find Spotify IDs** (Spotify search, 100 at a time; if several artists share the name it's left unticked, with a link to check).
@@ -44,7 +44,7 @@ No rebuild, no redeploy for either.
 
 ## How artist editing works
 - The shipped list stays in `public/js/data/artists.js`. Your changes are saved in the R2 bucket as `artists.json` (what you added, and the names you removed).
-- When a visitor loads the Music Index, the Worker serves `js/data/artists.js` with those changes applied. With no changes it serves the original file untouched.
+- When a visitor loads the Artist Index, the Worker serves `js/data/artists.js` with those changes applied. With no changes it serves the original file untouched.
 - **Add artist** takes a name, genres (comma separated; saved in capitals like the rest), the platforms they are on and whether they play on Furry Radio (the star).
 - Every artist's **Find on** links (on their profile pop-up) list all the platforms. In the admin, all platforms start ticked; **untick** one to hide it from that artist's menu (its link is kept); the Socials & website boxes have the same tick box. To hide platforms on many artists at once, select them and use the **Platforms** row in the bulk bar (it also has Bluesky, Twitter, Instagram and Website): **Hide ticked** / **Show ticked**; **Undo bulk change** (next to Discard) steps them back. Unticking all six removes the Find on button for that artist. In `artists.js` the hidden platforms are the 7th value on the line, e.g. `["Name", "GENRES", "Bandcamp", 0, "", {}, ["YouTube", "Mixcloud"]]`.
 - Next to each platform (Bandcamp, Spotify, YouTube, Apple Music, SoundCloud, Mixcloud) you can paste a direct link to the artist's page (for Spotify, the artist link; it is stored as the artist ID). In the "Find on…" menu that platform then opens the artist directly (with a coloured outline) instead of searching for the name. Ticked platforms without a link still search. In `artists.js` these live as a 6th value on the artist's line: `["Name", "GENRES", "Bandcamp", 0, "", {"Bandcamp": "https://…"}]`; the 4th value is the radio star (1/0) and the 5th the Spotify ID (or empty).
@@ -58,7 +58,7 @@ No rebuild, no redeploy for either.
 - **Import…:** takes a CSV (columns `name`, `genres`, `platforms`, `furry_radio`, `spotify`, `link_bandcamp`, `link_youtube`, `link_apple_music`, `link_soundcloud`, `link_tidal`, `link_mixcloud`, `hidden_platforms`; only `name` is required) or JSON (the Export JSON shape). It shows what is new, what differs from existing artists and what was skipped. New artists are staged; existing ones are only updated if you tick the box. Then press **Save changes**.
 
 ## How artist submissions work
-- The Music Index page has a **Request** button next to the artist count. It opens a form: artist name, genres, links (at least one), and an optional note. The button's wording can be changed in the Text tab.
+- The Artist Index page has a **Request** button next to the artist count. It opens a form: artist name, genres, links (at least one), and an optional note. The button's wording can be changed in the Text tab.
 - The form is laid out like the artist pop-up: the name plate, the music links and social media (Bluesky, Twitter, Instagram, Website) beside the picture, genre tags under it. **Song/Album** boxes are four song plates at the bottom, each with its own song, album or playlist link (Spotify, YouTube, Bandcamp, SoundCloud, Apple Music, Tidal or Mixcloud). For an artist already in the index the boxes start filled with their current songs. If the songs in the boxes differ from those, approving the request replaces every song on the pop-up (admin-added ones too) with exactly what is in the boxes, so clearing a box removes that song; if they are unchanged, the songs are left alone. For a new artist the tracks go on the pop-up as sent (titles are read from the links). The form posts to `/api/submit`. The Worker checks it (https links only, YouTube/Spotify/Apple Music/SoundCloud/Mixcloud links must point at that service, names already in the index or already in the queue are refused) and saves it in the R2 bucket as `submissions.json`. The queue holds at most 100 entries.
 - Submitters can't set the Furry Radio star or hide platforms; you can still do that afterwards with **Edit** in the Artists tab.
 - **Approve** adds the artist to `artists.json` (the same list the Artists tab edits), so they are live straight away, and removes the entry from the queue. Look at the links in the entry first to check they're really the artist's: Bandcamp links can be any address because artists use their own domains.
@@ -110,4 +110,4 @@ The Worker counts page views (HTML pages only, bots skipped) plus song-request a
 
 ## Takedown requests
 
-The **Request takedown** button on the Music Index page opens a form (username and reason are required, a proof image up to 4 MB is optional). Requests show up in **Artists > Takedown Requests** with the proof image; **Clear request** removes the entry and its image. They are stored in the same R2 bucket as the artist requests (`takedowns.json` and `takedown-proofs/`), so no new setup is needed.
+The **Request takedown** button on the Artist Index page opens a form (username and reason are required, a proof image up to 4 MB is optional). Requests show up in **Artists > Takedown Requests** with the proof image; **Clear request** removes the entry and its image. They are stored in the same R2 bucket as the artist requests (`takedowns.json` and `takedown-proofs/`), so no new setup is needed.

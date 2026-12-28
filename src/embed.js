@@ -79,7 +79,7 @@ export async function addEmbed(res, request, env) {
         if (!row) { const sq = slugOf(q); if (sq) for (const r of rows.values()) if (slugOf(r[0]) === sq) { row = r; break; } }
         if (row) {
           const name = row[0];
-          title = name + " \u00b7 Furry Music Index";
+          title = name + " \u00b7 Furry Artist Index";
           desc = ""; noDesc = true; // no description under the title: the banner already shows the genres
           link = origin + "/" + artistPathOf(name);
           const stamp = await bannerStamp(env, name);

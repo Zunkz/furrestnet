@@ -17,7 +17,7 @@ export const GROUPS = [
     "page": "/rules"
   },
   {
-    "name": "Music Index page",
+    "name": "Artist Index page",
     "page": "/music/index/"
   },
   {
@@ -190,8 +190,8 @@ export const TEXTS = [
     "key": "radio.btn.index",
     "kind": "text",
     "group": "Radio page",
-    "label": "Music Index button: text",
-    "default": "Music Index"
+    "label": "Artist Index button: text",
+    "default": "Artist Index"
   },
   {
     "key": "radio.btn.events",
@@ -234,7 +234,7 @@ export const TEXTS = [
     "kind": "text",
     "group": "Radio page",
     "label": "Request button: text",
-    "default": "Furry Radio Requests"
+    "default": "Request a song"
   },
   {
     "key": "radio.req.title",
@@ -510,135 +510,135 @@ export const TEXTS = [
   {
     "key": "music.title",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Main heading",
-    "default": "Furry {{Music}} Index",
+    "default": "Furry {{Artist}} Index",
     "gradient": true,
-    "hint": "Wrap words in {{double braces}} for the gradient colour, e.g. Furry {{Music}} Index"
+    "hint": "Wrap words in {{double braces}} for the gradient colour, e.g. Furry {{Artist}} Index"
   },
   {
     "key": "music.credit.label3",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Credit 3: label",
     "default": "Source:"
   },
   {
     "key": "music.credit3",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Credit 3: name",
     "default": "MusicBrainz"
   },
   {
     "key": "music.takedown.btn",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request takedown button (next to the credit)",
     "default": "Request takedown"
   },
   {
     "key": "music.submit.btn",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request button (next to the artist count)",
     "default": "Request"
   },
   {
     "key": "music.random",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Random artist button",
     "default": "Random"
   },
   {
     "key": "music.search",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Search box hint",
     "default": "Search artists or genres"
   },
   {
     "key": "music.filter",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Filter button",
     "default": "Filter"
   },
   {
     "key": "music.matchany",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Filter: Match any",
     "default": "Match any"
   },
   {
     "key": "music.matchall",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Filter: Match all",
     "default": "Match all"
   },
   {
     "key": "music.genresearch",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Filter: genre search hint",
     "default": "Find a genre"
   },
   {
     "key": "music.clear",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Filter: Clear all",
     "default": "Clear all"
   },
   {
     "key": "music.fh.sort",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Filter section: Sort by",
     "default": "Sort by"
   },
   {
     "key": "music.fh.radio",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Filter section: Extra",
     "default": "Extra"
   },
   {
     "key": "music.fh.plat",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Filter section: Platform",
     "default": "Platform"
   },
   {
     "key": "music.fh.genre",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Filter section: Genre",
     "default": "Genre"
   },
   {
     "key": "music.nogenres",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Filter: no genres message",
     "default": "No genres match."
   },
   {
     "key": "music.showartists",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Filter: Show artists button",
     "default": "Show artists"
   },
   {
     "key": "js.mx.loadfail",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Artist list failed to load",
     "default": "Could not load the artist list.",
     "js": true
@@ -646,7 +646,7 @@ export const TEXTS = [
   {
     "key": "js.mx.loading",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Artist list loading",
     "default": "Loading artists…",
     "js": true
@@ -654,7 +654,7 @@ export const TEXTS = [
   {
     "key": "js.mx.empty",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "No search results",
     "default": "No artists match your search.",
     "js": true
@@ -662,7 +662,7 @@ export const TEXTS = [
   {
     "key": "js.mx.new",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "New badge",
     "default": "New",
     "js": true
@@ -670,7 +670,7 @@ export const TEXTS = [
   {
     "key": "js.mx.new.title",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "New badge tooltip",
     "default": "Added recently",
     "js": true
@@ -678,7 +678,7 @@ export const TEXTS = [
   {
     "key": "js.mx.spot",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Spotlight badge",
     "default": "Spotlight",
     "js": true
@@ -686,7 +686,7 @@ export const TEXTS = [
   {
     "key": "js.mx.share",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Share button tooltip",
     "default": "Copy link to this artist",
     "js": true
@@ -694,7 +694,7 @@ export const TEXTS = [
   {
     "key": "js.mx.share.aria",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Share button label ({name})",
     "default": "Copy link to {name}",
     "js": true
@@ -702,7 +702,7 @@ export const TEXTS = [
   {
     "key": "js.mx.radio",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Furry Radio star label",
     "default": "Furry Radio",
     "js": true
@@ -710,7 +710,7 @@ export const TEXTS = [
   {
     "key": "js.mx.moregenres",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "More genres label",
     "default": "More genres",
     "js": true
@@ -718,7 +718,7 @@ export const TEXTS = [
   {
     "key": "js.mx.open.spotify",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Spotify link label ({name})",
     "default": "Open {name} on Spotify",
     "js": true
@@ -726,7 +726,7 @@ export const TEXTS = [
   {
     "key": "js.mx.open.other",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Platform link label ({name}, {platform})",
     "default": "Open {name} on {platform}",
     "js": true
@@ -734,7 +734,7 @@ export const TEXTS = [
   {
     "key": "js.close",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Close button label",
     "default": "Close",
     "js": true
@@ -742,7 +742,7 @@ export const TEXTS = [
   {
     "key": "js.mx.website",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Website button tooltip",
     "default": "Website",
     "js": true
@@ -750,7 +750,7 @@ export const TEXTS = [
   {
     "key": "js.mx.findon",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Platform links label",
     "default": "Find on",
     "js": true
@@ -758,7 +758,7 @@ export const TEXTS = [
   {
     "key": "js.mx.social",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Social links label",
     "default": "Social media",
     "js": true
@@ -766,7 +766,7 @@ export const TEXTS = [
   {
     "key": "js.mx.releases",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Profile: albums heading",
     "default": "Latest releases",
     "js": true
@@ -774,7 +774,7 @@ export const TEXTS = [
   {
     "key": "js.mx.songs",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Profile: songs heading",
     "default": "Top Songs",
     "js": true
@@ -782,7 +782,7 @@ export const TEXTS = [
   {
     "key": "js.mx.social.link",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Social link label ({name}, {platform})",
     "default": "{name} on {platform}",
     "js": true
@@ -790,7 +790,7 @@ export const TEXTS = [
   {
     "key": "js.mx.web.aria",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Website button label ({name})",
     "default": "{name}'s website",
     "js": true
@@ -798,7 +798,7 @@ export const TEXTS = [
   {
     "key": "js.mx.copied",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Link copied message ({name})",
     "default": "Link to {name} copied",
     "js": true
@@ -806,7 +806,7 @@ export const TEXTS = [
   {
     "key": "js.mx.showmore",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "More genres button label ({n})",
     "default": "Show {n} more genres",
     "js": true
@@ -814,7 +814,7 @@ export const TEXTS = [
   {
     "key": "js.mx.sort.az",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Sort: A to Z",
     "default": "Name A–Z",
     "js": true
@@ -822,7 +822,7 @@ export const TEXTS = [
   {
     "key": "js.mx.sort.za",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Sort: Z to A",
     "default": "Name Z–A",
     "js": true
@@ -830,7 +830,7 @@ export const TEXTS = [
   {
     "key": "js.mx.sort.gen",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Sort: most genres",
     "default": "Most genres",
     "js": true
@@ -838,7 +838,7 @@ export const TEXTS = [
   {
     "key": "js.mx.sort.genl",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Sort: fewest genres",
     "default": "Fewest genres",
     "js": true
@@ -846,7 +846,7 @@ export const TEXTS = [
   {
     "key": "js.mx.sort.radio",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Sort: Furry Radio first",
     "default": "Furry Radio first",
     "js": true
@@ -854,7 +854,7 @@ export const TEXTS = [
   {
     "key": "js.mx.sort.plat",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Sort: most platforms",
     "default": "Most platforms",
     "js": true
@@ -862,7 +862,7 @@ export const TEXTS = [
   {
     "key": "js.mx.sort.upd",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Sort: recently updated",
     "default": "Recently updated",
     "js": true
@@ -870,7 +870,7 @@ export const TEXTS = [
   {
     "key": "js.mx.count.of",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Result count ({n}, {total})",
     "default": "{n} of {total}",
     "js": true
@@ -878,7 +878,7 @@ export const TEXTS = [
   {
     "key": "js.mx.count.all",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Artist count ({total})",
     "default": "{total} artists",
     "js": true
@@ -886,7 +886,7 @@ export const TEXTS = [
   {
     "key": "js.mx.show.one",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Show results button, one ({n})",
     "default": "Show {n} artist",
     "js": true
@@ -894,7 +894,7 @@ export const TEXTS = [
   {
     "key": "js.mx.show.many",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Show results button, many ({n})",
     "default": "Show {n} artists",
     "js": true
@@ -902,7 +902,7 @@ export const TEXTS = [
   {
     "key": "js.mx.removefilter",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Remove filter label ({name})",
     "default": "Remove filter {name}",
     "js": true
@@ -910,7 +910,7 @@ export const TEXTS = [
   {
     "key": "js.sub.hint.user",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Link box hint: username or link",
     "default": "Username or link",
     "js": true
@@ -918,7 +918,7 @@ export const TEXTS = [
   {
     "key": "js.sub.hint.artist",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Link box hint: artist link",
     "default": "Artist link",
     "js": true
@@ -926,7 +926,7 @@ export const TEXTS = [
   {
     "key": "js.sub.hint.handle",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Link box hint: handle or link",
     "default": "@handle or link",
     "js": true
@@ -934,7 +934,7 @@ export const TEXTS = [
   {
     "key": "js.sub.hint.web",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Link box hint: website",
     "default": "yoursite.com",
     "js": true
@@ -942,7 +942,7 @@ export const TEXTS = [
   {
     "key": "js.sub.hint.bsky",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Link box hint: Bluesky",
     "default": "name.bsky.social or link",
     "js": true
@@ -950,7 +950,7 @@ export const TEXTS = [
   {
     "key": "js.blocked.reason",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Blacklisted notice with a reason",
     "default": "Artist Blacklisted - Reason: ",
     "js": true
@@ -958,7 +958,7 @@ export const TEXTS = [
   {
     "key": "js.blocked",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Blacklisted notice",
     "default": "Artist Blacklisted",
     "js": true
@@ -966,7 +966,7 @@ export const TEXTS = [
   {
     "key": "js.sub.title",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form title",
     "default": "Request",
     "js": true
@@ -974,7 +974,7 @@ export const TEXTS = [
   {
     "key": "js.sub.name",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form: artist name",
     "default": "Artist name",
     "js": true
@@ -982,7 +982,7 @@ export const TEXTS = [
   {
     "key": "js.sub.genres",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form: genres",
     "default": "Genres (separate with commas)",
     "js": true
@@ -990,7 +990,7 @@ export const TEXTS = [
   {
     "key": "js.sub.genres.ph",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form: genres example",
     "default": "e.g. Electronic, Ambient",
     "js": true
@@ -998,7 +998,7 @@ export const TEXTS = [
   {
     "key": "js.sub.genre.add",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form: add genre tag",
     "default": "+ Genre",
     "js": true
@@ -1006,7 +1006,7 @@ export const TEXTS = [
   {
     "key": "js.sub.links",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form: music links",
     "default": "Music links",
     "js": true
@@ -1014,7 +1014,7 @@ export const TEXTS = [
   {
     "key": "js.sub.web",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form: website",
     "default": "Website address (optional)",
     "js": true
@@ -1022,7 +1022,7 @@ export const TEXTS = [
   {
     "key": "js.sub.social",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form: social media",
     "default": "Social media (optional)",
     "js": true
@@ -1030,7 +1030,7 @@ export const TEXTS = [
   {
     "key": "js.sub.note",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form: anything else",
     "default": "Anything else? (optional)",
     "js": true
@@ -1038,7 +1038,7 @@ export const TEXTS = [
   {
     "key": "js.sub.send",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form: send button",
     "default": "Send",
     "js": true
@@ -1046,7 +1046,7 @@ export const TEXTS = [
   {
     "key": "js.sub.cancel",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form: cancel button",
     "default": "Cancel",
     "js": true
@@ -1054,7 +1054,7 @@ export const TEXTS = [
   {
     "key": "js.sub.done.a",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request sent title: first word",
     "default": "Request ",
     "js": true
@@ -1062,7 +1062,7 @@ export const TEXTS = [
   {
     "key": "js.sub.done.b",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request sent title: gradient word",
     "default": "sent!",
     "js": true
@@ -1070,7 +1070,7 @@ export const TEXTS = [
   {
     "key": "js.sub.done.edit",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request sent message, edit ({name})",
     "default": "Thanks, if everything checks out the changes will show up on {name}'s card!",
     "js": true,
@@ -1079,7 +1079,7 @@ export const TEXTS = [
   {
     "key": "js.sub.done.new",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request sent message, new artist",
     "default": "Thanks, if everything checks out you'll be added to the index!",
     "js": true
@@ -1087,7 +1087,7 @@ export const TEXTS = [
   {
     "key": "js.sub.e.name",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form error: no name",
     "default": "Please add your artist name.",
     "js": true
@@ -1095,7 +1095,7 @@ export const TEXTS = [
   {
     "key": "js.sub.e.genre",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form error: no genre",
     "default": "Please add at least one genre.",
     "js": true
@@ -1103,7 +1103,7 @@ export const TEXTS = [
   {
     "key": "js.sub.e.link.edit",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form error: no change",
     "default": "Please add a link or change the genres.",
     "js": true
@@ -1111,7 +1111,7 @@ export const TEXTS = [
   {
     "key": "js.sub.e.link",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form error: no link",
     "default": "Please add at least one link to your music.",
     "js": true
@@ -1119,7 +1119,7 @@ export const TEXTS = [
   {
     "key": "js.sub.e.wait",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form error: wait ({n} seconds)",
     "default": "Please wait {n}s before sending another submission.",
     "js": true
@@ -1127,7 +1127,7 @@ export const TEXTS = [
   {
     "key": "js.sub.e.file",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form error: offline copy",
     "default": "Submissions only work on the live site.",
     "js": true
@@ -1135,7 +1135,7 @@ export const TEXTS = [
   {
     "key": "js.sending",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Sending... button text",
     "default": "Sending...",
     "js": true
@@ -1143,7 +1143,7 @@ export const TEXTS = [
   {
     "key": "js.sub.e.later",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form error: try later",
     "default": "Couldn't send your submission. Try again later.",
     "js": true
@@ -1151,7 +1151,7 @@ export const TEXTS = [
   {
     "key": "js.sub.e.net",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Request form error: connection",
     "default": "Couldn't send your submission. Check your connection and try again.",
     "js": true
@@ -1159,7 +1159,7 @@ export const TEXTS = [
   {
     "key": "js.td.title",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form title",
     "default": "Request takedown",
     "js": true
@@ -1167,7 +1167,7 @@ export const TEXTS = [
   {
     "key": "js.td.user",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: username label",
     "default": "Username",
     "js": true
@@ -1175,7 +1175,7 @@ export const TEXTS = [
   {
     "key": "js.td.user.ph",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: username placeholder",
     "default": "Artist name or username",
     "js": true
@@ -1183,7 +1183,7 @@ export const TEXTS = [
   {
     "key": "js.td.reason",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: reason label",
     "default": "Reason for takedown",
     "js": true
@@ -1191,7 +1191,7 @@ export const TEXTS = [
   {
     "key": "js.td.reason.ph",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: reason placeholder",
     "default": "Why should this be taken down?",
     "js": true
@@ -1199,7 +1199,7 @@ export const TEXTS = [
   {
     "key": "js.td.proof",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: proof label",
     "default": "Proof of ownership (image)",
     "js": true
@@ -1207,7 +1207,7 @@ export const TEXTS = [
   {
     "key": "js.td.proof.pick",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: proof of ownership button",
     "default": "Proof of ownership",
     "js": true
@@ -1215,7 +1215,7 @@ export const TEXTS = [
   {
     "key": "js.td.proof.none",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: no image chosen",
     "default": "No image chosen",
     "js": true
@@ -1223,7 +1223,7 @@ export const TEXTS = [
   {
     "key": "js.td.proof.clear",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: remove image (screen reader)",
     "default": "Remove image",
     "js": true
@@ -1231,7 +1231,7 @@ export const TEXTS = [
   {
     "key": "js.td.send",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: send button",
     "default": "Send request",
     "js": true
@@ -1239,7 +1239,7 @@ export const TEXTS = [
   {
     "key": "js.td.e.user",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: username missing",
     "default": "Please add a username.",
     "js": true
@@ -1247,7 +1247,7 @@ export const TEXTS = [
   {
     "key": "js.td.e.reason",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: reason missing",
     "default": "Please add a reason for the takedown.",
     "js": true
@@ -1255,7 +1255,7 @@ export const TEXTS = [
   {
     "key": "js.td.e.type",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: wrong image type",
     "default": "The proof has to be a PNG, JPG, WebP or GIF image.",
     "js": true
@@ -1263,7 +1263,7 @@ export const TEXTS = [
   {
     "key": "js.td.e.size",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown form: image too big",
     "default": "That image is too big (4 MB max).",
     "js": true
@@ -1271,7 +1271,7 @@ export const TEXTS = [
   {
     "key": "js.td.done.a",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown sent title, first part",
     "default": "Request ",
     "js": true
@@ -1279,7 +1279,7 @@ export const TEXTS = [
   {
     "key": "js.td.done.b",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown sent title, second part (colour)",
     "default": "sent!",
     "js": true
@@ -1287,7 +1287,7 @@ export const TEXTS = [
   {
     "key": "js.td.done.msg",
     "kind": "text",
-    "group": "Music Index page",
+    "group": "Artist Index page",
     "label": "Takedown sent message",
     "default": "Thanks, your takedown request will be reviewed.",
     "js": true

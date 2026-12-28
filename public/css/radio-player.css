@@ -1992,17 +1992,27 @@ html #radio #listen .rlinks .rrow2 .rbtn-req .rico svg { stroke-width: 2.6; }
 /* playlist menus: platform logos and the playlist's note */
 .rmenu-about { display: block; font-size: 13px; opacity: 0.8; overflow-wrap: anywhere; }
 
-/* with three platform buttons, when Request a track has a row to itself, it fills it */
-html body #radio #listen .rlinks:not(.odd) .rrow2 .rbtn-req { grid-column: 1 / -1; width: 100%; }
+/* two rows of three slim buttons: platforms on top, then Events, Request a song and Artist Index (icon left, label beside it) */
+html body #radio #listen .rlinks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; width: min(660px, 100%); max-width: none; }
+html body #radio #listen .rlinks .rbtn { grid-column: span 2; width: auto; min-width: 0; max-width: none; height: 58px; min-height: 0; justify-content: center; gap: 10px; padding: 4px 10px; font-size: 19px; }
+html body #radio #listen .rlinks .rbtn.wide { grid-column: span 3; }
+html body #radio #listen .rlinks .rbtn.full { grid-column: 1 / -1; }
+html body #radio #listen .rlinks .rbtn .rlab { flex: 0 1 auto; margin: 0; text-align: left; letter-spacing: 0.03em; font-size: 1em; line-height: 1.1; white-space: normal; overflow-wrap: normal; }
+html body #radio #listen .rlinks .rbtn .rico { flex: none; width: 26px; height: 26px; margin: 0; }
+html body #radio #listen .rlinks .rbtn .rico.rico-brand { width: 34px; height: 34px; flex: none; }
+html body #radio #listen .rlinks .rarr-go { display: none; }
+@media (min-width: 861px) and (max-width: 1100px) { html body #radio #listen .rlinks .rbtn { gap: 8px; padding: 4px 8px; font-size: 16px; } html body #radio #listen .rlinks .rbtn .rico.rico-brand { width: 28px; height: 28px; } }
+@media (max-width: 640px), (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  html body #radio #listen .rlinks { gap: 10px; }
+  html body #radio #listen .rlinks .rbtn { height: 54px; gap: 6px; padding: 4px 6px; font-size: 14px; }
+  html body #radio #listen .rlinks .rbtn .rico.rico-brand { width: 26px; height: 26px; }
+  html body #radio #listen .rlinks .rbtn .rico:not(.rico-brand), html body #radio #listen .rlinks .rarr { display: none; }
+  html body #radio #listen .rlinks .rbtn .rlab { text-align: center; }
+}
 
 /* Apple Music and SoundCloud buttons: same plate shape as the others, in their own colours */
 #radio #listen .rbtn-applemusic { --c: 250, 88, 106; --q: polygon(2% 0, 100% 6%, 98% 100%, 0 94%); --tilt: 0.8deg; }
 #radio #listen .rbtn-soundcloud { --c: 255, 119, 0; --q: polygon(0 5%, 100% 0, 99% 95%, 1% 100%); --tilt: -0.7deg; }
-
-/* four or five platform buttons add a row, so on short stacked screens the spotlight picture takes the height that is left */
-@media (max-width: 860px) and (max-height: 760px) {
-  html #radio.many #spot .spav { height: clamp(72px, calc(100dvh - 460px), min(52vw, 30dvh)); min-height: 0; }
-}
 
 /* phones: no artist name under the spotlight; the picture opens the artist card instead */
 #spot .spa-pic { display: none; }

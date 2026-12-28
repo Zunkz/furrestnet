@@ -199,15 +199,17 @@ export async function playlistArtists(env, input) {
   const m = /playlist[/:]([A-Za-z0-9]{22})/.exec(input) || /^([A-Za-z0-9]{22})$/.exec(input.trim());
   if (!m) throw Object.assign(new Error("That doesn't look like a Spotify playlist link."), { status: 400 });
   const token = await spotifyToken(env);
-  let next = "https://api.spotify.com/v1/playlists/" + m[1] + "/tracks?limit=100&fields=" + encodeURIComponent("items(track(artists(id,name))),next");
+  // Spotify renamed this call from /tracks to /items in 2026 (and each entry's "track" to "item")
+  let next = "https://api.spotify.com/v1/playlists/" + m[1] + "/items?limit=100";
   const seen = new Set(), artists = [];
   let pages = 0;
   while (next && pages < 10) {
     const r = await fetch(next, { headers: { authorization: "Bearer " + token } });
+    if (r.status === 429) throw Object.assign(new Error("Spotify is rate-limiting. Try again in a minute."), { status: 429 });
     if (!r.ok) throw Object.assign(new Error(r.status === 404 || r.status === 403 ? "Spotify couldn't read that playlist (is it public?)." : "Spotify answered " + r.status), { status: 502 });
     const j = await r.json();
     for (const it of j.items || []) {
-      const a = it.track && it.track.artists && it.track.artists[0];
+      const t = it && (it.item || it.track), a = t && t.artists && t.artists[0];
       if (!a || !a.name) continue;
       const k = a.name.toLowerCase();
       if (seen.has(k)) continue;

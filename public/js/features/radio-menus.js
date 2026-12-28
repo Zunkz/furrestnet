@@ -23,15 +23,18 @@
     a.style.removeProperty("display");
     return true;
   });
-  // an even number of platforms leaves Request a track on a row of its own
-  function fitRow(count) { row.classList.toggle("odd", count % 2 === 1); document.getElementById("radio").classList.toggle("many", count > 3); }
-  fitRow(platforms.length);
+  // platform buttons sit three to a row; one, two or four of them (and the last two of five) are wider, so every row is full
+  function fitRow(list) {
+    var n = list.length;
+    list.forEach(function (a, i) { a.classList.toggle("wide", n === 2 || n === 4 || (n === 5 && i > 2)); a.classList.toggle("full", n === 1); });
+  }
+  fitRow(platforms);
 
   var lists = playlists().filter(function (p) { return !/^\s*furry beats\b/i.test(p.label); });
   if (!lists.length) return;
 
   // The platform buttons: each opens a dropdown of its playlists; with none, the button is hidden.
-  var buttons = [], shown = 0;
+  var buttons = [];
   platforms.forEach(function (a) {
     var id = a.getAttribute("data-menu-id"), own = a.getAttribute("href");
     var items = lists.reduce(function (out, p) {
@@ -40,13 +43,12 @@
       return out;
     }, []);
     if (!items.length) { hide(a); return; }
-    shown++;
     a.href = items[0].url;
     a.items = items;
     a.menuId = id;
     buttons.push(a);
   });
-  fitRow(shown);
+  fitRow(buttons);
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);

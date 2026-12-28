@@ -28,7 +28,7 @@
   function isRelease(e) { return String(e.type || "") === "Song release"; }
   var events = [], now = new Date(), month = new Date(now.getFullYear(), now.getMonth(), 1), day = 0;
   function el(tag, text, parent) { var n = document.createElement(tag); n.textContent = text; parent.appendChild(n); return n; }
-  // Tagged artists: names from the Music Index, shown as cards that open the artist's pop-up
+  // Tagged artists: names from the Artist Index, shown as cards that open the artist's pop-up
   var src = document.currentScript.src, vq = src.indexOf("?") > -1 ? src.slice(src.indexOf("?")) : "";
   var tags = [], pics = {}, waiting = null, prompted = "";
   var input = $("artists"), sug = $("sug"), chips = $("tags");
@@ -66,7 +66,7 @@
       .sort(function (a, b) { return (a.toLowerCase().indexOf(q) - b.toLowerCase().indexOf(q)) || a.length - b.length; })
       .slice(0, 6);
   }
-  // the name being typed, when the Music Index doesn't have it: it can be asked for
+  // the name being typed, when the Artist Index doesn't have it: it can be asked for
   function missing() {
     var n = parts().pop().trim().slice(0, 100);
     var taken = tags.some(function (t) { return t.toLowerCase() === n.toLowerCase(); });
@@ -146,7 +146,7 @@
       b.type = "button"; b.id = "ev-opt-" + i; b.tabIndex = -1;
       b.setAttribute("role", "option");
       var plus = el("span", "+", b); plus.className = "ev-pic"; plus.setAttribute("aria-hidden", "true");
-      el("span", "Not listed? Request \u201c" + ask + "\u201d for the Music Index", b).className = "ev-name";
+      el("span", "Not listed? Request \u201c" + ask + "\u201d for the Artist Index", b).className = "ev-name";
       b.onmousemove = function () { if (active !== i) highlight(i); };
       b.onclick = function () { pick(ask); };
     }
@@ -709,7 +709,7 @@
       input.value = parts().map(function (s) { return s.trim(); }).filter(function (s) { return s && s !== unknown[0]; }).concat(unknown[0]).join(", ");
       prompted = input.value;
       input.focus(); suggest();
-      $("status").textContent = unknown[0] + " isn\u2019t in the Music Index. Request them from the list, or press send again to keep the name as text.";
+      $("status").textContent = unknown[0] + " isn\u2019t in the Artist Index. Request them from the list, or press send again to keep the name as text.";
       return;
     }
     // names typed in full without picking a suggestion are tagged too
