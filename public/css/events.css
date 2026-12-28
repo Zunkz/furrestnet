@@ -510,3 +510,51 @@ html:has(#events.ev-making.on) .view:not(#events){display:none!important}
 .ev-cols>.ev-head{grid-column:1/-1}
 .ev-side{grid-row:2;margin-top:0}
 }
+/* one event's own page: poster banner, calm panel, gold ticket button, big lineup (releases keep their own layout) */
+#events .ev-page>.ev-full:not(.ev-release){--fr:rgb(var(--tc-edge));border-color:var(--fr);border-image:none}
+#events .ev-page>.ev-full:not(.ev-release) .ev-body{position:relative;z-index:1;background:rgba(var(--tc-panel),.7)}
+#events .ev-page>.ev-full:not(.ev-release) .ev-own{background:none;aspect-ratio:4.2/1;-webkit-mask-image:linear-gradient(#000 72%,rgba(0,0,0,.55) 88%,transparent);mask-image:linear-gradient(#000 72%,rgba(0,0,0,.55) 88%,transparent)}
+#events .ev-page>.ev-full:not(.ev-release) .ev-own+.ev-body{background:linear-gradient(transparent,rgba(var(--tc-panel),.7) 60px)}
+#events .ev-page>.ev-full:not(.ev-release) .ev-htext h3{font-size:clamp(30px,4.1vw,64px);line-height:1;text-shadow:0 3px 0 rgb(var(--tc-night)),0 0 14px rgb(var(--tc-night)),0 0 4px rgb(var(--tc-night))}
+#events .ev-page>.ev-full:not(.ev-release) :is(.ev-type,.ev-count,.ev-art,.ev-facts){position:relative;isolation:isolate;border-color:transparent!important;background:none!important;clip-path:none}
+#events .ev-page>.ev-full:not(.ev-release) :is(.ev-type,.ev-count,.ev-art,.ev-facts)::before,#events .ev-page>.ev-full:not(.ev-release) :is(.ev-type,.ev-count,.ev-art,.ev-facts)::after{content:"";display:block;position:absolute;inset:-3px;z-index:-2;background:var(--fr);clip-path:polygon(0 0,100% 3%,calc(100% - 4px) 100%,4px 97%)}
+#events .ev-page>.ev-full:not(.ev-release) :is(.ev-type,.ev-count,.ev-art,.ev-facts)::after{inset:0;z-index:-1;background:rgb(var(--tc-night))}
+#events .ev-page>.ev-full:not(.ev-release) button.ev-art:is(:hover,:focus-visible)::before{background:rgb(var(--tc-hi))}
+#events .ev-page>.ev-full:not(.ev-release) .ev-icon{background:var(--fr)}
+#events .ev-page>.ev-full:not(.ev-release) h4{font:400 28px/1.2 "Digitalt",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+#events .ev-page>.ev-full:not(.ev-release) h4::after{background:var(--fr)}
+#events .ev-page>.ev-full:not(.ev-release) .ev-facts{display:grid;grid-template-columns:92px minmax(0,1fr);gap:0;align-items:stretch;width:100%;padding:0}
+#events .ev-page>.ev-full:not(.ev-release) .ev-day{display:flex;flex-direction:column;align-items:center;justify-content:center;width:auto;height:auto;margin:0;padding:10px 0;box-sizing:border-box;transform:none;border:0;color:#fff;background:rgba(var(--tc-edge),.4);clip-path:polygon(0 0,100% 3%,calc(100% - 10px) 98%,4px 97%)}
+#events .ev-page>.ev-full:not(.ev-release) .ev-day span{font:400 20px/1 "Digitalt",sans-serif;text-transform:uppercase;letter-spacing:.05em}
+#events .ev-page>.ev-full:not(.ev-release) .ev-day strong{font:400 52px/1 "Digitalt",sans-serif}
+#events .ev-page>.ev-full:not(.ev-release) .ev-facts>div{justify-content:center;gap:3px;padding:16px 14px 16px 10px;font-size:16px}
+#events .ev-page>.ev-full:not(.ev-release) .ev-facts>div>strong{font:400 26px/1 "Digitalt",sans-serif;text-transform:uppercase;letter-spacing:.03em}
+#events .ev-page>.ev-full:not(.ev-release) .ev-facts>div>span:not(.ev-place){font-size:19px;font-weight:600}
+#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link{padding:19px 18px 16px;font-size:clamp(20px,2.2vw,30px);border-color:transparent;background:none;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link::before,#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link::after{clip-path:polygon(0 0,100% 7%,98.5% 100%,1.5% 93%)}
+#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link::after{background:rgb(var(--tc-hi2))}
+#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link::before{inset:4px;background:linear-gradient(150deg,rgb(var(--tc-accent)),rgb(var(--tc-accent2)))}
+#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link:is(:hover,:focus-visible)::before{filter:brightness(1.15)}
+#events .ev-page>.ev-full:not(.ev-release) .ev-side .ev-main-link:focus-visible::after{background:#fff}
+#events .ev-page>.ev-full:not(.ev-release) .ev-arts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+#events .ev-page>.ev-full:not(.ev-release) .ev-art{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;width:auto;padding:0;container-type:inline-size}
+#events .ev-page>.ev-full:not(.ev-release) .ev-art .ev-pic{clip-path:polygon(0 0,100% 4%,calc(100% - 1px) 100%,2px 100%);width:100%;height:auto;aspect-ratio:1;font-size:48px}
+#events .ev-page>.ev-full:not(.ev-release) .ev-art>span:last-child{display:block;padding:10px 6px 8px;text-align:center}
+#events .ev-page>.ev-full:not(.ev-release) .ev-art strong{display:block;font:400 clamp(13px,10cqw,24px)/1.1 "Digitalt",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+@media (max-width:640px){#events .ev-page>.ev-full:not(.ev-release) .ev-own{aspect-ratio:3/1}}
+@media (min-width:641px){
+#events .ev-page>.ev-full:not(.ev-release) .ev-arts{grid-template-columns:repeat(4,minmax(0,1fr))}
+#events .ev-page>.ev-full:not(.ev-release) .ev-icon{width:148px;height:148px}
+#events .ev-page>.ev-full:not(.ev-release) .ev-head:has(.ev-icon){align-items:flex-start;gap:22px;margin-top:-58px}
+#events .ev-page>.ev-full:not(.ev-release) .ev-chips{margin-top:14px}
+}
+@media (min-width:821px){
+#events .ev-page>.ev-full:not(.ev-release) .ev-cols{grid-template-rows:auto auto;row-gap:18px}
+#events .ev-page>.ev-full:not(.ev-release) .ev-side{grid-column:2;grid-row:1}
+#events .ev-page>.ev-full:not(.ev-release) .ev-main{grid-column:1/-1;grid-row:2}
+}
+@media (min-width:1101px){
+#events .ev-page>.ev-full:not(.ev-release) .ev-arts{grid-template-columns:repeat(6,minmax(0,1fr))}
+#events .ev-page>.ev-full:not(.ev-release) .ev-arts:has(>:nth-child(7)){grid-template-columns:repeat(7,minmax(0,1fr))}
+#events .ev-page>.ev-full:not(.ev-release) .ev-arts:has(>:nth-child(8):last-child){grid-template-columns:repeat(8,minmax(0,1fr))}
+}
