@@ -1381,7 +1381,7 @@
 
   var radioPage = document.getElementById("radio");
   var NOT_FROM =
-    "a,button,input,textarea,select,label,summary,.form,.btn,.field,#pill,#logo,header,#npBox,#volBox,#spot";
+    "a,button,input,textarea,select,label,summary,.form,.btn,.field,#pill,#logo,header,#spot";
   var TOUCH_HOLD = 230;
   var pending = null;
 

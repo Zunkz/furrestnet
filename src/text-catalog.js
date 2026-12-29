@@ -21,7 +21,7 @@ export const GROUPS = [
     "page": "/music/index/"
   },
   {
-    "name": "Music player",
+    "name": "Sound effects",
     "page": "/music"
   },
   {
@@ -1301,16 +1301,9 @@ export const TEXTS = [
     "js": true
   },
   {
-    "key": "player.pick",
-    "kind": "text",
-    "group": "Music player",
-    "label": "Track list heading",
-    "default": "Pick a track"
-  },
-  {
     "key": "js.snd.on",
     "kind": "text",
-    "group": "Music player",
+    "group": "Sound effects",
     "label": "Throw sounds button: on",
     "default": "Throw sounds: on",
     "js": true
@@ -1318,49 +1311,9 @@ export const TEXTS = [
   {
     "key": "js.snd.off",
     "kind": "text",
-    "group": "Music player",
+    "group": "Sound effects",
     "label": "Throw sounds button: off",
     "default": "Throw sounds: off",
-    "js": true
-  },
-  {
-    "key": "js.pl.last",
-    "kind": "text",
-    "group": "Music player",
-    "label": "Player: last played",
-    "default": "Last played",
-    "js": true
-  },
-  {
-    "key": "js.pl.now",
-    "kind": "text",
-    "group": "Music player",
-    "label": "Player: now playing",
-    "default": "Now playing",
-    "js": true
-  },
-  {
-    "key": "js.pl.copy",
-    "kind": "text",
-    "group": "Music player",
-    "label": "Player: copy song name",
-    "default": "Copy song name",
-    "js": true
-  },
-  {
-    "key": "js.pl.play",
-    "kind": "text",
-    "group": "Music player",
-    "label": "Player: play button",
-    "default": "Play",
-    "js": true
-  },
-  {
-    "key": "js.pl.pause",
-    "kind": "text",
-    "group": "Music player",
-    "label": "Player: pause button",
-    "default": "Pause",
     "js": true
   },
   {

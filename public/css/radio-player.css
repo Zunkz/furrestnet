@@ -1,142 +1,4 @@
-/* Radio page: player and history, spotlight, link buttons, playlist menus, song requests. */
-
-/* ---- Player buttons and history ---- */
-
-#npBox .npl,
-#npHistBtn {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(var(--tc-edge), 0.18);
-  color: #fff;
-  cursor: pointer;
-  text-decoration: none;
-  transition:
-    background 0.2s,
-    transform 0.2s;
-}
-#npBox .npl:hover,
-#npHistBtn:hover,
-#npBox.hist #npHistBtn {
-  background: rgba(var(--tc-cyan), 0.35);
-  transform: scale(1.06);
-}
-#npBox .npl:focus-visible,
-#npHistBtn:focus-visible {
-  outline: 2px solid rgb(var(--tc-cyan));
-  outline-offset: 2px;
-}
-
-#npHistBtn[hidden] {
-  display: none;
-}
-
-#npHistPanel {
-  display: none;
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 8px);
-  width: min(320px, calc(100vw - 24px));
-  max-height: min(60vh, 340px);
-  overflow: auto;
-  padding: 10px 8px 8px;
-  border-radius: 20px;
-  border: 1px solid rgba(var(--tc-edge), 0.35);
-  background: rgba(var(--tc-night), 0.94);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
-}
-
-#npBox.hist #npHistPanel {
-  display: block;
-}
-
-#npHistPanel .hh {
-  padding: 2px 10px 8px;
-  font:
-    700 11px/1 Figtree,
-    system-ui,
-    sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgb(var(--tc-mute));
-}
-
-#npHistList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-#npHistList button {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-items: flex-start;
-  text-align: left;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: #f4f7ff;
-  cursor: pointer;
-  font:
-    600 13px/1.2 Figtree,
-    system-ui,
-    sans-serif;
-  transition:
-    background 0.2s,
-    color 0.2s;
-}
-#npHistList button:hover,
-#npHistList button:focus-visible {
-  background: rgba(var(--tc-edge), 0.18);
-  outline: none;
-}
-#npHistList button.ok {
-  background: rgba(var(--tc-cyan), 0.3);
-}
-#npHistList b,
-#npHistList span {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#npHistList span {
-  color: rgb(var(--tc-lav));
-  font-weight: 500;
-  font-size: 12px;
-}
-
-@media (min-width: 641px) and (not ((pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4))) {
-  #npBox {
-    max-width: max(150px, min(420px, calc(100vw - 84px - var(--sh))));
-  }
-}
-
-@media (max-width: 640px),
-  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  #npBox,
-  #npBox.shift {
-    max-width: min(100%, 380px);
-  }
-  #npHistPanel {
-    bottom: auto;
-    top: calc(100% + 8px);
-    left: 50%;
-    transform: translateX(-50%);
-  }
-}
+/* Radio page: spotlight, link buttons, playlist menus, song requests. */
 
 /* ---- Right column and spotlight ---- */
 
@@ -319,9 +181,6 @@ html.lowfx .stage * {
   #request textarea.field {
     height: calc(3 * clamp(44px, 6vh, 54px) + 2 * 16px - 36px);
   }
-  #radio:has(#npBox.show) #request textarea.field {
-    height: calc(3 * clamp(44px, 6vh, 54px) + 2 * 16px - 90px);
-  }
 
   #request textarea {
     touch-action: pan-y;
@@ -351,41 +210,6 @@ html.lowfx .stage * {
   }
 }
 
-/* ---- History rows ---- */
-
-#npHistList .hrow {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-#npHistList .hplay {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: auto;
-}
-#npHistList .hcopy {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(var(--tc-edge), 0.18);
-  color: #fff;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-#npHistList .hcopy:hover,
-#npHistList .hcopy:focus-visible {
-  background: rgba(var(--tc-cyan), 0.35);
-  outline: none;
-}
-#npHistList .hcopy.ok {
-  background: rgba(var(--tc-cyan), 0.5);
-}
-
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #sfxBtn {
@@ -393,275 +217,6 @@ html.lowfx .stage * {
     right: 12px;
     bottom: auto;
     top: calc(36px + env(safe-area-inset-top, 0px));
-  }
-
-  #volBox {
-    left: auto;
-    right: 11px;
-    bottom: auto;
-    top: calc(82px + env(safe-area-inset-top, 0px));
-  }
-
-  #npBox,
-  #npBox.shift {
-    --sh: 0px;
-    position: fixed;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    left: auto;
-    right: 58px;
-    bottom: auto;
-    top: calc(24px + env(safe-area-inset-top, 0px));
-    width: auto;
-
-    max-width: calc(100vw - 58px - var(--npl, 196px));
-    min-width: min(120px, calc(100vw - 58px - var(--npl, 196px)));
-    margin: 0;
-    padding: 6px 8px;
-    gap: 4px;
-    border-radius: 18px;
-    align-self: auto;
-    transform: none;
-    animation: none;
-  }
-  #npBox:not(.show) {
-    display: flex;
-    opacity: 0;
-    pointer-events: none;
-  }
-  #npBox.show {
-    animation: none;
-  }
-
-  #npTxt {
-    flex: 1 1 100%;
-    padding: 0 2px 0 4px;
-    align-items: flex-end;
-    text-align: right;
-  }
-  #npTxt b,
-  #npTxt span {
-    max-width: 100%;
-    text-overflow: clip;
-  }
-  #npTxt .npe {
-    text-overflow: ellipsis;
-  }
-
-  #npBox > button {
-    width: 28px;
-    height: 28px;
-  }
-
-  #npHistPanel {
-    top: calc(100% + 8px);
-    bottom: auto;
-    left: auto;
-    right: -46px;
-    transform: none;
-    width: min(320px, calc(100vw - 24px));
-  }
-
-  #radio:has(#npBox.show) #request textarea.field {
-    height: calc(3 * clamp(44px, 6vh, 54px) + 2 * 16px - 36px);
-  }
-}
-
-#npHistPanel {
-  display: none;
-  flex-direction: column;
-}
-
-#npBox.hist #npHistPanel {
-  display: flex;
-}
-
-#npHistPanel .hh {
-  flex: none;
-}
-
-#npHistList {
-  overflow: auto;
-  overscroll-behavior: contain;
-  min-height: 0;
-}
-
-#npHistPanel {
-  overflow: hidden;
-  max-height: min(60vh, 380px);
-}
-
-#npHistList .hrow.cur .hplay {
-  background: rgba(255, 200, 87, 0.16);
-  box-shadow: inset 0 0 0 1.5px #ffc857;
-}
-#npHistList .hrow.last .hplay {
-  background: rgba(var(--tc-cyan), 0.22);
-}
-#npHistList .tag {
-  font:
-    700 10px/1 Figtree,
-    system-ui,
-    sans-serif;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-style: normal;
-  color: rgb(var(--tc-cyan));
-}
-#npHistList .tag.now {
-  color: #ffc857;
-}
-#npHistList {
-  padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(var(--tc-edge), 0.4) transparent;
-}
-#npHistList::-webkit-scrollbar {
-  width: 6px;
-}
-#npHistList::-webkit-scrollbar-track {
-  background: transparent;
-  margin: 4px 0;
-}
-#npHistList::-webkit-scrollbar-thumb {
-  background: rgba(var(--tc-edge), 0.4);
-  border-radius: 3px;
-}
-#npHistList::-webkit-scrollbar-thumb:hover {
-  background: rgba(var(--tc-edge), 0.65);
-}
-#npHistList::-webkit-scrollbar-button {
-  display: none;
-  width: 0;
-  height: 0;
-}
-
-/* ---- Previous and pause ---- */
-
-#npPrev,
-#npPause {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(var(--tc-edge), 0.18);
-  color: #fff;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    transform 0.2s,
-    opacity 0.2s;
-}
-#npPrev:hover:not(:disabled),
-#npPause:hover {
-  background: rgba(var(--tc-cyan), 0.35);
-  transform: scale(1.06);
-}
-#npPrev:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-#npPrev:focus-visible,
-#npPause:focus-visible {
-  outline: 2px solid rgb(var(--tc-cyan));
-  outline-offset: 2px;
-}
-
-#npPause .il,
-#npPause.isp .ip {
-  display: none;
-}
-#npPause.isp .il {
-  display: block;
-}
-#npPause.isp {
-  background: rgba(var(--tc-cyan), 0.4);
-}
-
-#npPrev {
-  order: 1;
-}
-
-#npPause {
-  order: 2;
-}
-
-#npSkip {
-  order: 3;
-}
-
-#npCopy {
-  order: 4;
-}
-
-#npHistBtn {
-  order: 5;
-}
-
-@media (max-width: 640px),
-  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  #npBox > button {
-    width: 28px;
-    height: 28px;
-  }
-  #npBox {
-    max-width: calc(100vw - 58px - var(--npl, 190px));
-  }
-}
-
-@media (min-width: 641px) and (not ((pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4))) {
-  #volBox {
-    left: 17px;
-    bottom: calc(66px + env(safe-area-inset-bottom, 0px));
-    width: 40px;
-    height: 180px;
-    padding: 11px 0 0;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: center;
-    border-radius: 20px;
-    transform: translateY(6px);
-    touch-action: none;
-  }
-  #volBox.show {
-    transform: none;
-  }
-
-  #volPct {
-    min-width: 0;
-    margin: 0;
-    text-align: center;
-    font-size: 11px;
-  }
-
-  #volRng {
-    position: absolute;
-    left: 50%;
-    top: 101px;
-    width: 130px;
-    height: 24px;
-    margin: -12px 0 0 -65px;
-    transform: rotate(-90deg);
-    touch-action: none;
-  }
-  #volRng::-webkit-slider-thumb {
-    width: 18px;
-    height: 18px;
-    margin-top: -7px;
-  }
-  #volRng::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-  }
-
-  #npBox.shift {
-    --sh: 0px;
   }
 }
 
@@ -840,97 +395,7 @@ html.lowfx .stage * {
   }
 }
 
-/* ---- Player layout ---- */
-
-#npBox,
-#npBox.shift {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 6px;
-  padding: 8px 10px 8px 14px;
-  border-radius: 20px;
-}
-
-#npTxt {
-  flex: none;
-  padding: 0 2px;
-}
-
-#npCtl {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 5px;
-}
-
-@keyframes npHistUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes npHistDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-#npBox.hist #npHistPanel {
-  transform-origin: 0 100%;
-  animation: npHistUp 0.24s cubic-bezier(0.3, 0.9, 0.3, 1) backwards;
-}
-
-html.lowfx #npBox.hist #npHistPanel {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #npBox.hist #npHistPanel {
-    animation: none;
-  }
-}
-
-@media (max-width: 640px),
-  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  #npBox,
-  #npBox.shift {
-    align-items: stretch;
-    gap: 4px;
-    padding: 6px 8px;
-    border-radius: 18px;
-  }
-  #npTxt {
-    padding: 0 2px 0 4px;
-  }
-  #npCtl {
-    justify-content: flex-end;
-    gap: 4px;
-  }
-  #npCtl > button {
-    width: 28px;
-    height: 28px;
-  }
-  #npBox.hist #npHistPanel {
-    transform-origin: 100% 0;
-    animation-name: npHistDown;
-  }
-  html.lowfx #npBox.hist #npHistPanel {
-    animation: none;
-  }
-}
+/* ---- Request messages ---- */
 
 .reqmsg[hidden] {
   display: none;
@@ -1057,37 +522,6 @@ html.lowfx #npBox.hist #npHistPanel {
   .reqpop,
   .reqpop-card {
     transition: none;
-  }
-}
-
-@media (max-width: 460px) {
-  #npCtl {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    row-gap: 4px;
-    margin-left: auto;
-    width: calc(3 * 28px + 2 * 4px);
-  }
-}
-
-@media (max-width: 381px) {
-  #npCtl {
-    width: calc(2 * 28px + 4px);
-  }
-}
-
-@media (max-width: 349px) {
-  #npCtl {
-    width: 28px;
-  }
-}
-
-@media (max-width: 640px),
-  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  html #npBox:not(.open) {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
   }
 }
 
@@ -1841,11 +1275,8 @@ body:has(#radio.on) #radio .form {
   stroke: #fff;
 }
 
-/* ---- Slanted player, sound and debug panels ---- */
+/* ---- Slanted sound button and debug panel ---- */
 
-#npBox,
-#npBox.shift,
-#volBox,
 #sfxBtn,
 #dbgBtn,
 #dbgPanel {
@@ -1862,17 +1293,9 @@ body:has(#radio.on) #radio .form {
   filter: drop-shadow(0 8px 12px rgba(var(--tc-void), 0.55));
 }
 
-#volBox {
-  --q: polygon(1% 0, 100% 2%, 98% 100%, 0 97%);
-}
-
-#npBox::before,
-#volBox::before,
 #sfxBtn::before,
 #dbgBtn::before,
 #dbgPanel::before,
-#npBox::after,
-#volBox::after,
 #sfxBtn::after,
 #dbgBtn::after,
 #dbgPanel::after {
@@ -1882,8 +1305,6 @@ body:has(#radio.on) #radio .form {
   pointer-events: none;
   transition: background 0.2s;
 }
-#npBox::before,
-#volBox::before,
 #sfxBtn::before,
 #dbgBtn::before,
 #dbgPanel::before {
@@ -1891,8 +1312,6 @@ body:has(#radio.on) #radio .form {
   z-index: -2;
   background: var(--frame);
 }
-#npBox::after,
-#volBox::after,
 #sfxBtn::after,
 #dbgBtn::after,
 #dbgPanel::after {
@@ -1962,230 +1381,6 @@ body:has(#radio.on) #radio .form {
   line-height: 1;
   letter-spacing: 0.02em;
   margin: 8px 0 12px;
-}
-
-#npTxt b {
-  font-family: "Digitalt", "Figtree", system-ui, sans-serif;
-  font-weight: 400;
-  font-size: 17px;
-  line-height: 1.1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding-top: 2px;
-}
-#npTxt span {
-  letter-spacing: 0.02em;
-}
-
-#npBox .npl,
-#npBox #npPrev,
-#npBox #npPause,
-#npBox #npSkip,
-#npBox #npCopy,
-#npBox #npHistBtn {
-  --q: polygon(0 0, 100% 8%, 94% 100%, 4% 92%);
-  --tilt: 1deg;
-  border-radius: 0;
-  clip-path: var(--q);
-  background: rgba(var(--tc-edge), 0.2);
-  transform: rotate(var(--tilt));
-  transition:
-    background 0.2s,
-    transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1),
-    opacity 0.2s;
-}
-#npBox #npPause {
-  --q: polygon(3% 6%, 100% 0, 97% 94%, 0 100%);
-  --tilt: -1.2deg;
-}
-#npBox #npSkip {
-  --q: polygon(0 5%, 96% 0, 100% 96%, 5% 100%);
-  --tilt: 0.8deg;
-}
-#npBox #npCopy {
-  --q: polygon(2% 0, 100% 6%, 95% 100%, 0 92%);
-  --tilt: -0.8deg;
-}
-#npBox .npl,
-#npBox #npHistBtn {
-  --q: polygon(0 6%, 100% 0, 98% 100%, 6% 94%);
-  --tilt: 1.2deg;
-}
-#npBox .npl:hover,
-#npBox #npHistBtn:hover,
-#npBox.hist #npHistBtn,
-#npBox #npPrev:hover:not(:disabled),
-#npBox #npPause:hover,
-#npBox #npSkip:hover,
-#npBox #npCopy:hover,
-#npBox .npl:focus-visible,
-#npBox #npHistBtn:focus-visible,
-#npBox #npPrev:focus-visible,
-#npBox #npPause:focus-visible,
-#npBox #npSkip:focus-visible,
-#npBox #npCopy:focus-visible {
-  background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
-  transform: translateY(-1px) rotate(calc(var(--tilt) - 2deg));
-  outline: none;
-}
-#npBox #npPause.isp,
-#npBox #npCopy.ok {
-  background: rgba(var(--tc-hi-alt), 0.4);
-}
-
-#npHistPanel {
-  border: 3px solid rgba(var(--tc-edge), 0.6) !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background: rgba(var(--tc-panel), 0.98) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-  clip-path: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
-}
-#npHistPanel .hh {
-  font-family: "Digitalt", "Figtree", system-ui, sans-serif;
-  font-weight: 400;
-  font-size: 16px;
-  letter-spacing: 0.04em;
-  padding-top: 4px;
-}
-
-#npHistList button {
-  border-radius: 0;
-  clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px));
-}
-#npHistList li:nth-child(2n) button {
-  clip-path: polygon(2px 4px, 100% 0, 100% calc(100% - 3px), 0 100%);
-}
-#npHistList button:hover,
-#npHistList button:focus-visible {
-  background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
-  color: #fff;
-}
-#npHistList button:hover span,
-#npHistList button:focus-visible span {
-  color: rgb(var(--tc-c29));
-}
-#npHistList button.ok {
-  background: rgba(var(--tc-hi-alt), 0.35);
-}
-
-#volPct {
-  font-family: "Digitalt", "Figtree", system-ui, sans-serif;
-  font-weight: 400;
-  font-size: 15px;
-  letter-spacing: 0.04em;
-  color: rgb(var(--tc-hi));
-  padding-top: 2px;
-}
-
-#volRng::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 0;
-  clip-path: polygon(0 0, 100% 18%, 100% 100%, 0 82%);
-  background: linear-gradient(
-    90deg,
-    rgb(var(--tc-hi)) var(--p),
-    rgba(var(--tc-edge), 0.3) var(--p)
-  );
-}
-#volRng::-moz-range-track {
-  height: 6px;
-  border-radius: 0;
-  clip-path: polygon(0 0, 100% 18%, 100% 100%, 0 82%);
-  background: rgba(var(--tc-edge), 0.3);
-}
-#volRng::-moz-range-progress {
-  height: 6px;
-  border-radius: 0;
-  background: rgb(var(--tc-hi));
-}
-#volRng::-webkit-slider-thumb {
-  width: 16px;
-  height: 20px;
-  margin-top: -7px;
-  border-radius: 0;
-  background: #fff;
-  box-shadow: none;
-  clip-path: polygon(0 6%, 100% 0, 92% 100%, 8% 94%);
-}
-#volRng::-moz-range-thumb {
-  width: 16px;
-  height: 20px;
-  border-radius: 0;
-  background: #fff;
-  box-shadow: none;
-  clip-path: polygon(0 6%, 100% 0, 92% 100%, 8% 94%);
-}
-#volRng:hover::-webkit-slider-thumb,
-#volRng:focus-visible::-webkit-slider-thumb {
-  background: rgb(var(--tc-hi));
-}
-#volRng:hover::-moz-range-thumb,
-#volRng:focus-visible::-moz-range-thumb {
-  background: rgb(var(--tc-hi));
-}
-#volRng:focus-visible {
-  outline: none;
-}
-
-#npHistList .hrow .hcopy {
-  --q: polygon(0 0, 100% 8%, 96% 100%, 3% 92%);
-  --tilt: 1.2deg;
-  --bw: 2px;
-  --frame: rgba(var(--tc-edge), 0.6);
-  --fill: rgba(var(--tc-panel), 0.96);
-  position: relative;
-  isolation: isolate;
-  width: 34px;
-  height: 34px;
-  border-radius: 0;
-  clip-path: none;
-  background: none;
-  color: #fff;
-  transform: rotate(var(--tilt));
-  transition:
-    transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1),
-    color 0.2s;
-}
-#npHistList .hrow .hcopy::before,
-#npHistList .hrow .hcopy::after {
-  content: "";
-  position: absolute;
-  clip-path: var(--q);
-  transform: rotate(calc(var(--tilt) * -1));
-  transition: background 0.2s;
-  pointer-events: none;
-}
-#npHistList .hrow .hcopy::after {
-  inset: 0;
-  z-index: -2;
-  background: var(--frame);
-}
-#npHistList .hrow .hcopy::before {
-  inset: var(--bw);
-  z-index: -1;
-  background: var(--fill);
-}
-#npHistList .hrow .hcopy:hover,
-#npHistList .hrow .hcopy:focus-visible {
-  background: none;
-  color: #fff;
-  outline: none;
-  transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg));
-}
-#npHistList .hrow .hcopy:hover::after,
-#npHistList .hrow .hcopy:focus-visible::after {
-  background: rgb(var(--tc-hi));
-}
-#npHistList .hrow .hcopy.ok {
-  background: none;
-}
-#npHistList .hrow .hcopy.ok::after {
-  background: rgb(var(--tc-hi));
-}
-#npHistList .hrow .hcopy.ok::before {
-  background: rgba(var(--tc-hi), 0.35);
 }
 
 /* ---- Link button icons ---- */
@@ -2826,10 +2021,6 @@ html body #radio #reqOv.in #request {
   }
 }
 
-#npHistList button span {
-  transition: color 0.2s;
-}
-
 /* stacked: a bigger spotlight replaces the wordmark, request button at the bottom */
 @media (max-width: 860px) {
   html #radio #listen .rlogo {
@@ -3187,36 +2378,6 @@ html body #request .sub.qbtn:not(:disabled):focus-visible {
 }
 
 /* phones: the player gets its own row, so its buttons and song list fit */
-@media (max-width: 500px) {
-  html body #npBox,
-  html body #npBox.shift {
-    top: calc(100px + env(safe-area-inset-top, 0px));
-    right: 112px;
-    min-width: 0;
-    max-width: calc(100vw - 124px);
-  }
-  html body #npCtl {
-    flex-wrap: nowrap;
-    justify-content: flex-end;
-    width: auto;
-    margin-left: 0;
-  }
-  html body #npCtl > button {
-    flex: 0 1 40px;
-    width: 40px;
-    min-width: 0;
-    height: 40px;
-  }
-  html body #npHistPanel {
-    right: -100px;
-    width: min(340px, calc(100vw - 24px));
-    max-height: min(60dvh, 380px, calc(100dvh - 222px - env(safe-area-inset-top, 0px)));
-  }
-  html body #npHistList .hrow .hcopy {
-    width: 40px;
-    height: 40px;
-  }
-}
 
 /* narrow phones: smaller labels stay inside their frames */
 @media (max-width: 389px) {
@@ -3259,12 +2420,6 @@ html body #request .sub.qbtn:not(:disabled):focus-visible {
 @media (min-width: 641px) and (pointer: coarse) and (max-height: 500px) {
   html body #sfxBtn {
     left: calc(16px + env(safe-area-inset-left, 0px));
-  }
-  html body #volBox {
-    left: calc(17px + env(safe-area-inset-left, 0px));
-  }
-  html body #npBox {
-    left: calc(66px + env(safe-area-inset-left, 0px));
   }
 }
 

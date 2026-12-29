@@ -169,7 +169,7 @@
       target &&
       target.closest &&
       target.closest(
-        ".rmenu-list, .mx-menu, .mx-pop, #npHistPanel, input, textarea, select, [contenteditable]"
+        ".rmenu-list, .mx-menu, .mx-pop, input, textarea, select, [contenteditable]"
       )
     );
   }

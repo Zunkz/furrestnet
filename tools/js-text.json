@@ -445,45 +445,15 @@
   ],
   [
     "js.snd.on",
-    "Music player",
+    "Sound effects",
     "Throw sounds button: on",
     "Throw sounds: on"
   ],
   [
     "js.snd.off",
-    "Music player",
+    "Sound effects",
     "Throw sounds button: off",
     "Throw sounds: off"
-  ],
-  [
-    "js.pl.last",
-    "Music player",
-    "Player: last played",
-    "Last played"
-  ],
-  [
-    "js.pl.now",
-    "Music player",
-    "Player: now playing",
-    "Now playing"
-  ],
-  [
-    "js.pl.copy",
-    "Music player",
-    "Player: copy song name",
-    "Copy song name"
-  ],
-  [
-    "js.pl.play",
-    "Music player",
-    "Player: play button",
-    "Play"
-  ],
-  [
-    "js.pl.pause",
-    "Music player",
-    "Player: pause button",
-    "Pause"
   ],
   [
     "js.td.title",

@@ -165,31 +165,18 @@
   #sfxBtn {
     right: 66px;
   }
-
-  #volBox {
-    right: 65px;
-  }
-
-  #npBox,
-  #npBox.shift {
-    right: 112px;
-    max-width: calc(100vw - 112px - var(--npl, 196px));
-    min-width: min(120px, calc(100vw - 112px - var(--npl, 196px)));
-  }
 }
 
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #logo,
-  #sfxBtn,
-  #volBox {
+  #sfxBtn {
     z-index: 71;
   }
   body:has(#pill.open) #logo {
     z-index: 12;
   }
-  body:has(#pill.open) #sfxBtn,
-  body:has(#pill.open) #volBox {
+  body:has(#pill.open) #sfxBtn {
     z-index: 60;
   }
 }

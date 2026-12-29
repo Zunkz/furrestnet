@@ -21,7 +21,7 @@
       "page": "/music/index/"
     },
     {
-      "name": "Music player",
+      "name": "Sound effects",
       "page": "/music"
     },
     {
@@ -321,7 +321,7 @@
     "Filter: Show artists button"
   ],
   "player.pick": [
-    "Music player",
+    "Sound effects",
     "Track list heading"
   ],
   "404.title": [
