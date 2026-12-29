@@ -763,9 +763,6 @@
     var pEvents = document.createElement("div");
     pEvents.className = "mx-prof-songs mx-evs";
     prof.querySelector(".mx-prof-songs").after(pEvents);
-    var pManage = document.createElement("div");
-    pManage.className = "mx-manage";
-    pEvents.after(pManage);
     // warm up the events list so it's there when a card opens
     (window.requestIdleCallback || setTimeout)(function () {
       if (window.__artistEvents) window.__artistEvents("");
@@ -1866,16 +1863,6 @@
         loadProfile(artist).then(finish);
         setTimeout(finish, 10000);
       }
-
-      pManage.innerHTML = "";
-      pManage.dataset.for = artist._n;
-      pManage._add = function (button) {
-        update(function () {
-          pManage.appendChild(button);
-          paintRings();
-        });
-      };
-      if (window.__manageArtist) window.__manageArtist(artist._n, pManage);
 
       if (window.__artistEvents) {
         window.__artistEvents(artist._n).then(

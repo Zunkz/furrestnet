@@ -265,6 +265,86 @@
     box.appendChild(list);
   }
 
+  // asks for an artist that is in the index already
+  function manage(me) {
+    var box = card("Manage artist");
+    var form = el("form");
+    var input = el("input");
+    var list = el("div", "acct-sug");
+    var send = button("Request", true, function () {});
+    input.type = "text";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.placeholder = "Artist";
+    input.setAttribute("aria-label", "Artist");
+    send.type = "submit";
+    send.disabled = true;
+
+    // the name as the index has it, or ""
+    function known() {
+      var typed = input.value.trim().toLowerCase();
+      var hit = (window.FM_ARTISTS || []).filter(function (artist) {
+        return artist[0].toLowerCase() === typed;
+      })[0];
+      return hit ? hit[0] : "";
+    }
+
+    function suggest() {
+      var typed = input.value.trim().toLowerCase();
+      var name = known();
+      list.innerHTML = "";
+      send.disabled = !name || me.artists.indexOf(name) > -1 || me.asked.indexOf(name) > -1;
+      if (!typed || name) return;
+      (window.FM_ARTISTS || [])
+        .map(function (artist) {
+          return artist[0];
+        })
+        .filter(function (other) {
+          return other.toLowerCase().indexOf(typed) > -1;
+        })
+        .sort(function (a, b) {
+          return (
+            a.toLowerCase().indexOf(typed) - b.toLowerCase().indexOf(typed) || a.length - b.length
+          );
+        })
+        .slice(0, 5)
+        .forEach(function (other) {
+          var pick = el("button", "", other);
+          pick.type = "button";
+          pick.addEventListener("click", function () {
+            input.value = other;
+            suggest();
+            send.focus();
+          });
+          list.appendChild(pick);
+        });
+    }
+
+    input.addEventListener("input", suggest);
+    [input, list, send].forEach(function (node) {
+      form.appendChild(node);
+    });
+    box.appendChild(form);
+    input.focus();
+    if (window.__loadArtists) window.__loadArtists(suggest, true);
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = known();
+      if (!name || send.disabled) return;
+      send.disabled = true;
+      api("account/claim", { artist: name }).then(
+        function () {
+          show("Request sent.");
+        },
+        function (err) {
+          send.disabled = false;
+          message(box, err.message);
+        }
+      );
+    });
+  }
+
   /* ---- Your account ---- */
 
   function showOut(problem) {
@@ -364,6 +444,10 @@
     });
     artists(box, me.artists);
     linked(box, me.events);
+    if (me.asked.length) {
+      box.appendChild(el("h3", "", "Requested"));
+      box.appendChild(el("p", "acct-asked", me.asked.join(", ")));
+    }
 
     var row = el("div", "acct-row");
     row.appendChild(
@@ -374,6 +458,11 @@
     row.appendChild(
       button("Request event", true, function () {
         location.href = "/music/events/request";
+      })
+    );
+    row.appendChild(
+      button("Manage artist", false, function () {
+        manage(me);
       })
     );
     row.appendChild(
@@ -792,7 +881,7 @@
 
   if (state) show(ERRORS[state[1]]);
 
-  /* ---- "Manage" on an artist's card ---- */
+  /* ---- Your own events ---- */
 
   // the number to edit an event by when it's yours (a tour's own for one of its dates), or 0
   window.__myEvent = function (num) {
@@ -812,45 +901,4 @@
     );
   };
   if (window.__markMine) window.__markMine();
-
-  // music.js calls this when a card opens; "box" is an empty spot at the bottom of it
-  window.__manageArtist = function (name, box) {
-    box.innerHTML = "";
-    if (!hinted()) return;
-    asked = asked || api("account");
-    asked.then(
-      function (me) {
-        if (!me.name || box.dataset.for !== name) return;
-        var has = function (list) {
-          return (list || []).indexOf(name) > -1;
-        };
-        if (has(me.artists)) return; // yours already: edited from your profile
-        var btn = button("Manage", false, function () {
-          btn.disabled = true;
-          api("account/claim", { artist: name }).then(
-            function () {
-              me.asked.push(name);
-              btn.textContent = "Requested";
-            },
-            function (err) {
-              btn.disabled = false;
-              btn.textContent = err.message;
-            }
-          );
-        });
-        if (has(me.asked)) {
-          btn.textContent = "Requested";
-          btn.disabled = true;
-        }
-        box._add(btn);
-      },
-      function () {
-        asked = null;
-      }
-    );
-  };
-
-  // a card that was open before this file had loaded
-  var early = document.querySelector(".mx-manage[data-for]");
-  if (early) window.__manageArtist(early.dataset.for, early);
 })();

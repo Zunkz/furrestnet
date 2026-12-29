@@ -5232,24 +5232,32 @@ button.usr-badge:focus-visible {
   }
 }
 
-/* your own button at the bottom of an artist's card */
-.mx-manage {
-  display: flex;
-  justify-content: flex-end;
+/* asking to manage an artist */
+.acct-sug {
+  display: grid;
+  gap: 4px;
 }
-.mx-manage:empty {
+.acct-sug:empty {
   display: none;
 }
-.mx-manage .qbtn {
-  min-height: 42px;
-  padding: 0 18px;
-  font-size: 16px;
+.acct-sug button {
+  padding: 9px 14px;
+  border: 0;
+  background: rgba(var(--tc-edge), 0.16);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
 }
-.mx-manage .qbtn:disabled {
-  opacity: 0.6;
-  cursor: default;
+.acct-sug button:is(:hover, :focus-visible) {
+  background: rgba(var(--tc-edge), 0.34);
+  outline: none;
 }
-
+.acct-asked {
+  margin: 0 0 20px;
+  overflow-wrap: anywhere;
+}
 /* wide screens: equal gap above and below, like the event pages */
 @media (min-width: 1121px) {
   #music.usr-on {
