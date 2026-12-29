@@ -4943,7 +4943,7 @@ button.mx-takedown {
   margin-top: clamp(96px, 14vh, 140px);
   margin-bottom: 40px;
   background: rgba(var(--tc-panel), 0.94);
-  box-shadow: 0 0 0 3px rgba(var(--tc-edge), 0.6);
+  border: 3px solid rgba(var(--tc-edge), 0.6);
   text-align: left;
 }
 .usr-cover {
@@ -5031,9 +5031,30 @@ button.mx-takedown {
   font-size: 26px;
   line-height: 1;
 }
+.usr-at,
+.acct-at {
+  color: rgb(var(--tc-cyan));
+  font-size: 18px;
+}
+.acct-at {
+  margin: -14px 0 18px;
+}
+.acct .acct-name {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.acct .acct-name input {
+  flex: 1;
+  min-width: 0;
+}
+.acct .acct-name .qbtn {
+  flex: none;
+  width: auto;
+}
 .usr-count {
   display: inline-block;
-  margin-top: 8px;
+  margin: 8px 0 0 14px;
   color: rgb(var(--tc-soft));
 }
 .usr-tools {
@@ -5150,4 +5171,32 @@ button.mx-takedown {
 .mx-manage .qbtn:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* wide screens: equal gap above and below, like the event pages */
+@media (min-width: 1121px) {
+  #music.usr-on {
+    --wide: min(100vw - 48px, max(1120px, 150dvh - 128px));
+    --left: calc((100vw - var(--wide)) / 2);
+    --gap: clamp(22px, 22px + (250px - var(--left)) * 100, 40px);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100dvh;
+    padding: calc(84px + var(--gap)) 0 var(--gap);
+  }
+  #music .usr-page {
+    width: var(--wide);
+    max-width: none;
+    align-self: center;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+  .usr-cover {
+    height: clamp(260px, 30dvh, 440px);
+  }
+  .usr-loading {
+    min-height: min(700px, calc(100dvh - 82px - 2 * var(--gap)));
+  }
 }

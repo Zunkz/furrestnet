@@ -4,6 +4,7 @@
 //   POST /api/account/create                 { name, old }  picks the username, makes the account
 //   POST /api/account/logout                 { all }
 //   POST /api/account/delete
+//   POST /api/account/display                { display }  the shown name; "" goes back to the username
 //   POST /api/account/claim                  { artist }  asks to manage an artist in the index
 //   GET  /join/<code>                        an invite link: one new account, even while closed
 //   GET  /login                              shows the login button to invited people
@@ -16,7 +17,7 @@
 // Nothing personal is kept: only the provider's account number, never a name, email or picture.
 // In R2, all under accounts/:
 //   settings.json         { open }
-//   users/<id>.json       { id, name, created, epoch, banned, invited, logins: [{ p, id }] }
+//   users/<id>.json       { id, name, display, created, epoch, banned, invited, logins: [{ p, id }] }
 //   names/<name>          { id }   one file per username, so nobody can get one twice
 //   logins/<p>-<number>   { id }
 //   owners.json           { "<artist, lower case>": { id, name } }
@@ -47,7 +48,7 @@ const INVITE = 7 * DAY;
 const CLAIMS_EACH = 10; // waiting at once
 const STATE = 600000; // to come back from Discord or Google
 
-const NAME = /^[a-z0-9](?:[a-z0-9_-]{1,18})[a-z0-9]$/i;
+const NAME = /^[a-z0-9]{3,20}$/i;
 const RESERVED =
   /^(admin|administrator|furrest|the-?furrest|furry-?radio|staff|mod|moderator|owner|official|support|system|discord|google|account|login|null|undefined)s?$/i;
 
@@ -557,8 +558,29 @@ const claimsOf = async (env, id) =>
 /* ---- The visitor's side ---- */
 
 async function nameProblem(env, name) {
-  if (!NAME.test(name)) return "Use 3 to 20 letters, numbers, - or _.";
+  if (!NAME.test(name)) return "Use 3 to 20 letters and numbers.";
   if (RESERVED.test(name) || (await blockChecker(env))(name)) return "That name can't be used.";
+  return "";
+}
+
+/* The shown name: anything readable, and not unique, so the @username always stands next to it */
+const shown = (user) => user.display || user.name;
+
+function cleanDisplay(raw) {
+  return String(raw || "")
+    .normalize("NFC")
+    .replace(/[\p{C}\p{Zl}\p{Zp}\u115F\u1160\u3164\uFFA0\u2800]/gu, "") // hidden and text-flipping characters
+    .replace(/\p{M}{3,}/gu, "") // stacks of accents that spill over the page
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function displayProblem(env, text) {
+  if ([...text].length > 30) return "Use 30 characters or fewer.";
+  if (!/[\p{L}\p{N}]/u.test(text)) return "Use at least one letter or number.";
+  const plain = text.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu, "");
+  if (RESERVED.test(plain) || /furrest/i.test(plain) || (await blockChecker(env))(text))
+    return "That name can't be used.";
   return "";
 }
 
@@ -614,6 +636,7 @@ export async function onAccount(request, env, isAdmin) {
     if (!user) return json({ out: true });
     return json({
       name: user.name,
+      display: shown(user),
       logins: user.logins.map((login) => PROVIDERS[login.p].label),
       artists: await artistsOf(env, request.url, user.id),
       asked: await claimsOf(env, user.id),
@@ -646,6 +669,21 @@ export async function onAccount(request, env, isAdmin) {
     await deleteUser(env, user);
     await env.ASSET_STORE.delete(session.key);
     return json({ ok: true }, 200, bye);
+  }
+  if (action === "display") {
+    if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
+    const text = cleanDisplay(body.display);
+    const plain = !text || text === user.name;
+    const problem = plain || (await isAdmin()) ? "" : await displayProblem(env, text);
+    if (problem || [...text].length > 30)
+      return json({ error: problem || "Use 30 characters or fewer." }, 400);
+    const tries = await take(env, request, "display", { max: 15, minutes: 60 });
+    if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+    await changeUser(env, user, (data) => {
+      if (plain) delete data.display;
+      else data.display = text;
+    });
+    return json({ ok: true, display: plain ? user.name : text });
   }
   if (action === "claim") {
     if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
@@ -702,7 +740,7 @@ async function publicProfile(request, env, url) {
   if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
 
   const name = lower(url.searchParams.get("name") || "");
-  const found = NAME.test(name) ? await readJson(env, NAMES + name) : null;
+  const found = /^[a-z0-9_-]{3,20}$/.test(name) ? await readJson(env, NAMES + name) : null;
   const user = found && (await loadUser(env, found.data.id));
   if (!user || user.banned) return json({ error: "Not found" }, 404);
 
@@ -713,6 +751,7 @@ async function publicProfile(request, env, url) {
   ]);
   return json({
     name: user.name,
+    display: shown(user),
     artists: names.map((artist) => {
       const profile = profiles[lower(artist)] || {};
       const genres = String((rows.get(lower(artist)) || [])[1] || "");
@@ -737,6 +776,7 @@ const listing = (user) => ({
   logins: user.logins.map((login) => PROVIDERS[login.p].label).join(", "),
   banned: user.banned ? "1" : "",
   invited: user.invited ? "1" : "",
+  display: encodeURIComponent(user.display || ""),
 });
 
 // the ones still waiting to be used; old ones are thrown away
@@ -772,6 +812,7 @@ async function describe(env) {
         logins: info.logins || "",
         banned: info.banned === "1",
         invited: info.invited === "1",
+        display: decodeURIComponent(info.display || ""),
         artists: Object.values(owners)
           .filter((owner) => owner.id === id)
           .map((owner) => owner.name)
@@ -855,6 +896,8 @@ export async function adminAccounts(route, request, env) {
       data.banned = banned;
       data.epoch++; // ends every session they have
     });
+  } else if (route === "accounts/undisplay") {
+    await changeUser(env, user, (data) => void delete data.display);
   } else if (route === "accounts/delete") await deleteUser(env, user);
   else if (route === "accounts/link" || route === "accounts/unlink") {
     const row = (await liveRows(env, request.url)).get(lower(body.artist || ""));

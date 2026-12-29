@@ -192,8 +192,12 @@
     name.maxLength = 20;
     name.autocomplete = "off";
     name.spellcheck = false;
-    name.placeholder = "Everyone can see this";
+    name.placeholder = "@username";
     name.setAttribute("aria-label", "Username");
+    name.addEventListener("input", function () {
+      var plain = name.value.replace(/[^a-z0-9]/gi, "");
+      if (plain !== name.value) name.value = plain;
+    });
     old.type = "checkbox";
     age.appendChild(old);
     age.appendChild(document.createTextNode("I'm 13 or older"));
@@ -222,7 +226,47 @@
 
   function showMe(me) {
     hint(true);
-    var box = card(me.name);
+    var box = card(me.display);
+    box.appendChild(el("p", "acct-at", "@" + me.name));
+
+    var form = el("form", "acct-name");
+    var input = el("input");
+    var save = button("Save", false, function () {});
+    input.type = "text";
+    input.maxLength = 30;
+    input.autocomplete = "off";
+    input.placeholder = "Display name";
+    input.setAttribute("aria-label", "Display name");
+    input.value = me.display;
+    save.type = "submit";
+    save.disabled = true;
+    input.addEventListener("input", function () {
+      save.disabled = input.value.trim() === me.display;
+    });
+    form.appendChild(input);
+    form.appendChild(save);
+    box.appendChild(form);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (save.disabled) return;
+      save.disabled = true;
+      api("account/display", { display: input.value }).then(
+        function (now) {
+          me.display = input.value = now.display;
+          document.getElementById("acctTitle").textContent = now.display;
+          message(box, "Saved.");
+          if (page && page.dataset.name === me.name) {
+            page.querySelector("h1").textContent = now.display;
+            window.__profileName = now.display;
+            if (window.__pageTitle && userName()) window.__pageTitle(now.display);
+          }
+        },
+        function (err) {
+          save.disabled = false;
+          message(box, err.message);
+        }
+      );
+    });
     artists(box, me.artists);
 
     var row = el("div", "acct-row");
@@ -395,7 +439,9 @@
     var title = el("div", "usr-title");
     var tools = el("div", "usr-tools");
     head.appendChild(picture("usr-icon", first && first.pic));
-    title.appendChild(el("h1", "", user.name));
+    page.dataset.name = user.name;
+    title.appendChild(el("h1", "", user.display));
+    title.appendChild(el("span", "usr-at", "@" + user.name));
     if (user.artists.length) {
       title.appendChild(
         el(
@@ -476,8 +522,8 @@
         page.classList.remove("usr-loading");
         page.removeAttribute("aria-busy");
         drawUser(got[0], !!got[1].name && got[1].name === got[0].name);
-        window.__profileName = got[0].name;
-        if (window.__pageTitle && userName()) window.__pageTitle(got[0].name);
+        window.__profileName = got[0].display;
+        if (window.__pageTitle && userName()) window.__pageTitle(got[0].display);
       },
       function (err) {
         if (!page) return;
