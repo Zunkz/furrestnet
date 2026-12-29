@@ -6,6 +6,7 @@
 // See docs/admin-setup.md.
 import { songTitle } from "./songtitle.js";
 import { findSongs } from "./songfind.js";
+import { findEvents } from "./eventfind.js";
 import PAGE from "./admin-page.js";
 import { describeText, saveText, restoreText } from "./text.js";
 import {
@@ -740,6 +741,21 @@ export async function handleAdmin(request, env) {
     } catch (err) {
       return json({ error: "Couldn't read the events: " + (err && err.message) }, 500);
     }
+  }
+
+  // "Find events", see eventfind.js
+  if (route === "events/find" && request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    const name = String((body && body.name) || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 120);
+    if (!name) return json({ error: "Missing name" }, 400);
+    const result = await findEvents(env, name);
+    return result.error ? json({ error: result.error }, result.status) : json(result);
   }
 
   if (route === "events/save" && request.method === "POST") {

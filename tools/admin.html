@@ -4189,6 +4189,44 @@ body:has(#vBar:not([hidden])) .vside {
   }
 }
 
+.feline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.feline .field {
+  flex: 1 1 200px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.fegroup {
+  margin-top: 18px;
+}
+.fegroup .sfh {
+  flex-wrap: wrap;
+}
+.fegroup .sfh span.dig {
+  padding-top: 3px;
+  font-size: 17px;
+  line-height: 1.1;
+}
+.fegroup .sfh .acts {
+  margin-left: auto;
+}
+.ferow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ferow > .btn {
+  flex: none;
+}
+
 /* ---- Event form ---- */
 
 .evedit {
@@ -5027,10 +5065,12 @@ body:has(#vBar:not([hidden])) .vside {
           <button class="btn sm" id="evViewPast" type="button" role="tab" aria-selected="false">Past</button>
         </div>
         <input class="field" id="evSearch" type="search" placeholder="Search name, artist or place" aria-label="Search events" />
+        <button class="btn sm" id="evFindOpen" type="button">Find events</button>
         <button class="btn pri sm" id="evNew" type="button">New event</button>
         <button class="btn pri sm" id="evNewTour" type="button">New tour</button>
       </div>
       <div id="evForm"></div>
+      <div id="evFind" hidden></div>
       <div class="evlist rows" id="evList"></div>
     </section>
     <section id="artistsPane">
@@ -16829,6 +16869,7 @@ body:has(#vBar:not([hidden])) .vside {
     api("/api/admin/events")
       .then(function (data) {
         evData = data;
+        feDraw(); // shows just added are marked
         if (!evView) evView = data.pending.length ? "req" : "up";
         renderEvents();
       })
@@ -17286,14 +17327,14 @@ body:has(#vBar:not([hidden])) .vside {
     });
   }
 
-  // the create/edit form; no event means a new one
-  function eventForm(ev, row, newTour) {
+  // the create/edit form; no event means a new one, "draft" is what to fill it with
+  function eventForm(ev, row, newTour, draft) {
     var tour = !!(newTour || (ev && ev.stops));
     if (evOpen && ev && evOpen.id === ev.id) return;
     if (!closeEventForm()) return;
 
     var box = $("#evForm");
-    var original = ev || {};
+    var original = ev || draft || {};
     var card = el("div", "dpanel fr evedit");
     var fields = {};
 
@@ -17679,7 +17720,7 @@ body:has(#vBar:not([hidden])) .vside {
       return box;
     }
 
-    var saved = ev || {};
+    var saved = original;
     var when = "";
     var had = (saved.type || "DJ set").split(", ");
 
@@ -18031,6 +18072,7 @@ body:has(#vBar:not([hidden])) .vside {
   });
 
   $("#evSearch").addEventListener("input", renderEvents);
+  $("#evFindOpen").addEventListener("click", feOpen);
   $("#evNew").addEventListener("click", function () {
     eventForm(null);
   });
@@ -18041,6 +18083,414 @@ body:has(#vBar:not([hidden])) .vside {
     setTab("events");
     loadEvents();
   });
+
+  /* ---------- find events (src/eventfind.js) ---------- */
+  // Answers are kept in this browser for a day, so a stopped search can carry on after a reload.
+  var FE_KEY = "findEvents";
+  var FE_NOT = "findEventsNot"; // "name|act" of artists who only share the name
+  var FE_DAY = 864e5;
+  var fe = { at: 0, done: {}, one: "", names: [], ui: null, run: 0, left: 0 };
+  var feNot = {};
+
+  try {
+    var feSaved = JSON.parse(localStorage.getItem(FE_KEY) || "{}");
+    if (feSaved.done && Date.now() - feSaved.at < FE_DAY) {
+      fe.at = feSaved.at;
+      fe.done = feSaved.done;
+    }
+    feNot = JSON.parse(localStorage.getItem(FE_NOT) || "{}") || {};
+  } catch (_) {}
+
+  function feStore(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {}
+  }
+
+  // like norm() in src/lookup.js
+  function feNorm(name) {
+    return String(name)
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, "");
+  }
+
+  function feAsk(name) {
+    return api("/api/admin/events/find", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name }),
+    });
+  }
+
+  // a found show the way the event form wants it
+  function feDraft(name, show) {
+    var tags = [name];
+    var others = [];
+    show.acts.forEach(function (act) {
+      var same = fe.names.filter(function (known) {
+        return feNorm(known) === feNorm(act);
+      })[0];
+      if (feNorm(act) === feNorm(name)) return;
+      if (!same) others.push(act);
+      else if (tags.indexOf(same) < 0) tags.push(same);
+    });
+
+    var draft = {
+      title: show.name,
+      type: "Show, Real World",
+      place: show.place,
+      zone: show.zone,
+      link: show.url,
+      tags: tags,
+      artists: others.join(", ").slice(0, 200),
+      tbd: !show.at,
+    };
+    draft.start = show.at || venueStart(show.day + "T12:00", venueZone(draft));
+    return draft;
+  }
+
+  // already on the calendar or waiting: the same link, or the same artist that day
+  function feHave(draft) {
+    return (
+      !!evData &&
+      evData.pending.concat(evData.published).some(function (ev) {
+        return (
+          (draft.link && ev.link === draft.link) ||
+          (Math.abs(ev.start - draft.start) < FE_DAY / 2 &&
+            (ev.tags || []).some(function (tag) {
+              return lc(tag) === lc(draft.tags[0]);
+            }))
+        );
+      })
+    );
+  }
+
+  function feRow(name, show) {
+    var draft = feDraft(name, show);
+    var row = el("div", "ferow");
+    var info = el("div", "evinfo");
+    var have = feHave(draft);
+
+    info.appendChild(el("div", "evwhen", evWhen(draft)));
+    var title = el("div");
+    if (show.url) {
+      var link = el("a", "", show.name);
+      link.href = show.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      title.appendChild(link);
+    } else title.textContent = show.name;
+    info.appendChild(title);
+    if (show.place) info.appendChild(el("div", "", show.place));
+    row.appendChild(info);
+
+    if (have) row.appendChild(el("span", "chip", "Added"));
+    else {
+      var add = el("button", "btn sm", "Add");
+      add.type = "button";
+      add.addEventListener("click", function () {
+        eventForm(null, null, false, draft);
+      });
+      row.appendChild(add);
+    }
+    row._draft = have ? null : draft;
+
+    return row;
+  }
+
+  // one artist with their shows
+  function feGroup(name, shows) {
+    var box = el("div", "fegroup");
+    var head = el("div", "sfh");
+    var first = shows[0];
+
+    var title = el(first.page ? "a" : "span", "dig", name);
+    if (first.page) {
+      title.href = first.page;
+      title.target = "_blank";
+      title.rel = "noopener noreferrer";
+    }
+    head.appendChild(title);
+    if (first.genre) head.appendChild(el("span", "chip", first.genre));
+    if (!first.sure) head.appendChild(el("span", "chip", "Name in title"));
+
+    var actions = el("div", "acts");
+    head.appendChild(actions);
+    box.appendChild(head);
+
+    var stops = shows
+      .map(function (show) {
+        var row = feRow(name, show);
+        box.appendChild(row);
+        return row._draft;
+      })
+      .filter(Boolean)
+      .slice(0, 20);
+
+    if (stops.length > 1) {
+      var tour = el("button", "btn sm", "Add as tour");
+      tour.type = "button";
+      tour.addEventListener("click", function () {
+        eventForm(null, null, true, { title: first.name, type: "Show", stops: stops });
+      });
+      actions.appendChild(tour);
+    }
+
+    if (first.act) {
+      var wrong = el("button", "btn sm", "Not them");
+      wrong.type = "button";
+      wrong.addEventListener("click", function () {
+        feNot[lc(name) + "|" + first.act] = 1;
+        feStore(FE_NOT, feNot);
+        box.remove();
+        feCount();
+      });
+      actions.appendChild(wrong);
+    }
+
+    return box;
+  }
+
+  function feCount() {
+    var rows = fe.ui.out.querySelectorAll(".ferow").length;
+    if (!rows) fe.ui.out.innerHTML = "";
+    fe.ui.count.textContent = rows
+      ? plural(rows, "event")
+      : fe.one || Object.keys(fe.done).length
+        ? "No events found."
+        : "";
+  }
+
+  function feDrawArtist(name, shows, all) {
+    var today = new Date(Date.now() - FE_DAY).toISOString().slice(0, 10);
+    var acts = {};
+    shows.forEach(function (show) {
+      if (show.day < today) return;
+      // a search for one artist shows everything, the big one only what is sure
+      if (!all && (!show.sure || feNot[lc(name) + "|" + show.act])) return;
+      (acts[show.act] = acts[show.act] || []).push(show);
+    });
+    Object.keys(acts).forEach(function (act) {
+      fe.ui.out.appendChild(feGroup(name, acts[act]));
+    });
+  }
+
+  function feDraw() {
+    if (!fe.ui) return;
+    fe.ui.out.innerHTML = "";
+    if (fe.one) feDrawArtist(fe.one, fe.shows, true);
+    else
+      Object.keys(fe.done).forEach(function (name) {
+        if (fe.done[name].length) feDrawArtist(name, fe.done[name]);
+      });
+    feCount();
+  }
+
+  function feTodo() {
+    return fe.names.filter(function (name) {
+      return !fe.done[name];
+    });
+  }
+
+  function feButtons() {
+    if (!fe.ui) return;
+    var left = feTodo().length;
+    var part = left && left < fe.names.length;
+    fe.ui.all.hidden = !!fe.run;
+    fe.ui.stop.hidden = !fe.run;
+    fe.ui.go.disabled = !!fe.run;
+    fe.ui.all.disabled = !fe.names.length;
+    fe.ui.all.textContent = part
+      ? "Continue (" + left + " left)"
+      : "Search all artists (" + fe.names.length + ")";
+  }
+
+  function feStop(message) {
+    fe.run = 0;
+    feStore(FE_KEY, { at: fe.at, done: fe.done });
+    if (fe.ui) {
+      fe.ui.bar.hidden = true;
+      fe.ui.status.textContent = message || "";
+    }
+    feButtons();
+  }
+
+  // every artist in the index, about four a second (Ticketmaster allows five)
+  function feAll() {
+    var todo = feTodo();
+    if (!todo.length) {
+      fe.done = {};
+      todo = fe.names.slice();
+    }
+    if (!Object.keys(fe.done).length) fe.at = Date.now();
+
+    var run = (fe.run = Date.now());
+    var total = fe.names.length;
+    var waiting = 0;
+    var failed = 0;
+    var pause = 0;
+
+    fe.one = "";
+    fe.ui.status.textContent = "";
+    fe.ui.bar.hidden = false;
+    feDraw();
+    feButtons();
+
+    function progress() {
+      var done = total - feTodo().length;
+      fe.ui.fill.style.width = (100 * done) / total + "%";
+      fe.ui.status.textContent = done + " of " + total;
+      if (done % 50 === 0) feStore(FE_KEY, { at: fe.at, done: fe.done });
+    }
+
+    function ask(name) {
+      waiting++;
+      feAsk(name).then(
+        function (data) {
+          waiting--;
+          failed = 0;
+          if (run !== fe.run) return;
+          fe.done[name] = data.events;
+          if (data.events.length && !fe.one) feDrawArtist(name, data.events);
+          feCount();
+          progress();
+        },
+        function (err) {
+          waiting--;
+          if (run !== fe.run) return;
+          if (err.status === 401) {
+            feStop();
+            return show("login");
+          }
+          todo.push(name);
+          // 503: no key, a wrong key or the daily limit
+          if (err.status === 503 || ++failed > 8) return feStop(err.message);
+          pause = Date.now() + 2000;
+        }
+      );
+    }
+
+    (function next() {
+      if (run !== fe.run) return;
+      if (!todo.length && !waiting) return feStop();
+      if (todo.length && waiting < 4 && Date.now() > pause) ask(todo.shift());
+      setTimeout(next, 260);
+    })();
+    progress();
+  }
+
+  function feOne() {
+    var typed = fe.ui.name.value.replace(/\s+/g, " ").trim();
+    if (fe.run) return;
+    // an empty box goes back to what the big search found
+    if (!typed) {
+      fe.one = "";
+      return feDraw();
+    }
+
+    var name =
+      fe.names.filter(function (known) {
+        return lc(known) === lc(typed);
+      })[0] || typed;
+
+    fe.ui.go.disabled = true;
+    fe.ui.status.textContent = "Searching\u2026";
+    feAsk(name)
+      .then(
+        function (data) {
+          fe.one = name;
+          fe.shows = data.events;
+          fe.ui.status.textContent = "";
+          feDraw();
+        },
+        function (err) {
+          if (err.status === 401) show("login");
+          fe.ui.status.textContent = err.message;
+        }
+      )
+      .then(feButtons);
+  }
+
+  function feOpen() {
+    var box = $("#evFind");
+    if (fe.ui) {
+      box.hidden = !box.hidden;
+      return;
+    }
+
+    var card = el("div", "dpanel fr");
+    var line = el("div", "feline");
+    var names = el("datalist");
+    var ui = (fe.ui = {
+      name: el("input", "field"),
+      go: el("button", "btn sm pri", "Search"),
+      all: el("button", "btn sm"),
+      stop: el("button", "btn sm", "Stop"),
+      bar: el("div", "bfbar"),
+      fill: el("div"),
+      status: el("div", "meta"),
+      count: el("div", "meta"),
+      out: el("div"),
+    });
+
+    names.id = "feNames";
+    ui.name.type = "search";
+    ui.name.placeholder = "Artist";
+    ui.name.setAttribute("aria-label", "Artist");
+    ui.name.setAttribute("list", "feNames");
+    ui.status.setAttribute("role", "status");
+    ui.go.type = ui.all.type = ui.stop.type = "button";
+    ui.bar.hidden = true;
+    ui.bar.appendChild(ui.fill);
+    [ui.name, ui.go, ui.all, ui.stop].forEach(function (node) {
+      line.appendChild(node);
+    });
+    card.appendChild(el("h3", "dig", "Find events"));
+    [names, line, ui.bar, ui.status, ui.count, ui.out].forEach(function (node) {
+      card.appendChild(node);
+    });
+    box.appendChild(card);
+    box.hidden = false;
+
+    ui.go.addEventListener("click", feOne);
+    ui.name.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") feOne();
+    });
+    ui.all.addEventListener("click", feAll);
+    ui.stop.addEventListener("click", function () {
+      feStop();
+    });
+    feButtons();
+
+    api("/api/admin/artists").then(
+      function (data) {
+        var removed = {};
+        data.removed.forEach(function (name) {
+          removed[lc(name)] = 1;
+        });
+        fe.names = data.base
+          .filter(function (artist) {
+            return !removed[lc(artist[0])];
+          })
+          .concat(data.added)
+          .map(function (artist) {
+            return artist[0];
+          });
+        fe.names.forEach(function (name) {
+          var option = el("option");
+          option.value = name;
+          names.appendChild(option);
+        });
+        feButtons();
+        feDraw();
+      },
+      function (err) {
+        if (err.status === 401) show("login");
+        else ui.status.textContent = err.message;
+      }
+    );
+  }
 
   /* ---------- artist submissions ---------- */
   var sdata = null;
