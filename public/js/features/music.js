@@ -792,6 +792,7 @@
     }
 
     var ringUrl = "";
+    var CPU = { willReadFrequently: true }; // these canvases are tiny, so the graphics card only slows them down
     var softCopy = null; // tiny blurred copy of the picture, shared by all the frames
 
     // Shrinking the picture blurs it for free. It's cropped like the background: cover, 1.6x.
@@ -805,13 +806,34 @@
         var step = document.createElement("canvas");
         step.width = size;
         step.height = Math.max(8, Math.round((size * height) / width));
-        var ctx = step.getContext("2d");
+        var ctx = step.getContext("2d", CPU);
         ctx.imageSmoothingQuality = "high";
-        if (size === 28 && "filter" in ctx) ctx.filter = "saturate(1.25)";
         ctx.drawImage(from, box[0], box[1], box[2], box[3], 0, 0, step.width, step.height);
         from = step;
         box = [0, 0, step.width, step.height];
       });
+
+      // average each pixel with its neighbors a few times, to match the background's 26px blur
+      var ctx = from.getContext("2d", CPU);
+      var copy = document.createElement("canvas");
+      copy.width = from.width;
+      copy.height = from.height;
+      for (var pass = 0; pass < 6; pass++) {
+        var across = pass % 2 ? 0 : 1;
+        copy.getContext("2d", CPU).drawImage(from, 0, 0);
+        ctx.globalAlpha = 1 / 2;
+        ctx.drawImage(copy, across, 1 - across);
+        ctx.globalAlpha = 1 / 3;
+        ctx.drawImage(copy, -across, across - 1);
+      }
+
+      // a little more color, as the background has
+      ctx.globalAlpha = 1;
+      if ("filter" in ctx) {
+        copy.getContext("2d", CPU).drawImage(from, 0, 0);
+        ctx.filter = "saturate(1.25)";
+        ctx.drawImage(copy, 0, 0);
+      }
       return from;
     }
 
@@ -846,13 +868,17 @@
       var scaleX = softCopy.width / width;
       var scaleY = softCopy.height / height;
 
+      // Measure, then add, then draw. Mixing them makes the browser lay out the page every time.
       [pPic, prof.querySelector(".mx-prof-namerow")]
         .concat([].slice.call(pGen.children))
         .concat([].slice.call(prof.querySelectorAll(".mx-ev, .mx-ev-more")))
-        .forEach(function (host) {
-          if (!host) return;
+        .filter(Boolean)
+        .map(function (host) {
+          return { host: host, box: host.getBoundingClientRect() };
+        })
+        .map(function (frame) {
+          var host = frame.host;
           var layer = host.querySelector(":scope > .mx-ringl");
-          var part;
           if (!layer) {
             layer = document.createElement("i");
             layer.className = "mx-ringl";
@@ -860,14 +886,16 @@
             layer.appendChild(document.createElement("canvas"));
             host.insertBefore(layer, host.firstChild);
           }
-          part = layer.firstChild;
-
+          return { box: frame.box, part: layer.firstChild };
+        })
+        .forEach(function (frame) {
           // the piece of the background right behind this frame
-          var box = host.getBoundingClientRect();
+          var box = frame.box;
+          var part = frame.part;
           part.width = Math.max(1, Math.ceil(box.width / 4));
           part.height = Math.max(1, Math.ceil(box.height / 4));
           part
-            .getContext("2d")
+            .getContext("2d", CPU)
             .drawImage(
               softCopy,
               (box.left - profBox.left - prof.clientLeft) * scaleX,
@@ -1639,24 +1667,44 @@
     var profWait = {};
     var profEarly = {};
 
+    // decoded pictures of the last few artists; null if one can't be loaded
+    var pictures = [];
+    function picture(url) {
+      var known = pictures.filter(function (entry) {
+        return entry.url === url;
+      })[0];
+      if (known) return known.ready;
+
+      var img = new Image();
+      img.alt = "";
+      img.referrerPolicy = "no-referrer";
+      img.src = url;
+      var ready = !img.decode
+        ? Promise.resolve(null)
+        : img.decode().then(
+            function () {
+              return img;
+            },
+            function () {
+              pictures = pictures.filter(function (entry) {
+                return entry.url !== url;
+              });
+              return null;
+            }
+          );
+      pictures.push({ url: url, ready: ready });
+      if (pictures.length > 12) pictures.shift();
+      return ready;
+    }
+
     // everything a card shows: its info, the picture (downloaded and decoded) and its events
     function gather(card, early) {
       var info = loadProfile(card, early).then(function (data) {
         var url = data && (data.pic || data.img);
         if (!url) return { data: data };
-        var img = new Image();
-        img.alt = "";
-        img.referrerPolicy = "no-referrer";
-        img.src = url;
-        if (!img.decode) return { data: data };
-        return img.decode().then(
-          function () {
-            return { data: data, img: img };
-          },
-          function () {
-            return { data: data };
-          }
-        );
+        return picture(url).then(function (img) {
+          return { data: data, img: img };
+        });
       });
       var events = window.__artistEvents
         ? window.__artistEvents(card._n).catch(function () {
@@ -1811,9 +1859,16 @@
 
         // it's all here already: open the finished card, without fading the colors in
         prof.classList.add("mx-ready");
-        show();
         fill(got);
-        prof.scrollTop = 0;
+        show();
+        // the card is still fading in, so let it appear before drawing the frames
+        requestAnimationFrame(function () {
+          setTimeout(function () {
+            if (!current() || !prof.open) return;
+            measureSongs();
+            paintRings();
+          });
+        });
       }
 
       gather(artist).then(settle, function () {
