@@ -4957,6 +4957,7 @@ body:has(#vBar:not([hidden])) .vside {
       <button class="nav" id="tabArtists" type="button" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 15c1.7.8 2.7 2.5 3 5"/></svg><span>Artists</span><span class="badge" id="artBadge" hidden></span></button>
       <button class="nav" id="tabEvents" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Events</span></button>
       <button class="nav" id="tabSpotlight" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1L6.4 20l1.2-6.2L3 9.5l6.3-.8z"/></svg><span>Spotlight</span></button>
+      <button class="nav" id="tabAccounts" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4.2 4-6 8-6s7.2 1.800 8 6"/></svg><span>Accounts</span></button>
       <div class="navh" role="presentation">Site</div>
       <button class="nav" id="tabText" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/></svg><span>Text</span></button>
       <button class="nav" id="tabImages" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/></svg><span>Images &amp; fonts</span></button>
@@ -5282,6 +5283,17 @@ body:has(#vBar:not([hidden])) .vside {
       <button class="fnav" id="fLbN" type="button" aria-label="Next">&#8250;</button>
       <div class="fcap"><div><div class="an" id="fLbName"></div><div class="ag" id="fLbMeta"></div></div><div class="ab" id="fLbAct"></div></div>
     </div>
+    <section id="accountsPane" hidden>
+      <div class="evbar">
+        <div class="tabs" role="tablist" aria-label="Who can log in">
+          <button class="btn sm" id="accOnly" type="button" role="tab" aria-selected="true">Only me</button>
+          <button class="btn sm" id="accAll" type="button" role="tab" aria-selected="false">Everyone</button>
+        </div>
+        <input class="field" id="accSearch" type="search" placeholder="Search name or artist" aria-label="Search accounts" />
+      </div>
+      <div class="meta" id="accReady"></div>
+      <div class="alist rows" id="accList"></div>
+    </section>
     <section id="filesPane" hidden>
       <div class="atools">
         <input class="field" id="fSearch" type="search" placeholder="Search files" aria-label="Search files" />
@@ -5729,6 +5741,7 @@ body:has(#vBar:not([hidden])) .vside {
     artists: ["Artists", "The Artist Index, requests from visitors, and the blacklist"],
     events: ["Events", "The events calendar and event requests"],
     spotlight: ["Spotlight", "Choose who is featured on the Radio page, and when"],
+    accounts: ["Accounts", "Who can log in, and the artists they manage"],
     text: ["Text", "Wording and button links on every page"],
     images: ["Images & fonts", "Swap logos, icons, fonts and cover sheets"],
     menus: ["Radio menus", "Platform buttons and playlists on the Radio page"],
@@ -5894,6 +5907,7 @@ body:has(#vBar:not([hidden])) .vside {
           "events",
           "menus",
           "spotlight",
+          "accounts",
           "theme",
           "history",
           "analytics",
@@ -5903,6 +5917,7 @@ body:has(#vBar:not([hidden])) .vside {
         setTab(tabs.indexOf(tab) >= 0 ? tab : "artists");
         if (tab === "submissions") artView("artreq");
         if (tab === "history") loadHistory();
+        if (tab === "accounts") loadAccounts();
         if (tab === "events") loadEvents();
         if (tab === "analytics") loadAnalytics();
         if (tab === "files") loadFiles();
@@ -7061,6 +7076,7 @@ body:has(#vBar:not([hidden])) .vside {
       "images",
       "menus",
       "spotlight",
+      "accounts",
       "theme",
       "history",
       "analytics",
@@ -18073,6 +18089,134 @@ body:has(#vBar:not([hidden])) .vside {
     loadEvents();
   });
 
+  /* ---------- accounts (src/accounts.js) ---------- */
+  var accData = null;
+
+  function accSend(path, body, said) {
+    return api("/api/admin/accounts" + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(
+      function (data) {
+        accData = data;
+        renderAccounts();
+        toast(said);
+      },
+      function (err) {
+        if (err.status === 401) show("login");
+        else toast(err.message, true);
+        renderAccounts();
+      }
+    );
+  }
+
+  function accButton(text, cls, run) {
+    var btn = el("button", "btn sm" + cls, text);
+    btn.type = "button";
+    btn.addEventListener("click", run);
+    return btn;
+  }
+
+  function accRow(user) {
+    var row = el("div", "fsec arow");
+    var info = el("div", "ai");
+    var tools = el("div", "ab");
+    var chips = el("div", "ap");
+
+    info.appendChild(el("div", "an", user.name));
+    info.appendChild(
+      el("div", "ag", user.logins + " \u00b7 " + new Date(user.created).toLocaleDateString())
+    );
+    if (user.banned) chips.appendChild(el("span", "chip", "Banned"));
+    user.artists.forEach(function (artist) {
+      var chip = accButton(artist + " \u00d7", "", function () {
+        if (!confirm("Unlink " + artist + " from " + user.name + "?")) return;
+        accSend("/unlink", { id: user.id, artist: artist }, "Unlinked.");
+      });
+      chip.title = "Unlink";
+      chips.appendChild(chip);
+    });
+    info.appendChild(chips);
+
+    if (!user.banned) {
+      tools.appendChild(
+        accButton("Link artist", "", function () {
+          var artist = prompt("Which artist should " + user.name + " manage?");
+          if (artist && artist.trim())
+            accSend("/link", { id: user.id, artist: artist.trim() }, "Linked.");
+        })
+      );
+    }
+    tools.appendChild(
+      accButton(user.banned ? "Unban" : "Ban", user.banned ? "" : " danger", function () {
+        accSend(
+          "/ban",
+          { id: user.id, banned: !user.banned },
+          user.banned ? "Unbanned." : "Banned."
+        );
+      })
+    );
+    tools.appendChild(
+      accButton("Delete", " danger", function () {
+        if (!confirm("Delete the account " + user.name + "? This can't be undone.")) return;
+        accSend("/delete", { id: user.id }, "Account deleted.");
+      })
+    );
+    row.appendChild(info);
+    row.appendChild(tools);
+
+    return row;
+  }
+
+  function renderAccounts() {
+    if (!accData) return;
+    var list = $("#accList");
+    var query = lc($("#accSearch").value.trim());
+    $("#accOnly").setAttribute("aria-selected", String(!accData.open));
+    $("#accAll").setAttribute("aria-selected", String(accData.open));
+    $("#accReady").textContent = accData.ready.length
+      ? ""
+      : "No login is set up yet. Add the Discord or Google keys in Cloudflare.";
+
+    list.innerHTML = "";
+    accData.users
+      .filter(function (user) {
+        return !query || lc(user.name + " " + user.artists.join(" ")).indexOf(query) > -1;
+      })
+      .slice(0, 300)
+      .forEach(function (user) {
+        list.appendChild(accRow(user));
+      });
+    if (!list.firstChild) list.appendChild(el("div", "meta", "No accounts."));
+  }
+
+  function loadAccounts() {
+    api("/api/admin/accounts").then(
+      function (data) {
+        accData = data;
+        renderAccounts();
+      },
+      function (err) {
+        if (err.status === 401) show("login");
+        else toast(err.message, true);
+      }
+    );
+  }
+
+  $("#tabAccounts").addEventListener("click", function () {
+    setTab("accounts");
+    loadAccounts();
+  });
+  $("#accSearch").addEventListener("input", renderAccounts);
+  $("#accOnly").addEventListener("click", function () {
+    if (accData && accData.open) accSend("/open", { open: false }, "Only you can log in now.");
+  });
+  $("#accAll").addEventListener("click", function () {
+    if (!accData || accData.open || !confirm("Let everyone make an account?")) return;
+    accSend("/open", { open: true }, "Everyone can log in now.");
+  });
+
   /* ---------- artist submissions ---------- */
   var sdata = null;
   var sKind = "artists"; // artists, music or takedown
@@ -18599,6 +18743,7 @@ body:has(#vBar:not([hidden])) .vside {
 
     if (sub.update) info.appendChild(subChanges(sub));
     info.appendChild(el("div", "aw", "Submitted " + new Date(sub.at).toLocaleString()));
+    if (sub.by) info.appendChild(el("div", "aw", "By " + sub.by));
     if (sub.note) info.appendChild(el("div", "aw", "Note: " + sub.note));
     if (sub.dup) {
       var dupBadge = el("div", "ap");

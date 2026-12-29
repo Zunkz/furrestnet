@@ -6,6 +6,8 @@
 import { userLink, cleanSocial, cleanWebsite } from "./artists.js";
 import { spotifyArtistImage } from "./lookup.js";
 import { sameSite, tooManyTries } from "./forms.js";
+import { putArtistPicture, PIC_MAX } from "./profiles.js";
+import { sanitizeImage } from "./sanitize.js";
 
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
@@ -190,6 +192,35 @@ async function tooSoon(request) {
     await caches.default.put(key, new Response("1", { headers: { "cache-control": "max-age=4" } }));
   } catch (_) {}
   return false;
+}
+
+/* Copies a picture into our storage. Returns its address here, or "" if it can't be used. */
+export async function copyPicture(env, raw, name, siteUrl) {
+  const url = publicUrl(raw);
+  if (!url) return "";
+  try {
+    const res = await fetch(url.href, {
+      redirect: "error",
+      headers: { "user-agent": UA, accept: "image/*" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok || Number(res.headers.get("content-length") || 0) > PIC_MAX) return "";
+
+    const parts = [];
+    let size = 0;
+    for await (const part of res.body) {
+      size += part.length;
+      if (size > PIC_MAX) return "";
+      parts.push(part);
+    }
+    const clean = sanitizeImage(new Uint8Array(await new Blob(parts).arrayBuffer()));
+    if (!clean) return "";
+    const kind = clean.type === "image/jpeg" ? "jpg" : clean.type.slice(6);
+    const { path } = await putArtistPicture(env, clean.bytes, kind, clean.type, name);
+    return new URL("/" + path, siteUrl).href;
+  } catch (_) {
+    return "";
+  }
 }
 
 export async function onPublicPicfind({ request, env, isAdmin }) {

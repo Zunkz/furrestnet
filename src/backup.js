@@ -6,6 +6,7 @@
 //   POST /api/admin/backup/check     which files of a backup can be put back
 //   POST /api/admin/backup/done      notes a finished restore in the change log
 import { GUARD } from "./guard.js";
+import { SESSIONS } from "./accounts.js";
 import { logChange } from "./history.js";
 import { sanitizeImage } from "./sanitize.js";
 
@@ -23,6 +24,10 @@ const FILES = [
   { is: DATA, json: true, max: JSON_MAX },
   { is: /^history\/(artists|text)\/\d{13}-[a-z0-9]{1,8}$/, json: true, max: JSON_MAX },
   { is: /^analytics\/\d{4}-\d\d-\d\d\.json$/, json: true, max: 2 * MB },
+  { is: /^accounts\/(settings|owners)\.json$/, json: true, max: JSON_MAX },
+  { is: /^accounts\/users\/[0-9a-f-]{36}\.json$/, json: true, max: 20000 },
+  { is: /^accounts\/names\/[a-z0-9_-]{3,20}$/, json: true, max: 200 },
+  { is: /^accounts\/logins\/(discord|google)-\d{1,64}$/, json: true, max: 200 },
   { is: /^banners\/[0-9a-f]{20}\.jpg$/, kinds: ["jpg"], max: 2 * MB },
   { is: /^event-(banner|icon)s\/[0-9a-f-]{36}$/, kinds: PICTURE, max: 2 * MB, clean: true },
   {
@@ -39,7 +44,7 @@ const FILES = [
   },
 ];
 
-const META = ["type", "name", "src", "s", "f"]; // the details the site keeps with a file
+const META = ["type", "name", "src", "s", "f", "created", "logins", "banned"]; // the details the site keeps with a file
 const META_MAX = 1000;
 
 const json = (obj, status = 200) =>
@@ -48,11 +53,14 @@ const json = (obj, status = 200) =>
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 
+// neither try counters nor sign-ins belong in a backup
+const left = (key) => key.startsWith(GUARD) || key.startsWith(SESSIONS);
+
 const unsafe = (key) =>
   typeof key !== "string" ||
   !key ||
   key.length > MAX_KEY ||
-  key.toLowerCase().startsWith(GUARD) ||
+  left(key.toLowerCase()) ||
   /^\/|\\|[\u0000-\u001f\u007f]/.test(key) ||
   key.split("/").some((part) => part === "." || part === "..");
 
@@ -73,7 +81,7 @@ export async function listBackup(env, cursor) {
 
   return {
     files: page.objects
-      .filter((obj) => !obj.key.startsWith(GUARD))
+      .filter((obj) => !left(obj.key))
       .map((obj) => ({
         key: obj.key,
         size: obj.size,
@@ -85,7 +93,7 @@ export async function listBackup(env, cursor) {
 }
 
 export async function readBackupFile(env, key) {
-  if (!key || key.startsWith(GUARD)) return json({ error: "Bad request" }, 400);
+  if (!key || left(key)) return json({ error: "Bad request" }, 400);
   const obj = await env.ASSET_STORE.get(key);
   if (!obj) return json({ error: "Not found" }, 404);
   return new Response(obj.body, {

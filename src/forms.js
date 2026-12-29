@@ -2,7 +2,7 @@
 import { take, waitText } from "./guard.js";
 
 const TRIES = 60; // an hour, whatever was sent
-const SENDS = { event: 6, submit: 10, request: 10, takedown: 5 }; // an hour, only what gets saved
+const SENDS = { event: 6, submit: 10, request: 10, takedown: 5, own: 30 }; // an hour, only what gets saved
 const EVENTS_A_DAY = 20; // keeps one visitor from filling the events queue
 
 const waitError = (wait) => "Too many requests. Try again in " + waitText(wait) + ".";

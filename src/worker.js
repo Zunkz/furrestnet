@@ -14,6 +14,7 @@ import { servePublicProfile, servePlaylist, loadProfiles } from "./profiles.js";
 import { embedRequest, addEmbed, isArtistLink } from "./embed.js";
 import { serveBanner, BANNER_PATH } from "./banners.js";
 import { serveSitemap, serveRobots } from "./sitemap.js";
+import { onLogin, onAccount, loginsFor } from "./accounts.js";
 import { track, isPageView } from "./analytics.js";
 
 // Names for the Radio page buttons (data-l keys). Anything else is counted by the site it links to.
@@ -73,6 +74,12 @@ const handle = {
     if (url.pathname === "/api/events") return onEvents(request, env, isAdmin);
     if (url.pathname === "/api/events/banner" || url.pathname === "/api/events/icon")
       return serveEventImage(request, env, isAdmin);
+    if (url.pathname.startsWith("/login/")) {
+      const answer = await onLogin(request, env, isAdmin);
+      if (answer) return answer;
+    }
+    if (/^\/api\/(account(\/[a-z]+)?|user)$/.test(url.pathname))
+      return onAccount(request, env, isAdmin);
     if (url.pathname === "/api/takedown") {
       return request.method === "POST"
         ? onTakedownPost({ request, env, isAdmin })
@@ -101,11 +108,13 @@ const handle = {
     const eventPath = /^\/music\/events\/\d+\/?$/.test(url.pathname);
     // the Events page with its request form open
     const askPath = /^\/music\/events\/request\/?$/.test(url.pathname);
-    const deepPath = artistPath || eventPath || askPath;
+    // the Artist Index with someone's profile open (accounts.js)
+    const userPath = /^\/user\/[\w-]+\/?$/.test(url.pathname);
+    const deepPath = artistPath || userPath || eventPath || askPath;
     let assetReq = embedRequest(request);
     if (deepPath && (request.method === "GET" || request.method === "HEAD")) {
       const page = new URL(request.url);
-      page.pathname = artistPath ? "/music/index/" : "/music/events/";
+      page.pathname = artistPath || userPath ? "/music/index/" : "/music/events/";
       page.search = "";
       const headers = new Headers(request.headers);
       headers.delete("if-none-match");
@@ -140,6 +149,9 @@ const handle = {
     if (res.status !== 304 && !/text\/html/i.test(res.headers.get("content-type") || ""))
       return res; // not a page: nothing below applies
 
+    // the login button, for those who can use it
+    const logins = await loginsFor(env, isAdmin);
+
     // theme first, then text edits, menus and the spotlight
     const [theme, edits, menus, live] = await saved;
     const hasText = Object.keys(edits).length > 0;
@@ -151,7 +163,7 @@ const handle = {
       spot = previewEntry(url.searchParams) || spot;
     if (
       res.status === 304 &&
-      (hasText || hasMenus || spot || changesPages(theme)) &&
+      (hasText || hasMenus || spot || logins || changesPages(theme)) &&
       /text\/html/i.test(request.headers.get("accept") || "")
     ) {
       // The cached copy may predate a theme, text or menu change: ask again without the etag.
@@ -170,6 +182,15 @@ const handle = {
       if (hasText) res = applyText(res, edits);
       if (hasMenus) res = applyMenus(res, menus);
       if (spot) res = await applySpotlight(res, spot, env);
+      if (logins) {
+        res = new HTMLRewriter()
+          .on("html", { element: (el) => void el.setAttribute("data-login", logins) })
+          .transform(res);
+        // not everyone gets this page, so it isn't kept
+        res = new Response(res.body, res);
+        res.headers.delete("etag");
+        res.headers.set("cache-control", "private, no-store");
+      }
     }
 
     // these pages use a file from another folder, so <base> has to point at the site root

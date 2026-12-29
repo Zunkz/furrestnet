@@ -31,7 +31,8 @@ window.TA = function (key, fallback, values) {
 
   var onArtist = false;
 
-  if (parts.length > 2 && parts[parts.length - 2].toLowerCase() === "artist") {
+  // /artist/<name> and /user/<name> open over the Artist Index
+  if (parts.length > 2 && /^(artist|user)$/i.test(parts[parts.length - 2])) {
     parts.pop();
     parts.pop();
     onArtist = true;
@@ -95,7 +96,7 @@ window.TA = function (key, fallback, values) {
       .replace(/(^|\/)[^\/]*\.html?$/i, "")
       .replace(/^\/+|\/+$/g, "")
       .toLowerCase();
-    if (/^artist\/[^\/]+$/i.test(path)) return "music";
+    if (/^(artist|user)\/[^\/]+$/i.test(path)) return "music";
     if (path === "music" || path === "music/request") return "radio";
     if (path === "music/index" || path === "music/index/request") return "music";
     if (/^music\/events(\/(\d+|request))?$/.test(path)) return "events";

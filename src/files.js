@@ -3,6 +3,7 @@
 // and a picture that is still in use is refused with the name of what uses it.
 import { logChange } from "./history.js";
 import { GUARD } from "./guard.js";
+import { ACCOUNTS } from "./accounts.js";
 
 const GROUPS = [
   ["pics", "Artist pictures", "o/assets/artists/"],
@@ -32,7 +33,8 @@ const MIME = {
 };
 
 const groupOf = (key) => (GROUPS.find((g) => key.startsWith(g[2])) || ["data"])[0];
-const hidden = (key) => key.startsWith(GUARD); // try counters, not files
+// try counters and accounts, which have a tab of their own
+const hidden = (key) => key.startsWith(GUARD) || key.startsWith(ACCOUNTS);
 const deletable = (key) => !hidden(key) && groupOf(key) !== "data";
 const lower = (s) => String(s).toLowerCase();
 

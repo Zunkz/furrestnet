@@ -4809,3 +4809,123 @@ button.mx-takedown {
     animation: none;
   }
 }
+
+/* ---- Accounts ---- */
+
+.navlink.nav-acct {
+  --q: polygon(2% 6%, 100% 0, 97% 96%, 0 100%);
+  --tilt: 1.6deg;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.acct {
+  width: min(460px, calc(100vw - 24px));
+}
+.acct-title {
+  margin: 0 40px 20px 0;
+  font:
+    400 34px/1.05 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.acct h3 {
+  margin: 0 0 8px;
+  font:
+    400 18px/1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgb(var(--tc-soft));
+}
+.acct-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.acct .qbtn {
+  min-height: 50px;
+  padding: 0 14px;
+}
+.acct form {
+  display: grid;
+  gap: 14px;
+}
+.acct input[type="text"] {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 14px;
+  border: 1px dashed rgba(var(--tc-edge), 0.6);
+  background: rgba(var(--tc-void), 0.35);
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+}
+.acct-age {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.acct-age input {
+  width: 20px;
+  height: 20px;
+  accent-color: rgb(var(--tc-accent));
+}
+.acct-artists {
+  display: grid;
+  max-height: 300px;
+  margin-bottom: 20px;
+  overflow-y: auto;
+}
+.acct-artists > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  border-top: 1px solid rgba(var(--tc-edge), 0.35);
+}
+.acct-artists a {
+  min-width: 0;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.acct-artists a:hover {
+  color: rgb(var(--tc-hi));
+}
+.acct-artists .qbtn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.acct-say {
+  margin: 14px 0 0;
+}
+.acct-small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-top: 20px;
+}
+.acct-small button {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--tc-soft));
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.acct-small button:hover {
+  color: #fff;
+}

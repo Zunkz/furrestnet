@@ -5,6 +5,8 @@
 //   POST /api/admin/submissions/reject     { id }  drops it from the queue
 // An artist that is already listed can be submitted too. That becomes an "update", which only
 // changes what was sent.
+// Sent while signed in (accounts.js), a new artist is linked to that account once approved. From
+// then on what they send for that artist is applied right away.
 // The queue is submissions.json in R2, written conditionally on its etag so two submissions
 // arriving together can't overwrite each other.
 import { blockChecker, blockMessage } from "./blocklist.js";
@@ -12,6 +14,8 @@ import { songLink, ytmLink, getProfile, saveProfiles, loadProfiles } from "./pro
 import { songTitle } from "./songtitle.js";
 import { spotifyItem } from "./lookup.js";
 import { sameSite, tooManyTries, tooManySends } from "./forms.js";
+import { accountOf, owns, setOwner } from "./accounts.js";
+import { copyPicture } from "./picfind.js";
 import {
   cleanRow,
   PLATS,
@@ -348,6 +352,20 @@ export async function onSubmitPost({ request, env, isAdmin }) {
   } else if (tracks.length) entry.tracks = tracks;
   if (pic) entry.pic = pic;
 
+  const user = await accountOf(request, env, isAdmin);
+  if (existing && (await owns(env, user, existing[0]))) {
+    const wait = await tooManySends(request, env, "own", isAdmin);
+    if (wait) return fail(wait, 429);
+    if (pic) {
+      // a copy of our own: nobody checks it, and the original could be swapped later
+      entry.pic = await copyPicture(env, pic, existing[0], request.url);
+      if (!entry.pic) return fail("That picture can't be used. Pick another one.", 400);
+    }
+    const saved = await apply(env, request.url, entry, null, { from: "Account " + user.name });
+    return saved.error ? fail(saved.error, saved.status || 400) : json({ ok: true, live: true });
+  }
+  if (user) entry.by = { id: user.id, name: user.name };
+
   let result;
   let limit = null;
   try {
@@ -504,6 +522,7 @@ export async function describeSubmissions(env, url) {
           row: withHidden(item.row),
           contact: item.contact || "",
           note: item.note || "",
+          by: (item.by && item.by.name) || "",
           dup: rows.has(lower(item.row[0])),
         };
 
@@ -563,6 +582,7 @@ export async function describeSubmissions(env, url) {
         offered,
         contact: item.contact || "",
         note: item.note || "",
+        by: (item.by && item.by.name) || "",
         dup: false,
       };
     });
@@ -647,12 +667,8 @@ async function addPic(env, name, pic, from, update) {
   return !!(saved && saved.ok);
 }
 
-// `edited` (optional) is the row as changed in the editor
-export async function approveSubmission(env, url, id, edited, ctx) {
-  const queue = await readQueue(env);
-  const item = queue.items.find((i) => i.id === id && i.row);
-  if (!item) return { error: "That submission is already gone.", status: 404 };
-
+// Puts a submission into the index. `edited` (optional) is the row as changed in the editor.
+async function apply(env, url, item, edited, ctx) {
   let result = item.update
     ? await updateArtist(env, url, item.row, edited, ctx, item.clearGenres)
     : await addArtist(env, url, edited ? edited : withHidden(item.row), ctx);
@@ -688,9 +704,27 @@ export async function approveSubmission(env, url, id, edited, ctx) {
     }
   }
 
-  const removed = await mutateQueue(env, (items) => ({ items: items.filter((i) => i.id !== id) }));
-  if (removed.error) return removed;
   return { ok: true, name: item.row[0], update: !!item.update, tracks: added };
+}
+
+export async function approveSubmission(env, url, id, edited, ctx) {
+  const queue = await readQueue(env);
+  const item = queue.items.find((i) => i.id === id && i.row);
+  if (!item) return { error: "That submission is already gone.", status: 404 };
+
+  const result = await apply(env, url, item, edited, ctx);
+  if (result.error) return result;
+
+  // a new artist goes to whoever asked for it, never to the owner of an older one with that name
+  if (!item.update) {
+    const name = edited && edited[0] ? edited[0] : item.row[0];
+    await setOwner(env, name, item.by && item.by.id).catch((err) => {
+      console.error("linking the artist failed: " + (err && err.message));
+    });
+  }
+
+  const removed = await mutateQueue(env, (items) => ({ items: items.filter((i) => i.id !== id) }));
+  return removed.error ? removed : result;
 }
 
 export async function rejectSubmission(env, id) {

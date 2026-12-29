@@ -923,7 +923,8 @@
       if (!msg.hidden) say("");
     });
 
-    function showSent() {
+    // "live": your own artist, so the changes are on the card already (see account.js)
+    function showSent(live) {
       scroll.innerHTML = "";
       wrap.classList.add("sub-sent");
       btns.parentNode.removeChild(btns);
@@ -934,22 +935,28 @@
       var heading = el("h3");
       heading.id = "subT";
       heading.setAttribute("role", "status");
-      heading.appendChild(document.createTextNode(T("js.sub.done.a", "Request ")));
-      heading.appendChild(el("span", "grad", T("js.sub.done.b", "sent!")));
-      scroll.appendChild(heading);
-      scroll.appendChild(
-        el(
-          "p",
-          "sub-intro",
-          artist
-            ? T(
-                "js.sub.done.edit",
-                "Thanks, if everything checks out the changes will show up on {name}'s card!",
-                { name: artist[0] }
-              )
-            : T("js.sub.done.new", "Thanks, if everything checks out you'll be added to the index!")
-        )
+      heading.appendChild(
+        document.createTextNode(live ? "Changes " : T("js.sub.done.a", "Request "))
       );
+      heading.appendChild(el("span", "grad", live ? "saved!" : T("js.sub.done.b", "sent!")));
+      scroll.appendChild(heading);
+      if (!live)
+        scroll.appendChild(
+          el(
+            "p",
+            "sub-intro",
+            artist
+              ? T(
+                  "js.sub.done.edit",
+                  "Thanks, if everything checks out the changes will show up on {name}'s card!",
+                  { name: artist[0] }
+                )
+              : T(
+                  "js.sub.done.new",
+                  "Thanks, if everything checks out you'll be added to the index!"
+                )
+          )
+        );
 
       var row = el("div", "reqpop-btns sub-btns");
       var ok = el("button", "btn btn-primary qbtn qbtn-lit", T("js.close", "Close"));
@@ -1086,7 +1093,7 @@
                   localStorage.setItem(KEY, String(Date.now()));
                 } catch (_) {}
                 sent = artistName;
-                showSent();
+                showSent(data.live);
               } else if (res.status === 409 && !artist) {
                 sent = artistName;
                 say(data.error);
@@ -1141,6 +1148,9 @@
   window.addEventListener("popstate", function () {
     if (REQ_RE.test(location.pathname) && !popup) open(true);
   });
+  window.__changeArtist = function (name) {
+    open(false, name);
+  };
   if (REQ_RE.test(location.pathname)) {
     if (document.readyState === "complete") {
       setTimeout(function () {

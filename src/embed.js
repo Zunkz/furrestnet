@@ -155,6 +155,9 @@ export async function addEmbed(res, request, env, event) {
       } catch (_) {}
     }
 
+    // people's profiles stay out of search engines
+    if (/^\/user\//.test(url.pathname)) search.missing = true;
+
     const eventLink = EVENT_PATH.exec(url.pathname);
     if (eventLink) {
       try {

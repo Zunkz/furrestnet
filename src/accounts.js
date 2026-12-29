@@ -1,0 +1,603 @@
+// Visitor accounts: sign in with Discord or Google, then manage the artists you requested.
+//   GET  /login/discord, /login/google       off to the provider; /login/<provider>/callback back
+//   GET  /api/account                        who is signed in
+//   POST /api/account/create                 { name, old }  picks the username, makes the account
+//   POST /api/account/logout                 { all }
+//   POST /api/account/delete
+//   GET  /api/user?name=                     a public profile
+//   /api/admin/accounts...                   the Accounts tab
+// Until it is opened in the Accounts tab, all of this only works for someone logged in as admin.
+// Needs DISCORD_CLIENT_ID + DISCORD_CLIENT_SECRET and/or GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET.
+//
+// Nothing personal is kept: only the provider's account number, never a name, email or picture.
+// In R2, all under accounts/:
+//   settings.json         { open }
+//   users/<id>.json       { id, name, created, epoch, banned, logins: [{ p, id }] }
+//   names/<name>          { id }   one file per username, so nobody can get one twice
+//   logins/<p>-<number>   { id }
+//   owners.json           { "<artist, lower case>": { id, name } }
+//   sessions/<hash>.json  { user, epoch, until } or { signup, suggest, until }
+import { blockChecker } from "./blocklist.js";
+import { sameSite } from "./forms.js";
+import { take, waitText } from "./guard.js";
+import { liveRows } from "./artists.js";
+
+export const ACCOUNTS = "accounts/";
+const USERS = ACCOUNTS + "users/";
+const NAMES = ACCOUNTS + "names/";
+const LOGINS = ACCOUNTS + "logins/";
+export const SESSIONS = ACCOUNTS + "sessions/";
+const OWNERS = ACCOUNTS + "owners.json";
+const SETTINGS = ACCOUNTS + "settings.json";
+
+const DAY = 864e5;
+const SESSION = 30 * DAY;
+const SIGNUP = DAY / 24; // to pick a username
+const STATE = 600000; // to come back from Discord or Google
+
+const NAME = /^[a-z0-9](?:[a-z0-9_-]{1,18})[a-z0-9]$/i;
+const RESERVED =
+  /^(admin|administrator|furrest|the-?furrest|furry-?radio|staff|mod|moderator|owner|official|support|system|discord|google|account|login|null|undefined)s?$/i;
+
+const PROVIDERS = {
+  discord: {
+    label: "Discord",
+    keys: ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET"],
+    auth: "https://discord.com/oauth2/authorize",
+    token: "https://discord.com/api/oauth2/token",
+    scope: "identify",
+  },
+  google: {
+    label: "Google",
+    keys: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+    auth: "https://accounts.google.com/o/oauth2/v2/auth",
+    token: "https://oauth2.googleapis.com/token",
+    scope: "openid",
+  },
+};
+
+const json = (obj, status = 200, headers) =>
+  new Response(JSON.stringify(obj), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store", ...headers },
+  });
+
+const lower = (s) => String(s).toLowerCase();
+const enc = new TextEncoder();
+
+/* ---- Small tools ---- */
+
+const base64url = (bytes) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+const random = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
+const sha = (text) => crypto.subtle.digest("SHA-256", enc.encode(text));
+
+const hmacKey = (env) =>
+  crypto.subtle.importKey(
+    "raw",
+    enc.encode("accounts|" + env.ADMIN_PASSWORD + "|" + (env.ADMIN_SECRET || "")),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+
+async function seal(env, data) {
+  const body = base64url(enc.encode(JSON.stringify(data)));
+  return (
+    body + "." + base64url(await crypto.subtle.sign("HMAC", await hmacKey(env), enc.encode(body)))
+  );
+}
+
+const unbase = (text) =>
+  Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+async function unseal(env, text) {
+  try {
+    const [body, mac] = String(text).split(".");
+    const ok = await crypto.subtle.verify(
+      "HMAC",
+      await hmacKey(env),
+      unbase(mac),
+      enc.encode(body)
+    );
+    const data = ok && JSON.parse(new TextDecoder().decode(unbase(body)));
+    return data && data.until > Date.now() ? data : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+// On https the "__Host-" prefix keeps other subdomains from setting or replacing the cookie
+const cookieName = (request, name) =>
+  (new URL(request.url).protocol === "https:" ? "__Host-" : "") + "furrest_" + name;
+
+function readCookie(request, name) {
+  const wanted = cookieName(request, name) + "=";
+  const found = (request.headers.get("cookie") || "")
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(wanted));
+  return found ? found.slice(wanted.length) : "";
+}
+
+const setCookie = (request, name, value, ms) =>
+  cookieName(request, name) +
+  "=" +
+  value +
+  "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
+  Math.floor(ms / 1000) +
+  (new URL(request.url).protocol === "https:" ? "; Secure" : "");
+
+async function readJson(env, key) {
+  const obj = await env.ASSET_STORE.get(key);
+  return obj ? { data: await obj.json(), etag: obj.etag } : null;
+}
+
+const write = (env, key, data, extra) =>
+  env.ASSET_STORE.put(key, JSON.stringify(data), {
+    httpMetadata: { contentType: "application/json" },
+    ...extra,
+  });
+
+// false when the file is there already
+const claim = async (env, key, data) =>
+  !!(await write(env, key, data, { onlyIf: { etagDoesNotMatch: "*" } }));
+
+// "meta" gives the details to keep with the file
+async function change(env, key, empty, fn, meta) {
+  for (let tries = 0; tries < 6; tries++) {
+    const old = await readJson(env, key);
+    const data = old ? old.data : empty;
+    const result = fn(data);
+    if (result === false) return false;
+    const saved = await write(env, key, data, {
+      onlyIf: old ? { etagMatches: old.etag } : { etagDoesNotMatch: "*" },
+      ...(meta ? { customMetadata: meta(data) } : {}),
+    }).catch(() => null);
+    if (saved) return result === undefined ? true : result;
+    await new Promise((done) => setTimeout(done, 300));
+  }
+  throw new Error("busy");
+}
+
+/* ---- Who may use it ---- */
+
+const ready = (env, p) => PROVIDERS[p].keys.every((key) => env[key]);
+const available = (env) =>
+  env.ASSET_STORE && env.ADMIN_PASSWORD ? Object.keys(PROVIDERS).filter((p) => ready(env, p)) : [];
+
+let settings = { at: 0, open: false };
+
+async function isOpen(env, force) {
+  if (force || Date.now() - settings.at > 15000) {
+    const saved = await readJson(env, SETTINGS).catch(() => null);
+    settings = { at: Date.now(), open: !!(saved && saved.data.open === true) };
+  }
+  return settings.open;
+}
+
+const allowed = async (env, isAdmin) => (await isOpen(env)) || (await isAdmin());
+
+/* The login buttons this visitor gets, "" for none */
+export async function loginsFor(env, isAdmin) {
+  const list = available(env);
+  return list.length && (await allowed(env, isAdmin)) ? list.join(" ") : "";
+}
+
+/* ---- Sessions ---- */
+
+const sessionKey = async (token) => SESSIONS + base64url(await sha(token)) + ".json";
+
+async function startSession(request, env, data, ms) {
+  const token = random();
+  await write(env, await sessionKey(token), { ...data, until: Date.now() + ms });
+  return setCookie(request, "user", token, ms);
+}
+
+async function readSession(request, env) {
+  const token = readCookie(request, "user");
+  if (!/^[\w-]{43}$/.test(token)) return null;
+  const key = await sessionKey(token);
+  const found = await readJson(env, key);
+  if (!found) return null;
+  if (!(found.data.until > Date.now())) {
+    await env.ASSET_STORE.delete(key);
+    return null;
+  }
+  return { key, ...found.data };
+}
+
+const userKey = (id) => USERS + id + ".json";
+const loadUser = async (env, id) => {
+  const found = /^[0-9a-f-]{36}$/.test(id || "") ? await readJson(env, userKey(id)) : null;
+  return found && found.data;
+};
+
+const changeUser = (env, user, fn) => change(env, userKey(user.id), user, fn, listing);
+
+/* The signed-in account, or null. Banned and logged-out-everywhere sessions don't count. */
+export async function accountOf(request, env, isAdmin) {
+  if (!env.ASSET_STORE || !readCookie(request, "user")) return null;
+  if (!(await allowed(env, isAdmin))) return null;
+  const session = await readSession(request, env);
+  const user = session && session.user && (await loadUser(env, session.user));
+  return user && !user.banned && user.epoch === session.epoch ? user : null;
+}
+
+/* ---- Signing in ---- */
+
+// only an address on this site
+function backTo(raw) {
+  const path = String(raw || "");
+  return /^\/(?![\/\\])[\w\-./%~]*$/.test(path) && !path.startsWith("/login") ? path : "/";
+}
+
+const go = (to, cookies) => {
+  const headers = new Headers({ location: to, "cache-control": "no-store" });
+  headers.set("referrer-policy", "no-referrer");
+  for (const cookie of cookies || []) headers.append("set-cookie", cookie);
+  return new Response(null, { status: 302, headers });
+};
+
+// Back on the site. A page of our own in between, because the browser holds back the admin
+// cookie on a visit that another site started.
+const arrive = (to, cookies) => {
+  const headers = new Headers({
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-store",
+    "referrer-policy": "no-referrer",
+    "content-security-policy": "default-src 'none'",
+  });
+  for (const cookie of cookies) headers.append("set-cookie", cookie);
+  // backTo() leaves nothing in "to" that would need escaping
+  return new Response(
+    '<!doctype html><title>Furrest</title><meta http-equiv="refresh" content="0;url=' + to + '">',
+    { headers }
+  );
+};
+
+export async function onLogin(request, env, isAdmin) {
+  const url = new URL(request.url);
+  const match = /^\/login\/(discord|google)(\/callback)?\/?$/.exec(url.pathname);
+  if (request.method !== "GET" || !match || !available(env).includes(match[1])) return null;
+  const p = match[1];
+  return match[2] ? comeBack(request, env, url, p) : leave(request, env, url, p, isAdmin);
+}
+
+async function leave(request, env, url, p, isAdmin) {
+  const admin = await isAdmin();
+  if (!admin && !(await isOpen(env))) return null;
+  const back = backTo(url.searchParams.get("to"));
+  const tries = await take(env, request, "signin", { max: 20, minutes: 15 });
+  if (!tries.ok) return go(back + "?account=wait");
+
+  const provider = PROVIDERS[p];
+  const secret = { p, back, admin, state: random(), verifier: random(), nonce: random() };
+  const query = new URLSearchParams({
+    client_id: env[provider.keys[0]],
+    redirect_uri: url.origin + "/login/" + p + "/callback",
+    response_type: "code",
+    scope: provider.scope,
+    state: secret.state,
+    code_challenge: base64url(await sha(secret.verifier)),
+    code_challenge_method: "S256",
+  });
+  if (p === "google") {
+    query.set("nonce", secret.nonce);
+    query.set("prompt", "select_account");
+  }
+  const sealed = await seal(env, { ...secret, until: Date.now() + STATE });
+  return go(provider.auth + "?" + query, [setCookie(request, "login", sealed, STATE)]);
+}
+
+async function comeBack(request, env, url, p) {
+  const done = setCookie(request, "login", "", 0);
+  const secret = await unseal(env, readCookie(request, "login"));
+  const query = url.searchParams;
+  // "state" ties the answer to this browser, so nobody can be signed in to someone else's account
+  if (!secret || secret.p !== p || !query.get("state") || query.get("state") !== secret.state)
+    return arrive("/?account=error", [done]);
+  // the admin cookie isn't sent along from another site, so this was checked before leaving
+  if (!secret.admin && !(await isOpen(env, true))) return arrive("/", [done]);
+  if (query.get("error") || !query.get("code")) return arrive(secret.back, [done]);
+
+  let who;
+  try {
+    who = await identity(env, url, p, query.get("code"), secret);
+  } catch (err) {
+    console.error("sign-in: " + (err && err.message));
+    return arrive(secret.back + "?account=error", [done]);
+  }
+
+  const login = await readJson(env, LOGINS + p + "-" + who.id);
+  const user = login && (await loadUser(env, login.data.id));
+  const old = await readSession(request, env);
+  const mine = old && old.user && (await loadUser(env, old.user));
+
+  // already signed in with the other one: this becomes a second way in
+  if (!login && mine && !mine.banned && mine.epoch === old.epoch) {
+    if (await claim(env, LOGINS + p + "-" + who.id, { id: mine.id }))
+      await changeUser(env, mine, (data) => void data.logins.push({ p, id: who.id }));
+    return arrive(secret.back + "?account=in", [done]);
+  }
+
+  // an old session never carries over
+  if (old) await env.ASSET_STORE.delete(old.key);
+  if (user && user.banned) return arrive(secret.back + "?account=banned", [done]);
+  const cookie = user
+    ? await startSession(request, env, { user: user.id, epoch: user.epoch }, SESSION)
+    : await startSession(request, env, { signup: { p, id: who.id }, suggest: who.suggest }, SIGNUP);
+  return arrive(secret.back + "?account=" + (user ? "in" : "new"), [done, cookie]);
+}
+
+// { id, suggest }: the provider's number for this person, and a username to start from
+async function identity(env, url, p, code, secret) {
+  const provider = PROVIDERS[p];
+  const [client, password] = provider.keys.map((key) => env[key]);
+  const ask = async (address, options) => {
+    const res = await fetch(address, { ...options, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error(p + " answered " + res.status);
+    return res.json();
+  };
+  const tokens = await ask(provider.token, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: url.origin + "/login/" + p + "/callback",
+      client_id: client,
+      client_secret: password,
+      code_verifier: secret.verifier,
+    }),
+  });
+
+  if (p === "google") {
+    // straight from Google over https, so the signature needs no check; who it is for does
+    const claims = JSON.parse(
+      new TextDecoder().decode(unbase(String(tokens.id_token).split(".")[1]))
+    );
+    if (
+      !/^(https:\/\/)?accounts\.google\.com$/.test(claims.iss) ||
+      claims.aud !== client ||
+      !(claims.exp * 1000 > Date.now()) ||
+      claims.nonce !== secret.nonce ||
+      !/^\d{1,64}$/.test(claims.sub)
+    )
+      throw new Error("google sent an unusable token");
+    return { id: claims.sub, suggest: "" }; // the real name is never even looked at
+  }
+
+  const me = await ask("https://discord.com/api/users/@me", {
+    headers: { authorization: "Bearer " + tokens.access_token },
+  });
+  // not needed any more
+  await fetch("https://discord.com/api/oauth2/token/revoke", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      token: tokens.access_token,
+      client_id: client,
+      client_secret: password,
+    }),
+    signal: AbortSignal.timeout(4000),
+  }).catch(() => {});
+  if (me.bot || !/^\d{1,30}$/.test(me.id)) throw new Error("discord sent no account");
+  const suggest = String(me.username || "")
+    .replace(/[^a-z0-9_-]+/gi, "-")
+    .replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi, "")
+    .slice(0, 20);
+  return { id: me.id, suggest: NAME.test(suggest) ? suggest : "" };
+}
+
+/* ---- Artists and their owners ---- */
+
+const loadOwners = async (env) => ((await readJson(env, OWNERS)) || { data: {} }).data;
+
+/* Is this artist linked to this account? */
+export async function owns(env, user, artist) {
+  const owner = user && (await loadOwners(env))[lower(artist)];
+  return !!owner && owner.id === user.id;
+}
+
+/* Links an artist to an account; without one the old link goes. True when it is linked now. */
+export async function setOwner(env, artist, id) {
+  const user = id ? await loadUser(env, id) : null;
+  const linked = !!user && !user.banned;
+  await change(env, OWNERS, {}, (owners) => {
+    if (linked) owners[lower(artist)] = { id: user.id, name: artist };
+    else if (owners[lower(artist)]) delete owners[lower(artist)];
+    else return false;
+  });
+  return linked;
+}
+
+// names of the artists that are still in the index
+async function artistsOf(env, url, id) {
+  const [owners, rows] = await Promise.all([loadOwners(env), liveRows(env, url)]);
+  return Object.entries(owners)
+    .filter(([key, owner]) => owner.id === id && rows.has(key))
+    .map(([key]) => rows.get(key)[0])
+    .sort((a, b) => a.localeCompare(b));
+}
+
+/* ---- The visitor's side ---- */
+
+async function nameProblem(env, name) {
+  if (!NAME.test(name)) return "Use 3 to 20 letters, numbers, - or _.";
+  if (RESERVED.test(name) || (await blockChecker(env))(name)) return "That name can't be used.";
+  return "";
+}
+
+const removeAll = (env, keys) => (keys.length ? env.ASSET_STORE.delete(keys) : null);
+
+async function deleteUser(env, user) {
+  await change(env, OWNERS, {}, (owners) => {
+    const mine = Object.keys(owners).filter((key) => owners[key].id === user.id);
+    if (!mine.length) return false;
+    for (const key of mine) delete owners[key];
+  });
+  await removeAll(env, [
+    userKey(user.id),
+    NAMES + lower(user.name),
+    ...user.logins.map((login) => LOGINS + login.p + "-" + login.id),
+  ]);
+}
+
+export async function onAccount(request, env, isAdmin) {
+  const url = new URL(request.url);
+  if (!available(env).length || !(await allowed(env, isAdmin)))
+    return json({ error: "Not found" }, 404);
+
+  if (url.pathname === "/api/user") return publicProfile(env, url);
+
+  const session = await readSession(request, env);
+  const action = url.pathname.slice("/api/account".length).replace(/^\/|\/$/g, "");
+  if (request.method === "GET" && !action) {
+    if (session && session.signup) return json({ signup: true, suggest: session.suggest || "" });
+    const user = await accountOf(request, env, isAdmin);
+    if (!user) return json({ out: true });
+    return json({
+      name: user.name,
+      logins: user.logins.map((login) => PROVIDERS[login.p].label),
+      artists: await artistsOf(env, request.url, user.id),
+    });
+  }
+
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (!sameSite(request, env) || request.headers.get("x-account") !== "1")
+    return json({ error: "Not allowed." }, 403);
+  let body = null;
+  try {
+    const text = await request.text();
+    body = text.length <= 2000 ? JSON.parse(text) : null;
+  } catch (_) {}
+  if (!body || typeof body !== "object") return json({ error: "Bad request." }, 400);
+
+  const bye = { "set-cookie": setCookie(request, "user", "", 0) };
+  if (action === "logout") {
+    if (session) await env.ASSET_STORE.delete(session.key);
+    const user = body.all === true && session && (await loadUser(env, session.user));
+    if (user) await changeUser(env, user, (data) => void data.epoch++);
+    return json({ ok: true }, 200, bye);
+  }
+
+  if (action === "create") return create(request, env, session, body);
+
+  const user = await accountOf(request, env, isAdmin);
+  if (!user) return json({ error: "Please log in." }, 401);
+  if (action === "delete") {
+    await deleteUser(env, user);
+    await env.ASSET_STORE.delete(session.key);
+    return json({ ok: true }, 200, bye);
+  }
+  return json({ error: "Not found" }, 404);
+}
+
+async function create(request, env, session, body) {
+  if (!session || !session.signup) return json({ error: "Please log in again." }, 401);
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const problem = await nameProblem(env, name);
+  if (problem) return json({ error: problem }, 400);
+  if (body.old !== true) return json({ error: "You need to be 13 or older." }, 400);
+  const tries = await take(env, request, "signup", { max: 5, minutes: 1440 });
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+
+  const { p, id: number } = session.signup;
+  const id = crypto.randomUUID();
+  if (!(await claim(env, NAMES + lower(name), { id })))
+    return json({ error: "That name is taken." }, 409);
+  if (!(await claim(env, LOGINS + p + "-" + number, { id }))) {
+    await env.ASSET_STORE.delete(NAMES + lower(name));
+    return json({ error: "You already have an account. Log in again." }, 409);
+  }
+  const user = { id, name, created: Date.now(), epoch: 1, logins: [{ p, id: number }] };
+  await write(env, userKey(id), user, { customMetadata: listing(user) });
+  await env.ASSET_STORE.delete(session.key);
+  return json({ ok: true }, 200, {
+    "set-cookie": await startSession(request, env, { user: id, epoch: 1 }, SESSION),
+  });
+}
+
+async function publicProfile(env, url) {
+  const name = lower(url.searchParams.get("name") || "");
+  const found = NAME.test(name) ? await readJson(env, NAMES + name) : null;
+  const user = found && (await loadUser(env, found.data.id));
+  if (!user || user.banned) return json({ error: "Not found" }, 404);
+  return json({ name: user.name, artists: await artistsOf(env, url.href, user.id) });
+}
+
+/* ---- The Accounts tab ---- */
+
+// what the list shows, kept with the file so listing doesn't open every account
+const listing = (user) => ({
+  name: user.name,
+  created: String(user.created),
+  logins: user.logins.map((login) => PROVIDERS[login.p].label).join(", "),
+  banned: user.banned ? "1" : "",
+});
+
+async function describe(env) {
+  const [owners, open] = await Promise.all([loadOwners(env), isOpen(env, true)]);
+  const users = [];
+  let cursor;
+  do {
+    const page = await env.ASSET_STORE.list({ prefix: USERS, cursor, include: ["customMetadata"] });
+    for (const obj of page.objects) {
+      const id = obj.key.slice(USERS.length, -5);
+      const info = obj.customMetadata || {};
+      users.push({
+        id,
+        name: info.name || "?",
+        created: Number(info.created) || 0,
+        logins: info.logins || "",
+        banned: info.banned === "1",
+        artists: Object.values(owners)
+          .filter((owner) => owner.id === id)
+          .map((owner) => owner.name)
+          .sort(),
+      });
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor && users.length < 20000);
+  users.sort((a, b) => b.created - a.created);
+  return {
+    open,
+    ready: available(env).map((p) => PROVIDERS[p].label),
+    users,
+  };
+}
+
+/* Everything under /api/admin/accounts. admin.js has checked the login. */
+export async function adminAccounts(route, request, env) {
+  if (route === "accounts" && request.method === "GET") return json(await describe(env));
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const body = (await request.json().catch(() => null)) || {};
+
+  if (route === "accounts/open") {
+    await write(env, SETTINGS, { open: body.open === true });
+    return json(await describe(env));
+  }
+
+  const user = await loadUser(env, body.id);
+  if (!user) return json({ error: "That account is gone." }, 404);
+  if (route === "accounts/ban") {
+    const banned = body.banned === true;
+    await changeUser(env, user, (data) => {
+      data.banned = banned;
+      data.epoch++; // ends every session they have
+    });
+  } else if (route === "accounts/delete") await deleteUser(env, user);
+  else if (route === "accounts/link" || route === "accounts/unlink") {
+    const row = (await liveRows(env, request.url)).get(lower(body.artist || ""));
+    if (route === "accounts/link" && !row)
+      return json({ error: "That artist isn't in the index." }, 404);
+    if (route === "accounts/link" && user.banned)
+      return json({ error: "That account is banned." }, 400);
+    await setOwner(env, row ? row[0] : body.artist, route === "accounts/link" ? user.id : "");
+  } else return json({ error: "Not found" }, 404);
+  return json({ ...(await describe(env)), name: user.name });
+}
