@@ -1,10 +1,12 @@
 // The platform buttons on the Radio page and their playlist menus:
-// a dropdown, or a popup on phones.
+// a dropdown that opens on hover or click, or a popup on phones.
 (function () {
   var row = document.querySelector(".rlinks");
   var platforms = Array.prototype.slice.call(document.querySelectorAll("a[data-menu-id]"));
   if (!row || !platforms.length) return;
   var open = null;
+  var leaveTimer = 0;
+  var dismissed = null; // closed by hand: stays closed until the mouse leaves the button
   var PHONE = window.matchMedia(
     "(max-width: 640px), (pointer: coarse) and (max-height: 500px), (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4)"
   );
@@ -207,6 +209,7 @@
   }
 
   function close(refocus) {
+    clearTimeout(leaveTimer);
     if (!open) return;
     var btn = open.btn;
     var done = open.done;
@@ -218,7 +221,7 @@
     if (refocus) btn.focus({ preventScroll: true });
   }
 
-  function show(btn, focusFirst) {
+  function show(btn, focusFirst, hovered) {
     close();
     var card = build(btn);
     var isPopup = PHONE.matches && typeof HTMLDialogElement === "function";
@@ -228,14 +231,17 @@
       btn: btn,
       box: box,
       popup: isPopup,
-      done: window.__layer
-        ? window.__layer(function () {
-            if (open && open.box === box) {
-              open.done = null;
-              close();
-            }
-          })
-        : null,
+      hovered: !!hovered,
+      // hovering shouldn't add steps to the browser's Back button
+      done:
+        window.__layer && !hovered
+          ? window.__layer(function () {
+              if (open && open.box === box) {
+                open.done = null;
+                close();
+              }
+            })
+          : null,
     };
 
     btn.setAttribute("aria-expanded", "true");
@@ -250,7 +256,39 @@
     if (focusFirst) box.querySelector("a").focus({ preventScroll: true });
   }
 
+  /* ---- Opening on hover (mouse only) ---- */
+
+  // a short grace period, so the mouse can cross the gap between button and list
+  function leave(e) {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(function () {
+      if (open && open.hovered) close();
+    }, 180);
+  }
+
+  function stay() {
+    clearTimeout(leaveTimer);
+  }
+
+  function hoverable(btn) {
+    btn.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse" || e.buttons || PHONE.matches) return;
+      if (open && open.btn === btn) return stay();
+      // the page moving under a still mouse doesn't count
+      if (dismissed === btn || (!e.movementX && !e.movementY)) return;
+      show(btn, false, true);
+      open.box.addEventListener("pointerenter", stay);
+      open.box.addEventListener("pointerleave", leave);
+    });
+    btn.addEventListener("pointerleave", function (e) {
+      dismissed = null;
+      leave(e);
+    });
+  }
+
   buttons.forEach(function (btn) {
+    hoverable(btn);
     btn.setAttribute("aria-haspopup", "menu");
     btn.setAttribute("aria-expanded", "false");
     var arrow = btn.querySelector(".rarr");
@@ -261,8 +299,14 @@
     btn.addEventListener("click", function (e) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      if (open && open.btn === btn) close();
-      else show(btn, e.detail === 0);
+      if (!open || open.btn !== btn) return show(btn, e.detail === 0);
+      // a click on a list opened by hovering keeps it open
+      if (open.hovered) {
+        open.hovered = false;
+        return;
+      }
+      dismissed = btn;
+      close();
     });
 
     btn.addEventListener("keydown", function (e) {
@@ -284,6 +328,7 @@
     if (!open) return;
     if (e.key === "Escape") {
       e.preventDefault();
+      dismissed = open.btn;
       close(true);
       return;
     }
