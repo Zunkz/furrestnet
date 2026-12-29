@@ -429,7 +429,7 @@
       send.disabled = true;
       api("account/create", { name: name.value.trim(), kind: kind, old: old.checked }).then(
         function () {
-          show();
+          show(kind === "listener" ? "" : "Request sent.");
         },
         function (err) {
           send.disabled = false;
@@ -675,9 +675,15 @@
     var what = kind === "icon" ? "picture" : "banner";
 
     function show() {
-      var src = draft && draft[kind] !== undefined ? draft[kind] : user[kind];
+      var waits = user.waiting[kind];
+      var src = waits || user[kind];
+      if (draft && draft[kind] !== undefined) {
+        src = draft[kind];
+        waits = "";
+      }
       box.innerHTML = "";
       if (src || kind === "icon") box.appendChild(picture("usr-own", src));
+      if (waits) box.appendChild(el("span", "usr-waits", "Waiting for approval"));
       if (!draft) return;
       var row = el("div", "usr-edit");
       var pick = el("input");
@@ -746,12 +752,13 @@
   function saveProfile(user, draft) {
     var jobs = ["banner", "icon"]
       .filter(function (kind) {
-        return draft[kind] !== undefined && draft[kind] !== user[kind];
+        return draft[kind] !== undefined && (draft[kind] || user[kind] || user.waiting[kind]);
       })
       .map(function (kind) {
         return function () {
           return api("account/picture", { kind: kind, data: draft[kind] }).then(function (now) {
-            user[kind] = now.url;
+            user.waiting[kind] = now.waiting ? now.url : "";
+            if (!now.waiting) user[kind] = now.url;
             delete draft[kind];
           });
         };
@@ -775,6 +782,7 @@
       });
     }
     say("");
+    asked = null; // what was known about the account is old now
     page.classList.add("usr-saving");
     jobs
       .reduce(function (before, job) {
@@ -818,8 +826,16 @@
     return row;
   }
 
+  // what only the owner is told about their profile
+  function addPrivate(user, me) {
+    if (me.name !== user.name) return;
+    user.wanted = me.wanted;
+    user.waiting = me.waiting;
+  }
+
   // with a "draft" the page is its own editor
   function drawUser(user, mine, draft) {
+    user.waiting = user.waiting || {};
     page.innerHTML = "";
     page.classList.toggle("usr-editing", !!draft);
     page.appendChild(own("banner", user, draft));
@@ -969,7 +985,7 @@
         if (!page) return;
         page.classList.remove("usr-loading");
         page.removeAttribute("aria-busy");
-        got[0].wanted = got[1].wanted;
+        addPrivate(got[0], got[1]);
         drawUser(got[0], !!got[1].name && got[1].name === got[0].name);
         window.__profileName = got[0].display;
         if (window.__pageTitle && userName()) window.__pageTitle(got[0].display);
@@ -1052,10 +1068,10 @@
   function refresh(me) {
     if (!page || page.dataset.name !== me.name || page.classList.contains("usr-editing")) return;
     var shown = page;
-    api("user?name=" + encodeURIComponent(me.name)).then(
-      function (user) {
-        user.wanted = me.wanted;
-        if (page === shown) drawUser(user, true);
+    Promise.all([api("user?name=" + encodeURIComponent(me.name)), api("account")]).then(
+      function (got) {
+        addPrivate(got[0], got[1]);
+        if (page === shown) drawUser(got[0], true);
       },
       function () {}
     );

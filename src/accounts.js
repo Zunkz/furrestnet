@@ -25,8 +25,9 @@
 // Nothing personal is kept: only the provider's account number, never a name, email or picture.
 // In R2, all under accounts/:
 //   settings.json         { open }
-//   users/<id>.json       { id, name, display, kind, icon, banner, created, epoch, banned, invited, logins: [{ p, id }], pass }
+//   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }], pass }
 //   pics/<id>-<kind>      their pictures, as jpeg
+//   pics/<id>-<kind>-<v>  a new one the admin has not looked at yet ("waiting" holds its v)
 //   names/<name>          { id }   one file per username, so nobody can get one twice
 //   logins/<p>-<number>   { id }
 //   owners.json           { "<artist, lower case>": { id, name } }
@@ -869,6 +870,16 @@ const picKey = (id, kind) => ACCOUNTS + "pics/" + id + "-" + kind;
 
 // "v" is a new random code for each picture. Without the right one there is no answer, so
 // asking for pictures doesn't tell which names exist.
+const waitKey = (id, kind, v) => picKey(id, kind) + "-" + v;
+const PICS = ["icon", "banner"];
+
+// every file an account can have here
+const picKeys = (user) =>
+  PICS.flatMap((kind) => {
+    const v = (user.waiting || {})[kind];
+    return [picKey(user.id, kind), ...(v ? [waitKey(user.id, kind, v)] : [])];
+  });
+
 const picUrl = (user, kind) =>
   user[kind]
     ? "/api/user/" + kind + "?name=" + encodeURIComponent(user.name) + "&v=" + user[kind]
@@ -898,11 +909,19 @@ function readPicture(dataUrl) {
   }
 }
 
-async function setPicture(request, env, user, body) {
+// Removing is instant, a new one waits for the admin's OK
+async function setPicture(request, env, user, body, isAdmin) {
   const kind = body.kind === "banner" ? "banner" : "icon";
+  const old = (user.waiting || {})[kind];
   if (!body.data) {
-    await changeUser(env, user, (data) => void delete data[kind]);
-    await env.ASSET_STORE.delete(picKey(user.id, kind));
+    await changeUser(env, user, (data) => {
+      delete data[kind];
+      if (data.waiting) delete data.waiting[kind];
+    });
+    await env.ASSET_STORE.delete([
+      picKey(user.id, kind),
+      ...(old ? [waitKey(user.id, kind, old)] : []),
+    ]);
     return json({ ok: true, url: "" });
   }
   const bytes = readPicture(body.data);
@@ -911,15 +930,37 @@ async function setPicture(request, env, user, body) {
   if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
 
   const v = random().slice(0, 16);
-  await env.ASSET_STORE.put(picKey(user.id, kind), bytes, {
+  await env.ASSET_STORE.put(waitKey(user.id, kind, v), bytes, {
     httpMetadata: { contentType: "image/jpeg" },
   });
-  await changeUser(env, user, (data) => void (data[kind] = v));
-  return json({ ok: true, url: picUrl({ name: user.name, [kind]: v }, kind) });
+  await changeUser(env, user, (data) => {
+    data.waiting = { ...data.waiting, [kind]: v };
+  });
+  if (old) await env.ASSET_STORE.delete(waitKey(user.id, kind, old));
+  const waiting = !(await isAdmin());
+  if (!waiting) await answerPicture(env, user, kind, v, true);
+  return json({ ok: true, waiting, url: picUrl({ name: user.name, [kind]: v }, kind) });
 }
 
-const dropPictures = (env, user) =>
-  env.ASSET_STORE.delete([picKey(user.id, "icon"), picKey(user.id, "banner")]);
+// The admin's answer to the picture with that "v". Returns false when it's not the newest any more.
+async function answerPicture(env, user, kind, v, ok) {
+  const key = waitKey(user.id, kind, v);
+  if (ok) {
+    const now = await loadUser(env, user.id);
+    const obj = now && (now.waiting || {})[kind] === v && (await env.ASSET_STORE.get(key));
+    if (!obj) return false;
+    await env.ASSET_STORE.put(picKey(user.id, kind), await obj.arrayBuffer(), {
+      httpMetadata: { contentType: "image/jpeg" },
+    });
+  }
+  const done = await changeUser(env, user, (data) => {
+    if (!data.waiting || data.waiting[kind] !== v) return false;
+    delete data.waiting[kind];
+    if (ok) data[kind] = v;
+  });
+  if (done !== false) await env.ASSET_STORE.delete(key);
+  return done !== false;
+}
 
 async function servePicture(env, url) {
   const none = new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
@@ -927,8 +968,12 @@ async function servePicture(env, url) {
   const name = lower(url.searchParams.get("name") || "");
   const found = LOOKUP.test(name) ? await readJson(env, NAMES + name) : null;
   const user = found && (await loadUser(env, found.data.id));
-  if (!user || user.banned || !user[kind] || user[kind] !== url.searchParams.get("v")) return none;
-  const obj = await env.ASSET_STORE.get(picKey(user.id, kind));
+  const v = url.searchParams.get("v");
+  if (!user || user.banned || !v) return none;
+  // only the owner and the admin know the code of one that is still waiting
+  const waits = (user.waiting || {})[kind] === v;
+  if (user[kind] !== v && !waits) return none;
+  const obj = await env.ASSET_STORE.get(waits ? waitKey(user.id, kind, v) : picKey(user.id, kind));
   if (!obj) return none;
   return new Response(obj.body, {
     headers: {
@@ -961,8 +1006,7 @@ async function deleteUser(env, user) {
     userKey(user.id),
     NAMES + lower(user.name),
     ...user.logins.map((login) => LOGINS + login.p + "-" + login.id),
-    picKey(user.id, "icon"),
-    picKey(user.id, "banner"),
+    ...picKeys(user),
     favKey(user.id),
   ]);
 }
@@ -1003,6 +1047,9 @@ export async function onAccount(request, env, isAdmin) {
       events: await eventsOf(env, user.id),
       artists: await artistsOf(env, request.url, user.id),
       asked: await claimsOf(env, user.id),
+      waiting: Object.fromEntries(
+        PICS.map((kind) => [kind, picUrl({ name: user.name, ...user.waiting }, kind)])
+      ),
       wanted: ((await loadKindAsks(env))[user.id] || {}).kind || "",
       favorites: await loadFavs(env, user.id),
     });
@@ -1062,7 +1109,7 @@ export async function onAccount(request, env, isAdmin) {
   }
   if (action === "picture") {
     if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
-    return setPicture(request, env, user, body);
+    return setPicture(request, env, user, body, isAdmin);
   }
   if (action === "kind") {
     if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
@@ -1127,9 +1174,14 @@ async function create(request, env, session, body, isAdmin) {
     return json({ error: "This link was already used or has expired." }, 403);
   }
   const user = { id, name, created: Date.now(), epoch: 1, logins: [{ p, id: number }] };
-  user.kind = kindOf(body.kind);
+  user.kind = "listener"; // more than that is a request
   if (invite) user.invited = true;
   await write(env, userKey(id), user, { customMetadata: listing(user) });
+  if (KINDS.indexOf(body.kind) > 0) {
+    await change(env, KIND_ASKS, {}, (asks) => {
+      asks[id] = { kind: body.kind, at: Date.now() };
+    });
+  }
   await env.ASSET_STORE.delete(invite ? [session.key, invite] : session.key);
   const res = json({ ok: true }, 200, {
     "set-cookie": await startSession(request, env, { user: id, epoch: 1 }, SESSION),
@@ -1200,6 +1252,7 @@ const listing = (user) => ({
   banned: user.banned ? "1" : "",
   invited: user.invited ? "1" : "",
   pics: user.icon || user.banner ? "1" : "",
+  waiting: PICS.map((kind) => (user.waiting || {})[kind] || "").join(","),
   kind: user.kind || "",
   display: encodeURIComponent(user.display || ""),
 });
@@ -1240,6 +1293,7 @@ async function describe(env) {
         banned: info.banned === "1",
         invited: info.invited === "1",
         pics: info.pics === "1",
+        waiting: (info.waiting || ",").split(","),
         kind: info.kind || "",
         badges: badgesOf(badges, id),
         display: decodeURIComponent(info.display || ""),
@@ -1257,6 +1311,13 @@ async function describe(env) {
   return {
     open,
     invites,
+    picAsks: users
+      .filter((user) => !user.banned)
+      .flatMap((user) =>
+        PICS.map((kind, at) => ({ id: user.id, user: user.name, kind, v: user.waiting[at] }))
+      )
+      .filter((ask) => ask.v)
+      .map((ask) => ({ ...ask, url: picUrl({ name: ask.user, [ask.kind]: ask.v }, ask.kind) })),
     kindAsks: users
       .filter((user) => kindAsks[user.id])
       .map((user) => ({ id: user.id, user: user.name, now: user.kind, ...kindAsks[user.id] }))
@@ -1368,8 +1429,13 @@ export async function adminAccounts(route, request, env) {
     await changeUser(env, user, (data) => {
       delete data.icon;
       delete data.banner;
+      delete data.waiting;
     });
-    await dropPictures(env, user);
+    await env.ASSET_STORE.delete(picKeys(user));
+  } else if (route === "accounts/picture") {
+    const kind = body.kind === "banner" ? "banner" : "icon";
+    if (!(await answerPicture(env, user, kind, String(body.v || ""), body.ok === true)))
+      return json({ error: "They changed that picture. Reload to see the new one." }, 409);
   } else if (route === "accounts/delete") await deleteUser(env, user);
   else if (route === "accounts/link" || route === "accounts/unlink") {
     const row = (await liveRows(env, request.url)).get(lower(body.artist || ""));

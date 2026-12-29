@@ -4965,6 +4965,24 @@ button.mx-takedown {
   height: 100%;
   object-fit: cover;
 }
+/* only the owner sees this, on a picture that isn't approved yet */
+.usr-waits {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 5px 10px;
+  background: rgba(var(--tc-night), 0.8);
+  color: #fff;
+  font-size: 14px;
+}
+.usr-icon .usr-waits {
+  top: 0;
+  right: 0;
+  left: 0;
+  padding: 4px 2px;
+  font-size: 12px;
+  text-align: center;
+}
 .usr-edit {
   position: absolute;
   display: flex;
