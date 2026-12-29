@@ -2,6 +2,8 @@
 //   GET  /login/discord, /login/google       off to the provider; /login/<provider>/callback back
 //   GET  /api/account                        who is signed in
 //   POST /api/account/create                 { name, old }  picks the username, makes the account
+//   POST /api/account/login                  { name, password }  for accounts made in the panel
+//   POST /api/account/password               { old, password }
 //   POST /api/account/logout                 { all }
 //   POST /api/account/delete
 //   POST /api/account/display                { display }  the shown name; "" goes back to the username
@@ -14,12 +16,13 @@
 //   /api/admin/accounts...                   the Accounts tab
 // Until it is opened in the Accounts tab, all of this only works for someone logged in as admin,
 // and for accounts made with an invite link.
-// Needs DISCORD_CLIENT_ID + DISCORD_CLIENT_SECRET and/or GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET.
+// Accounts with a password are only made in the Accounts tab; what is kept is a salted hash.
+// For the other logins it needs DISCORD_CLIENT_ID + DISCORD_CLIENT_SECRET and/or GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET.
 //
 // Nothing personal is kept: only the provider's account number, never a name, email or picture.
 // In R2, all under accounts/:
 //   settings.json         { open }
-//   users/<id>.json       { id, name, display, icon, banner, created, epoch, banned, invited, logins: [{ p, id }] }
+//   users/<id>.json       { id, name, display, icon, banner, created, epoch, banned, invited, logins: [{ p, id }], pass }
 //   pics/<id>-<kind>      their pictures, as jpeg
 //   names/<name>          { id }   one file per username, so nobody can get one twice
 //   logins/<p>-<number>   { id }
@@ -30,11 +33,12 @@
 //   sessions/<hash>.json  { user, epoch, until } or { signup, until }
 import { blockChecker } from "./blocklist.js";
 import { sameSite } from "./forms.js";
-import { take, waitText } from "./guard.js";
+import { clear, take, waitText } from "./guard.js";
 import { liveRows } from "./artists.js";
 import { sanitizeImage } from "./sanitize.js";
 import { loadProfiles } from "./profiles.js";
 import { forgetSender } from "./submissions.js";
+import { eventsOf, forgetOwner } from "./events.js";
 
 export const ACCOUNTS = "accounts/";
 const USERS = ACCOUNTS + "users/";
@@ -187,6 +191,7 @@ async function change(env, key, empty, fn, meta) {
 /* ---- Who may use it ---- */
 
 const ready = (env, p) => PROVIDERS[p].keys.every((key) => env[key]);
+const works = (env) => !!(env.ASSET_STORE && env.ADMIN_PASSWORD);
 const available = (env) =>
   env.ASSET_STORE && env.ADMIN_PASSWORD ? Object.keys(PROVIDERS).filter((p) => ready(env, p)) : [];
 
@@ -204,14 +209,13 @@ const allowed = async (env, isAdmin) => (await isOpen(env)) || (await isAdmin())
 
 /* The login buttons this visitor gets, "" for none */
 export async function loginsFor(request, env, isAdmin) {
-  const list = available(env);
-  if (!list.length) return "";
+  if (!works(env)) return "";
   const yes =
     readCookie(request, "known") ||
     (await allowed(env, isAdmin)) ||
     (await inviteOf(request, env)) ||
     (await isInvited(request, env));
-  return yes ? list.join(" ") : "";
+  return yes ? [...available(env), "password"].join(" ") : "";
 }
 
 /* ---- Invite links ---- */
@@ -346,9 +350,9 @@ const arrive = (to, cookies) => {
 
 export async function onLogin(request, env, isAdmin) {
   const url = new URL(request.url);
-  if (request.method === "GET" && available(env).length) {
+  if (request.method === "GET" && works(env)) {
     const code = /^\/join\/([^/]+)\/?$/.exec(url.pathname);
-    if (code) return join(request, env, code[1]);
+    if (code && available(env).length) return join(request, env, code[1]);
     if (/^\/login\/?$/.test(url.pathname)) return go("/?account=login", [known(request)]);
   }
   const match = /^\/login\/(discord|google)(\/callback)?\/?$/.exec(url.pathname);
@@ -623,6 +627,86 @@ async function displayProblem(env, text) {
   return "";
 }
 
+/* ---- Passwords ---- */
+
+const TRIES = { max: 10, minutes: 15 };
+const ROUNDS = 40000; // more would go over the time a free Worker gets
+
+async function derive(password, salt, rounds) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, [
+    "deriveBits",
+  ]);
+  return new Uint8Array(
+    await crypto.subtle.deriveBits(
+      { name: "PBKDF2", hash: "SHA-256", salt: unbase(salt), iterations: rounds },
+      key,
+      256
+    )
+  );
+}
+
+async function hashPassword(password) {
+  const salt = random();
+  return { salt, rounds: ROUNDS, hash: base64url(await derive(password, salt, ROUNDS)) };
+}
+
+async function rightPassword(pass, password) {
+  if (typeof password !== "string" || !password || password.length > 200) return false;
+  const given = await derive(password, pass.salt, pass.rounds);
+  const kept = unbase(pass.hash);
+  let off = given.length ^ kept.length;
+  for (let i = 0; i < given.length; i++) off |= given[i] ^ kept[i];
+  return off === 0;
+}
+
+const passwordProblem = (password) =>
+  typeof password !== "string" || password.length < 10 || password.length > 200
+    ? "Use a password of at least 10 characters."
+    : "";
+
+export async function userNamed(env, raw) {
+  const name = lower(raw);
+  const found = LOOKUP.test(name) ? await readJson(env, NAMES + name) : null;
+  return found && loadUser(env, found.data.id);
+}
+
+async function passwordLogin(request, env, session, body) {
+  const tries = await take(env, request, "password", TRIES);
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+  const user = await userNamed(
+    env,
+    String(body.name || "")
+      .trim()
+      .replace(/^@/, "")
+  );
+  // as slow, and the same answer, when there is no such account
+  const nobody = { salt: "AAAAAAAAAAAAAAAAAAAAAA", rounds: ROUNDS, hash: "AAAA" };
+  const right = await rightPassword((user && user.pass) || nobody, body.password);
+  if (!right || !user.pass) return json({ error: "Wrong username or password." }, 403);
+  if (user.banned) return json({ error: "This account is banned." }, 403);
+  await clear(env, request, "password");
+  if (session) await env.ASSET_STORE.delete(session.key);
+  const res = json({ ok: true }, 200, {
+    "set-cookie": await startSession(request, env, { user: user.id, epoch: user.epoch }, SESSION),
+  });
+  res.headers.append("set-cookie", known(request));
+  return res;
+}
+
+// from the Accounts tab; the name may be one that others can't pick
+async function createByAdmin(env, body) {
+  const name = typeof body.name === "string" ? body.name.trim().replace(/^@/, "") : "";
+  if (!NAME.test(name)) return "Use 3 to 20 letters, numbers or _.";
+  const problem = passwordProblem(body.password);
+  if (problem) return problem;
+  const pass = await hashPassword(body.password);
+  const id = crypto.randomUUID();
+  if (!(await claim(env, NAMES + lower(name), { id }))) return "That name is taken.";
+  const user = { id, name, created: Date.now(), epoch: 1, invited: true, logins: [], pass };
+  await write(env, userKey(id), user, { customMetadata: listing(user) });
+  return "";
+}
+
 /* ---- Profile pictures ---- */
 
 const PIC_MAX = 1300000; // bytes
@@ -707,6 +791,7 @@ const removeAll = (env, keys) => (keys.length ? env.ASSET_STORE.delete(keys) : n
 async function deleteUser(env, user) {
   await forgetSender(env, user.id);
   await dropBadge(env, user.id);
+  await forgetOwner(env, user.id);
   await change(env, CLAIMS, {}, (claims) => {
     const mine = Object.keys(claims).filter((key) => claims[key].id === user.id);
     if (!mine.length) return false;
@@ -732,7 +817,7 @@ export async function onAccount(request, env, isAdmin) {
   // logging out and deleting work even while accounts are closed
   const leaving = action === "logout" || action === "delete";
   if (
-    !available(env).length ||
+    !works(env) ||
     !(
       (leaving && readCookie(request, "user")) ||
       // create() says when the link is used up
@@ -760,6 +845,8 @@ export async function onAccount(request, env, isAdmin) {
       name: user.name,
       display: shown(user),
       logins: user.logins.map((login) => PROVIDERS[login.p].label),
+      password: !!user.pass,
+      events: await eventsOf(env, user.id),
       artists: await artistsOf(env, request.url, user.id),
       asked: await claimsOf(env, user.id),
     });
@@ -784,6 +871,7 @@ export async function onAccount(request, env, isAdmin) {
     return json({ ok: true }, 200, bye);
   }
 
+  if (action === "login") return passwordLogin(request, env, session, body);
   if (action === "create") return create(request, env, session, body, isAdmin);
 
   const user = await signedIn(request, env);
@@ -792,6 +880,29 @@ export async function onAccount(request, env, isAdmin) {
     await deleteUser(env, user);
     await env.ASSET_STORE.delete(session.key);
     return json({ ok: true }, 200, bye);
+  }
+  if (action === "password") {
+    if (!user.pass) return json({ error: "Not found" }, 404);
+    const tries = await take(env, request, "password", TRIES);
+    if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+    if (!(await rightPassword(user.pass, body.old)))
+      return json({ error: "The current password is wrong." }, 403);
+    const problem = passwordProblem(body.password);
+    if (problem) return json({ error: problem }, 400);
+    const pass = await hashPassword(body.password);
+    await changeUser(env, user, (data) => {
+      data.pass = pass;
+      data.epoch++; // logs out everywhere else
+    });
+    await env.ASSET_STORE.delete(session.key);
+    return json({ ok: true }, 200, {
+      "set-cookie": await startSession(
+        request,
+        env,
+        { user: user.id, epoch: user.epoch + 1 },
+        SESSION
+      ),
+    });
   }
   if (action === "picture") {
     if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
@@ -871,14 +982,16 @@ async function publicProfile(request, env, url) {
   const user = found && (await loadUser(env, found.data.id));
   if (!user || user.banned) return json({ error: "Not found" }, 404);
 
-  const [names, rows, profiles, badges] = await Promise.all([
+  const [names, rows, profiles, badges, events] = await Promise.all([
     artistsOf(env, url.href, user.id),
     liveRows(env, url.href),
     loadProfiles(env).catch(() => ({})),
     loadBadges(env),
+    eventsOf(env, user.id),
   ]);
   return json({
     name: user.name,
+    events: events.flatMap((event) => event.nums),
     display: shown(user),
     icon: picUrl(user, "icon"),
     banner: picUrl(user, "banner"),
@@ -904,7 +1017,10 @@ async function publicProfile(request, env, url) {
 const listing = (user) => ({
   name: user.name,
   created: String(user.created),
-  logins: user.logins.map((login) => PROVIDERS[login.p].label).join(", "),
+  logins: user.logins
+    .map((login) => PROVIDERS[login.p].label)
+    .concat(user.pass ? "Password" : [])
+    .join(", "),
   banned: user.banned ? "1" : "",
   invited: user.invited ? "1" : "",
   pics: user.icon || user.banner ? "1" : "",
@@ -1004,6 +1120,10 @@ export async function adminAccounts(route, request, env) {
       made: (await inviteKey(code)).slice(INVITES.length, -5),
     });
   }
+  if (route === "accounts/create") {
+    const problem = await createByAdmin(env, body);
+    return problem ? json({ error: problem }, 400) : json(await describe(env));
+  }
   if (route === "accounts/uninvite") {
     if (/^[\w-]{43}$/.test(body.id || ""))
       await env.ASSET_STORE.delete(INVITES + body.id + ".json");
@@ -1033,6 +1153,14 @@ export async function adminAccounts(route, request, env) {
     });
   } else if (route === "accounts/undisplay") {
     await changeUser(env, user, (data) => void delete data.display);
+  } else if (route === "accounts/password") {
+    const problem = passwordProblem(body.password);
+    if (problem) return json({ error: problem }, 400);
+    const pass = await hashPassword(body.password);
+    await changeUser(env, user, (data) => {
+      data.pass = pass;
+      data.epoch++;
+    });
   } else if (route === "accounts/badge") {
     const problem = await addBadge(env, user.id, body);
     if (problem) return json({ error: problem }, 400);

@@ -1227,6 +1227,19 @@
     if (event.details) el("p", event.details, info).className = "ev-details";
   }
 
+  // the owner's button on an event's page; account.js knows whose it is
+  window.__markMine = function () {
+    var card = page.querySelector(".ev-full");
+    var num = urlNum();
+    if (!card || !num || !window.__myEvent) return;
+    window.__myEvent(Number(num)).then(function (mine) {
+      if (!mine || !card.isConnected || card.querySelector(".ev-edit")) return;
+      var edit = el("a", "Edit", card);
+      edit.className = "btn qbtn ev-edit";
+      edit.href = home() + "request?edit=" + mine;
+    });
+  };
+
   function fill(e, message) {
     page.innerHTML = "";
     var back = el("a", "Back", page);
@@ -1736,6 +1749,7 @@
       window.__pageTitle("");
     }
     fill(event, message);
+    if (event) window.__markMine();
   }
 
   /* ---- Search by artist ---- */
@@ -2051,6 +2065,9 @@
     return /\/events\/request\/?$/i.test(location.pathname);
   }
   var making = asking();
+  // the same form edits an event linked to your account: /music/events/request?edit=<number>
+  var editing = making ? Number((/[?&]edit=(\d+)/.exec(location.search) || [])[1]) || 0 : 0;
+  var editTour = false;
 
   // the form used to be at /music/events/#request
   if (/^#request(=|$)/.test(location.hash)) {
@@ -2072,12 +2089,12 @@
     if (asking() !== making) location.reload();
   });
   $("close").onclick = function () {
-    if (making) location.href = home();
+    if (making) location.href = home() + (editing || "");
     else dlg.close();
   };
   if (making) {
     view.classList.add("ev-making");
-    document.title = "Request an event | The Furrest";
+    document.title = (editing ? "Edit event" : "Request an event") + " | The Furrest";
     dlg.setAttribute("open", "");
     $("close").className = "ev-back";
     $("form").appendChild($("close")); // same spot as on the event page
@@ -2341,6 +2358,7 @@
             var picked = row.zone.read();
             var zone = venueZone({ type: "Real World", place: row.place.value, zone: picked });
             return Object.assign(row.cast.read(), {
+              id: row.id,
               cast: row.cast,
               tbd: row.time.tbd,
               times: row.cast.moments(row.date.value, zone),
@@ -2381,7 +2399,8 @@
         var away =
           (on.length > 0 && isSong(box) !== release) ||
           (tour && box.value === "Virtual Reality") ||
-          (virtual && !tour && box.value === "Tour");
+          (virtual && !tour && box.value === "Tour") ||
+          (editing && !editTour && box.value === "Tour");
         if (away) box.checked = false;
         box.parentNode.style.display = away ? "none" : "";
       });
@@ -2422,6 +2441,7 @@
 
     $("form").addEventListener("change", function (e) {
       if (e.target.name !== "type") return;
+      if (editTour && e.target.value === "Tour") e.target.checked = true; // it stays a tour
 
       // in person or virtual, never both
       var where = e.target.closest(".ev-where");
@@ -2559,6 +2579,60 @@
     });
   };
 
+  // one line for an event; with "wanted" (an artist) their own set time
+  function eventRow(event, wanted) {
+    var zone = venueZone(event);
+    var tag = (event.tags || []).filter(function (tag) {
+      return tag.toLowerCase() === wanted;
+    })[0];
+    var playsAt = setAt(event, tag);
+    var where = isRelease(event)
+      ? ""
+      : /Real World/i.test(event.type || "")
+        ? event.place && city(event.place).name
+        : event.place;
+
+    return {
+      num: event.num,
+      start: event.start,
+      row: function (parent) {
+        var link = el("a", "", parent);
+        link.className = "mx-ev";
+        link.href = "music/events/" + event.num;
+        dayTile(venueDate(event.start, zone), event.start, link);
+
+        var text = el("span", "", link);
+        text.className = "mx-ev-t";
+        el("strong", event.title, text);
+
+        el(
+          "small",
+          [
+            isRelease(event)
+              ? "Song release"
+              : event.tbd && !playsAt
+                ? "Time TBD"
+                : new Date(playsAt || event.start).toLocaleString("en-US", {
+                    hour: "numeric",
+                    minute: "2-digit",
+                    timeZone: zone || undefined,
+                    timeZoneName: "short",
+                  }),
+            where,
+          ]
+            .filter(Boolean)
+            .join(" \u00b7 "),
+          text
+        );
+
+        return link;
+      },
+      go: function () {
+        if (urlNum() !== String(event.num)) visit(home() + event.num, { ev: 1 });
+      },
+    };
+  }
+
   window.__artistEvents = function (name) {
     var wanted = String(name).trim().toLowerCase();
     return fetchEvents().then(function () {
@@ -2570,56 +2644,7 @@
           return a.start - b.start;
         })
         .map(function (event) {
-          var zone = venueZone(event);
-          var tag = (event.tags || []).filter(function (tag) {
-            return tag.toLowerCase() === wanted;
-          })[0];
-          var playsAt = setAt(event, tag);
-          var where = isRelease(event)
-            ? ""
-            : /Real World/i.test(event.type || "")
-              ? event.place && city(event.place).name
-              : event.place;
-
-          return {
-            num: event.num,
-            start: event.start,
-            row: function (parent) {
-              var link = el("a", "", parent);
-              link.className = "mx-ev";
-              link.href = "music/events/" + event.num;
-              dayTile(venueDate(event.start, zone), event.start, link);
-
-              var text = el("span", "", link);
-              text.className = "mx-ev-t";
-              el("strong", event.title, text);
-
-              el(
-                "small",
-                [
-                  isRelease(event)
-                    ? "Song release"
-                    : event.tbd && !playsAt
-                      ? "Time TBD"
-                      : new Date(playsAt || event.start).toLocaleString("en-US", {
-                          hour: "numeric",
-                          minute: "2-digit",
-                          timeZone: zone || undefined,
-                          timeZoneName: "short",
-                        }),
-                  where,
-                ]
-                  .filter(Boolean)
-                  .join(" \u00b7 "),
-                text
-              );
-
-              return link;
-            },
-            go: function () {
-              if (urlNum() !== String(event.num)) visit(home() + event.num, { ev: 1 });
-            },
-          };
+          return eventRow(event, wanted);
         });
     });
   };
@@ -2641,6 +2666,7 @@
   // Redrawing on a canvas also strips the photo's location and camera data.
   // The banner is cropped in the form itself, the icon in a dialog.
   var crops = {};
+  var keepers = {};
   var inForm = null; // the open banner crop
   var KINDS = {
     banner: {
@@ -2928,7 +2954,8 @@
 
       img.onload = function () {
         URL.revokeObjectURL(url);
-        var last = crops[kind] && crops[kind].file === file ? crops[kind] : null;
+        var last =
+          crops[kind] && crops[kind].file === file && !crops[kind].kept ? crops[kind] : null;
         cropper(kind, img, last, function (result) {
           if (!result) {
             if (!last) undo(before);
@@ -2956,7 +2983,16 @@
     };
 
     thumb.onclick = function () {
-      open(crops[kind].file);
+      open(crops[kind].file, crops[kind]);
+    };
+    // the picture an event has already, while editing: only sent when it's cropped again
+    keepers[kind] = function (blob, url) {
+      var file = new File([blob], spec.title, { type: blob.type });
+      crops[kind] = { file: file, kept: true };
+      hand(file);
+      shown.src = url;
+      thumb.hidden = swap.hidden = false;
+      picker.parentNode.classList.add("has-file");
     };
     $("form").addEventListener("reset", function () {
       if (kind === "banner" && inForm) inForm.stop();
@@ -2994,6 +3030,7 @@
     if (stops) {
       data.dates = stops.map(function (stop) {
         return {
+          id: stop.id,
           start: stop.start,
           tbd: stop.tbd,
           times: stop.times,
@@ -3026,6 +3063,10 @@
     var file = release ? null : form.elements.banner.files[0]; // releases have no banner
     delete data.banner;
     var iconFile = form.elements.icon.files[0];
+    if (file && crops.banner && crops.banner.kept) file = null;
+    if (iconFile && crops.icon && crops.icon.kept) iconFile = null;
+    data.mine = !!(form.elements.mine && form.elements.mine.checked);
+    if (editing) data.num = editing;
 
     delete data.icon;
     (file
@@ -3052,7 +3093,7 @@
       })
       .then(function (icon) {
         if (icon) data.icon = icon;
-        return fetch("/api/events", {
+        return fetch(editing ? "/api/events/mine" : "/api/events", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(data),
@@ -3062,6 +3103,10 @@
         return res.json();
       })
       .then(function (reply) {
+        if (reply.ok && editing) {
+          location.href = home() + editing;
+          return;
+        }
         if (reply.ok) {
           form.reset();
           cast.reset();
@@ -3074,5 +3119,148 @@
       .then(function () {
         button.disabled = false;
       });
+  };
+
+  /* ---- Linked to an account ---- */
+
+  // "Link to my profile", for those who are signed in (account.js)
+  if (making && !editing) {
+    var signedIn = false;
+    try {
+      signedIn =
+        !!document.documentElement.getAttribute("data-login") &&
+        !!localStorage.getItem("furrest-account");
+    } catch (_) {}
+    if (signedIn) {
+      var link = document.createElement("label");
+      link.className = "ev-mine";
+      link.innerHTML = '<input type="checkbox" name="mine" /><span>Link to my profile</span>';
+      $("form").querySelector("button[type=submit]").before(link);
+    }
+  }
+
+  function two(n) {
+    return (n < 10 ? "0" : "") + n;
+  }
+
+  // the day and time as they were typed, on the venue's clock
+  function clockOf(ms, zone) {
+    var at = venueDate(ms, zone);
+    return {
+      date: at.getFullYear() + "-" + two(at.getMonth() + 1) + "-" + two(at.getDate()),
+      time: two(at.getHours()) + ":" + two(at.getMinutes()),
+    };
+  }
+
+  function slotsOf(event, zone) {
+    var slots = Object.create(null);
+    Object.keys(event.times || {}).forEach(function (name) {
+      slots[name] = clockOf(event.times[name], zone).time;
+    });
+    return slots;
+  }
+
+  function putBack(event) {
+    var form = $("form");
+    editTour = !!event.stops;
+    form.elements.title.value = event.title;
+    form.elements.details.value = event.details || "";
+    form.elements.contact.value = event.contact || "";
+    [].forEach.call(form.querySelectorAll("input[name=type]"), function (box) {
+      box.checked = event.type.split(", ").indexOf(box.value) > -1;
+    });
+    word();
+
+    if (event.stops) {
+      rows.forEach(function (row) {
+        row.box.remove();
+      });
+      rows = [];
+      event.stops
+        .sort(function (a, b) {
+          return a.start - b.start;
+        })
+        .forEach(function (stop) {
+          var zone = venueZone(stop);
+          var at = clockOf(stop.start, zone);
+          var row = dateRow({
+            date: at.date,
+            time: stop.tbd ? "" : at.time,
+            place: stop.place || "",
+            link: stop.link || "",
+          });
+          row.id = stop.id;
+          row.time.setTbd(!!stop.tbd);
+          row.zone.set(stop.zone || "");
+          row.cast.take(stop.tags || [], stop.artists || "", slotsOf(stop, zone));
+        });
+    } else {
+      var zone = venueZone(event);
+      var at = clockOf(event.start, zone);
+      form.elements.date.value = at.date;
+      form.elements.time.value = at.time;
+      oneTime.setTbd(!!event.tbd);
+      form.elements.place.value = event.place || "";
+      form.elements.link.value = event.link || "";
+      placeZones.set(event.zone || "");
+      cast.take(event.tags || [], event.artists || "", slotsOf(event, zone));
+      tile();
+    }
+    withArtists(function () {
+      lineups.forEach(function (redraw) {
+        redraw();
+      });
+    });
+
+    return Promise.all(
+      ["banner", "icon"].map(function (kind) {
+        if (!event[kind]) return null;
+        var url = "api/events/" + kind + "?id=" + picId(event);
+        return fetch(url).then(function (res) {
+          if (!res.ok) throw 0;
+          return res.blob().then(function (blob) {
+            keepers[kind](blob, url);
+          });
+        });
+      })
+    );
+  }
+
+  if (editing) {
+    var editForm = $("form");
+    var saveButton = editForm.querySelector("button[type=submit]");
+    saveButton.textContent = "Save";
+    saveButton.disabled = true;
+    editForm.classList.add("ev-filling");
+    fetch("/api/events/mine?num=" + editing, { cache: "no-store" })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          if (!res.ok) throw data.error;
+          return putBack(data);
+        });
+      })
+      .then(
+        function () {
+          saveButton.disabled = false;
+          editForm.classList.remove("ev-filling");
+        },
+        function (err) {
+          $("status").textContent =
+            typeof err === "string" ? err : "Couldn\u2019t load the event. Try again.";
+        }
+      );
+  }
+
+  // events by their number, as rows for a profile
+  window.__numberedEvents = function (nums) {
+    return fetchEvents().then(function () {
+      return events
+        .filter(function (event) {
+          return nums.indexOf(event.num) > -1 && !event.cancelled && !over(event);
+        })
+        .map(function (event) {
+          return eventRow(event);
+        });
+    });
   };
 })();

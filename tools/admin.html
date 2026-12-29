@@ -5321,8 +5321,14 @@ body:has(#vBar:not([hidden])) .vside {
           <button class="btn sm" id="accAll" type="button" role="tab" aria-selected="false">Everyone</button>
         </div>
         <input class="field" id="accSearch" type="search" placeholder="Search name or artist" aria-label="Search accounts" />
+        <button class="btn sm" id="accNew" type="button" aria-expanded="false">Create account</button>
         <button class="btn sm" id="accInvite" type="button">Create invite link</button>
       </div>
+      <form class="acc-bform" id="accForm" hidden>
+        <input class="field" id="accName" type="text" maxlength="21" placeholder="@username" aria-label="Username" autocomplete="off" autocapitalize="none" spellcheck="false" required />
+        <input class="field" id="accPass" type="text" maxlength="200" placeholder="Password" aria-label="Password" autocomplete="off" spellcheck="false" required />
+        <button class="btn sm pri" type="submit">Create</button>
+      </form>
       <div class="alist rows" id="accAsks"></div>
       <div class="meta" id="accReady"></div>
       <div class="alist rows" id="accList"></div>
@@ -17086,6 +17092,11 @@ body:has(#vBar:not([hidden])) .vside {
       .join(", ");
     if (who && !ev.stops) info.appendChild(el("div", "", who));
     if (ev.place) info.appendChild(el("div", "", ev.place));
+    if (ev.by) {
+      info.appendChild(
+        el("div", "", pending ? "@" + ev.by.name + " wants to link this" : "Linked to @" + ev.by.name)
+      );
+    }
     // requests start expanded, they need checking before going live
     if (ev.details || ev.link || ev.contact) {
       var more = el("details");
@@ -17143,6 +17154,33 @@ body:has(#vBar:not([hidden])) .vside {
     }
     button("Edit", "", function () {
       eventForm(ev, row);
+    });
+    button(ev.by ? "Unlink @" + ev.by.name : "Link account", "", function (btn) {
+      var name = "";
+      if (ev.by) {
+        if (!confirm("Unlink " + ev.title + " from @" + ev.by.name + "?")) return;
+      } else {
+        name = (prompt("Which account may edit " + ev.title + "?", "@") || "").trim();
+        if (!name || name === "@") return;
+      }
+      btn.disabled = true;
+      api("/api/admin/events/link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          ev.stops ? { tour: ev.id, name: name } : { id: ev.id, name: name }
+        ),
+      }).then(
+        function () {
+          toast(name ? "Linked." : "Unlinked.");
+          loadEvents();
+        },
+        function (err) {
+          btn.disabled = false;
+          if (err.status === 401) show("login");
+          else toast(err.message, true);
+        }
+      );
     });
     if (!pending && ev.num) {
       button("View", "", function () {
@@ -18269,6 +18307,21 @@ body:has(#vBar:not([hidden])) .vside {
         window.open("/user/" + user.name, "_blank", "noopener");
       })
     );
+    if (/Password/.test(user.logins)) {
+      tools.appendChild(
+        accButton("New password", "", function () {
+          if (!confirm("Give @" + user.name + " a new password? They get logged out.")) return;
+          var made = { name: user.name, password: accMakePass() };
+          accSend("/password", { id: user.id, password: made.password }, "Password changed.").then(
+            function (data) {
+              if (!data) return;
+              accFresh = made;
+              renderAccounts();
+            }
+          );
+        })
+      );
+    }
     if (user.pics) {
       tools.appendChild(
         accButton("Remove pictures", "", function () {
@@ -18329,6 +18382,19 @@ body:has(#vBar:not([hidden])) .vside {
 
   var accLinks = {}; // the links made since this page was opened; the server doesn't keep them
 
+  // a password that is easy to read out: 4 groups of 5, without look-alikes
+  function accMakePass() {
+    var set = "abcdefghjkmnpqrstuvwxyz23456789";
+    var out = "";
+    while (out.length < 20) {
+      var byte = crypto.getRandomValues(new Uint8Array(1))[0];
+      if (byte < 248) out += set[byte % 31];
+    }
+    return out.match(/.{5}/g).join("-");
+  }
+
+  var accFresh = null; // the account just made, to copy its password once
+
   function renderAsks() {
     var box = $("#accAsks");
     var badge = $("#accBadge");
@@ -18337,6 +18403,30 @@ body:has(#vBar:not([hidden])) .vside {
     badge.hidden = !claims.length;
     box.innerHTML = "";
 
+    if (accFresh) {
+      var fresh = accFresh;
+      box.appendChild(
+        accLine("@" + fresh.name, "Password: " + fresh.password, [
+          accButton("Copy", " pri", function () {
+            navigator.clipboard
+              .writeText(
+                location.origin +
+                  "/login\nUsername: " +
+                  fresh.name +
+                  "\nPassword: " +
+                  fresh.password
+              )
+              .then(function () {
+                toast("Copied.");
+              });
+          }),
+          accButton("Done", "", function () {
+            accFresh = null;
+            renderAccounts();
+          }),
+        ])
+      );
+    }
     claims.forEach(function (ask) {
       function answer(ok) {
         return function () {
@@ -18387,7 +18477,7 @@ body:has(#vBar:not([hidden])) .vside {
     $("#accAll").setAttribute("aria-selected", String(accData.open));
     $("#accReady").textContent = accData.ready.length
       ? ""
-      : "No login is set up yet. Add the Discord or Google keys in Cloudflare.";
+      : "Invite links need the Discord or Google keys in Cloudflare.";
 
     list.innerHTML = "";
     accData.users
@@ -18419,6 +18509,29 @@ body:has(#vBar:not([hidden])) .vside {
     loadAccounts();
   });
   $("#accSearch").addEventListener("input", renderAccounts);
+  $("#accNew").addEventListener("click", function () {
+    var form = $("#accForm");
+    form.hidden = !form.hidden;
+    this.setAttribute("aria-expanded", String(!form.hidden));
+    if (form.hidden) return;
+    $("#accName").value = "";
+    $("#accPass").value = accMakePass();
+    $("#accName").focus();
+  });
+  $("#accForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var made = {
+      name: $("#accName").value.trim().replace(/^@/, ""),
+      password: $("#accPass").value,
+    };
+    accSend("/create", made, "Account created.").then(function (data) {
+      if (!data) return;
+      accFresh = made;
+      $("#accForm").hidden = true;
+      $("#accNew").setAttribute("aria-expanded", "false");
+      renderAccounts();
+    });
+  });
   $("#accInvite").addEventListener("click", function () {
     accSend("/invite", {}, "Link created.").then(function (data) {
       if (!data) return;

@@ -133,11 +133,88 @@
     line.textContent = text;
   }
 
+  // name and password, for accounts made in the admin panel
+  function passwordForm(box) {
+    var form = el("form");
+    var name = el("input");
+    var word = el("input");
+    var send = button("Log in", true, function () {});
+    name.type = "text";
+    name.autocomplete = "username";
+    name.autocapitalize = "none";
+    name.spellcheck = false;
+    name.required = true;
+    name.placeholder = "@username";
+    name.setAttribute("aria-label", "Username");
+    word.type = "password";
+    word.autocomplete = "current-password";
+    word.required = true;
+    word.placeholder = "Password";
+    word.setAttribute("aria-label", "Password");
+    send.type = "submit";
+    [name, word, send].forEach(function (node) {
+      form.appendChild(node);
+    });
+    box.appendChild(form);
+    form.className = "acct-pass";
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      send.disabled = true;
+      api("account/login", { name: name.value.trim(), password: word.value }).then(
+        function () {
+          hint(true);
+          if (window.__markMine) window.__markMine();
+          show();
+        },
+        function (err) {
+          send.disabled = false;
+          message(box, err.message);
+        }
+      );
+    });
+  }
+
+  function changePassword() {
+    var box = card("Change password");
+    var form = el("form");
+    var fields = [
+      ["Current password", "current-password"],
+      ["New password", "new-password"],
+    ].map(function (item) {
+      var input = el("input");
+      input.type = "password";
+      input.autocomplete = item[1];
+      input.required = true;
+      input.placeholder = item[0];
+      input.setAttribute("aria-label", item[0]);
+      form.appendChild(input);
+      return input;
+    });
+    var send = button("Save", true, function () {});
+    send.type = "submit";
+    form.appendChild(send);
+    box.appendChild(form);
+    fields[0].focus();
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      send.disabled = true;
+      api("account/password", { old: fields[0].value, password: fields[1].value }).then(
+        function () {
+          show("Password changed.");
+        },
+        function (err) {
+          send.disabled = false;
+          message(box, err.message);
+        }
+      );
+    });
+  }
+
   // the login buttons, without the ones already connected
   function logins(box, have, prefix) {
     var row = el("div", "acct-row");
     offered.split(" ").forEach(function (p) {
-      if (have.indexOf(NAMES[p]) > -1) return;
+      if (!NAMES[p] || have.indexOf(NAMES[p]) > -1) return;
       var link = el("a", "btn qbtn" + (prefix ? "" : " btn-primary qbtn-lit"), prefix + NAMES[p]);
       link.href =
         "/login/" + p + "?to=" + encodeURIComponent(location.pathname) + (prefix ? "&add" : "");
@@ -171,12 +248,31 @@
     box.appendChild(list);
   }
 
+  function linked(box, events) {
+    if (!events.length) return;
+    var list = el("div", "acct-artists");
+    events.forEach(function (event) {
+      var row = el("div");
+      var link = el("a", "", event.title);
+      var edit = el("a", "btn qbtn", "Edit");
+      link.href = "/music/events/" + event.num;
+      edit.href = "/music/events/request?edit=" + event.num;
+      edit.setAttribute("aria-label", "Edit " + event.title);
+      row.appendChild(link);
+      row.appendChild(edit);
+      list.appendChild(row);
+    });
+    box.appendChild(el("h3", "", "Your events"));
+    box.appendChild(list);
+  }
+
   /* ---- Your account ---- */
 
   function showOut(problem) {
     hint(false);
     var box = card(state && state[1] === "join" ? "Create account" : "Log in");
     logins(box, [], "");
+    if (!state || state[1] !== "join") passwordForm(box);
     if (problem) message(box, problem);
   }
 
@@ -268,11 +364,17 @@
       );
     });
     artists(box, me.artists);
+    linked(box, me.events);
 
     var row = el("div", "acct-row");
     row.appendChild(
       button("Request artist", true, function () {
         location.href = "/music/index/request/";
+      })
+    );
+    row.appendChild(
+      button("Request event", true, function () {
+        location.href = "/music/events/request";
       })
     );
     row.appendChild(
@@ -316,12 +418,14 @@
             leave("account/delete", {});
         },
       ],
-    ].forEach(function (item) {
-      var btn = el("button", "", item[0]);
-      btn.type = "button";
-      btn.addEventListener("click", item[1]);
-      small.appendChild(btn);
-    });
+    ]
+      .concat(me.password ? [["Change password", changePassword]] : [])
+      .forEach(function (item) {
+        var btn = el("button", "", item[0]);
+        btn.type = "button";
+        btn.addEventListener("click", item[1]);
+        small.appendChild(btn);
+      });
     box.appendChild(small);
   }
 
@@ -401,9 +505,9 @@
   }
 
   // the coming shows of all their artists, each one once
-  function events(names, box) {
+  function events(names, nums, box) {
     if (!window.__artistEvents) return;
-    Promise.all(names.map(window.__artistEvents)).then(
+    Promise.all(names.map(window.__artistEvents).concat(window.__numberedEvents(nums))).then(
       function (lists) {
         var seen = {};
         var rows = [].concat.apply([], lists).filter(function (event) {
@@ -567,6 +671,11 @@
         })
       );
       tools.appendChild(
+        button("Request event", true, function () {
+          location.href = "/music/events/request";
+        })
+      );
+      tools.appendChild(
         button("Account", false, function () {
           show();
         })
@@ -594,7 +703,7 @@
       });
       body.appendChild(el("h2", "", "Artists"));
       body.appendChild(grid);
-    } else body.appendChild(el("p", "usr-none", "No artists yet."));
+    } else if (!user.events.length) body.appendChild(el("p", "usr-none", "No artists yet."));
 
     var shows = el("div");
     body.appendChild(shows);
@@ -603,6 +712,7 @@
       user.artists.map(function (artist) {
         return artist.name;
       }),
+      user.events,
       shows
     );
   }
@@ -683,6 +793,25 @@
   if (state) show(ERRORS[state[1]]);
 
   /* ---- "Manage" on an artist's card ---- */
+
+  // the number to edit an event by when it's yours (a tour's own for one of its dates), or 0
+  window.__myEvent = function (num) {
+    if (!hinted()) return Promise.resolve(0);
+    asked = asked || api("account");
+    return asked.then(
+      function (me) {
+        var mine = (me.events || []).filter(function (event) {
+          return event.num === num || event.nums.indexOf(num) > -1;
+        })[0];
+        return mine ? mine.num : 0;
+      },
+      function () {
+        asked = null;
+        return 0;
+      }
+    );
+  };
+  if (window.__markMine) window.__markMine();
 
   // music.js calls this when a card opens; "box" is an empty spot at the bottom of it
   window.__manageArtist = function (name, box) {

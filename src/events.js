@@ -3,11 +3,15 @@
 //   POST /api/events                 public request (JSON)
 //   GET  /api/events/banner?id=      an event's banner (admin only until the event is approved)
 //   GET  /api/events/icon?id=        its icon, same rules
+//   GET  /api/events/mine?num=       a linked event with everything in it, for its owner
+//   POST /api/events/mine            { num, ...the request form }  saves it, live at once
 //   GET  /api/admin/events           { pending, published }
 //   POST /api/admin/events/approve   { id } or { tour }
 //   POST /api/admin/events/remove    { id } or { tour }  rejects a request or takes it off the calendar
+//   POST /api/admin/events/link      { id } or { tour }, { name }  the account that may edit it, "" for none
 //   POST /api/admin/events/save      { id?, title, type, start, ... }  creates or edits an event
 //   POST /api/admin/events/tour      { tour?, title, type, ..., dates: [{ id?, start, place, ... }] }
+// "by" ({ id, name }) is the account an event is linked to (accounts.js). It never goes out here.
 // A tour is one event per date. They share "tour" (its id, also used for its pictures) and
 // "tourNum" (the number of its page).
 import { sanitizeImage } from "./sanitize.js";
@@ -15,6 +19,8 @@ import { liveRows } from "./artists.js";
 import { blockChecker, blockMessage } from "./blocklist.js";
 import { queuePlaceholders } from "./submissions.js";
 import { dropBanner } from "./banners.js";
+import { accountOf, userNamed } from "./accounts.js";
+import { logChange } from "./history.js";
 import { sameSite, tooManyTries, tooManySends } from "./forms.js";
 
 const KEY = "events.json";
@@ -238,7 +244,7 @@ export async function onEvents(request, env, isAdmin) {
   if (!env.ASSET_STORE) return json({ error: "Events aren't set up yet." }, 500);
   if (request.method === "GET") {
     const { data } = await read(env);
-    return json({ events: data.published.map(({ contact, ...event }) => event) });
+    return json({ events: data.published.map(({ contact, by, ...event }) => event) });
   }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -344,6 +350,11 @@ export async function onEvents(request, env, isAdmin) {
   const limit = await tooManySends(request, env, "event", isAdmin);
   if (limit) return json({ error: limit }, 429);
 
+  if (body.mine === true) {
+    const user = await accountOf(request, env, isAdmin);
+    if (user) event.by = { id: user.id, name: user.name };
+  }
+
   for (const [kind, img] of [
     ["banner", banner],
     ["icon", icon],
@@ -392,7 +403,7 @@ export async function eventPreview(env, num) {
         .slice(0, 24)
     : "";
 
-  const { contact, ...safe } = event; // the contact is private
+  const { contact, by, ...safe } = event; // private
   return { ...safe, ...(stop ? {} : { id: event.tour, num: event.tourNum }), pic: picId(event), v };
 }
 
@@ -560,6 +571,7 @@ export async function saveTour(env, body) {
 
     const had = old[0] || {};
     const shared = { ...fields, tour: key, tourNum: had.tourNum || newNum(data) };
+    if (had.by) shared.by = had.by;
     for (const kind of ["banner", "icon"])
       if (pics[kind] || (had[kind] && !(kind === "icon" && body.removeIcon))) shared[kind] = true;
     data[list] = data[list].filter((event) => event.tour !== key);
@@ -596,6 +608,139 @@ export async function saveTour(env, body) {
     for (const event of gone) await dropImages(env, event);
   }
 
+  return result;
+}
+
+/* ---- Linked to an account ---- */
+
+const isOwn = (user, num) => (event) =>
+  !!event.by && event.by.id === user.id && (event.num === num || event.tourNum === num);
+
+/* The approved events of an account, a tour once: { num, title, nums } */
+export async function eventsOf(env, id) {
+  if (!env.ASSET_STORE) return [];
+  const mine = new Map();
+  for (const event of (await read(env)).data.published) {
+    if (!event.by || event.by.id !== id) continue;
+    const num = event.tourNum || event.num;
+    if (!mine.has(num)) mine.set(num, { num, title: event.title, nums: [] });
+    mine.get(num).nums.push(event.num);
+  }
+  return [...mine.values()];
+}
+
+/* A deleted account's events stay, without the link */
+export const forgetOwner = (env, id) =>
+  mutate(env, (data) => {
+    for (const event of data.pending.concat(data.published))
+      if (event.by && event.by.id === id) delete event.by;
+    return {};
+  });
+
+export async function linkEvent(env, id, tour, name) {
+  const user = name ? await userNamed(env, name) : null;
+  if (name && !user) return { error: "There's no account with that name.", status: 404 };
+  return mutate(env, (data) => {
+    const items = data.pending
+      .concat(data.published)
+      .filter((event) => (tour ? event.tour === tour : event.id === id));
+    if (!items.length) return { error: "That event is gone.", status: 404 };
+    for (const event of items) {
+      if (user) event.by = { id: user.id, name: user.name };
+      else delete event.by;
+    }
+    return { ok: true, title: items[0].title };
+  });
+}
+
+export async function onMyEvents(request, env, isAdmin) {
+  if (!env.ASSET_STORE) return json({ error: "Not found" }, 404);
+  const user = await accountOf(request, env, isAdmin);
+  if (!user) return json({ error: "Please log in." }, 401);
+
+  if (request.method === "GET") {
+    const num = Number(new URL(request.url).searchParams.get("num"));
+    const items = (await read(env)).data.published.filter(isOwn(user, num));
+    if (!items.length) return json({ error: "You can't edit this event." }, 404);
+    const [first, ...rest] = items.map(({ by, ...event }) => event);
+    return json(first.tour ? { ...first, stops: [first, ...rest] } : first);
+  }
+
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  if (!sameSite(request, env)) return json({ error: "Not allowed." }, 403);
+  const flood = await tooManyTries(request, env, "event", isAdmin);
+  if (flood) return json({ error: flood }, 429);
+  const text = await request.text();
+  if (text.length > BODY_MAX) return json({ error: "Too long." }, 413);
+  let body = null;
+  try {
+    body = JSON.parse(text);
+  } catch (_) {}
+  if (!body || typeof body !== "object") return json({ error: "Bad request." }, 400);
+
+  const items = (await read(env)).data.published.filter(isOwn(user, Number(body.num)));
+  if (!items.length) return json({ error: "You can't edit this event." }, 404);
+  const result = await saveOwn(request, env, items, body, isAdmin);
+  if (result.error) return json({ error: result.error }, result.status || 400);
+  await logChange(env, {
+    kind: "submission",
+    summary: "@" + user.name + " edited " + (items[0].tour ? "tour: " : "event: ") + result.title,
+    from: "@" + user.name,
+  });
+  return json({ ok: true });
+}
+
+// The same rules as for a request, then saved like an edit in the panel
+async function saveOwn(request, env, items, body, isAdmin) {
+  const was = items[0];
+  const type = was.tour ? tourType(body.type) : plainType(body.type);
+  const stops = was.tour
+    ? (Array.isArray(body.dates) ? body.dates : []).slice(0, MAX_DATES + 1).map(tourDate)
+    : [{ ...tourDate(body), link: clean(body.link, 300) }];
+
+  if (!clean(body.title, 100) || !type || !clean(body.contact, 100) || !stops.length)
+    return { error: "Name, type and contact are required." };
+  if (!stops.every((stop) => stop.artists || stop.tags.length))
+    return { error: "DJ or artists are required." };
+
+  // a date that is over may stay, but not be picked
+  const now = Date.now();
+  const had = new Set(items.map((event) => event.start));
+  const fine = (at) => had.has(at) || (at > now - 864e5 && at < now + 2 * 366 * 864e5);
+  if (!stops.every((stop) => fine(stop.start)))
+    return { error: "Pick an upcoming date within two years." };
+
+  const release = type === "Song release";
+  if (release && !(was.icon || was.banner || body.icon)) return { error: "Cover art is required." };
+  if (!release && !(was.banner || body.banner)) return { error: "A banner image is required." };
+
+  // new names the index doesn't have yet are artist requests
+  const known = new Set(items.flatMap((event) => event.tags || []));
+  const live = await liveRows(env, request.url);
+  const wanted = [...new Set(stops.flatMap((stop) => stop.tags))].filter(
+    (tag) => !known.has(tag) && !live.has(tag.toLowerCase())
+  );
+  const blocked = await blockChecker(env);
+  const hit = wanted.map((tag) => blocked(tag)).find(Boolean);
+  if (hit) return { error: blockMessage(hit), status: 403 };
+  if (wanted.length > 8) return { error: "Please request 8 new artists or fewer at a time." };
+
+  const limit = await tooManySends(request, env, "own", isAdmin);
+  if (limit) return { error: limit, status: 429 };
+
+  const cancelled = new Set(items.filter((event) => event.cancelled).map((event) => event.id));
+  const save = { ...body, removeIcon: false };
+  const result = was.tour
+    ? await saveTour(env, {
+        ...save,
+        tour: was.tour,
+        dates: body.dates.map((stop) => ({
+          ...stop,
+          cancelled: cancelled.has(String((stop && stop.id) || "")),
+        })),
+      })
+    : await saveEvent(env, { ...save, id: was.id });
+  if (!result.error) await queuePlaceholders(env, wanted, result.title);
   return result;
 }
 

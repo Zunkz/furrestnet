@@ -1,4 +1,4 @@
-import { onEvents, serveEventImage, eventPreview } from "./events.js";
+import { onEvents, onMyEvents, serveEventImage, eventPreview } from "./events.js";
 import { onRequestPost, onRequest } from "./request.js";
 import { handleAdmin, handleAsset, authed } from "./admin.js";
 import { loadText, applyText } from "./text.js";
@@ -71,6 +71,7 @@ const handle = {
     if (url.pathname === "/api/submit") {
       return request.method === "POST" ? onSubmitPost({ request, env, isAdmin }) : onSubmitOther();
     }
+    if (url.pathname === "/api/events/mine") return onMyEvents(request, env, isAdmin);
     if (url.pathname === "/api/events") return onEvents(request, env, isAdmin);
     if (url.pathname === "/api/events/banner" || url.pathname === "/api/events/icon")
       return serveEventImage(request, env, isAdmin);

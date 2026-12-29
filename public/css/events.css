@@ -4215,3 +4215,41 @@ html.lowfx #events .ev-page .ev-gloss {
   border-width: 2px 0 0 2px;
   pointer-events: none;
 }
+
+/* ---- Linked to an account ---- */
+
+#events .ev-full > .ev-edit {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 3;
+  min-height: 42px;
+  padding: 0 18px;
+}
+.ev-mine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 14px;
+  cursor: pointer;
+}
+.ev-mine input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: rgb(var(--tc-accent2));
+}
+/* a tour has no side column: right above the send button */
+#events #ev-form.ev-tour .ev-side > .ev-mine {
+  order: 3;
+  width: 100%;
+  margin: 14px 0 0;
+}
+#events #ev-form.ev-tour .ev-side > .ev-mine + button {
+  order: 4;
+}
+/* the event is still coming in */
+.ev-filling .ev-body,
+.ev-filling .ev-banner {
+  opacity: 0.5;
+}

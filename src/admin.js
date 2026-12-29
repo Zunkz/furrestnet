@@ -37,7 +37,14 @@ import {
   isKind,
 } from "./history.js";
 import { describeSubmissions, approveSubmission, rejectSubmission } from "./submissions.js";
-import { describeEvents, changeEvent, saveEvent, saveTour, eventCards } from "./events.js";
+import {
+  describeEvents,
+  linkEvent,
+  changeEvent,
+  saveEvent,
+  saveTour,
+  eventCards,
+} from "./events.js";
 import { describeTakedowns, takedownProof, dismissTakedown } from "./takedown.js";
 import {
   suggestArtist,
@@ -796,6 +803,20 @@ export async function handleAdmin(request, env) {
         from: whoFrom(request),
       });
 
+      return json(result);
+    } catch (err) {
+      return json({ error: "Something went wrong: " + (err && err.message) }, 500);
+    }
+  }
+
+  if (route === "events/link" && request.method === "POST") {
+    try {
+      const body = (await request.json()) || {};
+      const name = String(body.name || "")
+        .trim()
+        .replace(/^@/, "");
+      const result = await linkEvent(env, String(body.id || ""), String(body.tour || ""), name);
+      if (result.error) return json({ error: result.error }, result.status || 400);
       return json(result);
     } catch (err) {
       return json({ error: "Something went wrong: " + (err && err.message) }, 500);

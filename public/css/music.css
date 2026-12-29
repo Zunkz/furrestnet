@@ -4856,7 +4856,7 @@ button.mx-takedown {
   display: grid;
   gap: 14px;
 }
-.acct input[type="text"] {
+.acct :is(input[type="text"], input[type="password"]) {
   width: 100%;
   min-height: 50px;
   padding: 0 14px;
@@ -5273,4 +5273,8 @@ button.usr-badge:focus-visible {
   .usr-loading {
     min-height: min(700px, calc(100dvh - 82px - 2 * var(--gap)));
   }
+}
+
+.acct-row + .acct-pass {
+  margin-top: 18px;
 }
