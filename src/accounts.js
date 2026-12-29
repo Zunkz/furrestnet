@@ -24,6 +24,7 @@
 //   names/<name>          { id }   one file per username, so nobody can get one twice
 //   logins/<p>-<number>   { id }
 //   owners.json           { "<artist, lower case>": { id, name } }
+//   badges.json           { "<account>": [{ id, text, note, color }] }   given out by the admin
 //   claims.json           { "<account>|<artist>": { id, artist, at } }   waiting for an answer
 //   invites/<hash>.json   { until, used }   the code itself is only in the link
 //   sessions/<hash>.json  { user, epoch, until } or { signup, until }
@@ -41,6 +42,8 @@ const NAMES = ACCOUNTS + "names/";
 const LOGINS = ACCOUNTS + "logins/";
 export const SESSIONS = ACCOUNTS + "sessions/";
 export const INVITES = ACCOUNTS + "invites/";
+const BADGES = ACCOUNTS + "badges.json";
+const BADGES_EACH = 8;
 const CLAIMS = ACCOUNTS + "claims.json";
 const OWNERS = ACCOUNTS + "owners.json";
 const SETTINGS = ACCOUNTS + "settings.json";
@@ -560,6 +563,36 @@ const claimsOf = async (env, id) =>
     .filter((ask) => ask.id === id)
     .map((ask) => ask.artist);
 
+/* ---- Badges ---- */
+
+const loadBadges = async (env) => ((await readJson(env, BADGES)) || { data: {} }).data;
+
+// Returns the error to show, or ""
+async function addBadge(env, id, body) {
+  const text = cleanDisplay(body.text);
+  const note = cleanDisplay(body.note);
+  const color = /^#[0-9a-f]{6}$/i.test(body.color || "") ? body.color.toLowerCase() : "#25c4dc";
+  if (!text) return "Give the badge a name.";
+  if ([...text].length > 24) return "Use 24 characters or fewer for the badge.";
+  if ([...note].length > 160) return "Use 160 characters or fewer for the message.";
+  let full = false;
+  await change(env, BADGES, {}, (badges) => {
+    const mine = badges[id] || (badges[id] = []);
+    full = mine.length >= BADGES_EACH;
+    if (full) return false;
+    mine.push({ id: random().slice(0, 8), text, note, color });
+  });
+  return full ? "That account has " + BADGES_EACH + " badges already." : "";
+}
+
+// one badge, or without "badge" all of them
+const dropBadge = (env, id, badge) =>
+  change(env, BADGES, {}, (badges) => {
+    if (!badges[id]) return false;
+    badges[id] = badge ? badges[id].filter((had) => had.id !== badge) : [];
+    if (!badges[id].length) delete badges[id];
+  });
+
 /* ---- The visitor's side ---- */
 
 async function nameProblem(env, name) {
@@ -673,6 +706,7 @@ const removeAll = (env, keys) => (keys.length ? env.ASSET_STORE.delete(keys) : n
 
 async function deleteUser(env, user) {
   await forgetSender(env, user.id);
+  await dropBadge(env, user.id);
   await change(env, CLAIMS, {}, (claims) => {
     const mine = Object.keys(claims).filter((key) => claims[key].id === user.id);
     if (!mine.length) return false;
@@ -837,16 +871,18 @@ async function publicProfile(request, env, url) {
   const user = found && (await loadUser(env, found.data.id));
   if (!user || user.banned) return json({ error: "Not found" }, 404);
 
-  const [names, rows, profiles] = await Promise.all([
+  const [names, rows, profiles, badges] = await Promise.all([
     artistsOf(env, url.href, user.id),
     liveRows(env, url.href),
     loadProfiles(env).catch(() => ({})),
+    loadBadges(env),
   ]);
   return json({
     name: user.name,
     display: shown(user),
     icon: picUrl(user, "icon"),
     banner: picUrl(user, "banner"),
+    badges: (badges[user.id] || []).map(({ text, note, color }) => ({ text, note, color })),
     artists: names.map((artist) => {
       const profile = profiles[lower(artist)] || {};
       const genres = String((rows.get(lower(artist)) || [])[1] || "");
@@ -888,11 +924,12 @@ async function listInvites(env) {
 }
 
 async function describe(env) {
-  const [owners, open, claims, invites] = await Promise.all([
+  const [owners, open, claims, invites, badges] = await Promise.all([
     loadOwners(env),
     isOpen(env, true),
     loadClaims(env),
     listInvites(env),
+    loadBadges(env),
   ]);
   const users = [];
   let cursor;
@@ -909,6 +946,7 @@ async function describe(env) {
         banned: info.banned === "1",
         invited: info.invited === "1",
         pics: info.pics === "1",
+        badges: badges[id] || [],
         display: decodeURIComponent(info.display || ""),
         artists: Object.values(owners)
           .filter((owner) => owner.id === id)
@@ -995,6 +1033,11 @@ export async function adminAccounts(route, request, env) {
     });
   } else if (route === "accounts/undisplay") {
     await changeUser(env, user, (data) => void delete data.display);
+  } else if (route === "accounts/badge") {
+    const problem = await addBadge(env, user.id, body);
+    if (problem) return json({ error: problem }, 400);
+  } else if (route === "accounts/unbadge") {
+    if (body.badge) await dropBadge(env, user.id, String(body.badge));
   } else if (route === "accounts/unpicture") {
     await changeUser(env, user, (data) => {
       delete data.icon;

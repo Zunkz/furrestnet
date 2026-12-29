@@ -4942,6 +4942,31 @@ body:has(#vBar:not([hidden])) .vside {
     margin: 0;
   }
 }
+.acc-bform {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.acc-bform .field {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.acc-bform .field + .field {
+  flex: 3 1 240px;
+}
+.acc-bform input[type="color"] {
+  width: 44px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ap .btn.acc-badge {
+  border-left: 6px solid var(--badge);
+}
 #accAsks .an.acc-link {
   font: 14px/1.4 ui-monospace, monospace;
   text-transform: none;
@@ -18143,6 +18168,59 @@ body:has(#vBar:not([hidden])) .vside {
     return btn;
   }
 
+  var accBadging = ""; // the account whose badge form is open
+
+  function accBadgeForm(user) {
+    var form = el("form", "acc-bform");
+    function field(type, label, max) {
+      var input = el("input", type === "color" ? "" : "field");
+      input.type = type;
+      input.setAttribute("aria-label", label);
+      if (max) {
+        input.maxLength = max;
+        input.placeholder = label;
+      }
+      form.appendChild(input);
+      return input;
+    }
+    var text = field("text", "Badge", 24);
+    var note = field("text", "Message", 160);
+    var color = field("color", "Badge color");
+    text.id = "accBadgeText";
+    text.required = true;
+    color.value = "#25c4dc";
+    var add = el("button", "btn sm pri", "Add");
+    add.type = "submit";
+    form.appendChild(add);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      add.disabled = true;
+      api("/api/admin/accounts/badge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: user.id,
+          text: text.value,
+          note: note.value,
+          color: color.value,
+        }),
+      }).then(
+        function (data) {
+          accData = data;
+          accBadging = "";
+          renderAccounts();
+          toast("Badge added.");
+        },
+        function (err) {
+          add.disabled = false;
+          if (err.status === 401) show("login");
+          else toast(err.message, true);
+        }
+      );
+    });
+    return form;
+  }
+
   function accRow(user) {
     var row = el("div", "fsec arow");
     var info = el("div", "ai");
@@ -18166,8 +18244,26 @@ body:has(#vBar:not([hidden])) .vside {
       chip.title = "Unlink";
       chips.appendChild(chip);
     });
+    user.badges.forEach(function (badge) {
+      var chip = accButton(badge.text + " \u00d7", " acc-badge", function () {
+        if (!confirm("Remove the badge " + badge.text + " from @" + user.name + "?")) return;
+        accSend("/unbadge", { id: user.id, badge: badge.id }, "Badge removed.");
+      });
+      chip.style.setProperty("--badge", badge.color);
+      chip.title = badge.note || "Remove badge";
+      chips.appendChild(chip);
+    });
     info.appendChild(chips);
+    if (accBadging === user.id) info.appendChild(accBadgeForm(user));
 
+    tools.appendChild(
+      accButton("Add badge", "", function () {
+        accBadging = accBadging === user.id ? "" : user.id;
+        renderAccounts();
+        var first = $("#accBadgeText");
+        if (first) first.focus();
+      })
+    );
     tools.appendChild(
       accButton("View", "", function () {
         window.open("/user/" + user.name, "_blank", "noopener");
