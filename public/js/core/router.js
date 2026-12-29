@@ -146,12 +146,37 @@ window.TA = function (key, fallback, values) {
     pendingBack = 0;
     if (count && canPush) {
       ignorePop++;
+      keepScroll();
       try {
         history.go(-count);
       } catch (_) {
         ignorePop--;
       }
     }
+  }
+
+  // closing a popup leaves the page where it is
+  function keepScroll() {
+    var top = window.pageYOffset;
+    window.addEventListener(
+      "popstate",
+      function () {
+        var page = location.href;
+        function stay() {
+          if (location.href !== page || Math.abs(window.pageYOffset - top) < 2) return;
+          window.scrollTo({ top: top, behavior: "instant" });
+        }
+        stay();
+        requestAnimationFrame(stay);
+      },
+      { once: true }
+    );
+  }
+
+  function restoreScroll(mode) {
+    try {
+      history.scrollRestoration = mode;
+    } catch (_) {}
   }
 
   function dropLayers() {
@@ -174,7 +199,10 @@ window.TA = function (key, fallback, values) {
           if (opts.open) history.replaceState(history.state, "", opts.open);
         } else {
           if (opts.base) history.replaceState(history.state, "", opts.base);
+          // or the browser scrolls back to where the page was when the popup opened
+          restoreScroll("manual");
           history.pushState({ layer: 1 }, "", opts.open || location.href);
+          restoreScroll("auto");
         }
 
         layer.pushed = true;
