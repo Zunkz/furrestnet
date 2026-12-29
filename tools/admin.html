@@ -18089,6 +18089,21 @@ body:has(#vBar:not([hidden])) .vside {
     loadEvents();
   });
 
+  // a picture somebody sent, fetched by the server so their site never sees your address
+  function safePic(img, address) {
+    fetch("/api/admin/pic?url=" + encodeURIComponent(address), { headers: { "X-Admin": "1" } })
+      .then(function (res) {
+        if (!res.ok) throw 0;
+        return res.blob();
+      })
+      .then(function (blob) {
+        img.src = URL.createObjectURL(blob);
+      })
+      .catch(function () {
+        img.alt = "Picture can't be loaded";
+      });
+  }
+
   /* ---------- accounts (src/accounts.js) ---------- */
   var accData = null;
 
@@ -18546,7 +18561,7 @@ body:has(#vBar:not([hidden])) .vside {
       var img = new Image();
       img.alt = "Picture";
       img.referrerPolicy = "no-referrer";
-      img.src = address;
+      safePic(img, address);
       link.appendChild(img);
 
       return link;
@@ -18735,7 +18750,7 @@ body:has(#vBar:not([hidden])) .vside {
       var thumb = new Image();
       thumb.alt = "";
       thumb.referrerPolicy = "no-referrer";
-      thumb.src = sub.pic;
+      safePic(thumb, sub.pic);
       picLink.insertBefore(thumb, picLink.firstChild);
       picBox.appendChild(picLink);
       info.appendChild(picBox);

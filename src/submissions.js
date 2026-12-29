@@ -359,6 +359,7 @@ export async function onSubmitPost({ request, env, isAdmin }) {
     if (pic) {
       // a copy of our own: nobody checks it, and the original could be swapped later
       entry.pic = await copyPicture(env, pic, existing[0], request.url);
+      entry.copied = true;
       if (!entry.pic) return fail("That picture can't be used. Pick another one.", 400);
     }
     const saved = await apply(env, request.url, entry, null, { from: "Account " + user.name });
@@ -698,7 +699,11 @@ async function apply(env, url, item, edited, ctx) {
   // in the editor the picture is saved from its own box
   if (!edited) {
     try {
-      await addPic(env, item.row[0], item.pic, ctx && ctx.from, !!item.update);
+      // our own copy, so visitors don't load it from whatever site was sent
+      const pic = item.copied
+        ? item.pic
+        : item.pic && ((await copyPicture(env, item.pic, item.row[0], url)) || item.pic);
+      await addPic(env, item.row[0], pic, ctx && ctx.from, !!item.update);
     } catch (err) {
       console.error("adding the picture failed: " + (err && err.message));
     }
@@ -725,6 +730,15 @@ export async function approveSubmission(env, url, id, edited, ctx) {
 
   const removed = await mutateQueue(env, (items) => ({ items: items.filter((i) => i.id !== id) }));
   return removed.error ? removed : result;
+}
+
+/* A deleted account's name goes from the requests that are still waiting */
+export async function forgetSender(env, id) {
+  await mutateQueue(env, (items) =>
+    items.some((item) => item.by && item.by.id === id)
+      ? { items: items.map(({ by, ...item }) => (by && by.id !== id ? { ...item, by } : item)) }
+      : { error: "nothing to do" }
+  );
 }
 
 export async function rejectSubmission(env, id) {

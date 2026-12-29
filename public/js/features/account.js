@@ -10,11 +10,12 @@
   if (!offered) return;
 
   var NAMES = { discord: "Discord", google: "Google" };
-  var HINT = "furrest-account"; // the username, so the menu doesn't have to ask first
+  var HINT = "furrest-account"; // "1" while signed in. Never the name: others may use this browser
   var ERRORS = {
     error: "That didn't work. Try again.",
     banned: "This account is banned.",
     wait: "Too many tries. Wait a few minutes.",
+    used: "That login already has an account.",
   };
   var pop = null;
   var done = null;
@@ -26,15 +27,21 @@
     return node;
   }
 
-  function hint(name) {
+  function hinted() {
     try {
-      if (name === undefined) return localStorage.getItem(HINT) || "";
-      if (name) localStorage.setItem(HINT, name);
+      return !!localStorage.getItem(HINT);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function hint(on) {
+    try {
+      if (on) localStorage.setItem(HINT, "1");
       else localStorage.removeItem(HINT);
     } catch (_) {}
-    label.textContent = name || "Log in";
+    label.textContent = on ? "Account" : "Log in";
     window.dispatchEvent(new Event("resize")); // the menu's highlight moves with the width
-    return name || "";
   }
 
   function api(path, body) {
@@ -127,7 +134,8 @@
     offered.split(" ").forEach(function (p) {
       if (have.indexOf(NAMES[p]) > -1) return;
       var link = el("a", "btn qbtn" + (prefix ? "" : " btn-primary qbtn-lit"), prefix + NAMES[p]);
-      link.href = "/login/" + p + "?to=" + encodeURIComponent(location.pathname);
+      link.href =
+        "/login/" + p + "?to=" + encodeURIComponent(location.pathname) + (prefix ? "&add" : "");
       row.appendChild(link);
     });
     if (row.firstChild) box.appendChild(row);
@@ -161,13 +169,13 @@
   /* ---- Your account ---- */
 
   function showOut(problem) {
-    hint("");
+    hint(false);
     var box = card("Log in");
     logins(box, [], "");
     if (problem) message(box, problem);
   }
 
-  function showSignup(suggest) {
+  function showSignup() {
     var box = card("Pick a username");
     var form = el("form");
     var name = el("input");
@@ -179,7 +187,7 @@
     name.maxLength = 20;
     name.autocomplete = "off";
     name.spellcheck = false;
-    name.value = suggest;
+    name.placeholder = "Everyone can see this";
     name.setAttribute("aria-label", "Username");
     old.type = "checkbox";
     age.appendChild(old);
@@ -208,7 +216,7 @@
   }
 
   function showMe(me) {
-    hint(me.name);
+    hint(true);
     var box = card(me.name);
     artists(box, me.artists, true);
 
@@ -229,7 +237,7 @@
     function leave(path, body) {
       api(path, body).then(
         function () {
-          hint("");
+          hint(false);
           close();
         },
         function (err) {
@@ -269,11 +277,11 @@
   }
 
   function show(problem) {
-    if (!pop) card(hint() || "Log in");
+    if (!pop) card(hinted() ? "Account" : "Log in");
     api("account").then(
       function (me) {
         if (!pop) return;
-        if (me.signup) showSignup(me.suggest);
+        if (me.signup) showSignup();
         else if (me.out) showOut(problem);
         else {
           showMe(me);
@@ -306,14 +314,7 @@
 
   /* ---- The menu ---- */
 
-  var label = el("a", "navlink nav-acct", hint0());
-  function hint0() {
-    try {
-      return localStorage.getItem(HINT) || "Log in";
-    } catch (_) {
-      return "Log in";
-    }
-  }
+  var label = el("a", "navlink nav-acct", hinted() ? "Account" : "Log in");
   label.href = "#";
   label.setAttribute("role", "button");
   label.addEventListener("click", function (e) {

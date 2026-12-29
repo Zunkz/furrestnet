@@ -91,7 +91,7 @@ Until the bucket and password exist, `/admin` shows a setup checklist and the si
 ## Security
 - Login sets an HttpOnly, SameSite=Strict cookie that lasts 12 hours. Every change also needs a custom header, so other sites can't trigger one.
 - After 8 wrong passwords in 15 minutes, that visitor has to wait. Anyone already logged in stays logged in.
-- **Download backup** in the Files tab saves everything stored for the site as one ZIP, **Restore** puts it back. It includes contact details and takedown proofs, so keep the file private.
+- **Download backup** in the Files tab saves everything stored for the site as one ZIP, **Restore** puts it back. It includes contact details, takedown proofs and the Discord/Google account numbers behind each username, so keep the file private.
 - Uploads are checked by content (not just file name) against the allowed types for that slot, size-limited, and SVGs containing scripts are refused. Swapped SVGs are served in a sandbox.
 
 ## Adding more swappable files

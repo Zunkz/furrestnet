@@ -203,7 +203,7 @@ const handle = {
       const headers = new Headers(res.headers);
       headers.delete("content-length");
       headers.delete("etag");
-      headers.set("cache-control", "no-cache");
+      headers.set("cache-control", logins ? "private, no-store" : "no-cache");
       res = new Response(html, { status: 200, headers });
     }
 

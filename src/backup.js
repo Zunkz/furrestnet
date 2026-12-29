@@ -6,7 +6,7 @@
 //   POST /api/admin/backup/check     which files of a backup can be put back
 //   POST /api/admin/backup/done      notes a finished restore in the change log
 import { GUARD } from "./guard.js";
-import { SESSIONS } from "./accounts.js";
+import { SESSIONS, sweepSessions } from "./accounts.js";
 import { logChange } from "./history.js";
 import { sanitizeImage } from "./sanitize.js";
 
@@ -165,6 +165,7 @@ export async function finishRestore(env, body, from) {
   const count = Math.floor(Number(body && body.count)) || 0;
   const date = /^\d{4}-\d\d-\d\d/.exec(String(body && body.date));
   if (count < 1 || !date) return json({ error: "Bad request" }, 400);
+  await sweepSessions(env, true); // or logins that were ended would work again
   await logChange(env, {
     kind: "restore",
     summary:
