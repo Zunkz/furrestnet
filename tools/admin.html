@@ -18435,8 +18435,8 @@ body:has(#vBar:not([hidden])) .vside {
       }
       box.appendChild(
         accLine(
-          "@" + ask.user + " wants to manage " + ask.artist,
-          new Date(ask.at).toLocaleDateString() + (ask.now ? " \u00b7 Now: @" + ask.now : ""),
+          "@" + ask.user + (ask.now ? " wants to take over " : " wants to manage ") + ask.artist,
+          new Date(ask.at).toLocaleDateString() + (ask.now ? " \u00b7 Now managed by @" + ask.now + ", who loses it" : ""),
           [accButton("Approve", " pri", answer(true)), accButton("Decline", " danger", answer(false))]
         )
       );

@@ -1,5 +1,5 @@
 // Signing in, your own account, and the profile pages (/user/<name>).
-// The server puts data-login on the page for visitors who can use it; without it none of this runs.
+// The server puts data-login on the page for visitors who can use it; without it only the profiles work.
 (function () {
   var offered = document.documentElement.getAttribute("data-login");
   var state = /[?&]account=(\w+)/.exec(location.search); // back from Discord or Google
@@ -7,7 +7,6 @@
     var rest = location.search.replace(/([?&])account=\w+&?/, "$1").replace(/[?&]$/, "");
     history.replaceState(history.state, "", location.pathname + rest + location.hash);
   }
-  if (!offered && !state) return;
 
   var NAMES = { discord: "Discord", google: "Google" };
   var HINT = "furrest-account"; // "1" while signed in. Never the name: others may use this browser
@@ -770,9 +769,11 @@
 
   /* ---- The menu ---- */
 
-  // someone who can't log in, back with an error: only that is shown
+  if (userName()) showUser(userName());
+
+  // someone who can't log in: at most the error they came back with
   if (!offered) {
-    if (ERRORS[state[1]]) message(card("Log in"), ERRORS[state[1]]);
+    if (state && ERRORS[state[1]]) message(card("Log in"), ERRORS[state[1]]);
     return;
   }
 
@@ -789,7 +790,6 @@
   document.getElementById("pill").appendChild(label);
   window.dispatchEvent(new Event("resize"));
 
-  if (userName()) showUser(userName());
   if (state) show(ERRORS[state[1]]);
 
   /* ---- "Manage" on an artist's card ---- */
@@ -824,8 +824,8 @@
         var has = function (list) {
           return (list || []).indexOf(name) > -1;
         };
-        var btn = button(has(me.artists) ? "Edit" : "Manage", false, function () {
-          if (has(me.artists)) return window.__changeArtist(name);
+        if (has(me.artists)) return; // yours already: edited from your profile
+        var btn = button("Manage", false, function () {
           btn.disabled = true;
           api("account/claim", { artist: name }).then(
             function () {
@@ -838,7 +838,7 @@
             }
           );
         });
-        if (has(me.asked) && !has(me.artists)) {
+        if (has(me.asked)) {
           btn.textContent = "Requested";
           btn.disabled = true;
         }

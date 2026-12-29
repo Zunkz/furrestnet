@@ -15,7 +15,7 @@
 //   GET  /api/user?name=                     a public profile
 //   /api/admin/accounts...                   the Accounts tab
 // Until it is opened in the Accounts tab, all of this only works for someone logged in as admin,
-// and for accounts made with an invite link.
+// and for accounts made with an invite link. Only the profiles are open to everyone.
 // Accounts with a password are only made in the Accounts tab; what is kept is a salted hash.
 // For the other logins it needs DISCORD_CLIENT_ID + DISCORD_CLIENT_SECRET and/or GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET.
 //
@@ -814,6 +814,12 @@ async function deleteUser(env, user) {
 export async function onAccount(request, env, isAdmin) {
   const url = new URL(request.url);
   const action = url.pathname.slice("/api/account".length).replace(/^\/|\/$/g, "");
+  // profiles are open to everyone, also while accounts are closed
+  if (url.pathname.startsWith("/api/user")) {
+    if (!works(env)) return json({ error: "Not found" }, 404);
+    return url.pathname === "/api/user" ? publicProfile(request, env, url) : servePicture(env, url);
+  }
+
   // logging out and deleting work even while accounts are closed
   const leaving = action === "logout" || action === "delete";
   if (
@@ -826,15 +832,6 @@ export async function onAccount(request, env, isAdmin) {
     )
   )
     return json({ error: "Not found" }, 404);
-
-  if (
-    url.pathname.startsWith("/api/user") &&
-    !(await allowed(env, isAdmin)) &&
-    !(await isInvited(request, env))
-  )
-    return json({ error: "Not found" }, 404);
-  if (url.pathname === "/api/user") return publicProfile(request, env, url);
-  if (url.pathname.startsWith("/api/user/")) return servePicture(env, url);
 
   const session = await readSession(request, env);
   if (request.method === "GET" && !action) {
