@@ -1627,22 +1627,15 @@
 
     /* ---- Artist pop-up ---- */
 
-    // early: loaded ahead of a click, so it isn't counted as a view
-    function loadProfile(card, early) {
+    function loadProfile(card) {
       var key = card._n.toLowerCase();
       if (location.protocol === "file:" || !window.fetch) return Promise.resolve(null);
       var url = "/api/artist?name=" + encodeURIComponent(card._n);
       var known = profCache[key] && Date.now() - (profAt[key] || 0) < 60000;
-      if (!early && profEarly[key]) {
-        delete profEarly[key];
-        fetch(url, { cache: "no-cache" }).catch(function () {}); // counts the view
-      } else if (early && !known && !profWait[key]) {
-        profEarly[key] = true;
-      }
       if (known) return Promise.resolve(profCache[key]);
       if (profWait[key]) return profWait[key];
 
-      profWait[key] = fetch(url + (early ? "&quiet=1" : ""), { cache: "no-cache" })
+      profWait[key] = fetch(url, { cache: "no-cache" })
         .then(function (res) {
           return res.ok ? res.json() : null;
         })
@@ -1665,7 +1658,6 @@
     }
 
     var profWait = {};
-    var profEarly = {};
 
     // decoded pictures of the last few artists; null if one can't be loaded
     var pictures = [];
@@ -1698,8 +1690,8 @@
     }
 
     // everything a card shows: its info, the picture (downloaded and decoded) and its events
-    function gather(card, early) {
-      var info = loadProfile(card, early).then(function (data) {
+    function gather(card) {
+      var info = loadProfile(card).then(function (data) {
         var url = data && (data.pic || data.img);
         if (!url) return { data: data };
         return picture(url).then(function (img) {
@@ -1715,24 +1707,6 @@
         return { data: got[0].data, img: got[0].img, events: got[1] };
       });
     }
-
-    // start loading as soon as the pointer rests on a card
-    var restT = 0;
-    grid.addEventListener("pointerover", function (e) {
-      var card = e.target.closest(".mx-card");
-      if (e.pointerType !== "mouse" || !card || card.contains(e.relatedTarget)) return;
-      clearTimeout(restT);
-      restT = setTimeout(function () {
-        gather(card, true);
-      }, 70);
-    });
-    grid.addEventListener("pointerout", function (e) {
-      if (!e.relatedTarget || !grid.contains(e.relatedTarget)) clearTimeout(restT);
-    });
-    grid.addEventListener("pointerdown", function (e) {
-      var card = e.target.closest(".mx-card");
-      if (card && !e.button && !e.target.closest("a, button")) gather(card, true);
-    });
 
     // changes what's in the card; if that changes its height, it glides to the new size
     var still = matchMedia("(prefers-reduced-motion: reduce)");

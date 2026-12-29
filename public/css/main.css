@@ -2416,7 +2416,7 @@ html.lowfx #logo img {
   border-radius: 50%;
   border: 1px solid rgba(var(--tc-edge), 0.35);
   background: rgba(var(--tc-night), 0.7);
-  color: rgb(var(--tc-lav));
+  color: #fff;
   cursor: pointer;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
