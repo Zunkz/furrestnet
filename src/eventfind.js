@@ -1,17 +1,29 @@
-// "Find events" in the Events tab: an artist's upcoming shows on Ticketmaster.
+// "Find events" in the Events tab: upcoming shows of the artists in the index.
 //   POST /api/admin/events/find  { name }  ->  { events: [{ id, name, url, at, day, ... }] }
-// Needs the secret TICKETMASTER_KEY (free, from developer.ticketmaster.com). It allows 5 searches
-// a second and 5,000 a day, so the panel asks for one artist at a time.
+//   POST /api/admin/events/find  { page }  ->  the whole index, in parts: { events, pages }
+//                                              or { each: true }: ask for one artist at a time
+// Uses MusicBrainz, which needs no account. With the secret TICKETMASTER_KEY (free, from
+// developer.ticketmaster.com) it uses Ticketmaster: 5 searches a second and 5,000 a day.
 // Docs: developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2
-import { norm } from "./lookup.js";
-
-const API = "https://app.ticketmaster.com/discovery/v2/events.json";
-const WAIT = 8000;
+//       musicbrainz.org/doc/MusicBrainz_API/Search
+import { norm, mb, mbEscape } from "./lookup.js";
+import { liveRows } from "./artists.js";
 
 const fail = (message, status) => ({ error: message, status });
 const text = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
 const link = (v) => (/^https?:\/\/\S+$/i.test(v || "") ? String(v).slice(0, 300) : "");
+
+// whole words only, so "Fox" isn't found in "Foxing"
+function inTitle(title, name) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+  return new RegExp("(?<![\\p{L}\\p{N}])" + escaped + "(?![\\p{L}\\p{N}])", "iu").test(title);
+}
+
+/* ---- Ticketmaster ---- */
+
+const API = "https://app.ticketmaster.com/discovery/v2/events.json";
+const WAIT = 8000;
 
 // "Venue, 1 Main St, Austin, TX 78701", or with the country outside the US
 function address(venue) {
@@ -33,12 +45,6 @@ function genreOf(act) {
   return [kind.subGenre, kind.genre]
     .map((g) => text(g && g.name, 40))
     .filter((g) => g && !/^(undefined|other|music)$/i.test(g))[0];
-}
-
-// whole words only, so "Fox" isn't found in "Foxing"
-function inTitle(title, name) {
-  const escaped = name.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
-  return new RegExp("(?<![\\p{L}\\p{N}])" + escaped + "(?![\\p{L}\\p{N}])", "iu").test(title);
 }
 
 function readEvent(event, name) {
@@ -74,10 +80,132 @@ function readEvent(event, name) {
   };
 }
 
+/* ---- MusicBrainz ---- */
+
+const MB = "https://musicbrainz.org/";
+const PAGE = 100; // the most it gives at once
+
+async function mbSearch(query, page) {
+  const from = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  const params = new URLSearchParams({
+    query: query + "begin:[" + from + " TO 2099-12-31]",
+    limit: PAGE,
+    offset: page * PAGE,
+    fmt: "json",
+  });
+  return mb(MB + "ws/2/event?" + params, true);
+}
+
+// "Germany" or "TX", from the area's own code or the one it is part of (DE-BE, US-TX)
+async function mbCountry(area) {
+  const codes = (a) => (a && (a["iso-3166-2-codes"] || a["iso-3166-1-codes"])) || [];
+  let code = codes(area)[0];
+  if (!code && area && area.id) {
+    const data = await mb(MB + "ws/2/area/" + area.id + "?inc=area-rels&fmt=json");
+    const above = list(data.relations).filter((rel) => rel.direction === "backward");
+    code = above.flatMap((rel) => codes(rel.area))[0];
+  }
+  const [country, state] = String(code || "").split("-");
+  if (!country) return "";
+  return country === "US" && state
+    ? state
+    : new Intl.DisplayNames(["en"], { type: "region" }).of(country);
+}
+
+// a search only gives a venue's name, its address takes another request
+async function mbAddress(place, known) {
+  if (!place) return "";
+  if (known.has(place.id)) return known.get(place.id);
+  let full = text(place.name, 80);
+  try {
+    const data = await mb(MB + "ws/2/place/" + place.id + "?fmt=json");
+    const street = text(data.address, 100);
+    const area = text(data.area && data.area.name, 60);
+    const parts = [full, street, street.includes(area) ? "" : area].filter(Boolean);
+    // US addresses already end in "TX 78741"
+    const country = /\b[A-Z]{2} \d{5}\b/.test(street) ? "" : await mbCountry(data.area);
+    if (country && !street.includes(country)) parts.push(country);
+    full = parts.join(", ");
+    if (full.length > 120) full = parts.slice(1).join(", ").slice(0, 120);
+  } catch (_) {}
+  known.set(place.id, full);
+  return full;
+}
+
+// "pick" gives the artist an event belongs to: { name, act } (no act: the name is in the title)
+async function readMb(data, pick) {
+  const places = new Map();
+  const events = [];
+  for (const raw of list(data && data.events)) {
+    const day = (raw["life-span"] && raw["life-span"].begin) || "";
+    const title = text(raw.name, 100);
+    if (!title || raw.cancelled || !/^\d{4}-\d\d-\d\d$/.test(day)) continue;
+
+    const links = list(raw.relations);
+    const acts = links.map((rel) => rel.artist).filter((act) => act && text(act.name, 100));
+    const found = pick(acts, title);
+    if (!found) continue;
+
+    const at = links.map((rel) => rel.place).find((place) => place && place.id);
+    events.push({
+      id: text(raw.id, 60),
+      artist: found.name,
+      name: title,
+      info: MB + "event/" + text(raw.id, 60),
+      url: "",
+      at: 0,
+      time: /^\d\d:\d\d/.test(raw.time || "") ? raw.time.slice(0, 5) : "",
+      day,
+      zone: "",
+      place: await mbAddress(at, places),
+      acts: [...new Set(acts.map((act) => text(act.name, 100)))].slice(0, 20),
+      act: found.act ? text(found.act.id, 40) : "",
+      page: found.act ? MB + "artist/" + text(found.act.id, 40) : "",
+      genre: "",
+      sure: !!found.act,
+    });
+  }
+  return events.sort((a, b) => (a.day < b.day ? -1 : 1));
+}
+
+async function mbArtist(name) {
+  const quoted = '"' + mbEscape(name) + '"';
+  const data = await mbSearch("(artist:" + quoted + " OR event:" + quoted + ") AND ", 0);
+  return {
+    events: await readMb(data, (acts, title) => {
+      const act = acts.find((other) => norm(other.name) === norm(name));
+      return act || inTitle(title, name) ? { name, act } : null;
+    }),
+  };
+}
+
+// every upcoming event there is, matched with the index
+export async function findAllEvents(env, url, page) {
+  if (env.TICKETMASTER_KEY) return { each: true };
+  try {
+    const index = new Map();
+    for (const row of (await liveRows(env, url)).values())
+      if (norm(row[0])) index.set(norm(row[0]), row[0]);
+
+    const data = await mbSearch("", page);
+    const events = await readMb(data, (acts) => {
+      const act = acts.find((other) => index.has(norm(other.name)));
+      return act ? { name: index.get(norm(act.name)), act } : null;
+    });
+    return { events, pages: Math.min(100, Math.ceil((Number(data.count) || 0) / PAGE)) };
+  } catch (err) {
+    return fail((err && err.message) || "MusicBrainz didn't answer.", 502);
+  }
+}
+
+/* ---- One artist ---- */
+
 export async function findEvents(env, name) {
-  if (!env.TICKETMASTER_KEY)
-    return fail("Add your Ticketmaster key in Cloudflare first, named TICKETMASTER_KEY.", 503);
   if (!norm(name)) return { events: [] };
+  if (!env.TICKETMASTER_KEY)
+    return mbArtist(name).catch((err) =>
+      fail((err && err.message) || "MusicBrainz didn't answer.", 502)
+    );
 
   const query = new URLSearchParams({
     apikey: env.TICKETMASTER_KEY,

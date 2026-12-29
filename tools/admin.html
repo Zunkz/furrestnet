@@ -18115,11 +18115,11 @@ body:has(#vBar:not([hidden])) .vside {
       .replace(/[^\p{L}\p{N}]+/gu, "");
   }
 
-  function feAsk(name) {
+  function feAsk(what) {
     return api("/api/admin/events/find", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: name }),
+      body: JSON.stringify(what),
     });
   }
 
@@ -18144,9 +18144,10 @@ body:has(#vBar:not([hidden])) .vside {
       link: show.url,
       tags: tags,
       artists: others.join(", ").slice(0, 200),
-      tbd: !show.at,
+      tbd: !show.at && !show.time,
     };
-    draft.start = show.at || venueStart(show.day + "T12:00", venueZone(draft));
+    draft.start =
+      show.at || venueStart(show.day + "T" + (show.time || "12:00"), venueZone(draft));
     return draft;
   }
 
@@ -18172,11 +18173,14 @@ body:has(#vBar:not([hidden])) .vside {
     var info = el("div", "evinfo");
     var have = feHave(draft);
 
-    info.appendChild(el("div", "evwhen", evWhen(draft)));
+    var when = evWhen(draft);
+    // no country in the address: the time is right, the zone isn't known
+    if (!venueZone(draft) && !draft.tbd) when = when.replace(/ \S+$/, ", local time");
+    info.appendChild(el("div", "evwhen", when));
     var title = el("div");
-    if (show.url) {
+    if (show.url || show.info) {
       var link = el("a", "", show.name);
-      link.href = show.url;
+      link.href = show.url || show.info;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       title.appendChild(link);
@@ -18279,7 +18283,20 @@ body:has(#vBar:not([hidden])) .vside {
   function feDraw() {
     if (!fe.ui) return;
     fe.ui.out.innerHTML = "";
-    if (fe.one) feDrawArtist(fe.one, fe.shows, true);
+    fe.ui.more.innerHTML = "";
+    if (fe.one) {
+      feDrawArtist(fe.one, fe.shows, true);
+      [
+        ["Songkick", "https://www.songkick.com/search?type=upcoming&query="],
+        ["Google", "https://www.google.com/search?q=tour+dates+"],
+      ].forEach(function (site) {
+        var link = el("a", "btn sm", site[0]);
+        link.href = site[1] + encodeURIComponent(fe.one);
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        fe.ui.more.appendChild(link);
+      });
+    }
     else
       Object.keys(fe.done).forEach(function (name) {
         if (fe.done[name].length) feDrawArtist(name, fe.done[name]);
@@ -18316,8 +18333,54 @@ body:has(#vBar:not([hidden])) .vside {
     feButtons();
   }
 
-  // every artist in the index, about four a second (Ticketmaster allows five)
+  // MusicBrainz has one list of everything coming up; Ticketmaster is asked artist by artist
   function feAll() {
+    var run = (fe.run = Date.now());
+    var found = {};
+
+    fe.one = "";
+    fe.ui.status.textContent = "";
+    fe.ui.fill.style.width = "0";
+    fe.ui.bar.hidden = false;
+    feDraw();
+    feButtons();
+
+    (function next(page) {
+      feAsk({ page: page }).then(
+        function (data) {
+          if (run !== fe.run) return;
+          if (data.each) return feEach();
+
+          data.events.forEach(function (show) {
+            (found[show.artist] = found[show.artist] || []).push(show);
+          });
+          fe.ui.fill.style.width = (100 * (page + 1)) / Math.max(1, data.pages) + "%";
+          if (page + 1 < data.pages) {
+            setTimeout(function () {
+              if (run === fe.run) next(page + 1);
+            }, 1000);
+            return;
+          }
+
+          fe.at = Date.now();
+          fe.done = {};
+          fe.names.forEach(function (name) {
+            fe.done[name] = found[name] || [];
+          });
+          feStop();
+          feDraw();
+        },
+        function (err) {
+          if (run !== fe.run) return;
+          feStop(err.message);
+          if (err.status === 401) show("login");
+        }
+      );
+    })(0);
+  }
+
+  // every artist in the index, about four a second (Ticketmaster allows five)
+  function feEach() {
     var todo = feTodo();
     if (!todo.length) {
       fe.done = {};
@@ -18346,7 +18409,7 @@ body:has(#vBar:not([hidden])) .vside {
 
     function ask(name) {
       waiting++;
-      feAsk(name).then(
+      feAsk({ name: name }).then(
         function (data) {
           waiting--;
           failed = 0;
@@ -18396,7 +18459,7 @@ body:has(#vBar:not([hidden])) .vside {
 
     fe.ui.go.disabled = true;
     fe.ui.status.textContent = "Searching\u2026";
-    feAsk(name)
+    feAsk({ name: name })
       .then(
         function (data) {
           fe.one = name;
@@ -18432,6 +18495,7 @@ body:has(#vBar:not([hidden])) .vside {
       status: el("div", "meta"),
       count: el("div", "meta"),
       out: el("div"),
+      more: el("div", "acts"),
     });
 
     names.id = "feNames";
@@ -18447,7 +18511,7 @@ body:has(#vBar:not([hidden])) .vside {
       line.appendChild(node);
     });
     card.appendChild(el("h3", "dig", "Find events"));
-    [names, line, ui.bar, ui.status, ui.count, ui.out].forEach(function (node) {
+    [names, line, ui.bar, ui.status, ui.count, ui.out, ui.more].forEach(function (node) {
       card.appendChild(node);
     });
     box.appendChild(card);

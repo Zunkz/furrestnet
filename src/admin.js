@@ -6,7 +6,7 @@
 // See docs/admin-setup.md.
 import { songTitle } from "./songtitle.js";
 import { findSongs } from "./songfind.js";
-import { findEvents } from "./eventfind.js";
+import { findEvents, findAllEvents } from "./eventfind.js";
 import PAGE from "./admin-page.js";
 import { describeText, saveText, restoreText } from "./text.js";
 import {
@@ -753,8 +753,11 @@ export async function handleAdmin(request, env) {
       .replace(/\s+/g, " ")
       .trim()
       .slice(0, 120);
-    if (!name) return json({ error: "Missing name" }, 400);
-    const result = await findEvents(env, name);
+    const page = Number(body && body.page);
+    if (!name && !(page >= 0 && page < 100)) return json({ error: "Missing name" }, 400);
+    const result = await (name
+      ? findEvents(env, name)
+      : findAllEvents(env, request.url, Math.floor(page)));
     return result.error ? json({ error: result.error }, result.status) : json(result);
   }
 
