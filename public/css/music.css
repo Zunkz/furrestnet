@@ -5773,6 +5773,9 @@ button.usr-stamp:is(:hover, :focus-visible) {
   text-transform: uppercase;
   clip-path: polygon(0 6%, 100% 0, 99% 100%, 1% 95%);
 }
+.usr-bar-staff {
+  background: rgb(var(--tc-ice));
+}
 .usr-card .usr-badges {
   margin-top: 14px;
 }

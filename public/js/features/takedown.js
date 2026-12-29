@@ -7,7 +7,10 @@
   var AVATAR =
     '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   var COOLDOWN = 30000;
-  var KEY = "furrest-td-last";
+  var sentAt = 0; // only until the page is reloaded; the server has its own limit
+  try {
+    localStorage.removeItem("furrest-td-last"); // from when it was kept in the browser
+  } catch (_) {}
   var popup = null;
   var popPrev = null;
   var busy = false;
@@ -29,11 +32,7 @@
   }
 
   function wait() {
-    var last = 0;
-    try {
-      last = +localStorage.getItem(KEY) || 0;
-    } catch (_) {}
-    return Math.max(0, COOLDOWN - (Date.now() - last));
+    return Math.max(0, COOLDOWN - (Date.now() - sentAt));
   }
 
   var prevOpen = window.__reqPopOpen;
@@ -439,9 +438,7 @@
             })
             .then(function (data) {
               if (res.ok && data.ok) {
-                try {
-                  localStorage.setItem(KEY, String(Date.now()));
-                } catch (_) {}
+                sentAt = Date.now();
                 showSent();
               } else {
                 say(

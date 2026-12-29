@@ -15,7 +15,10 @@
   var label = btn.textContent;
   var busy = false;
   var COOLDOWN = 30000;
-  var KEY = "furrest-req-last";
+  var sentAt = 0; // only until the page is reloaded; the server has its own limit
+  try {
+    localStorage.removeItem("furrest-req-last"); // from when it was kept in the browser
+  } catch (_) {}
 
   // tells the visitor, while typing, that an artist is blacklisted
   function blNote(input) {
@@ -96,11 +99,7 @@
   }
 
   function wait() {
-    var last = 0;
-    try {
-      last = +localStorage.getItem(KEY) || 0;
-    } catch (_) {}
-    return Math.max(0, COOLDOWN - (Date.now() - last));
+    return Math.max(0, COOLDOWN - (Date.now() - sentAt));
   }
 
   function endpoint() {
@@ -179,9 +178,7 @@
           })
           .then(function (data) {
             if (res.ok && data.ok) {
-              try {
-                localStorage.setItem(KEY, String(Date.now()));
-              } catch (_) {}
+              sentAt = Date.now();
 
               name.value = "";
               if (ytmusic) ytmusic.value = "";

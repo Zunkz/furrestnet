@@ -20,7 +20,7 @@
 //   POST /api/account/show                   { artist }  a label asks to have an artist on its page
 //   POST /api/account/unshow                 { artist, label }  ends that, from either side
 //   POST /api/account/allow                  { artist, label, ok }  the artist's answer
-//   POST /api/account/stamp                  { name, stamp }  on or off; only for the admin
+//   POST /api/account/stamp                  { name, stamp }  on or off; for the admin on a staff account
 //   GET  /join/<code>                        an invite link: one new account, even while closed
 //   GET  /login                              shows the login button to invited people
 //   GET  /api/user/icon, /api/user/banner    ?name=&v=  their pictures
@@ -33,7 +33,7 @@
 //
 // Nothing personal is kept: only the provider's account number, never a name, email or picture.
 // In R2, all under accounts/:
-//   settings.json         { open }
+//   settings.json         { open, stamps }   stamps: everyone sees them, not only staff
 //   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }], pass,
 //                           sections, color, links, pin, code, renamed, was, stamps }
 //   pics/<id>-<kind>      their pictures, as jpeg
@@ -219,12 +219,27 @@ const works = (env) => !!(env.ASSET_STORE && env.ADMIN_PASSWORD);
 const available = (env) =>
   env.ASSET_STORE && env.ADMIN_PASSWORD ? Object.keys(PROVIDERS).filter((p) => ready(env, p)) : [];
 
-let settings = { at: 0, open: false };
+/* The privacy page without the logins that aren't set up */
+export function onlyLogins(res, env) {
+  const has = available(env);
+  return new HTMLRewriter()
+    .on("[data-provider]", {
+      element(el) {
+        const wanted = el.getAttribute("data-provider").split(" ");
+        if (wanted.some((p) => has.includes(p))) el.removeAttribute("data-provider");
+        else el.remove();
+      },
+    })
+    .transform(res);
+}
+
+let settings = { at: 0, open: false, stamps: false };
 
 async function isOpen(env, force) {
   if (force || Date.now() - settings.at > 15000) {
     const saved = await readJson(env, SETTINGS).catch(() => null);
-    settings = { at: Date.now(), open: !!(saved && saved.data.open === true) };
+    const data = (saved && saved.data) || {};
+    settings = { at: Date.now(), open: data.open === true, stamps: data.stamps === true };
   }
   return settings.open;
 }
@@ -1166,7 +1181,7 @@ export async function onAccount(request, env, isAdmin) {
   let body = null;
   try {
     const text = await request.text();
-    const max = action === "picture" && session && session.user ? PIC_MAX * 1.4 + 200 : 2000;
+    const max = action === "picture" && session && session.user ? PIC_MAX * 1.4 + 200 : 4000;
     body = text.length <= max ? JSON.parse(text) : null;
   } catch (_) {}
   if (!body || typeof body !== "object") return json({ error: "Bad request." }, 400);
@@ -1182,8 +1197,9 @@ export async function onAccount(request, env, isAdmin) {
   if (action === "login") return passwordLogin(request, env, session, body);
   if (action === "recover") return recover(request, env, session, body, isAdmin);
   if (action === "stamp") {
-    if (!(await isAdmin())) return json({ error: "Not allowed." }, 403);
-    return stamp(env, body, await signedIn(request, env));
+    const me = await signedIn(request, env);
+    if (!me || me.kind !== STAFF || !(await isAdmin())) return json({ error: "Not allowed." }, 403);
+    return stamp(env, body, me);
   }
   if (action === "create") return create(request, env, session, body, isAdmin);
 
@@ -1286,7 +1302,6 @@ const OWN_ACTIONS = {
 
 const SECTIONS = ["song", "artists", "events", "favorites", "stamps"];
 const COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"]; // names of theme colors
-const LINKS_EACH = 4;
 export const STAMPS = ["paw", "star", "heart", "note", "moon", "bolt"];
 
 // site -> address before the name
@@ -1356,8 +1371,6 @@ async function saveProfile(request, env, user, body) {
       if (!name || blocked(name)) return json({ error: "Check your " + site + " name." }, 400);
       if (!set.links.some((had) => had.site === site)) set.links.push({ site, name });
     }
-    if (set.links.length > LINKS_EACH)
-      return json({ error: "Use up to " + LINKS_EACH + " links." }, 400);
   }
   if (body.pin === null) set.pin = null;
   else if (body.pin) {
@@ -1393,7 +1406,7 @@ async function stamp(env, body, me) {
   await changeUser(env, user, (data) => {
     const all = data.stamps || [];
     const rest = all.filter((one) => one.k !== body.stamp);
-    if (rest.length === all.length) rest.push({ k: body.stamp, by: me ? me.id : "" });
+    if (rest.length === all.length) rest.push({ k: body.stamp, by: me.id });
     data.stamps = rest;
   });
   return json({ ok: true });
@@ -1586,7 +1599,10 @@ async function publicProfile(request, env, url, isAdmin) {
   const { order, hidden } = sectionsOf(user);
   // hidden parts are only sent to the owner
   const see = (section) => mine || !hidden.includes(section);
-  const admin = await isAdmin();
+  // stamps are for staff accounts, until they are turned on for everyone
+  const staff = !!viewer && viewer.kind === STAFF;
+  await isOpen(env);
+  const showStamps = settings.stamps || staff;
   const card = (artist) => {
     const profile = profiles[lower(artist)] || {};
     const genres = String((rows.get(lower(artist)) || [])[1] || "");
@@ -1609,8 +1625,10 @@ async function publicProfile(request, env, url, isAdmin) {
     color: user.color || COLORS[0],
     links: linksOf(user),
     song: see("song") ? pinned(user, rows, profiles) : null,
-    stamps: see("stamps") ? (user.stamps || []).map((one) => one.k) : [],
-    admin: admin || undefined,
+    stamps: showStamps && see("stamps") ? (user.stamps || []).map((one) => one.k) : [],
+    // undefined parts are left out of the answer
+    hasStamps: showStamps || undefined,
+    stamping: (staff && (await isAdmin())) || undefined,
     icon: picUrl(user, "icon"),
     banner: picUrl(user, "banner"),
     badges: badgesOf(badges, user.id).map(({ text, note, color }) => ({ text, note, color })),
@@ -1698,6 +1716,7 @@ async function describe(env, url) {
   const nameOf = (id) => (users.find((user) => user.id === id) || {}).name || "";
   return {
     open,
+    stamps: settings.stamps,
     invites,
     picAsks: users
       .filter((user) => !user.banned)
@@ -1742,7 +1761,10 @@ export async function adminAccounts(route, request, env) {
   const body = (await request.json().catch(() => null)) || {};
 
   if (route === "accounts/open") {
-    await write(env, SETTINGS, { open: body.open === true });
+    await change(env, SETTINGS, {}, (data) => {
+      if (typeof body.open === "boolean") data.open = body.open;
+      if (typeof body.stamps === "boolean") data.stamps = body.stamps;
+    });
     return json(await describe(env, request.url));
   }
 

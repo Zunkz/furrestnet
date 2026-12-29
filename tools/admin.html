@@ -5379,9 +5379,16 @@ body:has(#vBar:not([hidden])) .vside {
     <section id="accountsPane" hidden>
       <div class="tabs" role="tablist" aria-label="Accounts section">
         <button class="btn sm" id="accListBtn" type="button" role="tab" aria-selected="true">Accounts</button>
-        <button class="btn sm" id="accBadgeBtn" type="button" role="tab" aria-selected="false">Badges</button>
+        <button class="btn sm" id="accBadgeBtn" type="button" role="tab" aria-selected="false">Badges and stamps</button>
       </div>
       <div id="accBadges" hidden>
+        <div class="evbar">
+          <span>Stamps</span>
+          <div class="tabs" role="tablist" aria-label="Who sees stamps">
+            <button class="btn sm" id="accStampStaff" type="button" role="tab" aria-selected="true">Staff only</button>
+            <button class="btn sm" id="accStampAll" type="button" role="tab" aria-selected="false">Everyone</button>
+          </div>
+        </div>
         <div id="accBadgeNew"></div>
         <div class="alist rows" id="accBadgeList"></div>
       </div>
@@ -18723,6 +18730,8 @@ body:has(#vBar:not([hidden])) .vside {
     var query = lc($("#accSearch").value.trim());
     $("#accOnly").setAttribute("aria-selected", String(!accData.open));
     $("#accAll").setAttribute("aria-selected", String(accData.open));
+    $("#accStampStaff").setAttribute("aria-selected", String(!accData.stamps));
+    $("#accStampAll").setAttribute("aria-selected", String(accData.stamps));
     $("#accReady").textContent = accData.ready.length
       ? ""
       : "Invite links need the Discord or Google keys in Cloudflare.";
@@ -18800,6 +18809,13 @@ body:has(#vBar:not([hidden])) .vside {
   $("#accAll").addEventListener("click", function () {
     if (!accData || accData.open || !confirm("Let everyone make an account?")) return;
     accSend("/open", { open: true }, "Everyone can log in now.");
+  });
+
+  $("#accStampStaff").addEventListener("click", function () {
+    if (accData && accData.stamps) accSend("/open", { stamps: false }, "Only staff see stamps now.");
+  });
+  $("#accStampAll").addEventListener("click", function () {
+    if (accData && !accData.stamps) accSend("/open", { stamps: true }, "Everyone sees stamps now.");
   });
 
   /* ---------- artist submissions ---------- */

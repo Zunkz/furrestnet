@@ -1008,17 +1008,17 @@
 
   /* ---- Stamps ---- */
 
-  // everyone sees them, only the admin can put them on or take them off
+  // only the admin, on a staff account, can put them on or take them off
   var STAMPS = ["paw", "star", "heart", "note", "moon", "bolt"];
 
   function stamps(user) {
     var box = el("div", "usr-stamps");
     STAMPS.forEach(function (name) {
       var on = user.stamps.indexOf(name) > -1;
-      if (!on && !user.admin) return;
-      var one = el(user.admin ? "button" : "span", "usr-stamp");
+      if (!on && !user.stamping) return;
+      var one = el(user.stamping ? "button" : "span", "usr-stamp");
       one.appendChild(icon(name));
-      if (user.admin) {
+      if (user.stamping) {
         one.type = "button";
         one.setAttribute("aria-pressed", String(on));
         one.setAttribute("aria-label", "Stamp: " + name);
@@ -1258,7 +1258,7 @@
   }
 
   function look(user) {
-    return user.kind === "label" ? "poster" : user.kind === "listener" ? "fan" : "plain";
+    return user.kind === "label" ? "poster" : user.kind === "artist" ? "plain" : "fan";
   }
 
   // a heading with a count, and on your own page with buttons
@@ -1375,7 +1375,7 @@
     },
 
     stamps: function (user, box, secret) {
-      if (!user.stamps.length && !user.admin) return;
+      if (!user.stamps.length && !user.stamping) return;
       box.appendChild(heading("Stamps", user.stamps.length, null, secret));
       box.appendChild(stamps(user));
     },
@@ -1623,7 +1623,11 @@
       var side = el("div", "usr-side");
       var frame = el("div", "usr-card");
       frame.appendChild(face);
-      frame.appendChild(el("div", "usr-bar", KINDS[user.kind]));
+      frame.appendChild(
+        user.kind === STAFF
+          ? el("div", "usr-bar usr-bar-staff", "Staff")
+          : el("div", "usr-bar", KINDS[user.kind])
+      );
       if (user.badges.length) frame.appendChild(badges(user.badges));
       side.appendChild(frame);
       var genres = topGenres(user.favorites);
@@ -1700,6 +1704,7 @@
 
   function settings(user) {
     var order = user.order.filter(function (name) {
+      if (name === "stamps") return user.hasStamps;
       return name !== "artists" || user.kind !== "listener";
     });
     var hidden = user.hidden.slice();
@@ -1921,6 +1926,8 @@
     page.appendChild(body);
   }
 
+  var watch = null;
+
   function showUser(name, straight) {
     page = el("div", "wrap usr-page usr-loading");
     page.setAttribute("aria-busy", "true");
@@ -1928,6 +1935,14 @@
     page.innerHTML =
       '<div class="usr-cover"></div><div class="usr-body"><div class="usr-head"><div class="usr-icon"></div></div></div>';
     music.appendChild(page);
+    // the page gets longer once everything has arrived, or while it is edited
+    if (window.ResizeObserver && window.__scrollFit) {
+      if (watch) watch.disconnect();
+      watch = new ResizeObserver(function () {
+        requestAnimationFrame(window.__scrollFit);
+      });
+      watch.observe(page);
+    }
     music.classList.add("usr-on");
     document.documentElement.classList.add("on-profile");
     window.scrollTo(0, 0);
@@ -1959,6 +1974,7 @@
   function follow() {
     var name = userName();
     if (page && !name && !/^\/artist\//.test(location.pathname)) {
+      if (watch) watch.disconnect();
       page.remove();
       page = null;
       music.classList.remove("usr-on");

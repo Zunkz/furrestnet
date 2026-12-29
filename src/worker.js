@@ -14,7 +14,7 @@ import { servePublicProfile, servePlaylist, loadProfiles } from "./profiles.js";
 import { embedRequest, addEmbed, isArtistLink } from "./embed.js";
 import { serveBanner, BANNER_PATH } from "./banners.js";
 import { serveSitemap, serveRobots } from "./sitemap.js";
-import { onLogin, onAccount, loginsFor } from "./accounts.js";
+import { onLogin, onAccount, loginsFor, onlyLogins } from "./accounts.js";
 import { track, isPageView } from "./analytics.js";
 
 // Names for the Radio page buttons (data-l keys). Anything else is counted by the site it links to.
@@ -183,6 +183,7 @@ const handle = {
       if (hasText) res = applyText(res, edits);
       if (hasMenus) res = applyMenus(res, menus);
       if (spot) res = await applySpotlight(res, spot, env);
+      if (/^\/privacy(\/|$)/.test(url.pathname)) res = onlyLogins(res, env);
       if (logins) {
         res = new HTMLRewriter()
           .on("html", { element: (el) => void el.setAttribute("data-login", logins) })
