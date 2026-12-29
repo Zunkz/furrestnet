@@ -2,8 +2,10 @@
   "name": "furrest",
   "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
+  // Visitors never get a comment: this copies public/ to .site/ without them on every publish.
+  "build": { "command": "node tools/publish.mjs", "watch_dir": ["public", "tools"] },
   "assets": {
-    "directory": "./public",
+    "directory": "./.site",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     // The Worker handles the API, the admin panel, /assets/* (so swapped files can be served instead of the originals)
