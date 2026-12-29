@@ -2040,7 +2040,6 @@
         visit(home() + event.num, { ev: 1 });
       });
     });
-
   }
 
   /* ---- Request form ---- */
@@ -2565,11 +2564,7 @@
     return fetchEvents().then(function () {
       return events
         .filter(function (event) {
-          return (
-            !event.cancelled &&
-            !over(event) &&
-            plays(event, wanted)
-          );
+          return !event.cancelled && !over(event) && plays(event, wanted);
         })
         .sort(function (a, b) {
           return a.start - b.start;
@@ -2659,8 +2654,13 @@
     icon: { label: "icon-name", w: 500, h: 500, out: 500, type: "image/png", title: "Crop Image" },
   };
 
-  function cropper(kind, img, last, done) {
-    var spec = KINDS[kind];
+  // also used for the pictures on profiles (account.js), with a "spec" of their own
+  window.__crop = function (spec, img, done) {
+    cropper("own", img, null, done, spec);
+  };
+
+  function cropper(kind, img, last, done, own) {
+    var spec = own || KINDS[kind];
     var inline = kind === "banner";
     var place = inline ? $("form").elements.banner.closest(".ev-l-banner") : document.body;
     var box = el(inline ? "div" : "dialog", "", place);
@@ -2805,7 +2805,7 @@
     var row = el("div", "", panel);
     row.className = "ev-actions";
     var cancel = el("button", "Cancel", row);
-    var use = el("button", "Crop", row);
+    var use = el("button", own ? "Save" : "Crop", row);
     use.type = cancel.type = "button";
     cancel.className = "qbtn qbtn-dark";
     use.className = "qbtn qbtn-lit";

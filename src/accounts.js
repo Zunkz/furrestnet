@@ -5,9 +5,11 @@
 //   POST /api/account/logout                 { all }
 //   POST /api/account/delete
 //   POST /api/account/display                { display }  the shown name; "" goes back to the username
+//   POST /api/account/picture                { kind, data }  kind: icon or banner; no data removes it
 //   POST /api/account/claim                  { artist }  asks to manage an artist in the index
 //   GET  /join/<code>                        an invite link: one new account, even while closed
 //   GET  /login                              shows the login button to invited people
+//   GET  /api/user/icon, /api/user/banner    ?name=&v=  their pictures
 //   GET  /api/user?name=                     a public profile
 //   /api/admin/accounts...                   the Accounts tab
 // Until it is opened in the Accounts tab, all of this only works for someone logged in as admin,
@@ -17,7 +19,8 @@
 // Nothing personal is kept: only the provider's account number, never a name, email or picture.
 // In R2, all under accounts/:
 //   settings.json         { open }
-//   users/<id>.json       { id, name, display, created, epoch, banned, invited, logins: [{ p, id }] }
+//   users/<id>.json       { id, name, display, icon, banner, created, epoch, banned, invited, logins: [{ p, id }] }
+//   pics/<id>-<kind>      their pictures, as jpeg
 //   names/<name>          { id }   one file per username, so nobody can get one twice
 //   logins/<p>-<number>   { id }
 //   owners.json           { "<artist, lower case>": { id, name } }
@@ -28,6 +31,7 @@ import { blockChecker } from "./blocklist.js";
 import { sameSite } from "./forms.js";
 import { take, waitText } from "./guard.js";
 import { liveRows } from "./artists.js";
+import { sanitizeImage } from "./sanitize.js";
 import { loadProfiles } from "./profiles.js";
 import { forgetSender } from "./submissions.js";
 
@@ -48,7 +52,8 @@ const INVITE = 7 * DAY;
 const CLAIMS_EACH = 10; // waiting at once
 const STATE = 600000; // to come back from Discord or Google
 
-const NAME = /^[a-z0-9]{3,20}$/i;
+const NAME = /^(?=.*[a-z0-9])[a-z0-9_]{3,20}$/i;
+const LOOKUP = /^[a-z0-9_-]{3,20}$/; // lower case; "-" was allowed for a while
 const RESERVED =
   /^(admin|administrator|furrest|the-?furrest|furry-?radio|staff|mod|moderator|owner|official|support|system|discord|google|account|login|null|undefined)s?$/i;
 
@@ -558,8 +563,9 @@ const claimsOf = async (env, id) =>
 /* ---- The visitor's side ---- */
 
 async function nameProblem(env, name) {
-  if (!NAME.test(name)) return "Use 3 to 20 letters and numbers.";
-  if (RESERVED.test(name) || (await blockChecker(env))(name)) return "That name can't be used.";
+  if (!NAME.test(name)) return "Use 3 to 20 letters, numbers or _.";
+  if (RESERVED.test(name.replace(/_/g, "")) || (await blockChecker(env))(name))
+    return "That name can't be used.";
   return "";
 }
 
@@ -584,6 +590,85 @@ async function displayProblem(env, text) {
   return "";
 }
 
+/* ---- Profile pictures ---- */
+
+const PIC_MAX = 1300000; // bytes
+const PIC_SIDE = 2000;
+const picKey = (id, kind) => ACCOUNTS + "pics/" + id + "-" + kind;
+
+// "v" is a new random code for each picture. Without the right one there is no answer, so
+// asking for pictures doesn't tell which names exist.
+const picUrl = (user, kind) =>
+  user[kind]
+    ? "/api/user/" + kind + "?name=" + encodeURIComponent(user.name) + "&v=" + user[kind]
+    : "";
+
+// width and height from the jpeg's frame header; a small file can still unpack to a huge picture
+function jpegSize(bytes) {
+  let at = 2;
+  while (at + 9 < bytes.length && bytes[at] === 0xff) {
+    const mark = bytes[at + 1];
+    if (mark >= 0xc0 && mark <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(mark))
+      return [(bytes[at + 7] << 8) | bytes[at + 8], (bytes[at + 5] << 8) | bytes[at + 6]];
+    at += 2 + ((bytes[at + 2] << 8) | bytes[at + 3]);
+  }
+  return null;
+}
+
+function readPicture(dataUrl) {
+  const match = /^data:image\/jpeg;base64,([A-Za-z0-9+/]+=*)$/.exec(String(dataUrl));
+  if (!match || match[1].length > PIC_MAX * 1.4) return null;
+  try {
+    const clean = sanitizeImage(Uint8Array.from(atob(match[1]), (c) => c.charCodeAt(0)));
+    const size = clean && clean.type === "image/jpeg" && jpegSize(clean.bytes);
+    return size && Math.min(...size) > 0 && Math.max(...size) <= PIC_SIDE ? clean.bytes : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function setPicture(request, env, user, body) {
+  const kind = body.kind === "banner" ? "banner" : "icon";
+  if (!body.data) {
+    await changeUser(env, user, (data) => void delete data[kind]);
+    await env.ASSET_STORE.delete(picKey(user.id, kind));
+    return json({ ok: true, url: "" });
+  }
+  const bytes = readPicture(body.data);
+  if (!bytes) return json({ error: "That picture can't be used." }, 400);
+  const tries = await take(env, request, "picture", { max: 20, minutes: 60 });
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+
+  const v = random().slice(0, 16);
+  await env.ASSET_STORE.put(picKey(user.id, kind), bytes, {
+    httpMetadata: { contentType: "image/jpeg" },
+  });
+  await changeUser(env, user, (data) => void (data[kind] = v));
+  return json({ ok: true, url: picUrl({ name: user.name, [kind]: v }, kind) });
+}
+
+const dropPictures = (env, user) =>
+  env.ASSET_STORE.delete([picKey(user.id, "icon"), picKey(user.id, "banner")]);
+
+async function servePicture(env, url) {
+  const none = new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+  const kind = url.pathname.endsWith("/icon") ? "icon" : "banner";
+  const name = lower(url.searchParams.get("name") || "");
+  const found = LOOKUP.test(name) ? await readJson(env, NAMES + name) : null;
+  const user = found && (await loadUser(env, found.data.id));
+  if (!user || user.banned || !user[kind] || user[kind] !== url.searchParams.get("v")) return none;
+  const obj = await env.ASSET_STORE.get(picKey(user.id, kind));
+  if (!obj) return none;
+  return new Response(obj.body, {
+    headers: {
+      "content-type": "image/jpeg",
+      "cache-control": "private, max-age=86400",
+      "x-content-type-options": "nosniff",
+      "content-security-policy": "default-src 'none'; sandbox",
+    },
+  });
+}
+
 const removeAll = (env, keys) => (keys.length ? env.ASSET_STORE.delete(keys) : null);
 
 async function deleteUser(env, user) {
@@ -602,6 +687,8 @@ async function deleteUser(env, user) {
     userKey(user.id),
     NAMES + lower(user.name),
     ...user.logins.map((login) => LOGINS + login.p + "-" + login.id),
+    picKey(user.id, "icon"),
+    picKey(user.id, "banner"),
   ]);
 }
 
@@ -622,12 +709,13 @@ export async function onAccount(request, env, isAdmin) {
     return json({ error: "Not found" }, 404);
 
   if (
-    url.pathname === "/api/user" &&
+    url.pathname.startsWith("/api/user") &&
     !(await allowed(env, isAdmin)) &&
     !(await isInvited(request, env))
   )
     return json({ error: "Not found" }, 404);
   if (url.pathname === "/api/user") return publicProfile(request, env, url);
+  if (url.pathname.startsWith("/api/user/")) return servePicture(env, url);
 
   const session = await readSession(request, env);
   if (request.method === "GET" && !action) {
@@ -649,7 +737,8 @@ export async function onAccount(request, env, isAdmin) {
   let body = null;
   try {
     const text = await request.text();
-    body = text.length <= 2000 ? JSON.parse(text) : null;
+    const max = action === "picture" && session && session.user ? PIC_MAX * 1.4 + 200 : 2000;
+    body = text.length <= max ? JSON.parse(text) : null;
   } catch (_) {}
   if (!body || typeof body !== "object") return json({ error: "Bad request." }, 400);
 
@@ -669,6 +758,10 @@ export async function onAccount(request, env, isAdmin) {
     await deleteUser(env, user);
     await env.ASSET_STORE.delete(session.key);
     return json({ ok: true }, 200, bye);
+  }
+  if (action === "picture") {
+    if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
+    return setPicture(request, env, user, body);
   }
   if (action === "display") {
     if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
@@ -740,7 +833,7 @@ async function publicProfile(request, env, url) {
   if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
 
   const name = lower(url.searchParams.get("name") || "");
-  const found = /^[a-z0-9_-]{3,20}$/.test(name) ? await readJson(env, NAMES + name) : null;
+  const found = LOOKUP.test(name) ? await readJson(env, NAMES + name) : null;
   const user = found && (await loadUser(env, found.data.id));
   if (!user || user.banned) return json({ error: "Not found" }, 404);
 
@@ -752,6 +845,8 @@ async function publicProfile(request, env, url) {
   return json({
     name: user.name,
     display: shown(user),
+    icon: picUrl(user, "icon"),
+    banner: picUrl(user, "banner"),
     artists: names.map((artist) => {
       const profile = profiles[lower(artist)] || {};
       const genres = String((rows.get(lower(artist)) || [])[1] || "");
@@ -776,6 +871,7 @@ const listing = (user) => ({
   logins: user.logins.map((login) => PROVIDERS[login.p].label).join(", "),
   banned: user.banned ? "1" : "",
   invited: user.invited ? "1" : "",
+  pics: user.icon || user.banner ? "1" : "",
   display: encodeURIComponent(user.display || ""),
 });
 
@@ -812,6 +908,7 @@ async function describe(env) {
         logins: info.logins || "",
         banned: info.banned === "1",
         invited: info.invited === "1",
+        pics: info.pics === "1",
         display: decodeURIComponent(info.display || ""),
         artists: Object.values(owners)
           .filter((owner) => owner.id === id)
@@ -898,6 +995,12 @@ export async function adminAccounts(route, request, env) {
     });
   } else if (route === "accounts/undisplay") {
     await changeUser(env, user, (data) => void delete data.display);
+  } else if (route === "accounts/unpicture") {
+    await changeUser(env, user, (data) => {
+      delete data.icon;
+      delete data.banner;
+    });
+    await dropPictures(env, user);
   } else if (route === "accounts/delete") await deleteUser(env, user);
   else if (route === "accounts/link" || route === "accounts/unlink") {
     const row = (await liveRows(env, request.url)).get(lower(body.artist || ""));

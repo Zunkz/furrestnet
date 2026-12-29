@@ -78,7 +78,7 @@ const handle = {
       const answer = await onLogin(request, env, isAdmin);
       if (answer) return answer;
     }
-    if (/^\/api\/(account(\/[a-z]+)?|user)$/.test(url.pathname))
+    if (/^\/api\/(account(\/[a-z]+)?|user(\/(icon|banner))?)$/.test(url.pathname))
       return onAccount(request, env, isAdmin);
     if (url.pathname === "/api/takedown") {
       return request.method === "POST"

@@ -18168,6 +18168,18 @@ body:has(#vBar:not([hidden])) .vside {
     });
     info.appendChild(chips);
 
+    tools.appendChild(
+      accButton("View", "", function () {
+        window.open("/user/" + user.name, "_blank", "noopener");
+      })
+    );
+    if (user.pics) {
+      tools.appendChild(
+        accButton("Remove pictures", "", function () {
+          accSend("/unpicture", { id: user.id }, "Pictures removed.");
+        })
+      );
+    }
     if (user.display) {
       tools.appendChild(
         accButton("Reset name", "", function () {

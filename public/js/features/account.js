@@ -195,7 +195,7 @@
     name.placeholder = "@username";
     name.setAttribute("aria-label", "Username");
     name.addEventListener("input", function () {
-      var plain = name.value.replace(/[^a-z0-9]/gi, "");
+      var plain = name.value.replace(/[^a-z0-9_]/gi, "");
       if (plain !== name.value) name.value = plain;
     });
     old.type = "checkbox";
@@ -425,20 +425,102 @@
     );
   }
 
+  /* ---- Their picture and banner ---- */
+
+  var PICS = {
+    icon: { w: 500, h: 500, out: 500, type: "image/jpeg", title: "Crop picture" },
+    banner: { w: 1600, h: 400, out: 1600, type: "image/jpeg", title: "Crop banner" },
+  };
+
+  // one of the two, with its buttons on your own profile
+  function own(kind, user, mine) {
+    var box = el("div", "usr-" + (kind === "icon" ? "icon" : "cover"));
+
+    function show() {
+      box.innerHTML = "";
+      if (user[kind] || kind === "icon") box.appendChild(picture("usr-own", user[kind]));
+      if (!mine) return;
+      var row = el("div", "usr-edit");
+      var pick = el("input");
+      pick.type = "file";
+      pick.accept = "image/*";
+      pick.hidden = true;
+      pick.addEventListener("change", function () {
+        if (pick.files[0]) load(pick.files[0]);
+        pick.value = "";
+      });
+      row.appendChild(pick);
+      var edit = button("Edit", false, function () {
+        pick.click();
+      });
+      edit.setAttribute("aria-label", kind === "icon" ? "Edit picture" : "Edit banner");
+      row.appendChild(edit);
+      if (user[kind]) {
+        var remove = button("\u00d7", false, function () {
+          save("");
+        });
+        remove.setAttribute("aria-label", kind === "icon" ? "Remove picture" : "Remove banner");
+        row.appendChild(remove);
+      }
+      box.appendChild(row);
+    }
+
+    function say(text) {
+      var old = page && page.querySelector(".usr-say");
+      if (old) old.remove();
+      if (!text || !page) return;
+      var line = el("p", "usr-say", text);
+      line.setAttribute("role", "alert");
+      page.querySelector(".usr-head").after(line);
+    }
+
+    function load(file) {
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      say("");
+      img.onload = function () {
+        window.__crop(PICS[kind], img, function (result) {
+          URL.revokeObjectURL(url);
+          if (result) save(result.out);
+        });
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        say("Couldn't read that picture.");
+      };
+      img.src = url;
+    }
+
+    function save(data) {
+      box.classList.add("usr-saving");
+      api("account/picture", { kind: kind, data: data })
+        .then(
+          function (now) {
+            user[kind] = now.url;
+            show();
+          },
+          function (err) {
+            say(err.message);
+          }
+        )
+        .then(function () {
+          box.classList.remove("usr-saving");
+        });
+    }
+
+    show();
+    return box;
+  }
+
   function drawUser(user, mine) {
     page.innerHTML = "";
-    var first = user.artists.filter(function (artist) {
-      return artist.pic;
-    })[0];
-    var cover = picture("usr-cover", first && first.pic);
-    if (!first) cover.innerHTML = "";
-    page.appendChild(cover);
+    page.appendChild(own("banner", user, mine));
 
     var body = el("div", "usr-body");
     var head = el("div", "usr-head");
     var title = el("div", "usr-title");
     var tools = el("div", "usr-tools");
-    head.appendChild(picture("usr-icon", first && first.pic));
+    head.appendChild(own("icon", user, mine));
     page.dataset.name = user.name;
     title.appendChild(el("h1", "", user.display));
     title.appendChild(el("span", "usr-at", "@" + user.name));
@@ -537,7 +619,7 @@
   }
 
   // an artist's card opens over the profile, anything else leaves it
-  window.addEventListener("hashchange", function () {
+  function follow() {
     var name = userName();
     if (page && !name && !/^\/artist\//.test(location.pathname)) {
       page.remove();
@@ -547,10 +629,9 @@
       window.__profileName = "";
       window.__mxHome = "";
     } else if (!page && name) showUser(name);
-  });
-  window.addEventListener("popstate", function () {
-    window.dispatchEvent(new Event("hashchange"));
-  });
+  }
+  window.addEventListener("hashchange", follow);
+  window.addEventListener("popstate", follow);
 
   /* ---- The menu ---- */
 
