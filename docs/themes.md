@@ -11,6 +11,7 @@ The **Readability** box rates text against its background. Changing one of the t
 **Fine tuning** sets each remaining shade by hand. A custom theme picks its snow, logo and first song from Standard or Snow.
 **Fireworks** (under Extras) can be switched on for any theme, built-in or custom. They play behind the page: above the stars (and the Radio page's covers), below all text and buttons
 (`js/features/fireworks.js`). Visitors with reduced motion or low-effects mode don't get them.
+**Trees** (also under Extras) puts a pine forest in the theme's colours along the bottom of the Home and Rules pages, on any theme (`#pines` in `css/main.css`).
 **Logos and icons** lets a theme use its own pictures: the Furrest logo, the five social icons on the Home page and the Spotify / YouTube Music / Tidal logos
 (click a picture in the mock to jump to it, then **Replace**; **Use site picture** goes back). Pictures are uploaded when you press **Save theme**, kept in R2
 under `assets/theme/`, and the Worker swaps them in while that theme is live. Anything a theme doesn't replace still comes from **Images & fonts**.

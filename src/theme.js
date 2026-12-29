@@ -7,7 +7,7 @@ import { logChange } from "./history.js";
 
 const KEY = "theme.json"; // R2 object: { "theme": "<id>", "at": "<ISO time>" }
 
-// { "themes": { "<id>": { label, blurb, base, colors: { "<name>": "#rrggbb" }, images?, fireworks? } } }
+// { "themes": { "<id>": { label, blurb, base, colors: { "<name>": "#rrggbb" }, images?, fireworks?, trees? } } }
 const STORE_KEY = "themes.json";
 export const DEFAULT_THEME = "standard";
 const MAX_CUSTOM = 30;
@@ -203,6 +203,7 @@ function resolve(themes, id) {
     base,
     images,
     fireworks: saved.fireworks === true,
+    trees: saved.trees === true,
     builtin: own(BUILTIN, id),
     edited: own(BUILTIN, id) && own(themes, id),
     label: saved.label || BUILTIN[base].label,
@@ -229,6 +230,7 @@ export async function loadTheme(env, force) {
 export const changesPages = (theme) =>
   theme.base !== DEFAULT_THEME ||
   theme.fireworks ||
+  theme.trees ||
   Object.keys(theme.colors).length > 0 ||
   Object.keys(theme.images).length > 0;
 
@@ -257,6 +259,14 @@ export function applyTheme(res, theme) {
     rewriter.on("html", {
       element(el) {
         el.setAttribute("data-fireworks", "on");
+      },
+    });
+
+  // the pine forest in css/main.css
+  if (theme.trees)
+    rewriter.on("html", {
+      element(el) {
+        el.setAttribute("data-trees", "on");
       },
     });
 
@@ -356,8 +366,12 @@ export async function describeTheme(env) {
         colors,
         images: theme.images,
         fireworks: theme.fireworks,
+        trees: theme.trees,
         swatch: [colors.night, colors.surface, colors.accent, colors.accent2, colors.cyan],
-        extras: theme.fireworks ? style.extras.concat("Fireworks") : style.extras,
+        extras: style.extras.concat(
+          theme.fireworks ? "Fireworks" : [],
+          theme.trees ? "Trees" : []
+        ),
         embedLogo: style.embedLogo,
         banner: {
           bg: colors.night,
@@ -417,7 +431,7 @@ async function dropUnused(env, themes, before) {
 }
 
 /* Creates, edits, deletes or resets a theme.
-   body: { action: "save", id? (none = new), label, blurb, base, colors, images, fireworks }
+   body: { action: "save", id? (none = new), label, blurb, base, colors, images, fireworks, trees }
       or { action: "delete", id }   (for a built-in theme: only drops the edits made to it) */
 export async function editTheme(env, body, ctx) {
   const bases = await loadPalettes(env);
@@ -490,6 +504,7 @@ export async function editTheme(env, body, ctx) {
   themes[newId] = { label, blurb: oneLine(body.blurb, 120), base, colors };
   if (Object.keys(images).length) themes[newId].images = images;
   if (body.fireworks === true) themes[newId].fireworks = true;
+  if (body.trees === true) themes[newId].trees = true;
   await writeStore(env, themes);
   await dropUnused(env, themes, oldImages);
   await loadTheme(env, true);

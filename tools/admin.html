@@ -8066,6 +8066,7 @@ body:has(#vBar:not([hidden])) .vside {
       base: t.base,
       colors: t.colors,
       fireworks: !!t.fireworks,
+      trees: !!t.trees,
       images: {},
     };
 
@@ -8196,6 +8197,7 @@ body:has(#vBar:not([hidden])) .vside {
               colors: colors,
               images: images,
               fireworks: data.fireworks === true,
+              trees: data.trees === true,
             });
           })
           .then(function () {
@@ -8519,6 +8521,7 @@ body:has(#vBar:not([hidden])) .vside {
       base: from.base,
       images: JSON.stringify(from.images || {}),
       fireworks: !!from.fireworks,
+      trees: !!from.trees,
       label: copy ? (from.label + " copy").slice(0, 30) : isNew ? "" : theme.label,
       blurb: isNew && !copy ? "" : from.blurb,
     };
@@ -8531,6 +8534,7 @@ body:has(#vBar:not([hidden])) .vside {
       blurb: orig.blurb,
       base: from.base,
       fireworks: !!from.fireworks,
+      trees: !!from.trees,
       colors: Object.assign({}, from.colors),
       start: Object.assign({}, from.colors),
       byHand: {},
@@ -8550,7 +8554,8 @@ body:has(#vBar:not([hidden])) .vside {
       V.label !== V.orig.label ||
       V.blurb !== V.orig.blurb ||
       V.base !== V.orig.base ||
-      V.fireworks !== V.orig.fireworks
+      V.fireworks !== V.orig.fireworks ||
+      V.trees !== V.orig.trees
     ) {
       return true;
     }
@@ -8883,6 +8888,8 @@ body:has(#vBar:not([hidden])) .vside {
     root.setAttribute("data-theme", V.base);
     if (V.fireworks) root.setAttribute("data-fireworks", "on");
     else root.removeAttribute("data-fireworks");
+    if (V.trees) root.setAttribute("data-trees", "on");
+    else root.removeAttribute("data-trees");
     Object.keys(V.colors).forEach(function (name) {
       root.style.setProperty("--tc-" + name, triplet(V.colors[name]));
     });
@@ -9483,6 +9490,19 @@ body:has(#vBar:not([hidden])) .vside {
       });
 
       fwo.appendChild(fw);
+
+      var tr = el("button", "te-opt");
+      tr.type = "button";
+      tr.setAttribute("role", "checkbox");
+      tr.setAttribute("aria-checked", String(V.trees));
+      tr.appendChild(el("b", null, "Trees"));
+      tr.addEventListener("click", function () {
+        V.trees = !V.trees;
+        tr.setAttribute("aria-checked", String(V.trees));
+        vChanged();
+      });
+
+      fwo.appendChild(tr);
       xs.appendChild(fwo);
 
       var cs2 = vSec(root, "Colours");
@@ -9662,6 +9682,7 @@ body:has(#vBar:not([hidden])) .vside {
       bits.push("details");
     }
     if (V.fireworks !== V.orig.fireworks) bits.push("fireworks");
+    if (V.trees !== V.orig.trees) bits.push("trees");
     $("#vBar").hidden = !bits.length && !V.isNew;
 
     var info = $("#vInfo");
@@ -9767,6 +9788,7 @@ body:has(#vBar:not([hidden])) .vside {
             colors: theme.colors,
             images: theme.images,
             fireworks: theme.fireworks,
+            trees: theme.trees,
           });
         });
     }
