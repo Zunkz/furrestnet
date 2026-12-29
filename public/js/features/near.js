@@ -224,7 +224,7 @@
 
   var box = document.getElementById("ev-near");
   var options = document.getElementById("ev-near-sug");
-  var radius = document.getElementById("ev-near-radius");
+  var RADIUS = 100; // miles
   var clear = document.getElementById("ev-near-clear");
   var note = document.getElementById("ev-near-note");
   var city = null;
@@ -234,7 +234,7 @@
 
   function save() {
     try {
-      if (city) localStorage.setItem("fm-near", JSON.stringify([city.label, radius.value]));
+      if (city) localStorage.setItem("fm-near", JSON.stringify([city.label]));
       else localStorage.removeItem("fm-near");
     } catch (_) {}
   }
@@ -340,10 +340,6 @@
   clear.onclick = function () {
     choose(null);
   };
-  radius.onchange = function () {
-    save();
-    changed();
-  };
 
   window.FMNear = {
     onChange: function (callback) {
@@ -353,8 +349,6 @@
         saved = JSON.parse(localStorage.getItem("fm-near"));
       } catch (_) {}
       if (!saved) return;
-      radius.value = saved[1];
-      if (!radius.value) radius.value = "100";
 
       var restore = function () {
         // no need for the city list until someone is on the events page
@@ -377,7 +371,7 @@
       return city;
     },
     radius: function () {
-      return +radius.value;
+      return RADIUS;
     },
     // in miles; null for online-only events and addresses that can't be found
     distance: function (e) {

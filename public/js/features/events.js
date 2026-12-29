@@ -1740,6 +1740,150 @@
     fill(event, message);
   }
 
+  /* ---- Search by artist ---- */
+
+  var artist = ""; // the one the calendar is showing
+
+  function lineupOf(event) {
+    return (event.tags || [])
+      .concat(String(event.artists || "").split(","))
+      .map(function (name) {
+        return name.trim();
+      })
+      .filter(Boolean);
+  }
+
+  function plays(event, name) {
+    name = name.toLowerCase();
+    return lineupOf(event).some(function (other) {
+      return other.toLowerCase() === name;
+    });
+  }
+
+  (function () {
+    var box = $("artist");
+    var options = $("artist-sug");
+    var clear = $("artist-clear");
+    var shown = [];
+    var active = 0;
+
+    // only artists with something coming up, best matches first
+    function matches() {
+      var text = box.value.trim().toLowerCase();
+      var seen = {};
+      var names = [];
+      if (!text) return names;
+      events.forEach(function (event) {
+        if (event.cancelled || over(event)) return;
+        lineupOf(event).forEach(function (name) {
+          var key = name.toLowerCase();
+          if (seen[key] || key.indexOf(text) < 0) return;
+          seen[key] = true;
+          names.push(name);
+        });
+      });
+      return names
+        .sort(function (a, b) {
+          return (
+            a.toLowerCase().indexOf(text) - b.toLowerCase().indexOf(text) || a.localeCompare(b)
+          );
+        })
+        .slice(0, 6);
+    }
+
+    function close() {
+      options.innerHTML = "";
+      shown = [];
+      box.setAttribute("aria-expanded", "false");
+      box.removeAttribute("aria-activedescendant");
+    }
+
+    function highlight(i) {
+      active = i;
+      [].forEach.call(options.children, function (option, at) {
+        option.setAttribute("aria-selected", String(at === i));
+      });
+      box.setAttribute("aria-activedescendant", "ev-artist-" + i);
+    }
+
+    function choose(name) {
+      artist = name;
+      box.value = name;
+      clear.hidden = !name;
+      close();
+      draw();
+    }
+
+    function open() {
+      close();
+      if (document.activeElement !== box || (artist && box.value === artist)) return;
+      shown = matches();
+      if (!shown.length) {
+        if (box.value.trim() && loaded) el("small", "No events", options);
+        return;
+      }
+
+      shown.forEach(function (name, i) {
+        var option = el("button", "", options);
+        option.type = "button";
+        option.id = "ev-artist-" + i;
+        option.tabIndex = -1;
+        option.setAttribute("role", "option");
+        var known = find(name);
+        if (known) picture(known, option);
+        else el("span", name.charAt(0).toUpperCase(), option).className = "ev-pic";
+        el("span", name, option).className = "ev-name";
+
+        option.onmousemove = function () {
+          if (active !== i) highlight(i);
+        };
+        option.onclick = function () {
+          choose(name);
+          box.blur();
+        };
+      });
+      box.setAttribute("aria-expanded", "true");
+      highlight(0);
+    }
+
+    function typed() {
+      if (!box.value.trim() && artist) choose("");
+      else withArtists(open);
+    }
+
+    box.addEventListener("focus", function () {
+      box.select();
+      typed();
+    });
+    box.addEventListener("input", typed);
+    box.addEventListener("blur", function () {
+      close();
+      box.value = artist;
+    });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        close();
+        return;
+      }
+      if (!shown.length || e.isComposing) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        highlight((active + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        choose(shown[active]);
+        box.blur();
+      }
+    });
+    // keeps focus in the box while picking
+    options.addEventListener("mousedown", function (e) {
+      e.preventDefault();
+    });
+    clear.onclick = function () {
+      choose("");
+    };
+  })();
+
   /* ---- Calendar ---- */
 
   var drawn = false;
@@ -1759,12 +1903,12 @@
     // near a chosen city
     var near = window.FMNear && window.FMNear.city();
     var reach = near ? window.FMNear.radius() : 0;
-    var pool = !near
-      ? events
-      : events.filter(function (event) {
-          var miles = window.FMNear.distance(event);
-          return miles !== null && miles <= reach;
-        });
+    var pool = events.filter(function (event) {
+      if (artist && !plays(event, artist)) return false;
+      if (!near) return true;
+      var miles = window.FMNear.distance(event);
+      return miles !== null && miles <= reach;
+    });
 
     var inMonth = pool.filter(function (event) {
       var date = venueDate(event.start, venueZone(event));
@@ -1820,7 +1964,7 @@
     var shown = inMonth.filter(function (event) {
       return !day || venueDate(event.start, venueZone(event)).getDate() === day;
     });
-    if (near && loaded) {
+    if ((near || artist) && loaded) {
       var ticked = function (event) {
         var types = String(event.type || "").split(", ");
         return (
@@ -1834,7 +1978,7 @@
       var ahead = function (event) {
         return event.start >= Date.now() - 432e5;
       };
-      // a city search covers every upcoming month unless a day is picked
+      // a search covers every upcoming month unless a day is picked
       if (!day)
         shown = pool
           .filter(function (event) {
@@ -1851,8 +1995,12 @@
     } else if (!shown.length) {
       var empty;
       if (!loaded) empty = "Couldn\u2019t load events.";
-      else if (near)
-        empty = "No events near " + near.name + (day ? " that day." : ". Try a bigger distance.");
+      else if (near || artist)
+        empty =
+          "No events" +
+          (artist ? " with " + artist : "") +
+          (near ? " near " + near.name : "") +
+          (day ? " that day." : ".");
       else if (want.length) empty = "No matching events.";
       else empty = "No events.";
       el("p", empty, list).className = "card";
@@ -1895,10 +2043,6 @@
       });
     });
 
-    // the first draw runs before the list's scroll watcher is set up
-    requestAnimationFrame(function () {
-      $("list").dispatchEvent(new Event("scroll"));
-    });
   }
 
   /* ---- Request form ---- */
@@ -2316,20 +2460,6 @@
     if (dlg.open && !making) dlg.close();
   });
 
-  // fade the top or bottom edge while there is more to scroll
-  var listBox = $("list");
-
-  function fade() {
-    listBox.classList.toggle("above", listBox.scrollTop > 2);
-    listBox.classList.toggle(
-      "more",
-      listBox.scrollHeight - listBox.clientHeight - listBox.scrollTop > 2
-    );
-  }
-
-  listBox.addEventListener("scroll", fade, { passive: true });
-  if (window.ResizeObserver) new ResizeObserver(fade).observe(listBox);
-
   function move(by) {
     month = new Date(month.getFullYear(), month.getMonth() + by, 1);
     day = 0;
@@ -2389,8 +2519,7 @@
   // upcoming events for the artist pop-up, soonest first
   var asked = null;
 
-  window.__artistEvents = function (name) {
-    var wanted = String(name).trim().toLowerCase();
+  function fetchEvents() {
     if (!loaded && !asked)
       asked = fetch("/api/events")
         .then(function (res) {
@@ -2403,15 +2532,33 @@
         .catch(function () {
           asked = null;
         });
-    return Promise.resolve(loaded ? null : asked).then(function () {
+    return Promise.resolve(loaded ? null : asked);
+  }
+
+  // when each artist plays next, by lowercase name
+  window.__nextEvents = function () {
+    return fetchEvents().then(function () {
+      var next = {};
+      events.forEach(function (event) {
+        if (event.cancelled || over(event)) return;
+        lineupOf(event).forEach(function (name) {
+          var key = name.toLowerCase();
+          if (!next[key] || event.start < next[key]) next[key] = event.start;
+        });
+      });
+      return next;
+    });
+  };
+
+  window.__artistEvents = function (name) {
+    var wanted = String(name).trim().toLowerCase();
+    return fetchEvents().then(function () {
       return events
         .filter(function (event) {
           return (
             !event.cancelled &&
             !over(event) &&
-            (event.tags || []).concat(String(event.artists || "").split(",")).some(function (tag) {
-              return tag.trim().toLowerCase() === wanted;
-            })
+            plays(event, wanted)
           );
         })
         .sort(function (a, b) {

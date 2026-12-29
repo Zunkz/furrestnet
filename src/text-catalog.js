@@ -868,6 +868,14 @@ export const TEXTS = [
     "js": true
   },
   {
+    "key": "js.mx.sort.ev",
+    "kind": "text",
+    "group": "Artist Index page",
+    "label": "Sort: upcoming events",
+    "default": "Upcoming events",
+    "js": true
+  },
+  {
     "key": "js.mx.count.of",
     "kind": "text",
     "group": "Artist Index page",

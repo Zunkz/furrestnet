@@ -792,6 +792,28 @@
     }
 
     var ringUrl = "";
+    var softCopy = null; // tiny blurred copy of the picture, shared by all the frames
+
+    // Shrinking the picture blurs it for free. It's cropped like the background: cover, 1.6x.
+    function soften(img, width, height) {
+      var ratio = Math.max(width / img.naturalWidth, height / img.naturalHeight) * 1.6;
+      var cropW = width / ratio;
+      var cropH = height / ratio;
+      var from = img;
+      var box = [(img.naturalWidth - cropW) / 2, (img.naturalHeight - cropH) / 2, cropW, cropH];
+      [128, 64, 28].forEach(function (size) {
+        var step = document.createElement("canvas");
+        step.width = size;
+        step.height = Math.max(8, Math.round((size * height) / width));
+        var ctx = step.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        if (size === 28 && "filter" in ctx) ctx.filter = "saturate(1.25)";
+        ctx.drawImage(from, box[0], box[1], box[2], box[3], 0, 0, step.width, step.height);
+        from = step;
+        box = [0, 0, step.width, step.height];
+      });
+      return from;
+    }
 
     // the picture has to cover the whole scroll height of a long card, not just the visible part
     function sizeBg() {
@@ -807,6 +829,7 @@
       var on = !!ringUrl && prof.open;
       prof.classList.toggle("mx-ringed", on);
       if (!on) {
+        softCopy = null;
         [].forEach.call(prof.querySelectorAll(".mx-ringl"), function (el) {
           el.remove();
         });
@@ -817,38 +840,61 @@
         width = prof.clientWidth,
         height = prof.scrollHeight,
         scrolledBy = prof.scrollTop;
+      var picture = pPic.querySelector(":scope > img");
+      if (!picture) return;
+      if (!softCopy) softCopy = soften(picture, width, height);
+      var scaleX = softCopy.width / width;
+      var scaleY = softCopy.height / height;
+
       [pPic, prof.querySelector(".mx-prof-namerow")]
         .concat([].slice.call(pGen.children))
         .concat([].slice.call(prof.querySelectorAll(".mx-ev, .mx-ev-more")))
         .forEach(function (host) {
           if (!host) return;
           var layer = host.querySelector(":scope > .mx-ringl");
-          var img;
+          var part;
           if (!layer) {
             layer = document.createElement("i");
             layer.className = "mx-ringl";
             layer.setAttribute("aria-hidden", "true");
-            img = new Image();
-            img.alt = "";
-            img.referrerPolicy = "no-referrer";
-            img.decoding = "async";
-            img.draggable = false;
-            layer.appendChild(img);
+            layer.appendChild(document.createElement("canvas"));
             host.insertBefore(layer, host.firstChild);
           }
-          img = layer.firstChild;
-          if (img.getAttribute("src") !== ringUrl) img.src = ringUrl;
+          part = layer.firstChild;
+
+          // the piece of the background right behind this frame
           var box = host.getBoundingClientRect();
-          img.style.left = profBox.left + prof.clientLeft - box.left + "px";
-          img.style.top = profBox.top + prof.clientTop - scrolledBy - box.top + "px";
-          img.style.width = width + "px";
-          img.style.height = height + "px";
+          part.width = Math.max(1, Math.ceil(box.width / 4));
+          part.height = Math.max(1, Math.ceil(box.height / 4));
+          part
+            .getContext("2d")
+            .drawImage(
+              softCopy,
+              (box.left - profBox.left - prof.clientLeft) * scaleX,
+              (box.top - profBox.top - prof.clientTop + scrolledBy) * scaleY,
+              box.width * scaleX,
+              box.height * scaleY,
+              0,
+              0,
+              part.width,
+              part.height
+            );
         });
     }
 
     var picTok = 0;
 
-    function profPic(url) {
+    function showPic(img, url) {
+      pPic.innerHTML = "";
+      pPic.appendChild(img);
+      picBusy(false);
+      profBg(url);
+      ringUrl = url;
+      softCopy = null;
+      paintRings();
+    }
+
+    function profPic(url, ready) {
       var token = ++picTok;
       pPic.innerHTML = AVATAR;
       pBg.classList.remove("on");
@@ -859,19 +905,17 @@
         picBusy(false);
         return;
       }
+      if (ready) {
+        showPic(ready, url);
+        return;
+      }
       picBusy(true);
       var img = new Image();
       img.alt = "";
       img.referrerPolicy = "no-referrer";
       img.decoding = "async";
       img.onload = function () {
-        if (token !== picTok) return;
-        pPic.innerHTML = "";
-        pPic.appendChild(img);
-        picBusy(false);
-        profBg(url);
-        ringUrl = url;
-        paintRings();
+        if (token === picTok) showPic(img, url);
       };
       img.onerror = function () {
         if (token === picTok) picBusy(false);
@@ -1094,11 +1138,9 @@
 
     /* ---- Pop-up contents: events and songs ---- */
 
-    function profEvents(card, seq) {
+    function profEvents(card, list) {
       pEvents.innerHTML = "";
-      if (!window.__artistEvents) return;
-      window.__artistEvents(card._n).then(function (list) {
-        if (seq !== profSeq || profCard !== card || !list.length) return;
+      if (list && list.length) {
         var title = document.createElement("h3");
         title.textContent = "Upcoming events";
         pEvents.appendChild(title);
@@ -1158,14 +1200,14 @@
           pEvents.appendChild(more);
         }
         paintRings();
-      });
+      }
     }
 
     function songsShell() {
       pSongs.setAttribute("aria-busy", "true");
       pSongs.innerHTML =
         '<h3 class="mx-prof-sk-h" aria-hidden="true"></h3>' +
-        '<i class="mx-prof-sk" aria-hidden="true"></i>'.repeat(4);
+        '<i class="mx-prof-sk" aria-hidden="true"></i>'.repeat(2);
     }
 
     function profSongs(info) {
@@ -1557,12 +1599,22 @@
 
     /* ---- Artist pop-up ---- */
 
-    function loadProfile(card) {
+    // early: loaded ahead of a click, so it isn't counted as a view
+    function loadProfile(card, early) {
       var key = card._n.toLowerCase();
-      if (profCache[key] && Date.now() - (profAt[key] || 0) < 60000)
-        return Promise.resolve(profCache[key]);
       if (location.protocol === "file:" || !window.fetch) return Promise.resolve(null);
-      return fetch("/api/artist?name=" + encodeURIComponent(card._n), { cache: "no-cache" })
+      var url = "/api/artist?name=" + encodeURIComponent(card._n);
+      var known = profCache[key] && Date.now() - (profAt[key] || 0) < 60000;
+      if (!early && profEarly[key]) {
+        delete profEarly[key];
+        fetch(url, { cache: "no-cache" }).catch(function () {}); // counts the view
+      } else if (early && !known && !profWait[key]) {
+        profEarly[key] = true;
+      }
+      if (known) return Promise.resolve(profCache[key]);
+      if (profWait[key]) return profWait[key];
+
+      profWait[key] = fetch(url + (early ? "&quiet=1" : ""), { cache: "no-cache" })
         .then(function (res) {
           return res.ok ? res.json() : null;
         })
@@ -1573,12 +1625,81 @@
               data = { sp: data.sp, img: "", pic: data.pic, songs: data.songs };
             profCache[key] = data;
             profAt[key] = Date.now();
+            delete profWait[key];
             return data;
           },
           function () {
+            delete profWait[key];
             return null;
           }
         );
+      return profWait[key];
+    }
+
+    var profWait = {};
+    var profEarly = {};
+
+    // everything a card shows: its info, the picture (downloaded and decoded) and its events
+    function gather(card, early) {
+      var info = loadProfile(card, early).then(function (data) {
+        var url = data && (data.pic || data.img);
+        if (!url) return { data: data };
+        var img = new Image();
+        img.alt = "";
+        img.referrerPolicy = "no-referrer";
+        img.src = url;
+        if (!img.decode) return { data: data };
+        return img.decode().then(
+          function () {
+            return { data: data, img: img };
+          },
+          function () {
+            return { data: data };
+          }
+        );
+      });
+      var events = window.__artistEvents
+        ? window.__artistEvents(card._n).catch(function () {
+            return [];
+          })
+        : [];
+      return Promise.all([info, events]).then(function (got) {
+        return { data: got[0].data, img: got[0].img, events: got[1] };
+      });
+    }
+
+    // start loading as soon as the pointer rests on a card
+    var restT = 0;
+    grid.addEventListener("pointerover", function (e) {
+      var card = e.target.closest(".mx-card");
+      if (e.pointerType !== "mouse" || !card || card.contains(e.relatedTarget)) return;
+      clearTimeout(restT);
+      restT = setTimeout(function () {
+        gather(card, true);
+      }, 70);
+    });
+    grid.addEventListener("pointerout", function (e) {
+      if (!e.relatedTarget || !grid.contains(e.relatedTarget)) clearTimeout(restT);
+    });
+    grid.addEventListener("pointerdown", function (e) {
+      var card = e.target.closest(".mx-card");
+      if (card && !e.button && !e.target.closest("a, button")) gather(card, true);
+    });
+
+    // changes what's in the card; if that changes its height, it glides to the new size
+    var still = matchMedia("(prefers-reduced-motion: reduce)");
+    function refill(change) {
+      var before = prof.offsetHeight;
+      change();
+      var after = prof.offsetHeight;
+      if (still.matches || !prof.animate || Math.abs(after - before) < 3) return;
+      prof.animate(
+        [
+          { height: before + "px", overflow: "hidden" },
+          { height: after + "px", overflow: "hidden" },
+        ],
+        { duration: 240, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }
+      );
     }
 
     function openProfile(artist) {
@@ -1649,45 +1770,72 @@
         T("js.mx.share.aria", "Copy link to {name}", { name: artist._n })
       );
 
+      prof.classList.remove("mx-ready");
       profPic("");
       profSongs(null);
-      profEvents(artist, seq);
-      if (location.protocol !== "file:" && window.fetch) songsShell();
-      picBusy(location.protocol !== "file:" && !!window.fetch);
+      profEvents(artist, null);
 
-      if (!prof.open) {
+      function current() {
+        return seq === profSeq && profCard === artist;
+      }
+
+      function show() {
+        if (prof.open) return;
         prof.showModal();
         prof.setAttribute("tabindex", "-1");
         prof.focus({ preventScroll: true });
         setSlants();
+        prof.scrollTop = 0;
+        sizeBg();
+        syncUrl();
       }
-      prof.scrollTop = 0;
-      sizeBg();
-      syncUrl();
+
+      function fill(got) {
+        var data = got && got.data;
+        profSongs(data);
+        profEvents(artist, got && got.events);
+        if (data) profPic(data.pic || data.img, got.img);
+        else picBusy(false);
+      }
 
       var settled = false;
-      function settle(data) {
-        if (settled || (seq !== profSeq && profCard !== artist)) return;
+      function settle(got) {
+        if (settled || !current()) return;
         settled = true;
-        try {
-          if (!prof.open || !data) {
-            picBusy(false);
-            profSongs(null);
-            sizeBg();
-            return;
-          }
-          profPic(data.pic || data.img);
-          profSongs(data);
-          paintRings();
-        } catch (_) {
-          picBusy(false);
-          profSongs(null);
+        if (prof.open) {
+          refill(function () {
+            fill(got);
+          });
+          return;
         }
+
+        // it's all here already: open the finished card, without fading the colors in
+        prof.classList.add("mx-ready");
+        show();
+        fill(got);
+        prof.scrollTop = 0;
       }
 
-      loadProfile(artist).then(settle, function () {
+      gather(artist).then(settle, function () {
         settle(null);
       });
+      var coming = null;
+      if (window.__artistEvents) {
+        window.__artistEvents(artist._n).then(function (list) {
+          coming = list;
+        });
+      }
+
+      // if it takes longer, open with placeholders and fill them in later
+      setTimeout(function () {
+        if (settled || !current()) return;
+        if (location.protocol !== "file:" && window.fetch) {
+          songsShell();
+          picBusy(true);
+        }
+        profEvents(artist, coming);
+        show();
+      }, 180);
       setTimeout(function () {
         settle(null);
       }, 10000);
@@ -1991,8 +2139,10 @@
       ["radio", T("js.mx.sort.radio", "Furry Radio first")],
       ["plat", T("js.mx.sort.plat", "Most platforms")],
       ["upd", T("js.mx.sort.upd", "Recently updated")],
+      ["ev", T("js.mx.sort.ev", "Upcoming events")],
     ];
     var sortBy = "az";
+    var nextEvent = {}; // when each artist plays next, by lowercase name
     var sortBox = $("mxSort");
 
     function cmpName(a, b) {
@@ -2021,6 +2171,12 @@
       },
       upd: function (a, b) {
         return (a._u < b._u ? 1 : a._u > b._u ? -1 : 0) || cmpName(a, b);
+      },
+      // soonest first, then everyone without events
+      ev: function (a, b) {
+        var first = nextEvent[a._n.toLowerCase()] || Infinity;
+        var second = nextEvent[b._n.toLowerCase()] || Infinity;
+        return first === second ? cmpName(a, b) : first - second;
       },
     };
 
@@ -2064,6 +2220,12 @@
       });
       applySort();
       syncUrl();
+      if (sortBy === "ev" && window.__nextEvents) {
+        window.__nextEvents().then(function (next) {
+          nextEvent = next;
+          if (sortBy === "ev") applySort();
+        });
+      }
     });
 
     /* ---- Filtering ---- */

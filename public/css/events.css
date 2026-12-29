@@ -1175,19 +1175,6 @@ main#events.view.ev-one {
   #events #ev-list > .card:last-child {
     margin-bottom: 0;
   }
-  #events #ev-list.more,
-  #events #ev-list.above {
-    --top: #000;
-    --end: #000;
-    -webkit-mask-image: linear-gradient(var(--top), #000 96px, #000 calc(100% - 96px), var(--end));
-    mask-image: linear-gradient(var(--top), #000 96px, #000 calc(100% - 96px), var(--end));
-  }
-  #events #ev-list.above {
-    --top: transparent;
-  }
-  #events #ev-list.more {
-    --end: transparent;
-  }
 }
 
 /* desktop: the calendar fills the screen and the list matches it */
@@ -2041,7 +2028,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
   z-index: 1;
 }
 
-/* ---- Events near a city ---- */
+/* ---- Search by city and artist ---- */
 
 .ev-near {
   display: flex;
@@ -2051,7 +2038,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
 }
 .ev-near-city {
   position: relative;
-  flex: 1 1 170px;
+  flex: 1 1 0;
   min-width: 0;
 }
 #events .ev-near .field {
@@ -2060,13 +2047,8 @@ html:has(#events.ev-making.on) .view:not(#events) {
   font: inherit;
   color: #fff;
 }
-#events .ev-near select.field {
-  width: auto;
-  flex: 0 0 auto;
-  padding-right: 8px;
-}
 
-#ev-near-clear {
+#events .ev-near-x {
   position: absolute;
   right: 4px;
   top: 50%;
@@ -2080,7 +2062,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
   background: none;
   border: 0;
 }
-#ev-near-clear[hidden] {
+#events .ev-near-x[hidden] {
   display: none;
 }
 
@@ -2091,7 +2073,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
   opacity: 0.6;
 }
 
-#ev-near-sug button[aria-selected="true"] {
+.ev-near .ev-sug button[aria-selected="true"] {
   background: rgba(var(--tc-edge), 0.45);
 }
 #ev-near-note {
@@ -2425,7 +2407,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
     min-height: 40px;
   }
 
-  #ev-near-clear {
+  .ev-near-x {
     right: 0;
     width: 40px;
     height: 40px;
@@ -2545,10 +2527,6 @@ html:has(#events.ev-making.on) .view:not(#events) {
   #events #ev-list {
     contain: none;
     overflow: visible;
-  }
-  #events #ev-list:is(.more, .above) {
-    -webkit-mask-image: none;
-    mask-image: none;
   }
   .ev-cols > .ev-head {
     grid-column: 1/-1;
@@ -3021,6 +2999,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
 }
 #events #ev-form.ev-live .ev-types input:checked + span {
   background: none;
+  border-color: transparent;
 }
 #events #ev-form.ev-live .ev-types input:checked + span::before {
   background: rgb(var(--tc-hi2));
