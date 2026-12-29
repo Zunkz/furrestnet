@@ -74,7 +74,7 @@ export const norm = (s) =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, "");
 
-export const mbEscape = (s) => s.replace(/([+\-&|!(){}[\]^"~*?:\\/])/g, "\\$1");
+const mbEscape = (s) => s.replace(/([+\-&|!(){}[\]^"~*?:\\/])/g, "\\$1");
 
 function cleanTags(pairs, limit = 3) {
   const out = [];
@@ -88,7 +88,7 @@ function cleanTags(pairs, limit = 3) {
   return out;
 }
 
-export async function mb(url, first) {
+async function mb(url, first) {
   if (!first) await sleep(1100); // MusicBrainz asks for at most about one request per second
   for (let tries = 0; tries < 4; tries++) {
     const res = await fetch(url, { headers: { "user-agent": UA, accept: "application/json" } });

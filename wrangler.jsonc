@@ -12,7 +12,5 @@
     "run_worker_first": ["/*", "!/css/*", "!/js/core/*", "!/js/features/*", "!/js/data/logo.js", "!/js/data/logo-snow.js", "!/js/data/covers.js"]
   },
   // Storage for swapped files. Create it once:  npx wrangler r2 bucket create furrest-assets
-  "r2_buckets": [{ "binding": "ASSET_STORE", "bucket_name": "furrest-assets" }],
-  // Reads event posters (src/poster.js). Part of every Cloudflare account, nothing to set up.
-  "ai": { "binding": "AI" }
+  "r2_buckets": [{ "binding": "ASSET_STORE", "bucket_name": "furrest-assets" }]
 }
