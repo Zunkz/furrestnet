@@ -1,11 +1,11 @@
-// Artist spotlight queue on the Radio page, edited in the admin panel (Spotlight tab).
-// Saved in R2 as spotlight.json: { "tz": "America/Los_Angeles", "queue": [{ id, name, start, label, artist, picture }] }.
-//   start    the day (YYYY-MM-DD, in tz) the artist goes live; it stays live until the next entry's day
-//   label    optional: the text after "Artist spotlight ·" (blank = the month of start, e.g. "December 2026")
-//   artist   optional: the Artist Index artist whose card the spotlight's button opens (the index's own spelling; blank = the name)
-//   picture  (legacy, no longer chosen in the admin panel) a file kept in R2 at o/assets/spotlight/<name> (served by admin.js like any swapped file)
-// The picture shown is the artist card's own picture (its custom picture link, else its Spotify picture), looked up by `artist` (or the name).
-// With no entry live yet (nothing queued, or every entry starts in the future) the page shows the Spotlight texts from the Text tab.
+// Artist spotlight queue on the Radio page (Spotlight tab).
+// R2 spotlight.json: { tz: "America/Los_Angeles", queue: [{ id, name, start, label, artist, picture }] }
+//   start    YYYY-MM-DD (in tz) it goes live; it stays until the next entry's day
+//   label    text after "Artist spotlight ·", blank = the month of start
+//   artist   Artist Index artist the button opens, blank = the name
+//   picture  legacy upload at o/assets/spotlight/<name>, can't be chosen any more
+// The picture shown comes from the artist's card. With nothing live yet, the page shows the
+// spotlight texts from the Text tab.
 import { logChange } from "./history.js";
 import { liveRows } from "./artists.js";
 import { loadProfiles } from "./profiles.js";
@@ -22,14 +22,23 @@ export const IMAGE_MAX = 4 * 1024 * 1024;
 const PIC_PATH = /^assets\/spotlight\/[a-z0-9-]+\.(png|jpg|webp|gif|svg)$/;
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const oneLine = (v, max) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max);
+const oneLine = (v, max) =>
+  String(v == null ? "" : v)
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function validDay(s) {
-  const m = DAY.exec(String(s || ""));
-  if (!m) return false;
-  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+  const match = DAY.exec(String(s || ""));
+  if (!match) return false;
+  const date = new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
+  return (
+    date.getUTCFullYear() === +match[1] &&
+    date.getUTCMonth() === +match[2] - 1 &&
+    date.getUTCDate() === +match[3]
+  );
 }
 
 function validTz(tz) {
@@ -43,30 +52,40 @@ function validTz(tz) {
 
 /* Today's date (YYYY-MM-DD) where the site is run from. */
 export function todayIn(tz, now) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: validTz(tz) ? tz : DEFAULT_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(now || new Date());
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: validTz(tz) ? tz : DEFAULT_TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now || new Date());
 }
 
 function monthLabel(day) {
-  const m = DAY.exec(day);
-  return new Date(Date.UTC(+m[1], +m[2] - 1, 1)).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  const match = DAY.exec(day);
+  return new Date(Date.UTC(+match[1], +match[2] - 1, 1)).toLocaleString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
-// Keeps only complete entries, sorted by day, so a damaged file can never break the page.
+// Drops incomplete entries, so a damaged file can't break the page. Sorted by day.
 function clean(raw) {
   const tz = raw && validTz(raw.tz) ? raw.tz : DEFAULT_TZ;
   const queue = [];
-  for (const e of raw && Array.isArray(raw.queue) ? raw.queue : []) {
-    const name = oneLine(e && e.name, MAX_NAME);
-    if (!name || !validDay(e && e.start)) continue;
+  for (const entry of raw && Array.isArray(raw.queue) ? raw.queue : []) {
+    const name = oneLine(entry && entry.name, MAX_NAME);
+    if (!name || !validDay(entry && entry.start)) continue;
     queue.push({
-      id: oneLine(e.id, 40) || crypto.randomUUID().slice(0, 8),
+      id: oneLine(entry.id, 40) || crypto.randomUUID().slice(0, 8),
       name,
-      start: e.start,
-      label: oneLine(e.label, MAX_LABEL),
-      artist: oneLine(e.artist, MAX_NAME),
-      picture: PIC_PATH.test(String((e && e.picture) || "")) ? e.picture : "",
+      start: entry.start,
+      label: oneLine(entry.label, MAX_LABEL),
+      artist: oneLine(entry.artist, MAX_NAME),
+      picture: PIC_PATH.test(String((entry && entry.picture) || "")) ? entry.picture : "",
     });
   }
+
   queue.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
   return { tz, queue: queue.slice(0, MAX_ENTRIES) };
 }
@@ -77,6 +96,7 @@ async function read(env) {
 }
 
 let cache = { at: 0, data: null };
+
 // Cached for 15 seconds per Worker instance, like the page text.
 export async function loadSpotlight(env) {
   if (!env.ASSET_STORE) return { tz: DEFAULT_TZ, queue: [] };
@@ -89,52 +109,94 @@ export async function loadSpotlight(env) {
   return data;
 }
 
-/* The entry that is live today: the one with the latest start day that has already come. null = none yet. */
+/* Today's entry: the latest one whose day has come, or null */
 export function liveEntry(data, now) {
   const today = todayIn(data.tz, now);
   let live = null;
-  for (const e of data.queue) if (e.start <= today) live = e;
+  for (const entry of data.queue) if (entry.start <= today) live = entry;
   return live;
 }
 
-/* The entry typed into the admin panel's form, for the Preview button (?spprev=1&spname=&spstart=&splabel=&spartist=). null = no name typed. */
-export function previewEntry(q) {
-  const name = oneLine(q.get("spname"), MAX_NAME);
+/* The entry typed in the form, for the Preview button. null if it has no name. */
+export function previewEntry(params) {
+  const name = oneLine(params.get("spname"), MAX_NAME);
   if (!name) return null;
-  const start = q.get("spstart");
-  return { id: "preview", name, start: validDay(start) ? start : todayIn(DEFAULT_TZ), label: oneLine(q.get("splabel"), MAX_LABEL), artist: oneLine(q.get("spartist"), MAX_NAME), picture: "" };
+  const start = params.get("spstart");
+  return {
+    id: "preview",
+    name,
+    start: validDay(start) ? start : todayIn(DEFAULT_TZ),
+    label: oneLine(params.get("splabel"), MAX_LABEL),
+    artist: oneLine(params.get("spartist"), MAX_NAME),
+    picture: "",
+  };
 }
 
-/* The artist card's picture for an entry: custom picture link, else the Spotify picture. "" if the artist has none. */
-function cardPicture(map, e) {
-  const p = map[String(e.artist || e.name).trim().slice(0, 120).toLowerCase()];
-  return (p && (p.pic || p.img)) || "";
+/* The artist card's picture: the custom one, else Spotify's, else "" */
+function cardPicture(profiles, entry) {
+  const profile =
+    profiles[
+      String(entry.artist || entry.name)
+        .trim()
+        .slice(0, 120)
+        .toLowerCase()
+    ];
+  return (profile && (profile.pic || profile.img)) || "";
 }
 
-/* Puts the live entry on the Radio page's spotlight card. Runs after the Text tab edits, so it wins over them. */
-export async function applySpotlight(res, e, env) {
+/* Fills in the Radio page's spotlight card. Runs after the text edits, so it wins over them. */
+export async function applySpotlight(res, entry, env) {
   let pic = "";
   try {
-    pic = cardPicture(await loadProfiles(env), e);
+    pic = cardPicture(await loadProfiles(env), entry);
   } catch (_) {}
-  const rw = new HTMLRewriter()
-    .on('[data-t="radio.spot.name"]', { element(el) { el.setInnerContent(esc(e.name), { html: true }); } })
-    .on('[data-t="radio.spot.month"]', { element(el) { el.setInnerContent(esc(e.label || monthLabel(e.start)), { html: true }); } })
-    .on("#spot", { element(el) { if (e.artist) el.setAttribute("data-artist", e.artist); } })
-    .on('[data-l="radio.spot.card.url"]', { element(el) { el.setAttribute("href", artistPathOf(e.artist || e.name)); } });
-  const src = pic || (e.picture ? "/" + e.picture : "");
-  if (src) rw.on("#spot .spai img", { element(el) { el.setAttribute("src", src); el.setAttribute("referrerpolicy", "no-referrer"); } });
-  const out = rw.transform(res);
+  const rewriter = new HTMLRewriter()
+    .on('[data-t="radio.spot.name"]', {
+      element(el) {
+        el.setInnerContent(esc(entry.name), { html: true });
+      },
+    })
+    .on('[data-t="radio.spot.month"]', {
+      element(el) {
+        el.setInnerContent(esc(entry.label || monthLabel(entry.start)), { html: true });
+      },
+    })
+    .on("#spot", {
+      element(el) {
+        if (entry.artist) el.setAttribute("data-artist", entry.artist);
+      },
+    })
+    .on('[data-l="radio.spot.card.url"]', {
+      element(el) {
+        el.setAttribute("href", artistPathOf(entry.artist || entry.name));
+      },
+    });
+
+  const src = pic || (entry.picture ? "/" + entry.picture : "");
+  if (src)
+    rewriter.on("#spot .spai img", {
+      element(el) {
+        el.setAttribute("src", src);
+        el.setAttribute("referrerpolicy", "no-referrer");
+      },
+    });
+
+  const out = rewriter.transform(res);
   const headers = new Headers(out.headers);
   headers.delete("etag"); // the static file's etag no longer describes this body
   headers.set("cache-control", "public, no-cache");
   return new Response(out.body, { status: out.status, statusText: out.statusText, headers });
 }
 
-/* ---------------- admin API helpers (called from admin.js once the request is authenticated) ---------------- */
+/* ---- Admin API ---- */
 
 export async function describeSpotlight(env, url) {
-  const [data, rows, profiles] = await Promise.all([read(env), liveRows(env, url).catch(() => new Map()), loadProfiles(env, true).catch(() => ({}))]);
+  const [data, rows, profiles] = await Promise.all([
+    read(env),
+    liveRows(env, url).catch(() => new Map()),
+    loadProfiles(env, true).catch(() => ({})),
+  ]);
+
   const now = new Date();
   const today = todayIn(data.tz, now);
   const live = liveEntry(data, now);
@@ -142,30 +204,46 @@ export async function describeSpotlight(env, url) {
     tz: data.tz,
     today,
     max: MAX_ENTRIES,
-    artists: [...rows.values()].map((r) => r[0]).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })),
-    entries: data.queue.map((e) => ({ ...e, cardPic: cardPicture(profiles, e), status: live && e.id === live.id ? "live" : e.start > today ? "queued" : "past", artistMissing: !!e.artist && rows.size > 0 && !rows.has(e.artist.toLowerCase()) })),
+    artists: [...rows.values()]
+      .map((r) => r[0])
+      .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" })),
+    entries: data.queue.map((entry) => ({
+      ...entry,
+      cardPic: cardPicture(profiles, entry),
+      status: live && entry.id === live.id ? "live" : entry.start > today ? "queued" : "past",
+      artistMissing: !!entry.artist && rows.size > 0 && !rows.has(entry.artist.toLowerCase()),
+    })),
   };
 }
 
 async function write(env, data, before) {
-  await env.ASSET_STORE.put(KEY, JSON.stringify(data), { httpMetadata: { contentType: "application/json" } });
+  await env.ASSET_STORE.put(KEY, JSON.stringify(data), {
+    httpMetadata: { contentType: "application/json" },
+  });
   cache = { at: Date.now(), data };
+
   // pictures nothing uses any more
-  const used = new Set(data.queue.map((e) => e.picture).filter(Boolean));
-  for (const e of before.queue) if (e.picture && !used.has(e.picture)) await env.ASSET_STORE.delete(ASSET_PREFIX + e.picture).catch(() => {});
+  const used = new Set(data.queue.map((entry) => entry.picture).filter(Boolean));
+  for (const entry of before.queue)
+    if (entry.picture && !used.has(entry.picture))
+      await env.ASSET_STORE.delete(ASSET_PREFIX + entry.picture).catch(() => {});
 }
 
 export async function putSpotlightImage(env, buf, kind, mime, name) {
   const path = "assets/spotlight/" + crypto.randomUUID().slice(0, 8) + "." + kind;
-  await env.ASSET_STORE.put(ASSET_PREFIX + path, buf, { httpMetadata: { contentType: mime }, customMetadata: { type: mime, name: name || "" } });
+  await env.ASSET_STORE.put(ASSET_PREFIX + path, buf, {
+    httpMetadata: { contentType: mime },
+    customMetadata: { type: mime, name: name || "" },
+  });
   return { path };
 }
 
-/* body: { action: "save", entry: { id?, name, start, label, artist, picture } }   (no id = a new entry)
+/* body: { action: "save", entry: { id?, name, start, label, artist, picture } }  (no id = new)
       or { action: "delete", id }
       or { action: "tz", tz } */
 export async function saveSpotlight(env, body, ctx) {
-  const before = await read(env); // throws if R2 can't be read, so a save never overwrites what it couldn't see
+  // throws if R2 can't be read, so a save never overwrites what it couldn't see
+  const before = await read(env);
   const next = { tz: before.tz, queue: before.queue.map((e) => ({ ...e })) };
   const action = body && body.action;
   let summary = "";
@@ -192,22 +270,37 @@ export async function saveSpotlight(env, body, ctx) {
       if (!row) return { error: "That artist isn't in the Artist Index.", status: 400 };
       artist = row[0];
     }
+
     if (!name) return { error: "The artist needs a name.", status: 400 };
     if (name.length > MAX_NAME) return { error: "The name is too long.", status: 400 };
     if (!validDay(raw.start)) return { error: "Pick the day it goes live.", status: 400 };
     if (label.length > MAX_LABEL) return { error: "The text is too long.", status: 400 };
+
     const id = typeof raw.id === "string" ? raw.id : "";
     const at = id ? next.queue.findIndex((e) => e.id === id) : -1;
     if (id && at < 0) return { error: "That entry no longer exists. Reload the tab.", status: 404 };
-    if (next.queue.some((e, i) => i !== at && e.start === raw.start)) return { error: "Another artist already starts on that day.", status: 400 };
-    // the picture comes from the artist card; only a legacy upload this entry already has is kept
-    const keep = at >= 0 && PIC_PATH.test(picture) && next.queue[at].picture === picture ? picture : "";
-    const entry = { id: at >= 0 ? id : crypto.randomUUID().slice(0, 8), name, start: raw.start, label, artist, picture: keep };
+    if (next.queue.some((e, i) => i !== at && e.start === raw.start))
+      return { error: "Another artist already starts on that day.", status: 400 };
+
+    // only a legacy upload this entry already has is kept
+    const keep =
+      at >= 0 && PIC_PATH.test(picture) && next.queue[at].picture === picture ? picture : "";
+    const entry = {
+      id: at >= 0 ? id : crypto.randomUUID().slice(0, 8),
+      name,
+      start: raw.start,
+      label,
+      artist,
+      picture: keep,
+    };
+
     if (at >= 0) next.queue[at] = entry;
     else {
-      if (next.queue.length >= MAX_ENTRIES) return { error: "The queue is full. Remove some past artists.", status: 400 };
+      if (next.queue.length >= MAX_ENTRIES)
+        return { error: "The queue is full. Remove some past artists.", status: 400 };
       next.queue.push(entry);
     }
+
     summary = (at >= 0 ? "Edited " : "Queued ") + name + " for the spotlight";
     details.push("Goes live " + raw.start);
     if (artist) details.push("Artist card: " + artist);

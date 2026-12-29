@@ -1,283 +1,329 @@
+// Lets the social cards, rules, chips and radio covers be dragged, thrown and bounced off each other.
+// Works together with the logo in page-core.js.
 (function () {
-  var RAD = Math.PI / 180,
-    HOLD_G = 2400 ,
-    UNLOCK = 170,
-    bodies = [],
-    raf = 0,
-    last = 0,
-    drag = null,
-    root = document.documentElement,
-    targets = [];
+  var RAD = Math.PI / 180;
+  var HOLD_GRAVITY = 2400;
+  var UNLOCK = 170;
+  var bodies = [];
+  var raf = 0;
+  var last = 0;
+  var drag = null;
+  var root = document.documentElement;
+  var targets = [];
+
   function clamp(v, a, b) {
     return Math.max(a, Math.min(b, v));
   }
-  function ext(hp, th) {
-    var a = th * RAD,
-      c = Math.cos(a),
-      s = Math.sin(a),
-      l = 1e9,
-      r = -1e9,
-      t = 1e9,
-      b = -1e9;
-    for (var i = 0; i < hp.length; i++) {
-      var x = c * hp[i][0] - s * hp[i][1],
-        y = s * hp[i][0] + c * hp[i][1];
-      if (x < l) l = x;
-      if (x > r) r = x;
-      if (y < t) t = y;
-      if (y > b) b = y;
+
+  // how far the turned hull reaches from its centre, per side
+  function extents(hull, angle) {
+    var rad = angle * RAD;
+    var cos = Math.cos(rad);
+    var sin = Math.sin(rad);
+    var minX = 1e9;
+    var maxX = -1e9;
+    var minY = 1e9;
+    var maxY = -1e9;
+
+    for (var i = 0; i < hull.length; i++) {
+      var x = cos * hull[i][0] - sin * hull[i][1];
+      var y = sin * hull[i][0] + cos * hull[i][1];
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
     }
-    return { l: -l, r: r, t: -t, b: b };
+
+    return { l: -minX, r: maxX, t: -minY, b: maxY };
   }
-  function sq(P) {
+
+  function squashScale(body) {
     return {
-      x: (1 - P.qx) * (1 + P.qy * 0.6),
-      y: (1 - P.qy) * (1 + P.qx * 0.6),
+      x: (1 - body.qx) * (1 + body.qy * 0.6),
+      y: (1 - body.qy) * (1 + body.qx * 0.6),
     };
   }
-  function squish(P, dt, tx, ty) {
-    var k = 320,
-      c = 14;
-    P.qvx += (-k * (P.qx - tx) - c * P.qvx) * dt;
-    P.qx = clamp(P.qx + P.qvx * dt, -0.25, 0.5);
-    P.qvy += (-k * (P.qy - ty) - c * P.qvy) * dt;
-    P.qy = clamp(P.qy + P.qvy * dt, -0.25, 0.5);
-  }
-  function draw(P, dry) {
-    if (P.kt != null && P.k !== P.kt) {
-      P.k += (P.kt - P.k) * 0.22;
-      if (Math.abs(P.kt - P.k) < 0.003) P.k = P.kt;
-    }
-    if (dry) return; // collideAll() draws it again in the same frame
-    var q = sq(P),
-      k = (P.held && P.held.moved ? 1.05 : 1) * (P.k || 1),
-      sx = q.x * k,
-      sy = q.y * k,
-      ox = 0,
-      oy = 0,
-      h = P.held;
 
-    if (h && h.gx != null) {
-      var a = P.th * RAD,
-        c = Math.cos(a),
-        s = Math.sin(a),
-        rx = c * h.gx - s * h.gy,
-        ry = s * h.gx + c * h.gy;
-      ox = rx * (1 - sx);
-      oy = ry * (1 - sy);
+  function squish(body, dt, targetX, targetY) {
+    var stiffness = 320;
+    var damping = 14;
+    body.qvx += (-stiffness * (body.qx - targetX) - damping * body.qvx) * dt;
+    body.qx = clamp(body.qx + body.qvx * dt, -0.25, 0.5);
+    body.qvy += (-stiffness * (body.qy - targetY) - damping * body.qvy) * dt;
+    body.qy = clamp(body.qy + body.qvy * dt, -0.25, 0.5);
+  }
+
+  function draw(body, dry) {
+    if (body.kt != null && body.k !== body.kt) {
+      body.k += (body.kt - body.k) * 0.22;
+      if (Math.abs(body.kt - body.k) < 0.003) body.k = body.kt;
     }
-    P.el.style.transform =
+    if (dry) return; // collideAll() draws it later this frame
+
+    var scale = squashScale(body);
+    var zoom = (body.held && body.held.moved ? 1.05 : 1) * (body.k || 1);
+    var scaleX = scale.x * zoom;
+    var scaleY = scale.y * zoom;
+    var offX = 0;
+    var offY = 0;
+    var grab = body.held;
+
+    if (grab && grab.gx != null) {
+      var rad = body.th * RAD;
+      var cos = Math.cos(rad);
+      var sin = Math.sin(rad);
+      var armX = cos * grab.gx - sin * grab.gy;
+      var armY = sin * grab.gx + cos * grab.gy;
+
+      offX = armX * (1 - scaleX);
+      offY = armY * (1 - scaleY);
+    }
+
+    body.el.style.transform =
       "translate(" +
-      (P.cx - P.hx + ox) +
+      (body.cx - body.hx + offX) +
       "px," +
-      (P.cy - P.hy + oy) +
+      (body.cy - body.hy + offY) +
       "px) scale(" +
-      sx +
+      scaleX +
       "," +
-      sy +
+      scaleY +
       ") rotate(" +
-      P.th +
+      body.th +
       "deg)";
   }
-  function view(P) {
-    return P.el.closest(".view");
+
+  function viewOf(body) {
+    return body.el.closest(".view");
   }
-  function noNav(el) {
+
+  function disableLink(el) {
     if (el.hasAttribute("href")) {
       el._href = el.getAttribute("href");
       el.removeAttribute("href");
     }
   }
-  function reNav(el) {
+
+  function restoreLink(el) {
     if (el._href != null) {
       el.setAttribute("href", el._href);
       el._href = null;
     }
   }
-  function hold(P, frame) {
-    var h = P.held,
-      n = Math.max(1, Math.ceil(frame / 0.004)),
-      dt = frame / n,
-      I = (P.w * P.w + P.h * P.h) / 12,
-      W = innerWidth,
-      H = innerHeight,
-      a0 = P.th * RAD,
-      c0 = Math.cos(a0),
-      s0 = Math.sin(a0),
-      E = ext(P.hp, P.th),
-      tcx = h.px - (c0 * h.gx - s0 * h.gy),
-      tcy = h.py - (s0 * h.gx + c0 * h.gy),
-      tx = clamp(
-        Math.max(E.l - tcx, tcx + E.r - W, 0) / (E.l + E.r || 1),
-        0,
-        0.45,
-      ),
-      ty = clamp(
-        Math.max(E.t - tcy, tcy + E.b - H, 0) / (E.t + E.b || 1),
-        0,
-        0.45,
-      );
-    for (var i = 0; i < n; i++) {
-      var a = P.th * RAD,
-        c = Math.cos(a),
-        s = Math.sin(a),
-        rx = c * h.gx - s * h.gy,
-        ry = s * h.gx + c * h.gy,
-        om = P.om * RAD,
-        fx = 900 * (h.px - (P.cx + rx)) - 36 * (P.vx - om * ry),
-        fy = 900 * (h.py - (P.cy + ry)) - 36 * (P.vy + om * rx);
-      P.vx += fx * dt;
-      P.vy += (fy + HOLD_G) * dt;
-      om += ((rx * fy - ry * fx) / I) * dt;
-      om *= Math.exp(-5 * dt);
-      om = clamp(om, -26, 26);
-      P.cx += P.vx * dt;
-      P.cy += P.vy * dt;
-      P.th += (om / RAD) * dt;
-      P.om = om / RAD;
-      squish(P, dt, tx, ty);
-      var q = sq(P),
-        ax = rx * (1 - q.x),
-        ay = ry * (1 - q.y),
-        L = E.l * q.x - ax,
-        R = E.r * q.x + ax,
-        T = E.t * q.y - ay,
-        B = E.b * q.y + ay;
-      if (L + R > W) P.cx = (W + L - R) / 2;
-      else if (P.cx < L) {
-        P.cx = L;
-        if (P.vx < 0) P.vx = 0;
-      } else if (P.cx > W - R) {
-        P.cx = W - R;
-        if (P.vx > 0) P.vx = 0;
+
+  // in the hand: a spring pulls the grabbed point to the pointer
+  function holdStep(body, frame) {
+    var grab = body.held;
+    var steps = Math.max(1, Math.ceil(frame / 0.004));
+    var dt = frame / steps;
+    var inertia = (body.w * body.w + body.h * body.h) / 12;
+    var W = innerWidth;
+    var H = innerHeight;
+    var startRad = body.th * RAD;
+    var startCos = Math.cos(startRad);
+    var startSin = Math.sin(startRad);
+    var edges = extents(body.hp, body.th);
+    var wantX = grab.px - (startCos * grab.gx - startSin * grab.gy);
+    var wantY = grab.py - (startSin * grab.gx + startCos * grab.gy);
+    var pressX = clamp(
+      Math.max(edges.l - wantX, wantX + edges.r - W, 0) / (edges.l + edges.r || 1),
+      0,
+      0.45
+    );
+    var pressY = clamp(
+      Math.max(edges.t - wantY, wantY + edges.b - H, 0) / (edges.t + edges.b || 1),
+      0,
+      0.45
+    );
+
+    for (var i = 0; i < steps; i++) {
+      var rad = body.th * RAD;
+      var cos = Math.cos(rad);
+      var sin = Math.sin(rad);
+      var armX = cos * grab.gx - sin * grab.gy;
+      var armY = sin * grab.gx + cos * grab.gy;
+      var spin = body.om * RAD;
+      var forceX = 900 * (grab.px - (body.cx + armX)) - 36 * (body.vx - spin * armY);
+      var forceY = 900 * (grab.py - (body.cy + armY)) - 36 * (body.vy + spin * armX);
+
+      body.vx += forceX * dt;
+      body.vy += (forceY + HOLD_GRAVITY) * dt;
+      spin += ((armX * forceY - armY * forceX) / inertia) * dt;
+      spin *= Math.exp(-5 * dt);
+      spin = clamp(spin, -26, 26);
+      body.cx += body.vx * dt;
+      body.cy += body.vy * dt;
+      body.th += (spin / RAD) * dt;
+      body.om = spin / RAD;
+      squish(body, dt, pressX, pressY);
+
+      var scale = squashScale(body);
+      var shiftX = armX * (1 - scale.x);
+      var shiftY = armY * (1 - scale.y);
+      var left = edges.l * scale.x - shiftX;
+      var right = edges.r * scale.x + shiftX;
+      var top = edges.t * scale.y - shiftY;
+      var bottom = edges.b * scale.y + shiftY;
+
+      if (left + right > W) {
+        body.cx = (W + left - right) / 2;
+      } else if (body.cx < left) {
+        body.cx = left;
+        if (body.vx < 0) body.vx = 0;
+      } else if (body.cx > W - right) {
+        body.cx = W - right;
+        if (body.vx > 0) body.vx = 0;
       }
-      if (T + B > H) P.cy = (H + T - B) / 2;
-      else if (P.cy < T) {
-        P.cy = T;
-        if (P.vy < 0) P.vy = 0;
-      } else if (P.cy > H - B) {
-        P.cy = H - B;
-        if (P.vy > 0) P.vy = 0;
+
+      if (top + bottom > H) {
+        body.cy = (H + top - bottom) / 2;
+      } else if (body.cy < top) {
+        body.cy = top;
+        if (body.vy < 0) body.vy = 0;
+      } else if (body.cy > H - bottom) {
+        body.cy = H - bottom;
+        if (body.vy > 0) body.vy = 0;
       }
     }
-    draw(P, true);
+
+    draw(body, true);
   }
-  function fly(P, dt) {
-    var W = innerWidth,
-      H = innerHeight,
-      I = (P.w * P.w + P.h * P.h) / 12,
-      floorHit = false,
-      hp = P.hp;
-    P.age += dt;
-    if (P.lg === undefined) {
-      var lb = P.el.getAttribute && P.el.getAttribute("aria-label");
-      P.lg = lb === "Bluesky" || lb === "Twitter";
+
+  // in the air: gravity and the window edges; returns true once it has come to rest
+  function flyStep(body, dt) {
+    var W = innerWidth;
+    var H = innerHeight;
+    var inertia = (body.w * body.w + body.h * body.h) / 12;
+    var floorHit = false;
+    var hull = body.hp;
+
+    body.age += dt;
+    if (body.lg === undefined) {
+      var label = body.el.getAttribute && body.el.getAttribute("aria-label");
+      body.lg = label === "Bluesky" || label === "Twitter";
     }
-    P.vy += (P.lg ? 800 : 2400) * dt;
-    P.cx += P.vx * dt;
-    P.cy += P.vy * dt;
-    P.th += P.om * dt;
-    P.om *= Math.exp(-0.25 * dt);
+    body.vy += (body.lg ? 800 : 2400) * dt;
+    body.cx += body.vx * dt;
+    body.cy += body.vy * dt;
+    body.th += body.om * dt;
+    body.om *= Math.exp(-0.25 * dt);
+
+    // normal x, normal y, offset; the floor comes first
     var walls = [
       [0, -1, H],
       [0, 1, 0],
       [1, 0, 0],
       [-1, 0, W],
     ];
-    for (var k = 0; k < 4; k++) {
-      var nx = walls[k][0],
-        ny = walls[k][1],
-        off = walls[k][2],
-        a = P.th * RAD,
-        c = Math.cos(a),
-        s = Math.sin(a),
-        pts = [],
-        bd = 1e9,
-        p;
-      for (p = 0; p < hp.length; p++) {
-        var rx = c * hp[p][0] - s * hp[p][1],
-          ry = s * hp[p][0] + c * hp[p][1],
-          d = (P.cx + rx) * nx + (P.cy + ry) * ny + off;
-        pts.push({ x: rx, y: ry, d: d });
-        if (d < bd) bd = d;
+    for (var side = 0; side < 4; side++) {
+      var nx = walls[side][0];
+      var ny = walls[side][1];
+      var offset = walls[side][2];
+      var rad = body.th * RAD;
+      var cos = Math.cos(rad);
+      var sin = Math.sin(rad);
+      var points = [];
+      var deepest = 1e9;
+      var p;
+
+      for (p = 0; p < hull.length; p++) {
+        var armX = cos * hull[p][0] - sin * hull[p][1];
+        var armY = sin * hull[p][0] + cos * hull[p][1];
+        var dist = (body.cx + armX) * nx + (body.cy + armY) * ny + offset;
+
+        points.push({ x: armX, y: armY, d: dist });
+        if (dist < deepest) deepest = dist;
       }
-      if (bd < 0) {
-        P.cx -= bd * nx;
-        P.cy -= bd * ny;
-        for (p = 0; p < pts.length; p++) pts[p].d -= bd;
+
+      if (deepest < 0) {
+        body.cx -= deepest * nx;
+        body.cy -= deepest * ny;
+        for (p = 0; p < points.length; p++) points[p].d -= deepest;
       }
-      var con = pts.filter(function (q) {
-        return q.d < 1.2;
+
+      var touching = points.filter(function (point) {
+        return point.d < 1.2;
       });
-      if (!con.length) continue;
-      if (k === 0) floorHit = true;
-      for (var it = 0; it < 4; it++)
-        for (p = 0; p < con.length; p++) {
-          var om = P.om * RAD,
-            rx = con[p].x,
-            ry = con[p].y,
-            vcx = P.vx - om * ry,
-            vcy = P.vy + om * rx,
-            vn = vcx * nx + vcy * ny;
-          if (vn >= 0) continue;
-          var e = it === 0 && vn < -120 ? 0.68 : 0,
-            rn = rx * ny - ry * nx,
-            j = (-(1 + e) * vn) / (1 + (rn * rn) / I);
-          P.vx += j * nx;
-          P.vy += j * ny;
-          om += (j * rn) / I;
-          vcx = P.vx - om * ry;
-          vcy = P.vy + om * rx;
-          var tx = -ny,
-            ty = nx,
-            vt = vcx * tx + vcy * ty,
-            rt = rx * ty - ry * tx,
-            jt = clamp(-vt / (1 + (rt * rt) / I), -0.45 * j, 0.45 * j);
-          P.vx += jt * tx;
-          P.vy += jt * ty;
-          om += (jt * rt) / I;
-          P.om = om / RAD;
-          if (it === 0 && vn < -60) {
-            window.__sfx && window.__sfx("hit", -vn);
-            var kick = Math.min(-vn * 0.0035, 7);
-            if (nx) P.qvx += kick;
-            else P.qvy += kick;
+      if (!touching.length) continue;
+      if (side === 0) floorHit = true;
+      for (var pass = 0; pass < 4; pass++) {
+        for (p = 0; p < touching.length; p++) {
+          var spin = body.om * RAD;
+          var armX = touching[p].x;
+          var armY = touching[p].y;
+          var contactVx = body.vx - spin * armY;
+          var contactVy = body.vy + spin * armX;
+          var normalSpeed = contactVx * nx + contactVy * ny;
+
+          if (normalSpeed >= 0) continue;
+
+          var bounce = pass === 0 && normalSpeed < -120 ? 0.68 : 0;
+          var normalArm = armX * ny - armY * nx;
+          var impulse = (-(1 + bounce) * normalSpeed) / (1 + (normalArm * normalArm) / inertia);
+
+          body.vx += impulse * nx;
+          body.vy += impulse * ny;
+          spin += (impulse * normalArm) / inertia;
+          contactVx = body.vx - spin * armY;
+          contactVy = body.vy + spin * armX;
+
+          var tangentX = -ny;
+          var tangentY = nx;
+          var slideSpeed = contactVx * tangentX + contactVy * tangentY;
+          var tangentArm = armX * tangentY - armY * tangentX;
+          var friction = clamp(
+            -slideSpeed / (1 + (tangentArm * tangentArm) / inertia),
+            -0.45 * impulse,
+            0.45 * impulse
+          );
+
+          body.vx += friction * tangentX;
+          body.vy += friction * tangentY;
+          spin += (friction * tangentArm) / inertia;
+          body.om = spin / RAD;
+          if (pass === 0 && normalSpeed < -60) {
+            if (window.__sfx) window.__sfx("hit", -normalSpeed);
+            var kick = Math.min(-normalSpeed * 0.0035, 7);
+            if (nx) body.qvx += kick;
+            else body.qvy += kick;
           }
         }
+      }
     }
-    var sp = Math.hypot(P.vx, P.vy);
-    if (floorHit && sp < 150) {
-      P.om *= Math.exp(-2.5 * dt);
-      P.vx *= Math.exp(-2 * dt);
-      sp = Math.hypot(P.vx, P.vy);
-    } else if (sp < 90) {
-      P.om *= Math.exp(-5 * dt);
-      P.vx *= Math.exp(-3 * dt);
+
+    var speed = Math.hypot(body.vx, body.vy);
+    if (floorHit && speed < 150) {
+      body.om *= Math.exp(-2.5 * dt);
+      body.vx *= Math.exp(-2 * dt);
+      speed = Math.hypot(body.vx, body.vy);
+    } else if (speed < 90) {
+      body.om *= Math.exp(-5 * dt);
+      body.vx *= Math.exp(-3 * dt);
     }
-    squish(P, dt, 0, 0);
+
+    squish(body, dt, 0, 0);
     if (
-      (floorHit || P.kt != null) &&
-      sp < (P.kt != null ? 70 : 20) &&
-      Math.abs(P.om) < (P.kt != null ? 8 : 4)
-    )
-      P.restT += dt;
-    else P.restT = 0;
-    var done = P.restT > 0.9 || P.age > 12;
-    draw(P, !done);
+      (floorHit || body.kt != null) &&
+      speed < (body.kt != null ? 70 : 20) &&
+      Math.abs(body.om) < (body.kt != null ? 8 : 4)
+    ) {
+      body.restT += dt;
+    } else {
+      body.restT = 0;
+    }
+
+    var done = body.restT > 0.9 || body.age > 12;
+    draw(body, !done);
     return done;
   }
+
   function fadeClone(el) {
-    var m = el.parentNode;
-    if (
-      !m ||
-      !el.animate ||
-      matchMedia("(prefers-reduced-motion:reduce)").matches
-    )
-      return;
-    var c = el.cloneNode(true),
-      z = el.style.zIndex || 2;
-    c.className = "mtile mclone tlift";
-    c.style.cssText =
+    var parent = el.parentNode;
+    if (!parent || !el.animate || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    var clone = el.cloneNode(true);
+    var zIndex = el.style.zIndex || 2;
+    clone.className = "mtile mclone tlift";
+    clone.style.cssText =
       "position:absolute;margin:0;left:" +
       el.style.left +
       ";top:" +
@@ -287,67 +333,72 @@
       ";height:" +
       el.style.height +
       ";z-index:" +
-      z;
-    m.appendChild(c);
-    var a = c.animate([{ opacity: 1 }, { opacity: 0 }], {
+      zIndex;
+
+    parent.appendChild(clone);
+    var fade = clone.animate([{ opacity: 1 }, { opacity: 0 }], {
       duration: 420,
       easing: "ease-out",
     });
-    a.onfinish = function () {
-      c.remove();
+    fade.onfinish = function () {
+      clone.remove();
     };
   }
-  function cleanup(P, quiet) {
-    var el = P.el;
+
+  function cleanup(body, quiet) {
+    var el = body.el;
     el.classList.remove("tnov", "tdrag", "tdret");
     el.style.removeProperty("--tp");
     el.style.removeProperty("--tq");
     el.style.removeProperty("--ta");
     el.style.removeProperty("--tc");
-    if (P.tile) {
-      var was = P.lifted;
-      P.lifted = 0;
-      if (was && !quiet) fadeClone(el);
+    if (body.tile) {
+      var wasLifted = body.lifted;
+      body.lifted = 0;
+      if (wasLifted && !quiet) fadeClone(el);
       el.classList.remove("tlift");
     }
+
     el.style.zIndex = "";
     el.style.transition = "";
     el.style.transform = "";
     el.style.transformOrigin = "";
     el.classList.remove("thr-free");
-    P.free = false;
-    P.ret = false;
-    P.held = null;
-    P.k = 1;
-    P.kt = null;
-    var v = view(P);
+    body.free = false;
+    body.ret = false;
+    body.held = null;
+    body.k = 1;
+    body.kt = null;
+    var page = viewOf(body);
     if (
-      v &&
-      !bodies.some(function (b) {
-        return view(b) === v;
+      page &&
+      !bodies.some(function (other) {
+        return viewOf(other) === page;
       })
-    )
-      v.classList.remove("thr");
+    ) {
+      page.classList.remove("thr");
+    }
   }
-  function goHome(P) {
-    var i = bodies.indexOf(P);
-    if (i > -1) bodies.splice(i, 1);
-    var el = P.el,
-      t = (((P.th % 360) + 540) % 360) - 180;
-    P.ret = true;
-    var lf = P.liftT ? Math.min(1, (performance.now() - P.liftT) / 1800) : 1;
+
+  function goHome(body) {
+    var index = bodies.indexOf(body);
+    if (index > -1) bodies.splice(index, 1);
+    var el = body.el;
+    var angle = (((body.th % 360) + 540) % 360) - 180;
+    body.ret = true;
+    var liftAge = body.liftT ? Math.min(1, (performance.now() - body.liftT) / 1800) : 1;
     if (
-      P.tile &&
+      body.tile &&
       el.classList.contains("tlift") &&
-      lf < 1 &&
+      liftAge < 1 &&
       !el.classList.contains("tnov")
     ) {
-      var sm = lf * lf * (3 - 2 * lf),
-        bd = Math.round(90 + 330 * lf);
-      P.lifted = 0;
+      var eased = liftAge * liftAge * (3 - 2 * liftAge);
+      var duration = Math.round(90 + 330 * liftAge);
+      body.lifted = 0;
       el.style.zIndex = "1";
-      el.style.setProperty("--t0", ((P.ta || 0.78) * (1 - sm)).toFixed(3));
-      el.style.setProperty("--td", bd + "ms");
+      el.style.setProperty("--t0", ((body.ta || 0.78) * (1 - eased)).toFixed(3));
+      el.style.setProperty("--td", duration + "ms");
       el.classList.add("tback");
       setTimeout(function () {
         el.classList.remove("tlift", "tback");
@@ -356,202 +407,231 @@
         el.style.removeProperty("--td");
         el.style.removeProperty("--ta");
         el.style.removeProperty("--tc");
-      }, bd);
-    } else if (P.tile) {
-      P.lifted = 0;
+      }, duration);
+    } else if (body.tile) {
+      body.lifted = 0;
       el.classList.remove("tlift");
       el.style.zIndex = "";
     }
+
     el.style.transition = "none";
     el.style.transform =
       "translate(" +
-      (P.cx - P.hx) +
+      (body.cx - body.hx) +
       "px," +
-      (P.cy - P.hy) +
+      (body.cy - body.hy) +
       "px) rotate(" +
-      t +
+      angle +
       "deg) scale(" +
-      (P.k || 1) +
+      (body.k || 1) +
       ")";
+
     void el.offsetWidth;
     el.style.transition = "transform .55s cubic-bezier(.3,1.25,.5,1)";
     el.style.transform = "translate(0px,0px) rotate(0deg) scale(1)";
     setTimeout(function () {
-      if (P.ret) cleanup(P);
+      if (body.ret) cleanup(body);
     }, 580);
   }
 
-  function wpoly(P) {
-    var a = P.th * RAD,
-      c = Math.cos(a),
-      s = Math.sin(a);
-    return P.hp.map(function (p) {
-      return [P.cx + c * p[0] - s * p[1], P.cy + s * p[0] + c * p[1]];
+  /* ---- Collisions ---- */
+
+  function worldPolygon(body) {
+    var rad = body.th * RAD;
+    var cos = Math.cos(rad);
+    var sin = Math.sin(rad);
+    return body.hp.map(function (point) {
+      return [body.cx + cos * point[0] - sin * point[1], body.cy + sin * point[0] + cos * point[1]];
     });
   }
+
   function axesOf(poly, out) {
     for (var i = 0; i < poly.length; i++) {
-      var j = (i + 1) % poly.length,
-        ex = poly[j][0] - poly[i][0],
-        ey = poly[j][1] - poly[i][1],
-        l = Math.hypot(ex, ey) || 1;
-      out.push([ey / l, -ex / l]);
+      var next = (i + 1) % poly.length;
+      var edgeX = poly[next][0] - poly[i][0];
+      var edgeY = poly[next][1] - poly[i][1];
+      var len = Math.hypot(edgeX, edgeY) || 1;
+
+      out.push([edgeY / len, -edgeX / len]);
     }
   }
-  function proj(poly, n) {
-    var mn = 1e9,
-      mx = -1e9;
+
+  function project(poly, axis) {
+    var min = 1e9;
+    var max = -1e9;
     for (var i = 0; i < poly.length; i++) {
-      var d = poly[i][0] * n[0] + poly[i][1] * n[1];
-      if (d < mn) mn = d;
-      if (d > mx) mx = d;
+      var dist = poly[i][0] * axis[0] + poly[i][1] * axis[1];
+      if (dist < min) min = dist;
+      if (dist > max) max = dist;
     }
-    return [mn, mx];
+
+    return [min, max];
   }
-  function sat(A, B) {
-    var pa = wpoly(A),
-      pb = wpoly(B),
-      ax = [],
-      i,
-      best = 1e9,
-      bn = null;
-    axesOf(pa, ax);
-    axesOf(pb, ax);
-    for (i = 0; i < ax.length; i++) {
-      var n = ax[i],
-        ra = proj(pa, n),
-        rb = proj(pb, n),
-        ov = Math.min(ra[1] - rb[0], rb[1] - ra[0]);
-      if (ov <= 0) return null;
-      if (ov < best) {
-        best = ov;
-        bn = n;
+
+  // separating axis test: null when apart, otherwise the contact point, normal and depth
+  function overlap(a, b) {
+    var polyA = worldPolygon(a);
+    var polyB = worldPolygon(b);
+    var axes = [];
+    var i;
+    var best = 1e9;
+    var normal = null;
+
+    axesOf(polyA, axes);
+    axesOf(polyB, axes);
+    for (i = 0; i < axes.length; i++) {
+      var axis = axes[i];
+      var spanA = project(polyA, axis);
+      var spanB = project(polyB, axis);
+      var depth = Math.min(spanA[1] - spanB[0], spanB[1] - spanA[0]);
+      if (depth <= 0) return null;
+      if (depth < best) {
+        best = depth;
+        normal = axis;
       }
     }
-    if (bn[0] * (B.cx - A.cx) + bn[1] * (B.cy - A.cy) < 0)
-      bn = [-bn[0], -bn[1]];
-    var ba = null,
-      bb = null,
-      da = -1e9,
-      db = 1e9;
-    for (i = 0; i < pa.length; i++) {
-      var d = pa[i][0] * bn[0] + pa[i][1] * bn[1];
-      if (d > da) {
-        da = d;
-        ba = pa[i];
+
+    if (normal[0] * (b.cx - a.cx) + normal[1] * (b.cy - a.cy) < 0) {
+      normal = [-normal[0], -normal[1]];
+    }
+
+    var pointA = null;
+    var pointB = null;
+    var farthest = -1e9;
+    var nearest = 1e9;
+
+    for (i = 0; i < polyA.length; i++) {
+      var distA = polyA[i][0] * normal[0] + polyA[i][1] * normal[1];
+      if (distA > farthest) {
+        farthest = distA;
+        pointA = polyA[i];
       }
     }
-    for (i = 0; i < pb.length; i++) {
-      var e = pb[i][0] * bn[0] + pb[i][1] * bn[1];
-      if (e < db) {
-        db = e;
-        bb = pb[i];
+
+    for (i = 0; i < polyB.length; i++) {
+      var distB = polyB[i][0] * normal[0] + polyB[i][1] * normal[1];
+      if (distB < nearest) {
+        nearest = distB;
+        pointB = polyB[i];
       }
     }
-    return { n: bn, d: best, x: (ba[0] + bb[0]) / 2, y: (ba[1] + bb[1]) / 2 };
+
+    return { n: normal, d: best, x: (pointA[0] + pointB[0]) / 2, y: (pointA[1] + pointB[1]) / 2 };
   }
-  function invM(P) {
-    return P.held ? 0 : 1 / (P.w * P.h);
+
+  function inverseMass(body) {
+    return body.held ? 0 : 1 / (body.w * body.h);
   }
-  function invI(P) {
-    return P.held ? 0 : 12 / ((P.w * P.w + P.h * P.h) * P.w * P.h);
+
+  function inverseInertia(body) {
+    return body.held ? 0 : 12 / ((body.w * body.w + body.h * body.h) * body.w * body.h);
   }
-  function hit(A, B) {
-    var dx = B.cx - A.cx,
-      dy = B.cy - A.cy;
-    if (Math.hypot(dx, dy) > (Math.hypot(A.w, A.h) + Math.hypot(B.w, B.h)) / 2)
-      return;
-    var m = sat(A, B);
-    if (!m) return;
-    var mA = invM(A),
-      mB = invM(B),
-      iA = invI(A),
-      iB = invI(B),
-      tot = mA + mB;
-    if (!tot) return;
-    var n = m.n,
-      corr = (Math.max(m.d - 1, 0) * 0.6) / tot;
-    A.cx -= n[0] * corr * mA;
-    A.cy -= n[1] * corr * mA;
-    B.cx += n[0] * corr * mB;
-    B.cy += n[1] * corr * mB;
-    var rax = m.x - A.cx,
-      ray = m.y - A.cy,
-      rbx = m.x - B.cx,
-      rby = m.y - B.cy,
-      oA = A.om * RAD,
-      oB = B.om * RAD,
-      vx = B.vx - oB * rby - (A.vx - oA * ray),
-      vy = B.vy + oB * rbx - (A.vy + oA * rax),
-      vn = vx * n[0] + vy * n[1];
-    if (vn >= 0) return;
-    var e = vn < -150 ? 0.55 : 0,
-      rnA = rax * n[1] - ray * n[0],
-      rnB = rbx * n[1] - rby * n[0],
-      j = (-(1 + e) * vn) / (tot + rnA * rnA * iA + rnB * rnB * iB);
-    A.vx -= j * n[0] * mA;
-    A.vy -= j * n[1] * mA;
-    oA -= j * rnA * iA;
-    B.vx += j * n[0] * mB;
-    B.vy += j * n[1] * mB;
-    oB += j * rnB * iB;
-    vx = B.vx - oB * rby - (A.vx - oA * ray);
-    vy = B.vy + oB * rbx - (A.vy + oA * rax);
-    var tx = -n[1],
-      ty = n[0],
-      vt = vx * tx + vy * ty,
-      rtA = rax * ty - ray * tx,
-      rtB = rbx * ty - rby * tx,
-      jt = clamp(
-        -vt / (tot + rtA * rtA * iA + rtB * rtB * iB),
-        -0.35 * j,
-        0.35 * j,
-      );
-    A.vx -= jt * tx * mA;
-    A.vy -= jt * ty * mA;
-    oA -= jt * rtA * iA;
-    B.vx += jt * tx * mB;
-    B.vy += jt * ty * mB;
-    oB += jt * rtB * iB;
-    A.om = clamp(oA / RAD, -1500, 1500);
-    B.om = clamp(oB / RAD, -1500, 1500);
-    if (e > 0) {
-      var kk = Math.min(-vn * 0.003, 6);
-      if (!A.held) {
-        A.qvx += kk * Math.abs(n[0]);
-        A.qvy += kk * Math.abs(n[1]);
+
+  function collide(a, b) {
+    var dx = b.cx - a.cx;
+    var dy = b.cy - a.cy;
+    if (Math.hypot(dx, dy) > (Math.hypot(a.w, a.h) + Math.hypot(b.w, b.h)) / 2) return;
+    var contact = overlap(a, b);
+    if (!contact) return;
+
+    var invMassA = inverseMass(a);
+    var invMassB = inverseMass(b);
+    var invInertiaA = inverseInertia(a);
+    var invInertiaB = inverseInertia(b);
+    var invMass = invMassA + invMassB;
+    if (!invMass) return;
+    var normal = contact.n;
+    var push = (Math.max(contact.d - 1, 0) * 0.6) / invMass;
+    a.cx -= normal[0] * push * invMassA;
+    a.cy -= normal[1] * push * invMassA;
+    b.cx += normal[0] * push * invMassB;
+    b.cy += normal[1] * push * invMassB;
+
+    var armAx = contact.x - a.cx;
+    var armAy = contact.y - a.cy;
+    var armBx = contact.x - b.cx;
+    var armBy = contact.y - b.cy;
+    var spinA = a.om * RAD;
+    var spinB = b.om * RAD;
+    var vx = b.vx - spinB * armBy - (a.vx - spinA * armAy);
+    var vy = b.vy + spinB * armBx - (a.vy + spinA * armAx);
+    var normalSpeed = vx * normal[0] + vy * normal[1];
+    if (normalSpeed >= 0) return;
+
+    var bounce = normalSpeed < -150 ? 0.55 : 0;
+    var normalArmA = armAx * normal[1] - armAy * normal[0];
+    var normalArmB = armBx * normal[1] - armBy * normal[0];
+    var impulse =
+      (-(1 + bounce) * normalSpeed) /
+      (invMass + normalArmA * normalArmA * invInertiaA + normalArmB * normalArmB * invInertiaB);
+
+    a.vx -= impulse * normal[0] * invMassA;
+    a.vy -= impulse * normal[1] * invMassA;
+    spinA -= impulse * normalArmA * invInertiaA;
+    b.vx += impulse * normal[0] * invMassB;
+    b.vy += impulse * normal[1] * invMassB;
+    spinB += impulse * normalArmB * invInertiaB;
+    vx = b.vx - spinB * armBy - (a.vx - spinA * armAy);
+    vy = b.vy + spinB * armBx - (a.vy + spinA * armAx);
+
+    var tangentX = -normal[1];
+    var tangentY = normal[0];
+    var slideSpeed = vx * tangentX + vy * tangentY;
+    var tangentArmA = armAx * tangentY - armAy * tangentX;
+    var tangentArmB = armBx * tangentY - armBy * tangentX;
+    var friction = clamp(
+      -slideSpeed /
+        (invMass +
+          tangentArmA * tangentArmA * invInertiaA +
+          tangentArmB * tangentArmB * invInertiaB),
+      -0.35 * impulse,
+      0.35 * impulse
+    );
+
+    a.vx -= friction * tangentX * invMassA;
+    a.vy -= friction * tangentY * invMassA;
+    spinA -= friction * tangentArmA * invInertiaA;
+    b.vx += friction * tangentX * invMassB;
+    b.vy += friction * tangentY * invMassB;
+    spinB += friction * tangentArmB * invInertiaB;
+    a.om = clamp(spinA / RAD, -1500, 1500);
+    b.om = clamp(spinB / RAD, -1500, 1500);
+    if (bounce > 0) {
+      var kick = Math.min(-normalSpeed * 0.003, 6);
+      if (!a.held) {
+        a.qvx += kick * Math.abs(normal[0]);
+        a.qvy += kick * Math.abs(normal[1]);
       }
-      if (!B.held) {
-        B.qvx += kk * Math.abs(n[0]);
-        B.qvy += kk * Math.abs(n[1]);
+      if (!b.held) {
+        b.qvx += kick * Math.abs(normal[0]);
+        b.qvy += kick * Math.abs(normal[1]);
       }
     }
   }
 
-  function circ(r) {
-    var a = [],
-      i;
-    for (i = 0; i < 32; i++)
-      a.push([
-        r * Math.cos((i * Math.PI) / 16),
-        r * Math.sin((i * Math.PI) / 16),
-      ]);
-    return a;
+  function circlePoints(radius) {
+    var points = [];
+    var i;
+    for (i = 0; i < 32; i++) {
+      points.push([radius * Math.cos((i * Math.PI) / 16), radius * Math.sin((i * Math.PI) / 16)]);
+    }
+    return points;
   }
-  function virt(el) {
-    var ic = el.querySelector(".sico"),
-      img = ic || el,
-      w = img.offsetWidth,
-      h = img.offsetHeight;
+
+  function restingBody(el) {
+    var icon = el.querySelector(".sico");
+    var img = icon || el;
+    var w = img.offsetWidth;
+    var h = img.offsetHeight;
     if (!w || !h) return null;
-    var r = img.getBoundingClientRect();
+    var box = img.getBoundingClientRect();
     return {
-      cx: r.left + r.width / 2,
-      cy: r.top + r.height / 2,
+      cx: box.left + box.width / 2,
+      cy: box.top + box.height / 2,
       w: w,
       h: h,
-      hp: ic
-        ? circ(Math.max(w, h) / 2)
+      hp: icon
+        ? circlePoints(Math.max(w, h) / 2)
         : [
             [-w / 2, -h / 2],
             [w / 2, -h / 2],
@@ -569,190 +649,230 @@
       held: null,
     };
   }
+
   function restingOk(el) {
-    var p = el._p,
-      t = el.style.transform;
-    if (p && (p.free || p.ret)) return false;
+    var body = el._p;
+    var transform = el.style.transform;
+    if (body && (body.free || body.ret)) return false;
     if (drag && drag.P && drag.P.el === el) return false;
-    if (t && t !== "none") return false;
+    if (transform && transform !== "none") return false;
     return !!el.closest(".view.on");
   }
-  function wake(el) {
-    var P = (el._p = measure(el));
-    P.free = true;
-    P.cx = P.hx;
-    P.cy = P.hy;
-    P.vx = P.vy = P.om = P.th = P.age = P.restT = 0;
-    P.qx = P.qy = P.qvx = P.qvy = 0;
-    P.held = null;
-    el.style.transformOrigin = P.ox + "px " + P.oy + "px";
+
+  function wakeUp(el) {
+    var body = (el._p = measure(el));
+    body.free = true;
+    body.cx = body.hx;
+    body.cy = body.hy;
+    body.vx = body.vy = body.om = body.th = body.age = body.restT = 0;
+    body.qx = body.qy = body.qvx = body.qvy = 0;
+    body.held = null;
+    el.style.transformOrigin = body.ox + "px " + body.oy + "px";
     el.classList.add("thr-free");
-    var v = view(P);
-    if (v) v.classList.add("thr");
-    bodies.push(P);
-    run();
-    return P;
+    var page = viewOf(body);
+    if (page) page.classList.add("thr");
+    bodies.push(body);
+    startLoop();
+    return body;
   }
-  function wakeHits(A) {
-    for (var t = 0; t < targets.length; t++) {
-      var el = targets[t];
-      if (el === A.el || !restingOk(el)) continue;
-      var V = virt(el);
-      if (!V) continue;
+
+  function wakeHits(body) {
+    for (var i = 0; i < targets.length; i++) {
+      var el = targets[i];
+      if (el === body.el || !restingOk(el)) continue;
+      var resting = restingBody(el);
+      if (!resting) continue;
       if (
-        Math.hypot(V.cx - A.cx, V.cy - A.cy) >
-          (Math.hypot(V.w, V.h) + Math.hypot(A.w, A.h)) / 2 ||
-        !sat(A, V)
-      )
+        Math.hypot(resting.cx - body.cx, resting.cy - body.cy) >
+          (Math.hypot(resting.w, resting.h) + Math.hypot(body.w, body.h)) / 2 ||
+        !overlap(body, resting)
+      ) {
         continue;
-      hit(A, wake(el));
+      }
+
+      collide(body, wakeUp(el));
     }
   }
 
   function logoHits() {
-    var f = window.__logoBody;
-    if (!f) return;
+    var getLogo = window.__logoBody;
+    if (!getLogo) return;
     for (var i = 0; i < bodies.length; i++) {
-      var L = f();
-      if (!L) return;
-      if (L.virtual) {
+      var logo = getLogo();
+      if (!logo) return;
+      if (logo.virtual) {
         if (
-          Math.hypot(L.cx - bodies[i].cx, L.cy - bodies[i].cy) >
-            (Math.hypot(L.w, L.h) + Math.hypot(bodies[i].w, bodies[i].h)) / 2 ||
-          !sat(bodies[i], L)
-        )
+          Math.hypot(logo.cx - bodies[i].cx, logo.cy - bodies[i].cy) >
+            (Math.hypot(logo.w, logo.h) + Math.hypot(bodies[i].w, bodies[i].h)) / 2 ||
+          !overlap(bodies[i], logo)
+        ) {
           continue;
+        }
       }
-      hit(bodies[i], L);
+
+      collide(bodies[i], logo);
     }
   }
 
-  function pin(poly, x, y, tol) {
-    var cx = 0,
-      cy = 0,
-      i,
-      n = poly.length;
-    for (i = 0; i < n; i++) {
-      cx += poly[i][0];
-      cy += poly[i][1];
+  function pointInside(poly, x, y, slack) {
+    var centreX = 0;
+    var centreY = 0;
+    var i;
+    var count = poly.length;
+
+    for (i = 0; i < count; i++) {
+      centreX += poly[i][0];
+      centreY += poly[i][1];
     }
-    cx /= n;
-    cy /= n;
-    for (i = 0; i < n; i++) {
-      var j = (i + 1) % n,
-        ex = poly[j][0] - poly[i][0],
-        ey = poly[j][1] - poly[i][1],
-        l = Math.hypot(ex, ey) || 1,
-        nx = ey / l,
-        ny = -ex / l;
-      if (nx * (poly[i][0] - cx) + ny * (poly[i][1] - cy) < 0) {
+    centreX /= count;
+    centreY /= count;
+    for (i = 0; i < count; i++) {
+      var next = (i + 1) % count;
+      var edgeX = poly[next][0] - poly[i][0];
+      var edgeY = poly[next][1] - poly[i][1];
+      var len = Math.hypot(edgeX, edgeY) || 1;
+      var nx = edgeY / len;
+      var ny = -edgeX / len;
+
+      if (nx * (poly[i][0] - centreX) + ny * (poly[i][1] - centreY) < 0) {
         nx = -nx;
         ny = -ny;
       }
-      if (nx * (x - poly[i][0]) + ny * (y - poly[i][1]) > tol) return false;
+      if (nx * (x - poly[i][0]) + ny * (y - poly[i][1]) > slack) return false;
     }
+
     return true;
   }
-  function hitStatic(A, S) {
+
+  function collideStatic(body, obstacle) {
     if (
-      Math.hypot(S.cx - A.cx, S.cy - A.cy) >
-      (Math.hypot(A.w, A.h) + Math.hypot(S.w, S.h)) / 2
-    )
+      Math.hypot(obstacle.cx - body.cx, obstacle.cy - body.cy) >
+      (Math.hypot(body.w, body.h) + Math.hypot(obstacle.w, obstacle.h)) / 2
+    ) {
       return;
-    var m = sat(A, S);
-    if (!m) return;
-    var n0 = m.n[0],
-      n1 = m.n[1],
-      mA = invM(A) || 1 / (A.w * A.h),
-      iA = invI(A) || 12 / ((A.w * A.w + A.h * A.h) * A.w * A.h);
-    var corr = Math.max(m.d - 0.5, 0) * 0.9;
-    A.cx -= n0 * corr;
-    A.cy -= n1 * corr;
-    var pa = wpoly(A),
-      sp = wpoly(S),
-      pts = [],
-      i,
-      it;
-    for (i = 0; i < pa.length; i++)
-      if (pin(sp, pa[i][0], pa[i][1], 2)) pts.push(pa[i]);
-    if (!pts.length) pts.push([m.x, m.y]);
-    for (it = 0; it < 4; it++)
-      for (i = 0; i < pts.length; i++) {
-        var rx = pts[i][0] - A.cx,
-          ry = pts[i][1] - A.cy,
-          oA = A.om * RAD,
-          vcx = A.vx - oA * ry,
-          vcy = A.vy + oA * rx,
-          vn = -(vcx * n0 + vcy * n1);
-        if (vn >= 0) continue;
-        var e = it === 0 && vn < -150 ? 0.55 : 0,
-          rn = rx * n1 - ry * n0,
-          j = (-(1 + e) * vn) / (mA + rn * rn * iA);
-        A.vx -= j * n0 * mA;
-        A.vy -= j * n1 * mA;
-        oA -= j * rn * iA;
-        vcx = A.vx - oA * ry;
-        vcy = A.vy + oA * rx;
-        var tx = -n1,
-          ty = n0,
-          vt = -(vcx * tx + vcy * ty),
-          rt = rx * ty - ry * tx,
-          jt = clamp(-vt / (mA + rt * rt * iA), -0.45 * j, 0.45 * j);
-        A.vx -= jt * tx * mA;
-        A.vy -= jt * ty * mA;
-        oA -= jt * rt * iA;
-        A.om = clamp(oA / RAD, -1500, 1500);
-        if (it === 0 && vn < -60) {
-          var kk = Math.min(-vn * 0.003, 6);
-          A.qvx += kk * Math.abs(n0);
-          A.qvy += kk * Math.abs(n1);
+    }
+
+    var contact = overlap(body, obstacle);
+    if (!contact) return;
+
+    var normalX = contact.n[0];
+    var normalY = contact.n[1];
+    var invMass = inverseMass(body) || 1 / (body.w * body.h);
+    var invInertia =
+      inverseInertia(body) || 12 / ((body.w * body.w + body.h * body.h) * body.w * body.h);
+    var push = Math.max(contact.d - 0.5, 0) * 0.9;
+
+    body.cx -= normalX * push;
+    body.cy -= normalY * push;
+
+    var poly = worldPolygon(body);
+    var obstaclePoly = worldPolygon(obstacle);
+    var points = [];
+    var i, pass;
+
+    for (i = 0; i < poly.length; i++) {
+      if (pointInside(obstaclePoly, poly[i][0], poly[i][1], 2)) points.push(poly[i]);
+    }
+    if (!points.length) points.push([contact.x, contact.y]);
+    for (pass = 0; pass < 4; pass++) {
+      for (i = 0; i < points.length; i++) {
+        var armX = points[i][0] - body.cx;
+        var armY = points[i][1] - body.cy;
+        var spin = body.om * RAD;
+        var contactVx = body.vx - spin * armY;
+        var contactVy = body.vy + spin * armX;
+        var normalSpeed = -(contactVx * normalX + contactVy * normalY);
+
+        if (normalSpeed >= 0) continue;
+
+        var bounce = pass === 0 && normalSpeed < -150 ? 0.55 : 0;
+        var normalArm = armX * normalY - armY * normalX;
+        var impulse =
+          (-(1 + bounce) * normalSpeed) / (invMass + normalArm * normalArm * invInertia);
+
+        body.vx -= impulse * normalX * invMass;
+        body.vy -= impulse * normalY * invMass;
+        spin -= impulse * normalArm * invInertia;
+        contactVx = body.vx - spin * armY;
+        contactVy = body.vy + spin * armX;
+
+        var tangentX = -normalY;
+        var tangentY = normalX;
+        var slideSpeed = -(contactVx * tangentX + contactVy * tangentY);
+        var tangentArm = armX * tangentY - armY * tangentX;
+        var friction = clamp(
+          -slideSpeed / (invMass + tangentArm * tangentArm * invInertia),
+          -0.45 * impulse,
+          0.45 * impulse
+        );
+
+        body.vx -= friction * tangentX * invMass;
+        body.vy -= friction * tangentY * invMass;
+        spin -= friction * tangentArm * invInertia;
+        body.om = clamp(spin / RAD, -1500, 1500);
+        if (pass === 0 && normalSpeed < -60) {
+          var kick = Math.min(-normalSpeed * 0.003, 6);
+          body.qvx += kick * Math.abs(normalX);
+          body.qvy += kick * Math.abs(normalY);
         }
       }
-    if (n1 > 0.6 && Math.hypot(A.vx, A.vy) < 150) {
-      A.om *= 0.9;
-      A.vx *= 0.985;
+    }
+
+    if (normalY > 0.6 && Math.hypot(body.vx, body.vy) < 150) {
+      body.om *= 0.9;
+      body.vx *= 0.985;
     }
   }
-  function rr(w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
-    if (r < 1)
+
+  function roundedRect(w, h, radius) {
+    radius = Math.min(radius, w / 2, h / 2);
+    if (radius < 1) {
       return [
         [-w / 2, -h / 2],
         [w / 2, -h / 2],
         [w / 2, h / 2],
         [-w / 2, h / 2],
       ];
-    var a = [],
-      cs = [
-        [w / 2 - r, -h / 2 + r, -90],
-        [w / 2 - r, h / 2 - r, 0],
-        [-w / 2 + r, h / 2 - r, 90],
-        [-w / 2 + r, -h / 2 + r, 180],
-      ],
-      i,
-      k;
-    for (i = 0; i < 4; i++)
-      for (k = 0; k <= 6; k++) {
-        var t = (cs[i][2] + k * 15) * RAD;
-        a.push([cs[i][0] + r * Math.cos(t), cs[i][1] + r * Math.sin(t)]);
+    }
+
+    var points = [];
+    var corners = [
+      [w / 2 - radius, -h / 2 + radius, -90],
+      [w / 2 - radius, h / 2 - radius, 0],
+      [-w / 2 + radius, h / 2 - radius, 90],
+      [-w / 2 + radius, -h / 2 + radius, 180],
+    ];
+    var i, step;
+
+    for (i = 0; i < 4; i++) {
+      for (step = 0; step <= 6; step++) {
+        var rad = (corners[i][2] + step * 15) * RAD;
+        points.push([
+          corners[i][0] + radius * Math.cos(rad),
+          corners[i][1] + radius * Math.sin(rad),
+        ]);
       }
-    return a;
+    }
+
+    return points;
   }
+
   function radiusOf(el, w, h) {
-    var s = getComputedStyle(el).borderTopLeftRadius || "0",
-      v = parseFloat(s) || 0;
-    if (s.indexOf("%") > -1) v = (v / 100) * Math.min(w, h);
-    return v;
+    var css = getComputedStyle(el).borderTopLeftRadius || "0";
+    var radius = parseFloat(css) || 0;
+    if (css.indexOf("%") > -1) radius = (radius / 100) * Math.min(w, h);
+    return radius;
   }
-  function sbody(r, rad) {
-    var w = r.width,
-      h = r.height;
+
+  function staticBody(rect, radius) {
+    var w = rect.width;
+    var h = rect.height;
     return {
-      cx: r.left + w / 2,
-      cy: r.top + h / 2,
+      cx: rect.left + w / 2,
+      cy: rect.top + h / 2,
       w: w,
       h: h,
-      hp: rr(w, h, rad || 0),
+      hp: roundedRect(w, h, radius || 0),
       th: 0,
       om: 0,
       vx: 0,
@@ -764,149 +884,194 @@
       held: true,
     };
   }
+
+  // everything on the page the thrown logo can bounce off
   function obstacles() {
-    var out = [],
-      i,
-      j,
-      els,
-      rg = document.createRange(),
-      skip = ".rule,.chips,#socials,.mosaic,.veil,#logo,.form";
-    // the logo never leaves the screen, so nothing well outside it can be hit
-    function off(r) {
-      return r.bottom < -200 || r.top > innerHeight + 200;
+    var out = [];
+    var i, j, els;
+    var range = document.createRange();
+    var skip = ".rule,.chips,#socials,.mosaic,.veil,#logo,.form";
+
+    // the logo never leaves the screen
+    function offScreen(box) {
+      return box.bottom < -200 || box.top > innerHeight + 200;
     }
+
     els = [].slice.call(
       document.querySelectorAll(
-        ".view.on :is(h1,h2,h3,h4,p,li,label,summary,small,figcaption):not(.mx-card *),#pill .navlink",
-      ),
+        ".view.on :is(h1,h2,h3,h4,p,li,label,summary,small,figcaption):not(.mx-card *),#pill .navlink"
+      )
     );
-    // of the Index's many cards, only the ones on screen
+
+    // the Index has a lot of cards, so only take the ones on screen
     var cards = document.querySelectorAll(".view.on .mx-card");
     for (i = 0; i < cards.length; i++) {
-      var cr = cards[i].getBoundingClientRect();
-      if (!cr.height || cr.bottom < -200) continue;
-      if (off(cr)) break;
-      els.push.apply(els, cards[i].querySelectorAll("h1,h2,h3,h4,p,li,label,summary,small,figcaption"));
+      var cardBox = cards[i].getBoundingClientRect();
+      if (!cardBox.height || cardBox.bottom < -200) continue;
+      if (offScreen(cardBox)) break;
+      els.push.apply(
+        els,
+        cards[i].querySelectorAll("h1,h2,h3,h4,p,li,label,summary,small,figcaption")
+      );
     }
+
     for (i = 0; i < els.length; i++) {
       if (els[i].parentElement.closest(skip)) continue;
-      rg.selectNodeContents(els[i]);
-      var rs = rg.getClientRects();
-      for (j = 0; j < rs.length; j++)
-        if (rs[j].width > 2 && rs[j].height > 2 && !off(rs[j]))
-          out.push(sbody(rs[j], Math.min(rs[j].height / 2, 12)));
+      range.selectNodeContents(els[i]);
+      var rects = range.getClientRects();
+      for (j = 0; j < rects.length; j++) {
+        if (rects[j].width > 2 && rects[j].height > 2 && !offScreen(rects[j])) {
+          out.push(staticBody(rects[j], Math.min(rects[j].height / 2, 12)));
+        }
+      }
     }
+
     els = document.querySelectorAll(
-      ".view.on .form,.view.on .btn,.view.on .badge,.view.on .field,.view.on .nt,.view.on .sub,#pill",
+      ".view.on .form,.view.on .btn,.view.on .badge,.view.on .field,.view.on .nt,.view.on .sub,#pill"
     );
     for (i = 0; i < els.length; i++) {
       if (els[i].parentElement.closest(skip)) continue;
-      var r = els[i].getBoundingClientRect();
-      if (r.width > 2 && r.height > 2 && !off(r))
-        out.push(sbody(r, radiusOf(els[i], r.width, r.height)));
-    }
-    for (i = 0; i < targets.length; i++) {
-      if (!restingOk(targets[i])) continue;
-      var V = virt(targets[i]);
-      if (V) {
-        V.held = true;
-        if (!targets[i].querySelector(".sico"))
-          V.hp = rr(V.w, V.h, radiusOf(targets[i], V.w, V.h));
-        out.push(V);
+      var box = els[i].getBoundingClientRect();
+      if (box.width > 2 && box.height > 2 && !offScreen(box)) {
+        out.push(staticBody(box, radiusOf(els[i], box.width, box.height)));
       }
     }
+
+    for (i = 0; i < targets.length; i++) {
+      if (!restingOk(targets[i])) continue;
+      var resting = restingBody(targets[i]);
+      if (resting) {
+        resting.held = true;
+        if (!targets[i].querySelector(".sico")) {
+          resting.hp = roundedRect(
+            resting.w,
+            resting.h,
+            radiusOf(targets[i], resting.w, resting.h)
+          );
+        }
+
+        out.push(resting);
+      }
+    }
+
     return out;
   }
-  // the page hardly changes from one frame to the next: look for obstacles again after a scroll, a page change, or 150 ms
-  var obs = null,
-    obsKey = "",
-    obsAt = 0;
+
+  // finding obstacles is slow: only redo it after a scroll, a page change or 150 ms
+  var cachedObstacles = null;
+  var cacheKey = "";
+  var cachedAt = 0;
+
   function obstaclesNow() {
-    var now = performance.now(),
-      key = pageYOffset + "|" + innerWidth + "|" + innerHeight + "|" + bodies.length + "|" + location.pathname;
-    if (!obs || key !== obsKey || now - obsAt > 150) {
-      obs = obstacles();
-      obsKey = key;
-      obsAt = now;
+    var now = performance.now();
+    var key =
+      pageYOffset +
+      "|" +
+      innerWidth +
+      "|" +
+      innerHeight +
+      "|" +
+      bodies.length +
+      "|" +
+      location.pathname;
+    if (!cachedObstacles || key !== cacheKey || now - cachedAt > 150) {
+      cachedObstacles = obstacles();
+      cacheKey = key;
+      cachedAt = now;
     }
-    return obs;
+
+    return cachedObstacles;
   }
+
   function collideAll() {
-    var L = window.__logoBody && window.__logoBody();
-    if (L && L.virtual) L = null;
-    if (!bodies.length && !L) return;
-    var S = L && L.mode === "nav" ? obstaclesNow() : null;
-    for (var it = 0; it < 2; it++) {
-      for (var i = 0; i < bodies.length; i++)
-        for (var k = i + 1; k < bodies.length; k++) {
-          if (
-            view(bodies[i]) !== view(bodies[k]) ||
-            (bodies[i].vort && bodies[k].vort)
-          )
+    var logo = window.__logoBody && window.__logoBody();
+    if (logo && logo.virtual) logo = null;
+    if (!bodies.length && !logo) return;
+    var solids = logo && logo.mode === "nav" ? obstaclesNow() : null;
+    for (var pass = 0; pass < 2; pass++) {
+      for (var i = 0; i < bodies.length; i++) {
+        for (var j = i + 1; j < bodies.length; j++) {
+          if (viewOf(bodies[i]) !== viewOf(bodies[j]) || (bodies[i].vort && bodies[j].vort)) {
             continue;
-          hit(bodies[i], bodies[k]);
+          }
+          collide(bodies[i], bodies[j]);
         }
+      }
+
       logoHits();
-      if (L && L.mode === "hero") wakeHits(L);
-      if (S) for (var q = 0; q < S.length; q++) hitStatic(L, S[q]);
+      if (logo && logo.mode === "hero") wakeHits(logo);
+      if (solids) {
+        for (var s = 0; s < solids.length; s++) collideStatic(logo, solids[s]);
+      }
     }
+
     bodies.forEach(draw);
     if (window.__logoDraw) window.__logoDraw();
   }
+
   window.__logoMoved = function () {
     if (!raf) {
       collideAll();
-      if (bodies.length) run();
+      if (bodies.length) startLoop();
     }
   };
-  function tick(t) {
-    var frame = Math.min((t - last) / 1000, 0.05) || 0.016;
-    last = t;
+
+  function tick(now) {
+    var frame = Math.min((now - last) / 1000, 0.05) || 0.016;
+    last = now;
     for (var i = bodies.length - 1; i >= 0; i--) {
-      var P = bodies[i];
-      if (P.held) {
-        hold(P, frame);
-      } else if (fly(P, Math.min(frame, 0.033))) goHome(P);
+      var body = bodies[i];
+      if (body.held) {
+        holdStep(body, frame);
+      } else if (flyStep(body, Math.min(frame, 0.033))) {
+        goHome(body);
+      }
     }
+
     collideAll();
     raf = bodies.length ? requestAnimationFrame(tick) : 0;
   }
-  function run() {
+
+  function startLoop() {
     if (!raf) {
       last = performance.now();
       raf = requestAnimationFrame(tick);
     }
   }
+
   function measure(el) {
-    var img = el.querySelector(".sico") || el,
-      w = img.offsetWidth,
-      h = img.offsetHeight,
-      ox = img === el ? w / 2 : img.offsetLeft + w / 2,
-      oy = img === el ? h / 2 : img.offsetTop + h / 2;
+    var img = el.querySelector(".sico") || el;
+    var w = img.offsetWidth;
+    var h = img.offsetHeight;
+    var originX = img === el ? w / 2 : img.offsetLeft + w / 2;
+    var originY = img === el ? h / 2 : img.offsetTop + h / 2;
+
     el.style.transition = "none";
     el.style.transform = "none";
-    var r = el.getBoundingClientRect();
+    var box = el.getBoundingClientRect();
     return {
       el: el,
       w: w,
       h: h,
-      hx: r.left + ox,
-      hy: r.top + oy,
-      ox: ox,
-      oy: oy,
+      hx: box.left + originX,
+      hy: box.top + originY,
+      ox: originX,
+      oy: originY,
       hp: el.querySelector(".sico")
-        ? (function (r) {
-            var a = [],
-              i;
-            for (i = 0; i < 32; i++)
-              a.push([
-                r * Math.cos((i * Math.PI) / 16),
-                r * Math.sin((i * Math.PI) / 16),
+        ? (function (radius) {
+            var points = [];
+            var i;
+            for (i = 0; i < 32; i++) {
+              points.push([
+                radius * Math.cos((i * Math.PI) / 16),
+                radius * Math.sin((i * Math.PI) / 16),
               ]);
-            return a;
+            }
+
+            return points;
           })(Math.max(w, h) / 2)
         : el.classList.contains("nt") || el.classList.contains("rule")
-          ? rr(w, h, radiusOf(el, w, h))
+          ? roundedRect(w, h, radiusOf(el, w, h))
           : [
               [-w / 2, -h / 2],
               [w / 2, -h / 2],
@@ -931,178 +1096,211 @@
       sup: false,
     };
   }
+
+  /* ---- Dragging ---- */
+
   // album art can't be grabbed on phones and tablets
-  function noGrab(e) {
-    return (e && e.pointerType === "touch") || !!(window.matchMedia && window.FURREST_MOBILE_MQ && matchMedia(window.FURREST_MOBILE_MQ).matches);
+  function grabBlocked(e) {
+    return (
+      (e && e.pointerType === "touch") ||
+      !!(
+        window.matchMedia &&
+        window.FURREST_MOBILE_MQ &&
+        matchMedia(window.FURREST_MOBILE_MQ).matches
+      )
+    );
   }
-  function down(e) {
+
+  function onDown(e) {
     var el = e.currentTarget;
     if (e.pointerType === "touch" && el.classList.contains("rule")) return;
 
-    if (noGrab(e) || document.querySelector("dialog[open]") || window.__lowfx() || e.button > 0 || drag || (window.__reqPopOpen && window.__reqPopOpen())) return;
+    if (
+      grabBlocked(e) ||
+      document.querySelector("dialog[open]") ||
+      window.__lowfx() ||
+      e.button > 0 ||
+      drag ||
+      (window.__reqPopOpen && window.__reqPopOpen())
+    ) {
+      return;
+    }
+
     if (window.__logoHeld && window.__logoHeld()) return;
     el.style.zIndex = window.__zTop = (window.__zTop || 1) + 1;
-    var P = el._p;
-    if (P && P.ret) return;
-    if (P && P.free) {
-      var r = el.getBoundingClientRect();
-      P.vx = P.vy = P.om = 0;
-      P.age = 0;
-      P.restT = 0;
-      var sx = e.clientX - P.cx,
-        sy = e.clientY - P.cy,
-        a = -P.th * RAD,
-        c = Math.cos(a),
-        s = Math.sin(a);
-      P.held = {
-        gx: c * sx - s * sy,
-        gy: s * sx + c * sy,
+    var body = el._p;
+    if (body && body.ret) return;
+    if (body && body.free) {
+      var box = el.getBoundingClientRect();
+      body.vx = body.vy = body.om = 0;
+      body.age = 0;
+      body.restT = 0;
+
+      var offX = e.clientX - body.cx;
+      var offY = e.clientY - body.cy;
+      var rad = -body.th * RAD;
+      var cos = Math.cos(rad);
+      var sin = Math.sin(rad);
+
+      body.held = {
+        gx: cos * offX - sin * offY,
+        gy: sin * offX + cos * offY,
         px: e.clientX,
         py: e.clientY,
         sx: e.clientX,
         sy: e.clientY,
         moved: false,
       };
-      drag = { P: P, id: e.pointerId, sx: e.clientX, sy: e.clientY };
+
+      drag = { P: body, id: e.pointerId, sx: e.clientX, sy: e.clientY };
       root.classList.add("lg");
-      run();
+      startLoop();
     } else {
-      P = el._p = measure(el);
-      el.style.transformOrigin = P.ox + "px " + P.oy + "px";
+      body = el._p = measure(el);
+      el.style.transformOrigin = body.ox + "px " + body.oy + "px";
       drag = {
-        P: P,
+        P: body,
         id: e.pointerId,
         sx: e.clientX,
         sy: e.clientY,
         moved: false,
       };
     }
+
     try {
       el.setPointerCapture(e.pointerId);
     } catch (_) {}
   }
+
   window.addEventListener("pointermove", function (e) {
     if (!drag || e.pointerId !== drag.id) return;
-    var P = drag.P;
-    if (P.free) {
-      var h = P.held;
-      h.px = e.clientX;
-      h.py = e.clientY;
-      if (!h.moved && Math.hypot(e.clientX - h.sx, e.clientY - h.sy) > 6) {
-        h.moved = true;
-        noNav(P.el);
+    var body = drag.P;
+    if (body.free) {
+      var grab = body.held;
+      grab.px = e.clientX;
+      grab.py = e.clientY;
+      if (!grab.moved && Math.hypot(e.clientX - grab.sx, e.clientY - grab.sy) > 6) {
+        grab.moved = true;
+        disableLink(body.el);
       }
       return;
     }
-    var dx = e.clientX - drag.sx,
-      dy = e.clientY - drag.sy,
-      d = Math.hypot(dx, dy);
-    if (d < 6 && !drag.moved) return;
+
+    var dx = e.clientX - drag.sx;
+    var dy = e.clientY - drag.sy;
+    var dist = Math.hypot(dx, dy);
+    if (dist < 6 && !drag.moved) return;
     drag.moved = true;
-    noNav(P.el);
+    disableLink(body.el);
     root.classList.add("lg");
-    if (d < UNLOCK) {
-      var ang = Math.atan2(dy, dx),
-        s = d / UNLOCK;
-      drag.ang = ang;
-      if (P.tile && P.el.classList.contains("tdrag")) {
-        P.el.style.setProperty("--tp", ((P.ta || 0.78) * (1 - s)).toFixed(3));
-        P.el.style.setProperty("--tq", s.toFixed(3));
+    if (dist < UNLOCK) {
+      var angle = Math.atan2(dy, dx);
+      var pull = dist / UNLOCK;
+      drag.ang = angle;
+      if (body.tile && body.el.classList.contains("tdrag")) {
+        body.el.style.setProperty("--tp", ((body.ta || 0.78) * (1 - pull)).toFixed(3));
+        body.el.style.setProperty("--tq", pull.toFixed(3));
       }
-      P.el.style.transform =
+      body.el.style.transform =
         "translate(" +
         dx * 0.5 +
         "px," +
         dy * 0.5 +
         "px) rotate(" +
-        ang +
+        angle +
         "rad) scale(" +
-        (1 + s * 0.55) +
+        (1 + pull * 0.55) +
         "," +
-        (1 - s * 0.25) +
+        (1 - pull * 0.25) +
         ") rotate(" +
-        -ang +
+        -angle +
         "rad)";
+
       return;
     }
 
-    window.__sfx && window.__sfx("pop");
-    P.free = true;
-    P.cx = P.hx + dx * 0.5;
-    P.cy = P.hy + dy * 0.5;
-    P.vx = P.vy = P.om = P.th = P.age = P.restT = 0;
-    P.qx = P.qy = P.qvx = P.qvy = 0;
-    P.held = {
-      gx: drag.sx - P.hx,
-      gy: drag.sy - P.hy,
+    if (window.__sfx) window.__sfx("pop");
+    body.free = true;
+    body.cx = body.hx + dx * 0.5;
+    body.cy = body.hy + dy * 0.5;
+    body.vx = body.vy = body.om = body.th = body.age = body.restT = 0;
+    body.qx = body.qy = body.qvx = body.qvy = 0;
+    body.held = {
+      gx: drag.sx - body.hx,
+      gy: drag.sy - body.hy,
       px: e.clientX,
       py: e.clientY,
       sx: e.clientX,
       sy: e.clientY,
       moved: true,
     };
-    P.el.classList.add("thr-free");
-    var v = view(P);
-    if (v) v.classList.add("thr");
-    bodies.push(P);
-    run();
-    if (P.tile) {
-      lift(P);
-      P.el.style.zIndex = window.__zTop = (window.__zTop || 1) + 1;
-      if (!P.el.classList.contains("tdrag")) {
-        P.el.classList.add("tdrag");
+
+    body.el.classList.add("thr-free");
+    var page = viewOf(body);
+    if (page) page.classList.add("thr");
+    bodies.push(body);
+    startLoop();
+    if (body.tile) {
+      lift(body);
+      body.el.style.zIndex = window.__zTop = (window.__zTop || 1) + 1;
+      if (!body.el.classList.contains("tdrag")) {
+        body.el.classList.add("tdrag");
       }
-      P.el.style.setProperty("--tp", "0");
-      P.el.style.setProperty("--tq", "1");
-      P.liftT = performance.now() - 1800;
+      body.el.style.setProperty("--tp", "0");
+      body.el.style.setProperty("--tq", "1");
+      body.liftT = performance.now() - 1800;
     }
   });
-  function up(e) {
+
+  function onUp(e) {
     if (!drag || e.pointerId !== drag.id) return;
-    var P = drag.P,
-      moved = drag.moved,
-      drag_ang = drag.ang || 0;
+
+    var body = drag.P;
+    var moved = drag.moved;
+    var dragAngle = drag.ang || 0;
+
     drag = null;
     root.classList.remove("lg");
-    if (moved || (P.held && P.held.moved)) {
-      P.sup = true;
+    if (moved || (body.held && body.held.moved)) {
+      body.sup = true;
       setTimeout(function () {
-        P.sup = false;
-        reNav(P.el);
+        body.sup = false;
+        restoreLink(body.el);
       }, 500);
     }
-    if (!P.free) {
-      var el = P.el;
+
+    if (!body.free) {
+      var el = body.el;
       el.style.transition = "transform .5s cubic-bezier(.3,1.6,.5,1)";
-      var an = drag_ang;
+      var angle = dragAngle;
       el.style.transform =
-        "translate(0px,0px) rotate(" +
-        an +
-        "rad) scale(1,1) rotate(" +
-        -an +
-        "rad)";
-      if (P.tile && el.classList.contains("tdrag")) {
+        "translate(0px,0px) rotate(" + angle + "rad) scale(1,1) rotate(" + -angle + "rad)";
+      if (body.tile && el.classList.contains("tdrag")) {
         el.classList.add("tdret");
-        el.style.setProperty("--tp", (P.ta || 0.78).toFixed(3));
+        el.style.setProperty("--tp", (body.ta || 0.78).toFixed(3));
         el.style.setProperty("--tq", "0");
       }
+
       setTimeout(function () {
-        if (!P.free) cleanup(P, P.tile && el.classList.contains("tdrag"));
+        if (!body.free) cleanup(body, body.tile && el.classList.contains("tdrag"));
       }, 540);
       return;
     }
-    var h = P.held;
-    P.held = null;
-    if (h && h.moved) {
-      window.__sfx && window.__sfx("throw", Math.hypot(P.vx, P.vy));
-      var k = Math.min(1, 3600 / (Math.hypot(P.vx, P.vy) || 1));
-      P.vx *= k;
-      P.vy *= k;
-      P.om = clamp(P.om, -1500, 1500);
+
+    var grab = body.held;
+    body.held = null;
+    if (grab && grab.moved) {
+      if (window.__sfx) window.__sfx("throw", Math.hypot(body.vx, body.vy));
+      var limit = Math.min(1, 3600 / (Math.hypot(body.vx, body.vy) || 1));
+      body.vx *= limit;
+      body.vy *= limit;
+      body.om = clamp(body.om, -1500, 1500);
     }
   }
-  window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", up);
+
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp);
+
   function resetAll() {
     cancelAnimationFrame(raf);
     raf = 0;
@@ -1115,204 +1313,223 @@
         el._p = null;
       }
     });
+
     document.querySelectorAll("#mosaic .mtile").forEach(function (el) {
       if (el._p) {
         cleanup(el._p, true);
         el._p = null;
       }
     });
-    document.querySelectorAll("#mosaic .mclone").forEach(function (c) {
-      c.remove();
+
+    document.querySelectorAll("#mosaic .mclone").forEach(function (clone) {
+      clone.remove();
     });
-    document.querySelectorAll(".view.thr").forEach(function (v) {
-      v.classList.remove("thr");
+    document.querySelectorAll(".view.thr").forEach(function (page) {
+      page.classList.remove("thr");
     });
     if (window.__wpUpdate) window.__wpUpdate();
   }
+
   window.addEventListener("hashchange", resetAll);
   window.addEventListener("resize", resetAll);
 
   window.addEventListener("fxlow", function () {
-    var els = targets.concat(
-      [].slice.call(document.querySelectorAll("#mosaic .mtile")),
-    );
+    var els = targets.concat([].slice.call(document.querySelectorAll("#mosaic .mtile")));
     resetAll();
     els.forEach(function (el) {
       el.style.transition = "none";
-      el.getAnimations &&
-        el.getAnimations().forEach(function (a) {
-          a.cancel();
+      if (el.getAnimations) {
+        el.getAnimations().forEach(function (anim) {
+          anim.cancel();
         });
+      }
     });
+
     void document.body.offsetWidth;
     els.forEach(function (el) {
       el.style.transition = "";
     });
   });
-  document
-    .querySelectorAll("#socials a.card,.rule,.chips .nt")
-    .forEach(function (el) {
-      if (el.classList.contains("rule") && matchMedia("(hover: none) and (pointer: coarse)").matches) return;
-      targets.push(el);
-      el.classList.add("thr-t");
-      el.addEventListener("pointerdown", down);
-      el.addEventListener("dragstart", function (e) {
-        e.preventDefault();
-      });
-      el.addEventListener(
-        "click",
-        function (e) {
-          if (el._p && el._p.sup) {
-            e.preventDefault();
-            e.stopPropagation();
-          }
-        },
-        true,
-      );
-    });
 
-  var rd = document.getElementById("radio"),
-    BLOCK =
-      "a,button,input,textarea,select,label,summary,.form,.btn,.field,#pill,#logo,header,#npBox,#volBox,#spot",
-    HOLD = 230,
-    pend = null;
-  function tileAt(x, y) {
-    var ts = document.querySelectorAll("#mosaic .mtile"),
-      f = null;
-    for (var i = 0; i < ts.length; i++) {
-      var t = ts[i];
-      if (t.classList.contains("mclone")) continue;
-      var r = t.getBoundingClientRect();
-      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) f = t;
+  document.querySelectorAll("#socials a.card,.rule,.chips .nt").forEach(function (el) {
+    if (
+      el.classList.contains("rule") &&
+      matchMedia("(hover: none) and (pointer: coarse)").matches
+    ) {
+      return;
     }
-    return f;
+
+    targets.push(el);
+    el.classList.add("thr-t");
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("dragstart", function (e) {
+      e.preventDefault();
+    });
+    el.addEventListener(
+      "click",
+      function (e) {
+        if (el._p && el._p.sup) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true
+    );
+  });
+
+  /* ---- Radio covers ---- */
+
+  var radioPage = document.getElementById("radio");
+  var NOT_FROM =
+    "a,button,input,textarea,select,label,summary,.form,.btn,.field,#pill,#logo,header,#npBox,#volBox,#spot";
+  var TOUCH_HOLD = 230;
+  var pending = null;
+
+  function tileAt(x, y) {
+    var tiles = document.querySelectorAll("#mosaic .mtile");
+    var found = null;
+    for (var i = 0; i < tiles.length; i++) {
+      var tile = tiles[i];
+      if (tile.classList.contains("mclone")) continue;
+      var box = tile.getBoundingClientRect();
+      if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) found = tile;
+    }
+
+    return found;
   }
 
+  // the veil's colour behind a tile, so a lifted cover starts out equally dimmed
   function tintAt(el) {
-    var vl = document.querySelector("#radio .veil"),
-      r = el.getBoundingClientRect(),
-      vr = vl ? vl.getBoundingClientRect() : null,
-      f =
-        vr && vr.height
-          ? Math.max(
-              0,
-              Math.min(1, (r.top + r.height / 2 - vr.top) / vr.height),
-            )
-          : 0.5,
-      S = [
-        [0, 20, 15, 67, 0.48],
-        [0.5, 22, 17, 78, 0.66],
-        [1, 38, 32, 126, 0.88],
-      ],
-      i = f < 0.5 ? 0 : 1,
-      a = S[i],
-      b = S[i + 1],
-      u = (f - a[0]) / (b[0] - a[0]),
-      g = [1, 2, 3, 4].map(function (k) {
-        return a[k] + (b[k] - a[k]) * u;
-      }),
-      v = g[3],
-      M = [29, 24, 98],
-      m = 0.36,
-      al = 1 - (1 - m) * (1 - v),
-      c = [0, 1, 2].map(function (k) {
-        return Math.round((M[k] * m * (1 - v) + g[k] * v) / al);
-      });
-    return { a: al, c: "rgb(" + c.join(",") + ")" };
+    var veil = document.querySelector("#radio .veil");
+    var box = el.getBoundingClientRect();
+    var veilBox = veil ? veil.getBoundingClientRect() : null;
+    var depth =
+      veilBox && veilBox.height
+        ? Math.max(0, Math.min(1, (box.top + box.height / 2 - veilBox.top) / veilBox.height))
+        : 0.5;
+    var stops = [
+      [0, 20, 15, 67, 0.48],
+      [0.5, 22, 17, 78, 0.66],
+      [1, 38, 32, 126, 0.88],
+    ];
+    var i = depth < 0.5 ? 0 : 1;
+    var from = stops[i];
+    var to = stops[i + 1];
+    var mix = (depth - from[0]) / (to[0] - from[0]);
+    var veilColor = [1, 2, 3, 4].map(function (k) {
+      return from[k] + (to[k] - from[k]) * mix;
+    });
+    var veilAlpha = veilColor[3];
+    var tint = [29, 24, 98];
+    var tintAlpha = 0.36;
+    var alpha = 1 - (1 - tintAlpha) * (1 - veilAlpha);
+    var rgb = [0, 1, 2].map(function (k) {
+      return Math.round((tint[k] * tintAlpha * (1 - veilAlpha) + veilColor[k] * veilAlpha) / alpha);
+    });
+    return { a: alpha, c: "rgb(" + rgb.join(",") + ")" };
   }
-  function lift(P) {
-    if (P.lifted) return;
-    P.lifted = 1;
-    P.liftT = performance.now();
-    var el = P.el;
-    var tn = tintAt(el);
-    P.ta = tn.a;
-    el.style.setProperty("--ta", tn.a.toFixed(3));
-    el.style.setProperty("--tc", tn.c);
-    el.style.zIndex = P.free ? (window.__zTop = (window.__zTop || 1) + 1) : "1";
+
+  function lift(body) {
+    if (body.lifted) return;
+    body.lifted = 1;
+    body.liftT = performance.now();
+    var el = body.el;
+    var tint = tintAt(el);
+    body.ta = tint.a;
+    el.style.setProperty("--ta", tint.a.toFixed(3));
+    el.style.setProperty("--tc", tint.c);
+    el.style.zIndex = body.free ? (window.__zTop = (window.__zTop || 1) + 1) : "1";
     el.classList.add("tlift");
-    if (!P.free) {
+    if (!body.free) {
       el.classList.add("tdrag");
-      el.style.setProperty("--tp", tn.a.toFixed(3));
+      el.style.setProperty("--tp", tint.a.toFixed(3));
       el.style.setProperty("--tq", "0");
     }
   }
+
   function grab(el, e) {
     var wasFree = el._p && el._p.free;
     if (e.pointerType === "mouse") {
-      var ae = document.activeElement;
-      if (ae && ae !== document.body && ae.blur) ae.blur();
+      var focused = document.activeElement;
+      if (focused && focused !== document.body && focused.blur) focused.blur();
     }
-    down({
+    onDown({
       currentTarget: el,
       button: 0,
       pointerId: e.pointerId,
       clientX: e.clientX,
       clientY: e.clientY,
     });
-    var P = el._p;
-    if (!drag || !P || drag.P !== P) return;
-    if (!P.rounded) {
-      P.rounded = 1;
-      P.hp = rr(P.w, P.h, 14);
+
+    var body = el._p;
+    if (!drag || !body || drag.P !== body) return;
+    if (!body.rounded) {
+      body.rounded = 1;
+      body.hp = roundedRect(body.w, body.h, 14);
     }
-    P.tile = 1;
-    if (wasFree) P.lifted = 1;
+    body.tile = 1;
+    if (wasFree) body.lifted = 1;
     else el.style.zIndex = "";
   }
+
   window.__thrHeld = function () {
     return !!drag;
   };
-  function pendClear() {
-    if (pend) {
-      clearTimeout(pend.t);
-      pend = null;
+
+  function clearPending() {
+    if (pending) {
+      clearTimeout(pending.t);
+      pending = null;
     }
   }
+
   window.addEventListener(
     "pointerdown",
     function (e) {
-      pendClear();
+      clearPending();
       if (
-        noGrab(e) ||
+        grabBlocked(e) ||
         document.querySelector("dialog[open]") ||
         window.__lowfx() ||
         e.button > 0 ||
         drag ||
         (window.__reqPopOpen && window.__reqPopOpen()) ||
-        !rd ||
-        !rd.classList.contains("on")
-      )
+        !radioPage ||
+        !radioPage.classList.contains("on")
+      ) {
         return;
+      }
 
       if (
         (window.__logoHeld && window.__logoHeld()) ||
         (window.__logoHit && window.__logoHit(e.clientX, e.clientY))
-      )
+      ) {
         return;
-      var tg = e.target && e.target.closest ? e.target : null;
-      if (tg && tg.closest(BLOCK)) return;
-      var el =
-        (tg && tg.closest(".mtile.thr-free")) || tileAt(e.clientX, e.clientY);
+      }
+
+      var target = e.target && e.target.closest ? e.target : null;
+      if (target && target.closest(NOT_FROM)) return;
+      var el = (target && target.closest(".mtile.thr-free")) || tileAt(e.clientX, e.clientY);
       if (!el || (el._p && el._p.ret)) return;
       if (e.pointerType === "touch") {
-        var id = e.pointerId;
-        pend = {
+        var pointerId = e.pointerId;
+        pending = {
           x: e.clientX,
           y: e.clientY,
           t: setTimeout(
             function () {
-              var p = pend;
-              pend = null;
-              if (p && !drag && !(window.__logoHeld && window.__logoHeld()))
+              var start = pending;
+              pending = null;
+              if (start && !drag && !(window.__logoHeld && window.__logoHeld())) {
                 grab(el, {
-                  pointerId: id,
-                  clientX: p.x,
-                  clientY: p.y,
+                  pointerId: pointerId,
+                  clientX: start.x,
+                  clientY: start.y,
                   pointerType: "touch",
                 });
+              }
             },
-            el._p && el._p.free ? 0 : HOLD,
+            el._p && el._p.free ? 0 : TOUCH_HOLD
           ),
         };
       } else {
@@ -1320,31 +1537,34 @@
         grab(el, e);
       }
     },
-    true,
+    true
   );
+
   window.addEventListener(
     "pointermove",
     function (e) {
-      if (pend && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > 8)
-        pendClear();
+      if (pending && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 8) clearPending();
       if (
         drag &&
         drag.P &&
         drag.P.tile &&
         e.pointerId === drag.id &&
         (drag.moved || (drag.P.held && drag.P.held.moved))
-      )
+      ) {
         lift(drag.P);
+      }
     },
-    true,
+    true
   );
-  window.addEventListener("pointerup", pendClear, true);
-  window.addEventListener("pointercancel", pendClear, true);
+
+  window.addEventListener("pointerup", clearPending, true);
+  window.addEventListener("pointercancel", clearPending, true);
+
   window.addEventListener(
     "touchmove",
     function (e) {
       if (drag && drag.P && drag.P.tile && e.cancelable) e.preventDefault();
     },
-    { passive: false },
+    { passive: false }
   );
 })();

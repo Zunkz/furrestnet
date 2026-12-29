@@ -1,3 +1,7 @@
+/* Radio page: player and history, spotlight, link buttons, playlist menus, song requests. */
+
+/* ---- Player buttons and history ---- */
+
 #npBox .npl,
 #npHistBtn {
   flex: none;
@@ -27,9 +31,11 @@
   outline: 2px solid rgb(var(--tc-cyan));
   outline-offset: 2px;
 }
+
 #npHistBtn[hidden] {
   display: none;
 }
+
 #npHistPanel {
   display: none;
   position: absolute;
@@ -46,9 +52,11 @@
   backdrop-filter: blur(10px);
   box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
 }
+
 #npBox.hist #npHistPanel {
   display: block;
 }
+
 #npHistPanel .hh {
   padding: 2px 10px 8px;
   font:
@@ -59,6 +67,7 @@
   text-transform: uppercase;
   color: rgb(var(--tc-mute));
 }
+
 #npHistList {
   list-style: none;
   margin: 0;
@@ -84,7 +93,9 @@
     600 13px/1.2 Figtree,
     system-ui,
     sans-serif;
-  transition: background 0.2s, color 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s;
 }
 #npHistList button:hover,
 #npHistList button:focus-visible {
@@ -106,11 +117,13 @@
   font-weight: 500;
   font-size: 12px;
 }
+
 @media (min-width: 641px) and (not ((pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4))) {
   #npBox {
     max-width: max(150px, min(420px, calc(100vw - 84px - var(--sh))));
   }
 }
+
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #npBox,
@@ -124,6 +137,9 @@
     transform: translateX(-50%);
   }
 }
+
+/* ---- Right column and spotlight ---- */
+
 #rside {
   flex: 0 1 440px;
   min-width: 0;
@@ -133,6 +149,7 @@
   align-items: stretch;
   gap: 16px;
 }
+
 .stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -150,6 +167,7 @@
   pointer-events: none;
   opacity: 0;
 }
+
 @media (max-width: 860px) {
   #rside {
     flex: none;
@@ -199,13 +217,14 @@
   padding: 0 22px;
   font-size: 15px;
 }
+
 .stage {
   touch-action: pan-y;
 }
+
 #spot {
   cursor: grab;
 }
-
 #spot .spav {
   position: relative;
   flex: 1 1 0;
@@ -267,23 +286,25 @@
   -webkit-user-drag: none;
   user-select: none;
 }
+
 @keyframes spring {
   to {
     transform: rotate(360deg);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   #spot .spai::before {
     animation: none;
   }
 }
+
 html.lowfx #spot .spai::before {
   animation: none;
 }
 html.lowfx #spot .spai::after {
   filter: none;
 }
-
 html.lowfx #spot {
   cursor: auto;
   touch-action: auto;
@@ -313,12 +334,15 @@ html.lowfx .stage * {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
+
 #socials a.card:nth-child(5) {
   --g: 88, 101, 242;
 }
+
 #home.on .socials .card:nth-child(5) {
   animation-delay: 0.65s;
 }
+
 @media (max-width: 560px) {
   #home #socials a.card:nth-child(5) {
     grid-column: 1/-1;
@@ -326,6 +350,8 @@ html.lowfx .stage * {
     width: calc(50% - 9px);
   }
 }
+
+/* ---- History rows ---- */
 
 #npHistList .hrow {
   display: flex;
@@ -359,6 +385,7 @@ html.lowfx .stage * {
 #npHistList .hcopy.ok {
   background: rgba(var(--tc-cyan), 0.5);
 }
+
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #sfxBtn {
@@ -367,12 +394,14 @@ html.lowfx .stage * {
     bottom: auto;
     top: calc(36px + env(safe-area-inset-top, 0px));
   }
+
   #volBox {
     left: auto;
     right: 11px;
     bottom: auto;
     top: calc(82px + env(safe-area-inset-top, 0px));
   }
+
   #npBox,
   #npBox.shift {
     --sh: 0px;
@@ -420,10 +449,12 @@ html.lowfx .stage * {
   #npTxt .npe {
     text-overflow: ellipsis;
   }
+
   #npBox > button {
     width: 28px;
     height: 28px;
   }
+
   #npHistPanel {
     top: calc(100% + 8px);
     bottom: auto;
@@ -432,6 +463,7 @@ html.lowfx .stage * {
     transform: none;
     width: min(320px, calc(100vw - 24px));
   }
+
   #radio:has(#npBox.show) #request textarea.field {
     height: calc(3 * clamp(44px, 6vh, 54px) + 2 * 16px - 36px);
   }
@@ -441,21 +473,26 @@ html.lowfx .stage * {
   display: none;
   flex-direction: column;
 }
+
 #npBox.hist #npHistPanel {
   display: flex;
 }
+
 #npHistPanel .hh {
   flex: none;
 }
+
 #npHistList {
   overflow: auto;
   overscroll-behavior: contain;
   min-height: 0;
 }
+
 #npHistPanel {
   overflow: hidden;
   max-height: min(60vh, 380px);
 }
+
 #npHistList .hrow.cur .hplay {
   background: rgba(255, 200, 87, 0.16);
   box-shadow: inset 0 0 0 1.5px #ffc857;
@@ -476,7 +513,6 @@ html.lowfx .stage * {
 #npHistList .tag.now {
   color: #ffc857;
 }
-
 #npHistList {
   padding-right: 4px;
   scrollbar-width: thin;
@@ -501,6 +537,8 @@ html.lowfx .stage * {
   width: 0;
   height: 0;
 }
+
+/* ---- Previous and pause ---- */
 
 #npPrev,
 #npPause {
@@ -534,6 +572,7 @@ html.lowfx .stage * {
   outline: 2px solid rgb(var(--tc-cyan));
   outline-offset: 2px;
 }
+
 #npPause .il,
 #npPause.isp .ip {
   display: none;
@@ -544,21 +583,27 @@ html.lowfx .stage * {
 #npPause.isp {
   background: rgba(var(--tc-cyan), 0.4);
 }
+
 #npPrev {
   order: 1;
 }
+
 #npPause {
   order: 2;
 }
+
 #npSkip {
   order: 3;
 }
+
 #npCopy {
   order: 4;
 }
+
 #npHistBtn {
   order: 5;
 }
+
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #npBox > button {
@@ -587,12 +632,14 @@ html.lowfx .stage * {
   #volBox.show {
     transform: none;
   }
+
   #volPct {
     min-width: 0;
     margin: 0;
     text-align: center;
     font-size: 11px;
   }
+
   #volRng {
     position: absolute;
     left: 50%;
@@ -612,10 +659,13 @@ html.lowfx .stage * {
     width: 18px;
     height: 18px;
   }
+
   #npBox.shift {
     --sh: 0px;
   }
 }
+
+/* ---- Debug panel ---- */
 
 #dbgBtn {
   position: fixed;
@@ -634,7 +684,10 @@ html.lowfx .stage * {
   cursor: pointer;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  transition: background 0.2s, color 0.2s, transform 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s;
 }
 #dbgBtn:hover,
 #dbgBtn[aria-expanded="true"] {
@@ -645,6 +698,7 @@ html.lowfx .stage * {
   outline: 2px solid rgb(var(--tc-cyan));
   outline-offset: 2px;
 }
+
 #dbgPanel {
   position: fixed;
   right: 16px;
@@ -660,11 +714,16 @@ html.lowfx .stage * {
   backdrop-filter: blur(10px);
   box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.7);
   color: #f4f7ff;
-  font: 500 13px/1.3 Figtree, system-ui, sans-serif;
+  font:
+    500 13px/1.3 Figtree,
+    system-ui,
+    sans-serif;
   opacity: 0;
   transform: translateY(6px);
   pointer-events: none;
-  transition: opacity 0.2s, transform 0.2s;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
 }
 #dbgPanel.show {
   opacity: 1;
@@ -672,14 +731,20 @@ html.lowfx .stage * {
   pointer-events: auto;
 }
 #dbgPanel .dh {
-  font: 700 11px/1 Figtree, system-ui, sans-serif;
+  font:
+    700 11px/1 Figtree,
+    system-ui,
+    sans-serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgb(var(--tc-mute));
 }
 #dbgPanel .dt {
   margin: 6px 0 10px;
-  font: 800 30px/1 Figtree, system-ui, sans-serif;
+  font:
+    800 30px/1 Figtree,
+    system-ui,
+    sans-serif;
   font-variant-numeric: tabular-nums;
 }
 #dbgPanel ul {
@@ -709,6 +774,7 @@ html.lowfx .stage * {
 #dbgPanel .dn:empty {
   display: none;
 }
+
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #dbgBtn {
@@ -725,6 +791,8 @@ html.lowfx .stage * {
   }
 }
 
+/* ---- Request notes and pop-ups ---- */
+
 .req-off .field,
 .req-off .sub {
   opacity: 0.45;
@@ -733,6 +801,7 @@ html.lowfx .stage * {
 .req-off .sub {
   pointer-events: none;
 }
+
 .reqnote {
   padding: 12px 16px;
   border-radius: 16px;
@@ -771,6 +840,8 @@ html.lowfx .stage * {
   }
 }
 
+/* ---- Player layout ---- */
+
 #npBox,
 #npBox.shift {
   flex-direction: column;
@@ -781,10 +852,12 @@ html.lowfx .stage * {
   padding: 8px 10px 8px 14px;
   border-radius: 20px;
 }
+
 #npTxt {
   flex: none;
   padding: 0 2px;
 }
+
 #npCtl {
   flex: none;
   display: flex;
@@ -803,6 +876,7 @@ html.lowfx .stage * {
     transform: none;
   }
 }
+
 @keyframes npHistDown {
   from {
     opacity: 0;
@@ -813,13 +887,16 @@ html.lowfx .stage * {
     transform: none;
   }
 }
+
 #npBox.hist #npHistPanel {
   transform-origin: 0 100%;
   animation: npHistUp 0.24s cubic-bezier(0.3, 0.9, 0.3, 1) backwards;
 }
+
 html.lowfx #npBox.hist #npHistPanel {
   animation: none;
 }
+
 @media (prefers-reduced-motion: reduce) {
   #npBox.hist #npHistPanel {
     animation: none;
@@ -878,10 +955,12 @@ html.lowfx #npBox.hist #npHistPanel {
   opacity: 0;
   pointer-events: none;
 }
+
 #request .sub:disabled {
   opacity: 0.6;
   cursor: progress;
 }
+
 .reqpop {
   position: fixed;
   inset: 0;
@@ -899,6 +978,7 @@ html.lowfx #npBox.hist #npHistPanel {
 .reqpop.in {
   opacity: 1;
 }
+
 .reqpop-card {
   position: relative;
   overflow: hidden;
@@ -917,9 +997,11 @@ html.lowfx #npBox.hist #npHistPanel {
   transform: translateY(12px) scale(0.97);
   transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
 }
+
 .reqpop.in .reqpop-card {
   transform: none;
 }
+
 .reqpop-card:focus {
   outline: none;
 }
@@ -931,7 +1013,12 @@ html.lowfx #npBox.hist #npHistPanel {
   top: 0;
   height: 3px;
   border-radius: 0 0 3px 3px;
-  background: linear-gradient(90deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)) 50%, rgb(var(--tc-cyan)));
+  background: linear-gradient(
+    90deg,
+    rgb(var(--tc-accent)),
+    rgb(var(--tc-accent2)) 50%,
+    rgb(var(--tc-cyan))
+  );
 }
 .reqpop-card h3 {
   margin: 0 0 10px;
@@ -946,6 +1033,7 @@ html.lowfx #npBox.hist #npHistPanel {
   line-height: 1.5;
   color: var(--soft, #c9ceff);
 }
+
 .reqpop-btns {
   display: flex;
   justify-content: space-between;
@@ -964,6 +1052,7 @@ html.lowfx #npBox.hist #npHistPanel {
   cursor: pointer;
   text-decoration: none;
 }
+
 @media (prefers-reduced-motion: reduce) {
   .reqpop,
   .reqpop-card {
@@ -980,11 +1069,13 @@ html.lowfx #npBox.hist #npHistPanel {
     width: calc(3 * 28px + 2 * 4px);
   }
 }
+
 @media (max-width: 381px) {
   #npCtl {
     width: calc(2 * 28px + 4px);
   }
 }
+
 @media (max-width: 349px) {
   #npCtl {
     width: 28px;
@@ -1000,6 +1091,8 @@ html.lowfx #npBox.hist #npHistPanel {
   }
 }
 
+/* ---- Link buttons ---- */
+
 #radio #listen .rlinks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1007,6 +1100,7 @@ html.lowfx #npBox.hist #npHistPanel {
   width: min(560px, 100%);
   margin-inline: auto;
 }
+
 #radio #listen .rbtn,
 #radio #rside .rreq .rbtn {
   --c: 191, 192, 248;
@@ -1021,8 +1115,7 @@ html.lowfx #npBox.hist #npHistPanel {
   color: var(--ink);
   border: 1.5px solid rgba(var(--c), 0.28);
   background:
-    linear-gradient(180deg, rgba(var(--c), 0.1), rgba(var(--c), 0.03)),
-    rgba(var(--tc-c06), 0.82);
+    linear-gradient(180deg, rgba(var(--c), 0.1), rgba(var(--c), 0.03)), rgba(var(--tc-c06), 0.82);
   box-shadow:
     0 10px 24px -14px rgba(0, 0, 0, 0.8),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -1034,14 +1127,26 @@ html.lowfx #npBox.hist #npHistPanel {
     background 0.2s,
     box-shadow 0.25s;
 }
+
 #radio #listen .rbtn-spotify,
-#radio #rside .rreq .rbtn-spotify { --c: 30, 215, 96; }
+#radio #rside .rreq .rbtn-spotify {
+  --c: 30, 215, 96;
+}
+
 #radio #listen .rbtn-ytm,
-#radio #rside .rreq .rbtn-ytm { --c: 255, 72, 90; }
+#radio #rside .rreq .rbtn-ytm {
+  --c: 255, 72, 90;
+}
+
 #radio #listen .rbtn-tidal,
-#radio #rside .rreq .rbtn-tidal { --c: 0, 224, 255; }
+#radio #rside .rreq .rbtn-tidal {
+  --c: 0, 224, 255;
+}
+
 #radio #listen .rbtn-bsky,
-#radio #rside .rreq .rbtn-bsky { --c: 56, 150, 255; }
+#radio #rside .rreq .rbtn-bsky {
+  --c: 56, 150, 255;
+}
 
 #radio #listen .rico,
 #radio #rside .rreq .rico {
@@ -1053,7 +1158,9 @@ html.lowfx #npBox.hist #npHistPanel {
   border-radius: 50%;
   background: rgba(var(--c), 0.18);
   border: 1px solid rgba(var(--c), 0.45);
-  transition: background 0.2s, transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+  transition:
+    background 0.2s,
+    transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 #radio #listen .rico svg,
 #radio #rside .rreq .rico svg {
@@ -1072,6 +1179,7 @@ html.lowfx #npBox.hist #npHistPanel {
   stroke: none;
   transition: fill 0.2s;
 }
+
 #radio #listen .rlab,
 #radio #rside .rreq .rlab {
   flex: 1 1 auto;
@@ -1079,6 +1187,7 @@ html.lowfx #npBox.hist #npHistPanel {
   line-height: 1.05;
   padding-top: 2px;
 }
+
 #radio #listen .rarr,
 #radio #rside .rreq .rarr {
   flex: none;
@@ -1090,7 +1199,9 @@ html.lowfx #npBox.hist #npHistPanel {
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.45;
-  transition: transform 0.22s, opacity 0.2s;
+  transition:
+    transform 0.22s,
+    opacity 0.2s;
 }
 
 #radio #listen .rbtn:hover,
@@ -1100,8 +1211,7 @@ html.lowfx #npBox.hist #npHistPanel {
   transform: translateY(-3px);
   border-color: rgba(var(--c), 0.85);
   background:
-    linear-gradient(180deg, rgba(var(--c), 0.24), rgba(var(--c), 0.08)),
-    rgba(var(--tc-c06), 0.9);
+    linear-gradient(180deg, rgba(var(--c), 0.24), rgba(var(--c), 0.08)), rgba(var(--tc-c06), 0.9);
   box-shadow:
     0 16px 30px -12px rgba(var(--c), 0.55),
     inset 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -1191,51 +1301,61 @@ html.lowfx #npBox.hist #npHistPanel {
     gap: 10px;
     width: 100%;
   }
+
   #radio #listen .rbtn,
   #radio #listen .rbtn:nth-child(n),
-#radio #rside .rreq .rbtn,
-#radio #rside .rreq .rbtn:nth-child(n) {
+  #radio #rside .rreq .rbtn,
+  #radio #rside .rreq .rbtn:nth-child(n) {
     grid-column: auto;
     min-height: 56px;
     padding: 0 12px 0 9px;
     gap: 9px;
     font-size: 16px;
   }
+
   #radio #listen .rico,
-#radio #rside .rreq .rico {
+  #radio #rside .rreq .rico {
     width: 32px;
     height: 32px;
   }
   #radio #listen .rico svg,
-#radio #rside .rreq .rico svg {
+  #radio #rside .rreq .rico svg {
     width: 18px;
     height: 18px;
   }
+
   #radio #listen .rarr,
-#radio #rside .rreq .rarr {
+  #radio #rside .rreq .rarr {
     display: none;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   #radio #listen .rbtn,
   #radio #listen .rico,
   #radio #listen .rarr,
-#radio #rside .rreq .rbtn,
-#radio #rside .rreq .rico,
-#radio #rside .rreq .rarr {
+  #radio #rside .rreq .rbtn,
+  #radio #rside .rreq .rico,
+  #radio #rside .rreq .rarr {
     transition: none;
   }
   #radio #listen .rbtn:hover,
   #radio #listen .rbtn:focus-visible,
   #radio #listen .rbtn:hover .rico,
-#radio #rside .rreq .rbtn:hover,
-#radio #rside .rreq .rbtn:focus-visible,
-#radio #rside .rreq .rbtn:hover .rico {
+  #radio #rside .rreq .rbtn:hover,
+  #radio #rside .rreq .rbtn:focus-visible,
+  #radio #rside .rreq .rbtn:hover .rico {
     transform: none;
   }
 }
 
-#radio #listen .rlinks { gap: 18px 20px; padding: 4px 8px 10px; }
+/* ---- Slanted link buttons ---- */
+
+#radio #listen .rlinks {
+  gap: 18px 20px;
+  padding: 4px 8px 10px;
+}
+
 #radio #listen .rbtn,
 #radio #rside .rreq .rbtn {
   --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
@@ -1249,18 +1369,43 @@ html.lowfx #npBox.hist #npHistPanel {
   box-shadow: none !important;
   transform: rotate(var(--tilt));
   filter: drop-shadow(0 8px 12px rgba(var(--tc-void), 0.55));
-  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), filter 0.2s;
+  transition:
+    transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1),
+    filter 0.2s;
 }
+
 #radio #listen .rbtn-spotify,
-#radio #rside .rreq .rbtn-spotify { --q: polygon(2% 0, 100% 6%, 98% 100%, 0 94%); --tilt: 0.8deg; }
+#radio #rside .rreq .rbtn-spotify {
+  --q: polygon(2% 0, 100% 6%, 98% 100%, 0 94%);
+  --tilt: 0.8deg;
+}
+
 #radio #listen .rbtn-ytm,
-#radio #rside .rreq .rbtn-ytm { --q: polygon(0 5%, 100% 0, 99% 95%, 1% 100%); --tilt: -0.7deg; }
+#radio #rside .rreq .rbtn-ytm {
+  --q: polygon(0 5%, 100% 0, 99% 95%, 1% 100%);
+  --tilt: -0.7deg;
+}
+
 #radio #listen .rbtn-tidal,
-#radio #rside .rreq .rbtn-tidal { --q: polygon(1% 0, 100% 5%, 99% 100%, 0 95%); --tilt: -0.5deg; }
+#radio #rside .rreq .rbtn-tidal {
+  --q: polygon(1% 0, 100% 5%, 99% 100%, 0 95%);
+  --tilt: -0.5deg;
+}
+
 #radio #listen .rbtn-bsky,
-#radio #rside .rreq .rbtn-bsky { --q: polygon(0 0, 99% 4%, 100% 100%, 1% 96%); --tilt: 0.6deg; }
+#radio #rside .rreq .rbtn-bsky {
+  --q: polygon(0 0, 99% 4%, 100% 100%, 1% 96%);
+  --tilt: 0.6deg;
+}
+
 #radio #listen .rbtn-index,
-#radio #rside .rreq .rbtn-index { --q: polygon(1% 4%, 100% 0, 98% 96%, 0 100%); --tilt: -0.6deg; --frame: rgb(var(--tc-hi2)); --fill: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); }
+#radio #rside .rreq .rbtn-index {
+  --q: polygon(1% 4%, 100% 0, 98% 96%, 0 100%);
+  --tilt: -0.6deg;
+  --frame: rgb(var(--tc-hi2));
+  --fill: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+}
+
 #radio #listen .rbtn::before,
 #radio #listen .rbtn::after,
 #radio #rside .rreq .rbtn::before,
@@ -1272,9 +1417,17 @@ html.lowfx #npBox.hist #npHistPanel {
   transition: background 0.2s;
 }
 #radio #listen .rbtn::after,
-#radio #rside .rreq .rbtn::after { inset: 0; z-index: -2; background: var(--frame); }
+#radio #rside .rreq .rbtn::after {
+  inset: 0;
+  z-index: -2;
+  background: var(--frame);
+}
 #radio #listen .rbtn::before,
-#radio #rside .rreq .rbtn::before { inset: 4px; z-index: -1; background: var(--fill); }
+#radio #rside .rreq .rbtn::before {
+  inset: 4px;
+  z-index: -1;
+  background: var(--fill);
+}
 #radio #listen .rbtn:hover,
 #radio #listen .rbtn:focus-visible,
 #radio #rside .rreq .rbtn:hover,
@@ -1287,17 +1440,30 @@ html.lowfx #npBox.hist #npHistPanel {
 #radio #listen .rbtn:hover::after,
 #radio #listen .rbtn:focus-visible::after,
 #radio #rside .rreq .rbtn:hover::after,
-#radio #rside .rreq .rbtn:focus-visible::after { background: rgb(var(--tc-hi)); }
+#radio #rside .rreq .rbtn:focus-visible::after {
+  background: rgb(var(--tc-hi));
+}
+
 #radio #listen .rbtn-index:hover,
 #radio #listen .rbtn-index:focus-visible,
 #radio #rside .rreq .rbtn-index:hover,
-#radio #rside .rreq .rbtn-index:focus-visible { background: none !important; box-shadow: none !important; }
+#radio #rside .rreq .rbtn-index:focus-visible {
+  background: none !important;
+  box-shadow: none !important;
+}
+
 #radio #listen .rbtn:active,
-#radio #rside .rreq .rbtn:active { transform: rotate(var(--tilt)) scale(0.98); }
+#radio #rside .rreq .rbtn:active {
+  transform: rotate(var(--tilt)) scale(0.98);
+}
 #radio #listen .rbtn:focus-visible,
-#radio #rside .rreq .rbtn:focus-visible { outline: none; }
+#radio #rside .rreq .rbtn:focus-visible {
+  outline: none;
+}
 #radio #listen .rbtn:focus-visible::after,
-#radio #rside .rreq .rbtn:focus-visible::after { background: #fff; }
+#radio #rside .rreq .rbtn:focus-visible::after {
+  background: #fff;
+}
 
 #radio #listen .rico,
 #radio #rside .rreq .rico {
@@ -1307,37 +1473,69 @@ html.lowfx #npBox.hist #npHistPanel {
   background: rgb(var(--c));
 }
 #radio #listen .rico svg,
-#radio #rside .rreq .rico svg { stroke: rgb(var(--tc-c28)); }
+#radio #rside .rreq .rico svg {
+  stroke: rgb(var(--tc-c28));
+}
 #radio #listen .rico svg .fill,
-#radio #rside .rreq .rico svg .fill { fill: rgb(var(--tc-c28)); }
+#radio #rside .rreq .rico svg .fill {
+  fill: rgb(var(--tc-c28));
+}
+
 #radio #listen .rbtn:hover .rico,
 #radio #listen .rbtn:focus-visible .rico,
 #radio #rside .rreq .rbtn:hover .rico,
-#radio #rside .rreq .rbtn:focus-visible .rico { background: #fff; transform: rotate(-6deg) scale(1.06); }
+#radio #rside .rreq .rbtn:focus-visible .rico {
+  background: #fff;
+  transform: rotate(-6deg) scale(1.06);
+}
 #radio #listen .rbtn:hover .rico svg,
 #radio #listen .rbtn:focus-visible .rico svg,
 #radio #rside .rreq .rbtn:hover .rico svg,
-#radio #rside .rreq .rbtn:focus-visible .rico svg { stroke: rgb(var(--c)); }
+#radio #rside .rreq .rbtn:focus-visible .rico svg {
+  stroke: rgb(var(--c));
+}
 #radio #listen .rbtn:hover .rico svg .fill,
 #radio #listen .rbtn:focus-visible .rico svg .fill,
 #radio #rside .rreq .rbtn:hover .rico svg .fill,
-#radio #rside .rreq .rbtn:focus-visible .rico svg .fill { fill: rgb(var(--c)); }
+#radio #rside .rreq .rbtn:focus-visible .rico svg .fill {
+  fill: rgb(var(--c));
+}
+
 #radio #listen .rbtn-index .rico,
-#radio #rside .rreq .rbtn-index .rico { background: #fff; border: 0; }
+#radio #rside .rreq .rbtn-index .rico {
+  background: #fff;
+  border: 0;
+}
 #radio #listen .rbtn-index .rico svg,
-#radio #rside .rreq .rbtn-index .rico svg { stroke: rgb(var(--tc-accent-dk)); }
+#radio #rside .rreq .rbtn-index .rico svg {
+  stroke: rgb(var(--tc-accent-dk));
+}
 #radio #listen .rbtn-index:hover .rico,
-#radio #rside .rreq .rbtn-index:hover .rico { background: #fff; }
+#radio #rside .rreq .rbtn-index:hover .rico {
+  background: #fff;
+}
 #radio #listen .rbtn-index:hover .rico svg,
-#radio #rside .rreq .rbtn-index:hover .rico svg { stroke: rgb(var(--tc-accent-dk)); }
+#radio #rside .rreq .rbtn-index:hover .rico svg {
+  stroke: rgb(var(--tc-accent-dk));
+}
 
 #spot,
-html.lowfx #spot { cursor: default !important; }
-.stage { touch-action: pan-y !important; }
+html.lowfx #spot {
+  cursor: default !important;
+}
+
+.stage {
+  touch-action: pan-y !important;
+}
+
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  .stage { touch-action: pan-y !important; }
+  .stage {
+    touch-action: pan-y !important;
+  }
 }
+
+/* ---- Slanted button (.qbtn) ---- */
 
 .qbtn {
   --q: polygon(0 0, 100% 4%, 99% 100%, 1% 96%);
@@ -1355,7 +1553,9 @@ html.lowfx #spot { cursor: default !important; }
   color: var(--ink);
   transform: rotate(var(--tilt));
   filter: drop-shadow(0 8px 12px rgba(var(--tc-void), 0.55));
-  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), filter 0.2s;
+  transition:
+    transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1),
+    filter 0.2s;
 }
 .qbtn::before,
 .qbtn::after {
@@ -1365,10 +1565,30 @@ html.lowfx #spot { cursor: default !important; }
   transform: rotate(calc(var(--tilt) * -1));
   transition: background 0.2s;
 }
-.qbtn::after { inset: 0; z-index: -2; background: var(--frame); }
-.qbtn::before { inset: 4px; z-index: -1; background: var(--fill); }
-.qbtn-lit { --q: polygon(1% 4%, 100% 0, 98% 96%, 0 100%); --tilt: -0.6deg; --frame: rgb(var(--tc-hi2)); --fill: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); color: #fff; }
-.qbtn-dark { --q: polygon(0 0, 99% 5%, 100% 100%, 2% 95%); --tilt: 0.7deg; }
+.qbtn::after {
+  inset: 0;
+  z-index: -2;
+  background: var(--frame);
+}
+.qbtn::before {
+  inset: 4px;
+  z-index: -1;
+  background: var(--fill);
+}
+
+.qbtn-lit {
+  --q: polygon(1% 4%, 100% 0, 98% 96%, 0 100%);
+  --tilt: -0.6deg;
+  --frame: rgb(var(--tc-hi2));
+  --fill: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+  color: #fff;
+}
+
+.qbtn-dark {
+  --q: polygon(0 0, 99% 5%, 100% 100%, 2% 95%);
+  --tilt: 0.7deg;
+}
+
 .qbtn:hover,
 .qbtn:focus-visible {
   transform: translateY(-3px) rotate(calc(var(--tilt) - 1deg));
@@ -1377,197 +1597,598 @@ html.lowfx #spot { cursor: default !important; }
   border: 0 !important;
 }
 .qbtn:hover::after,
-.qbtn:focus-visible::after { background: rgb(var(--tc-hi)); }
-.qbtn:focus-visible { outline: none; }
-.qbtn:focus-visible::after { background: #fff; }
-.qbtn:active { transform: rotate(var(--tilt)) scale(0.98); transition-duration: 0.08s; }
+.qbtn:focus-visible::after {
+  background: rgb(var(--tc-hi));
+}
+.qbtn:focus-visible {
+  outline: none;
+}
+.qbtn:focus-visible::after {
+  background: #fff;
+}
+.qbtn:active {
+  transform: rotate(var(--tilt)) scale(0.98);
+  transition-duration: 0.08s;
+}
+
 body:has(#radio.on) #radio .qbtn-dark,
-body:has(#radio.on) #radio .qbtn-dark:hover { background: none !important; }
-#request .sub.qbtn:disabled { filter: grayscale(0.4) drop-shadow(0 8px 12px rgba(var(--tc-void), 0.55)); }
-#request .sub.qbtn:disabled:hover { transform: rotate(var(--tilt)); }
-#request .sub.qbtn:disabled:hover::after { background: var(--frame); }
+body:has(#radio.on) #radio .qbtn-dark:hover {
+  background: none !important;
+}
+
+#request .sub.qbtn:disabled {
+  filter: grayscale(0.4) drop-shadow(0 8px 12px rgba(var(--tc-void), 0.55));
+}
+#request .sub.qbtn:disabled:hover {
+  transform: rotate(var(--tilt));
+}
+#request .sub.qbtn:disabled:hover::after {
+  background: var(--frame);
+}
 
 #radio #listen .rico.rico-img,
 #radio #listen .rbtn:hover .rico.rico-img,
 #radio #listen .rbtn:focus-visible .rico.rico-img,
 #radio #rside .rreq .rico.rico-img,
 #radio #rside .rreq .rbtn:hover .rico.rico-img,
-#radio #rside .rreq .rbtn:focus-visible .rico.rico-img { background: #f00; padding: 0; overflow: hidden; }
+#radio #rside .rreq .rbtn:focus-visible .rico.rico-img {
+  background: #f00;
+  padding: 0;
+  overflow: hidden;
+}
+
 #radio #listen .rico-img img,
-#radio #rside .rreq .rico-img img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+#radio #rside .rreq .rico-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
 
 #radio #listen .rbtn:hover .rico,
 #radio #listen .rbtn:focus-visible .rico,
 #radio #rside .rreq .rbtn:hover .rico,
-#radio #rside .rreq .rbtn:focus-visible .rico { background: rgb(var(--c)); }
+#radio #rside .rreq .rbtn:focus-visible .rico {
+  background: rgb(var(--c));
+}
 #radio #listen .rbtn:hover .rico svg,
 #radio #listen .rbtn:focus-visible .rico svg,
 #radio #rside .rreq .rbtn:hover .rico svg,
-#radio #rside .rreq .rbtn:focus-visible .rico svg { stroke: rgb(var(--tc-c28)); }
+#radio #rside .rreq .rbtn:focus-visible .rico svg {
+  stroke: rgb(var(--tc-c28));
+}
 #radio #listen .rbtn:hover .rico svg .fill,
 #radio #listen .rbtn:focus-visible .rico svg .fill,
 #radio #rside .rreq .rbtn:hover .rico svg .fill,
-#radio #rside .rreq .rbtn:focus-visible .rico svg .fill { fill: rgb(var(--tc-c28)); }
+#radio #rside .rreq .rbtn:focus-visible .rico svg .fill {
+  fill: rgb(var(--tc-c28));
+}
+
 #radio #listen .rbtn-index:hover .rico,
 #radio #listen .rbtn-index:focus-visible .rico,
 #radio #rside .rreq .rbtn-index:hover .rico,
-#radio #rside .rreq .rbtn-index:focus-visible .rico { background: #fff; }
+#radio #rside .rreq .rbtn-index:focus-visible .rico {
+  background: #fff;
+}
 #radio #listen .rbtn-index:hover .rico svg,
 #radio #listen .rbtn-index:focus-visible .rico svg,
 #radio #rside .rreq .rbtn-index:hover .rico svg,
-#radio #rside .rreq .rbtn-index:focus-visible .rico svg { stroke: rgb(var(--tc-accent-dk)); }
+#radio #rside .rreq .rbtn-index:focus-visible .rico svg {
+  stroke: rgb(var(--tc-accent-dk));
+}
+
 #radio #listen .rbtn:hover .rico.rico-img,
 #radio #listen .rbtn:focus-visible .rico.rico-img,
 #radio #rside .rreq .rbtn:hover .rico.rico-img,
-#radio #rside .rreq .rbtn:focus-visible .rico.rico-img { background: #f00; }
+#radio #rside .rreq .rbtn:focus-visible .rico.rico-img {
+  background: #f00;
+}
 
-#rside .stage { filter: drop-shadow(0 10px 16px rgba(var(--tc-void), 0.6)); }
-body #radio .form, #radio .form, .reqpop-card {
+/* ---- Slanted forms and pop-ups ---- */
+
+#rside .stage {
+  filter: drop-shadow(0 10px 16px rgba(var(--tc-void), 0.6));
+}
+
+body #radio .form,
+#radio .form,
+.reqpop-card {
   --bw: 4px;
   --frame: rgba(var(--tc-edge), 0.6);
   --fill: rgba(var(--tc-panel), 0.97);
   --q: polygon(0 0, 100% 8px, calc(100% - 5px) 100%, 5px calc(100% - 9px));
-  isolation: isolate; overflow: visible; border: 0; border-radius: 0;
-  background: var(--frame); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  isolation: isolate;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: var(--frame);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   clip-path: var(--q);
 }
-body:has(#radio.on) #radio .form { background: var(--frame); }
-#radio #request.form { --q: polygon(5px 6px, 100% 0, 100% calc(100% - 7px), 0 100%); }
-#radio .form::before, .reqpop-card::before {
-  content: ""; position: absolute; inset: var(--bw); left: var(--bw); right: var(--bw); top: var(--bw); bottom: var(--bw); width: auto; height: auto;
-  z-index: -1; border-radius: 0; background: var(--fill); clip-path: var(--q); pointer-events: none;
+body:has(#radio.on) #radio .form {
+  background: var(--frame);
 }
-#radio .form::after { display: none; }
+
+#radio #request.form {
+  --q: polygon(5px 6px, 100% 0, 100% calc(100% - 7px), 0 100%);
+}
+
+#radio .form::before,
+.reqpop-card::before {
+  content: "";
+  position: absolute;
+  inset: var(--bw);
+  left: var(--bw);
+  right: var(--bw);
+  top: var(--bw);
+  bottom: var(--bw);
+  width: auto;
+  height: auto;
+  z-index: -1;
+  border-radius: 0;
+  background: var(--fill);
+  clip-path: var(--q);
+  pointer-events: none;
+}
+#radio .form::after {
+  display: none;
+}
 
 #radio .field {
   --q: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px));
-  border: 3px solid rgba(var(--tc-edge), 0.55); border-radius: 0; background: rgba(var(--tc-c19), 0.7);
-  box-shadow: none; clip-path: var(--q); transition: border-color 0.2s;
+  border: 3px solid rgba(var(--tc-edge), 0.55);
+  border-radius: 0;
+  background: rgba(var(--tc-c19), 0.7);
+  box-shadow: none;
+  clip-path: var(--q);
+  transition: border-color 0.2s;
 }
-#radio .fg:nth-of-type(2n) .field { --q: polygon(0 4px, 100% 0, 100% calc(100% - 4px), 2px 100%); }
-#radio .field:hover { border-color: #8f9ce6; }
-#radio .field:focus { border-color: rgb(var(--tc-hi2)); box-shadow: none; }
-#radio .reqnote { border-radius: 0; border-width: 3px; border-color: rgba(255, 210, 138, 0.55); clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); }
-#radio .reqnote.reqmsg.ok { border-color: rgba(90, 220, 140, 0.7); background: rgba(90, 220, 140, 0.16); font-weight: 700; text-align: center; }
-#radio .reqnote.reqmsg.err { border-color: rgba(255, 120, 120, 0.6); }
 
-#spot .spai { border-radius: 0; }
-#spot .spai::before { inset: -6px; border-radius: 0; background: rgb(var(--tc-hi2)); animation: none; clip-path: polygon(0 0, 100% 3%, 98% 100%, 2% 97%); }
-#spot .spai::after { display: none; }
-#spot .spai img { border-radius: 0; border: 0; box-shadow: none; clip-path: polygon(0 0, 100% 3%, 98% 100%, 2% 97%); }
+#radio .fg:nth-of-type(2n) .field {
+  --q: polygon(0 4px, 100% 0, 100% calc(100% - 4px), 2px 100%);
+}
 
-.reqpop-card h3 { font-family: "Digitalt", "Figtree", sans-serif; font-weight: 400; letter-spacing: 0.01em; font-size: 40px; }
-.reqpop-btns { gap: 14px; }
+#radio .field:hover {
+  border-color: #8f9ce6;
+}
+#radio .field:focus {
+  border-color: rgb(var(--tc-hi2));
+  box-shadow: none;
+}
+
+#radio .reqnote {
+  border-radius: 0;
+  border-width: 3px;
+  border-color: rgba(255, 210, 138, 0.55);
+  clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px));
+}
+#radio .reqnote.reqmsg.ok {
+  border-color: rgba(90, 220, 140, 0.7);
+  background: rgba(90, 220, 140, 0.16);
+  font-weight: 700;
+  text-align: center;
+}
+#radio .reqnote.reqmsg.err {
+  border-color: rgba(255, 120, 120, 0.6);
+}
+
+#spot .spai {
+  border-radius: 0;
+}
+#spot .spai::before {
+  inset: -6px;
+  border-radius: 0;
+  background: rgb(var(--tc-hi2));
+  animation: none;
+  clip-path: polygon(0 0, 100% 3%, 98% 100%, 2% 97%);
+}
+#spot .spai::after {
+  display: none;
+}
+#spot .spai img {
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+  clip-path: polygon(0 0, 100% 3%, 98% 100%, 2% 97%);
+}
+
+.reqpop-card h3 {
+  font-family: "Digitalt", "Figtree", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  font-size: 40px;
+}
+
+.reqpop-btns {
+  gap: 14px;
+}
 
 #radio #listen .rico.rico-bsky,
 #radio #listen .rbtn:hover .rico.rico-bsky,
 #radio #listen .rbtn:focus-visible .rico.rico-bsky,
 #radio #rside .rreq .rico.rico-bsky,
 #radio #rside .rreq .rbtn:hover .rico.rico-bsky,
-#radio #rside .rreq .rbtn:focus-visible .rico.rico-bsky { background: none; clip-path: none; padding: 3px; overflow: visible; }
+#radio #rside .rreq .rbtn:focus-visible .rico.rico-bsky {
+  background: none;
+  clip-path: none;
+  padding: 3px;
+  overflow: visible;
+}
+
 #radio #listen .rico-bsky img,
-#radio #rside .rreq .rico-bsky img { object-fit: contain; filter: drop-shadow(0 0 6px rgba(56, 150, 255, 0.45)); }
+#radio #rside .rreq .rico-bsky img {
+  object-fit: contain;
+  filter: drop-shadow(0 0 6px rgba(56, 150, 255, 0.45));
+}
 
 #radio #listen .rbtn-index .rico,
 #radio #listen .rbtn-index:hover .rico,
 #radio #listen .rbtn-index:focus-visible .rico,
 #radio #rside .rreq .rbtn-index .rico,
 #radio #rside .rreq .rbtn-index:hover .rico,
-#radio #rside .rreq .rbtn-index:focus-visible .rico { background: rgb(var(--tc-accent-dk)); }
+#radio #rside .rreq .rbtn-index:focus-visible .rico {
+  background: rgb(var(--tc-accent-dk));
+}
 #radio #listen .rbtn-index .rico svg,
 #radio #listen .rbtn-index:hover .rico svg,
 #radio #listen .rbtn-index:focus-visible .rico svg,
 #radio #rside .rreq .rbtn-index .rico svg,
 #radio #rside .rreq .rbtn-index:hover .rico svg,
-#radio #rside .rreq .rbtn-index:focus-visible .rico svg { stroke: #fff; }
+#radio #rside .rreq .rbtn-index:focus-visible .rico svg {
+  stroke: #fff;
+}
 
-#npBox, #npBox.shift, #volBox, #sfxBtn, #dbgBtn, #dbgPanel {
+/* ---- Slanted player, sound and debug panels ---- */
+
+#npBox,
+#npBox.shift,
+#volBox,
+#sfxBtn,
+#dbgBtn,
+#dbgPanel {
   --q: polygon(0 0, 100% 4%, 99% 100%, 1% 96%);
-  --frame: rgba(var(--tc-edge), 0.6); --fill: rgba(var(--tc-panel), 0.96);
-  isolation: isolate; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
-  background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  --frame: rgba(var(--tc-edge), 0.6);
+  --fill: rgba(var(--tc-panel), 0.96);
+  isolation: isolate;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   filter: drop-shadow(0 8px 12px rgba(var(--tc-void), 0.55));
 }
-#volBox { --q: polygon(1% 0, 100% 2%, 98% 100%, 0 97%); }
-#npBox::before, #volBox::before, #sfxBtn::before, #dbgBtn::before, #dbgPanel::before, #npBox::after, #volBox::after, #sfxBtn::after, #dbgBtn::after, #dbgPanel::after {
-  content: ""; position: absolute; clip-path: var(--q); pointer-events: none; transition: background 0.2s;
+
+#volBox {
+  --q: polygon(1% 0, 100% 2%, 98% 100%, 0 97%);
 }
-#npBox::before, #volBox::before, #sfxBtn::before, #dbgBtn::before, #dbgPanel::before { inset: 0; z-index: -2; background: var(--frame); }
-#npBox::after, #volBox::after, #sfxBtn::after, #dbgBtn::after, #dbgPanel::after { inset: 3px; z-index: -1; background: var(--fill); }
 
-#sfxBtn { --q: polygon(0 0, 100% 6%, 98% 100%, 2% 94%); --tilt: -1.2deg; transform: rotate(var(--tilt)); }
-#sfxBtn::before, #sfxBtn::after { transform: rotate(calc(var(--tilt) * -1)); }
-#sfxBtn:hover { transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); color: #fff; }
-#sfxBtn:hover::before, #sfxBtn.on::before { background: rgb(var(--tc-hi)); }
-#sfxBtn.on { color: #fff; }
+#npBox::before,
+#volBox::before,
+#sfxBtn::before,
+#dbgBtn::before,
+#dbgPanel::before,
+#npBox::after,
+#volBox::after,
+#sfxBtn::after,
+#dbgBtn::after,
+#dbgPanel::after {
+  content: "";
+  position: absolute;
+  clip-path: var(--q);
+  pointer-events: none;
+  transition: background 0.2s;
+}
+#npBox::before,
+#volBox::before,
+#sfxBtn::before,
+#dbgBtn::before,
+#dbgPanel::before {
+  inset: 0;
+  z-index: -2;
+  background: var(--frame);
+}
+#npBox::after,
+#volBox::after,
+#sfxBtn::after,
+#dbgBtn::after,
+#dbgPanel::after {
+  inset: 3px;
+  z-index: -1;
+  background: var(--fill);
+}
 
-#dbgBtn { --q: polygon(0 6%, 100% 0, 97% 94%, 3% 100%); --tilt: 1.2deg; transform: rotate(var(--tilt)); color: #bfc0f8; }
-#dbgBtn::before, #dbgBtn::after { transform: rotate(calc(var(--tilt) * -1)); }
-#dbgBtn:hover, #dbgBtn[aria-expanded="true"] { transform: translateY(-2px) rotate(calc(var(--tilt) + 1deg)); color: #fff; }
-#dbgBtn:hover::before, #dbgBtn[aria-expanded="true"]::before { background: rgb(var(--tc-hi)); }
-#dbgPanel { --q: polygon(0 0, 100% 1.5%, 99% 100%, 1% 98.5%); padding: 18px 20px 16px; border-radius: 0; }
-#dbgPanel .dh, #dbgPanel .dt { font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; text-transform: uppercase; }
-#dbgPanel .dh { font-size: 14px; letter-spacing: 0.08em; }
-#dbgPanel .dt { font-size: 40px; line-height: 1; letter-spacing: 0.02em; margin: 8px 0 12px; }
+#sfxBtn {
+  --q: polygon(0 0, 100% 6%, 98% 100%, 2% 94%);
+  --tilt: -1.2deg;
+  transform: rotate(var(--tilt));
+}
+#sfxBtn::before,
+#sfxBtn::after {
+  transform: rotate(calc(var(--tilt) * -1));
+}
+#sfxBtn:hover {
+  transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg));
+  color: #fff;
+}
+#sfxBtn:hover::before,
+#sfxBtn.on::before {
+  background: rgb(var(--tc-hi));
+}
+#sfxBtn.on {
+  color: #fff;
+}
+
+#dbgBtn {
+  --q: polygon(0 6%, 100% 0, 97% 94%, 3% 100%);
+  --tilt: 1.2deg;
+  transform: rotate(var(--tilt));
+  color: #bfc0f8;
+}
+#dbgBtn::before,
+#dbgBtn::after {
+  transform: rotate(calc(var(--tilt) * -1));
+}
+#dbgBtn:hover,
+#dbgBtn[aria-expanded="true"] {
+  transform: translateY(-2px) rotate(calc(var(--tilt) + 1deg));
+  color: #fff;
+}
+#dbgBtn:hover::before,
+#dbgBtn[aria-expanded="true"]::before {
+  background: rgb(var(--tc-hi));
+}
+
+#dbgPanel {
+  --q: polygon(0 0, 100% 1.5%, 99% 100%, 1% 98.5%);
+  padding: 18px 20px 16px;
+  border-radius: 0;
+}
+#dbgPanel .dh,
+#dbgPanel .dt {
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+#dbgPanel .dh {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+}
+#dbgPanel .dt {
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  margin: 8px 0 12px;
+}
 
 #npTxt b {
-  font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 17px; line-height: 1.1;
-  letter-spacing: 0.04em; text-transform: uppercase; padding-top: 2px;
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 17px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding-top: 2px;
 }
-#npTxt span { letter-spacing: 0.02em; }
+#npTxt span {
+  letter-spacing: 0.02em;
+}
 
-#npBox .npl, #npBox #npPrev, #npBox #npPause, #npBox #npSkip, #npBox #npCopy, #npBox #npHistBtn {
-  --q: polygon(0 0, 100% 8%, 94% 100%, 4% 92%); --tilt: 1deg;
-  border-radius: 0; clip-path: var(--q); background: rgba(var(--tc-edge), 0.2);
-  transform: rotate(var(--tilt)); transition: background 0.2s, transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.2s;
+#npBox .npl,
+#npBox #npPrev,
+#npBox #npPause,
+#npBox #npSkip,
+#npBox #npCopy,
+#npBox #npHistBtn {
+  --q: polygon(0 0, 100% 8%, 94% 100%, 4% 92%);
+  --tilt: 1deg;
+  border-radius: 0;
+  clip-path: var(--q);
+  background: rgba(var(--tc-edge), 0.2);
+  transform: rotate(var(--tilt));
+  transition:
+    background 0.2s,
+    transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1),
+    opacity 0.2s;
 }
-#npBox #npPause { --q: polygon(3% 6%, 100% 0, 97% 94%, 0 100%); --tilt: -1.2deg; }
-#npBox #npSkip { --q: polygon(0 5%, 96% 0, 100% 96%, 5% 100%); --tilt: 0.8deg; }
-#npBox #npCopy { --q: polygon(2% 0, 100% 6%, 95% 100%, 0 92%); --tilt: -0.8deg; }
-#npBox .npl, #npBox #npHistBtn { --q: polygon(0 6%, 100% 0, 98% 100%, 6% 94%); --tilt: 1.2deg; }
-#npBox .npl:hover, #npBox #npHistBtn:hover, #npBox.hist #npHistBtn,
-#npBox #npPrev:hover:not(:disabled), #npBox #npPause:hover, #npBox #npSkip:hover, #npBox #npCopy:hover,
-#npBox .npl:focus-visible, #npBox #npHistBtn:focus-visible, #npBox #npPrev:focus-visible, #npBox #npPause:focus-visible,
-#npBox #npSkip:focus-visible, #npBox #npCopy:focus-visible {
-  background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); transform: translateY(-1px) rotate(calc(var(--tilt) - 2deg)); outline: none;
+#npBox #npPause {
+  --q: polygon(3% 6%, 100% 0, 97% 94%, 0 100%);
+  --tilt: -1.2deg;
 }
-#npBox #npPause.isp, #npBox #npCopy.ok { background: rgba(var(--tc-hi-alt), 0.4); }
+#npBox #npSkip {
+  --q: polygon(0 5%, 96% 0, 100% 96%, 5% 100%);
+  --tilt: 0.8deg;
+}
+#npBox #npCopy {
+  --q: polygon(2% 0, 100% 6%, 95% 100%, 0 92%);
+  --tilt: -0.8deg;
+}
+#npBox .npl,
+#npBox #npHistBtn {
+  --q: polygon(0 6%, 100% 0, 98% 100%, 6% 94%);
+  --tilt: 1.2deg;
+}
+#npBox .npl:hover,
+#npBox #npHistBtn:hover,
+#npBox.hist #npHistBtn,
+#npBox #npPrev:hover:not(:disabled),
+#npBox #npPause:hover,
+#npBox #npSkip:hover,
+#npBox #npCopy:hover,
+#npBox .npl:focus-visible,
+#npBox #npHistBtn:focus-visible,
+#npBox #npPrev:focus-visible,
+#npBox #npPause:focus-visible,
+#npBox #npSkip:focus-visible,
+#npBox #npCopy:focus-visible {
+  background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+  transform: translateY(-1px) rotate(calc(var(--tilt) - 2deg));
+  outline: none;
+}
+#npBox #npPause.isp,
+#npBox #npCopy.ok {
+  background: rgba(var(--tc-hi-alt), 0.4);
+}
 
 #npHistPanel {
-  border: 3px solid rgba(var(--tc-edge), 0.6) !important; border-radius: 0 !important; box-shadow: none !important;
-  background: rgba(var(--tc-panel), 0.98) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border: 3px solid rgba(var(--tc-edge), 0.6) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: rgba(var(--tc-panel), 0.98) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   clip-path: polygon(0 0, 100% 6px, calc(100% - 3px) 100%, 3px calc(100% - 6px));
 }
-#npHistPanel .hh { font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 16px; letter-spacing: 0.04em; padding-top: 4px; }
-#npHistList button { border-radius: 0; clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); }
-#npHistList li:nth-child(2n) button { clip-path: polygon(2px 4px, 100% 0, 100% calc(100% - 3px), 0 100%); }
-#npHistList button:hover, #npHistList button:focus-visible { background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2))); color: #fff; }
-#npHistList button:hover span, #npHistList button:focus-visible span { color: rgb(var(--tc-c29)); }
-#npHistList button.ok { background: rgba(var(--tc-hi-alt), 0.35); }
+#npHistPanel .hh {
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  padding-top: 4px;
+}
 
-#volPct { font-family: "Digitalt", "Figtree", system-ui, sans-serif; font-weight: 400; font-size: 15px; letter-spacing: 0.04em; color: rgb(var(--tc-hi)); padding-top: 2px; }
-#volRng::-webkit-slider-runnable-track { height: 6px; border-radius: 0; clip-path: polygon(0 0, 100% 18%, 100% 100%, 0 82%); background: linear-gradient(90deg, rgb(var(--tc-hi)) var(--p), rgba(var(--tc-edge), 0.3) var(--p)); }
-#volRng::-moz-range-track { height: 6px; border-radius: 0; clip-path: polygon(0 0, 100% 18%, 100% 100%, 0 82%); background: rgba(var(--tc-edge), 0.3); }
-#volRng::-moz-range-progress { height: 6px; border-radius: 0; background: rgb(var(--tc-hi)); }
-#volRng::-webkit-slider-thumb { width: 16px; height: 20px; margin-top: -7px; border-radius: 0; background: #fff; box-shadow: none; clip-path: polygon(0 6%, 100% 0, 92% 100%, 8% 94%); }
-#volRng::-moz-range-thumb { width: 16px; height: 20px; border-radius: 0; background: #fff; box-shadow: none; clip-path: polygon(0 6%, 100% 0, 92% 100%, 8% 94%); }
-#volRng:hover::-webkit-slider-thumb, #volRng:focus-visible::-webkit-slider-thumb { background: rgb(var(--tc-hi)); }
-#volRng:hover::-moz-range-thumb, #volRng:focus-visible::-moz-range-thumb { background: rgb(var(--tc-hi)); }
-#volRng:focus-visible { outline: none; }
+#npHistList button {
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px));
+}
+#npHistList li:nth-child(2n) button {
+  clip-path: polygon(2px 4px, 100% 0, 100% calc(100% - 3px), 0 100%);
+}
+#npHistList button:hover,
+#npHistList button:focus-visible {
+  background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+  color: #fff;
+}
+#npHistList button:hover span,
+#npHistList button:focus-visible span {
+  color: rgb(var(--tc-c29));
+}
+#npHistList button.ok {
+  background: rgba(var(--tc-hi-alt), 0.35);
+}
+
+#volPct {
+  font-family: "Digitalt", "Figtree", system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: rgb(var(--tc-hi));
+  padding-top: 2px;
+}
+
+#volRng::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 18%, 100% 100%, 0 82%);
+  background: linear-gradient(
+    90deg,
+    rgb(var(--tc-hi)) var(--p),
+    rgba(var(--tc-edge), 0.3) var(--p)
+  );
+}
+#volRng::-moz-range-track {
+  height: 6px;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 18%, 100% 100%, 0 82%);
+  background: rgba(var(--tc-edge), 0.3);
+}
+#volRng::-moz-range-progress {
+  height: 6px;
+  border-radius: 0;
+  background: rgb(var(--tc-hi));
+}
+#volRng::-webkit-slider-thumb {
+  width: 16px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+  clip-path: polygon(0 6%, 100% 0, 92% 100%, 8% 94%);
+}
+#volRng::-moz-range-thumb {
+  width: 16px;
+  height: 20px;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+  clip-path: polygon(0 6%, 100% 0, 92% 100%, 8% 94%);
+}
+#volRng:hover::-webkit-slider-thumb,
+#volRng:focus-visible::-webkit-slider-thumb {
+  background: rgb(var(--tc-hi));
+}
+#volRng:hover::-moz-range-thumb,
+#volRng:focus-visible::-moz-range-thumb {
+  background: rgb(var(--tc-hi));
+}
+#volRng:focus-visible {
+  outline: none;
+}
 
 #npHistList .hrow .hcopy {
-  --q: polygon(0 0, 100% 8%, 96% 100%, 3% 92%); --tilt: 1.2deg; --bw: 2px; --frame: rgba(var(--tc-edge), 0.6); --fill: rgba(var(--tc-panel), 0.96);
-  position: relative; isolation: isolate; width: 34px; height: 34px; border-radius: 0; clip-path: none; background: none; color: #fff;
-  transform: rotate(var(--tilt)); transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), color 0.2s;
+  --q: polygon(0 0, 100% 8%, 96% 100%, 3% 92%);
+  --tilt: 1.2deg;
+  --bw: 2px;
+  --frame: rgba(var(--tc-edge), 0.6);
+  --fill: rgba(var(--tc-panel), 0.96);
+  position: relative;
+  isolation: isolate;
+  width: 34px;
+  height: 34px;
+  border-radius: 0;
+  clip-path: none;
+  background: none;
+  color: #fff;
+  transform: rotate(var(--tilt));
+  transition:
+    transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1),
+    color 0.2s;
 }
-#npHistList .hrow .hcopy::before, #npHistList .hrow .hcopy::after { content: ""; position: absolute; clip-path: var(--q); transform: rotate(calc(var(--tilt) * -1)); transition: background 0.2s; pointer-events: none; }
-#npHistList .hrow .hcopy::after { inset: 0; z-index: -2; background: var(--frame); }
-#npHistList .hrow .hcopy::before { inset: var(--bw); z-index: -1; background: var(--fill); }
-#npHistList .hrow .hcopy:hover, #npHistList .hrow .hcopy:focus-visible { background: none; color: #fff; outline: none; transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg)); }
-#npHistList .hrow .hcopy:hover::after, #npHistList .hrow .hcopy:focus-visible::after { background: rgb(var(--tc-hi)); }
-#npHistList .hrow .hcopy.ok { background: none; }
-#npHistList .hrow .hcopy.ok::after { background: rgb(var(--tc-hi)); }
-#npHistList .hrow .hcopy.ok::before { background: rgba(var(--tc-hi), 0.35); }
+#npHistList .hrow .hcopy::before,
+#npHistList .hrow .hcopy::after {
+  content: "";
+  position: absolute;
+  clip-path: var(--q);
+  transform: rotate(calc(var(--tilt) * -1));
+  transition: background 0.2s;
+  pointer-events: none;
+}
+#npHistList .hrow .hcopy::after {
+  inset: 0;
+  z-index: -2;
+  background: var(--frame);
+}
+#npHistList .hrow .hcopy::before {
+  inset: var(--bw);
+  z-index: -1;
+  background: var(--fill);
+}
+#npHistList .hrow .hcopy:hover,
+#npHistList .hrow .hcopy:focus-visible {
+  background: none;
+  color: #fff;
+  outline: none;
+  transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg));
+}
+#npHistList .hrow .hcopy:hover::after,
+#npHistList .hrow .hcopy:focus-visible::after {
+  background: rgb(var(--tc-hi));
+}
+#npHistList .hrow .hcopy.ok {
+  background: none;
+}
+#npHistList .hrow .hcopy.ok::after {
+  background: rgb(var(--tc-hi));
+}
+#npHistList .hrow .hcopy.ok::before {
+  background: rgba(var(--tc-hi), 0.35);
+}
+
+/* ---- Link button icons ---- */
 
 #radio #listen .rico,
 #radio #listen .rbtn:hover .rico,
@@ -1586,36 +2207,72 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 #radio #rside .rreq .rbtn:focus-visible .rico.rico-img,
 #radio #rside .rreq .rbtn-index .rico,
 #radio #rside .rreq .rbtn-index:hover .rico,
-#radio #rside .rreq .rbtn-index:focus-visible .rico { background: none; clip-path: none; border: 0; }
+#radio #rside .rreq .rbtn-index:focus-visible .rico {
+  background: none;
+  clip-path: none;
+  border: 0;
+}
 #radio #listen .rico svg,
-#radio #rside .rreq .rico svg { width: 28px; height: 28px; stroke: rgb(var(--c)); }
+#radio #rside .rreq .rico svg {
+  width: 28px;
+  height: 28px;
+  stroke: rgb(var(--c));
+}
 #radio #listen .rico svg .fill,
-#radio #rside .rreq .rico svg .fill { fill: rgb(var(--c)); }
+#radio #rside .rreq .rico svg .fill {
+  fill: rgb(var(--c));
+}
+
 #radio #listen .rbtn:hover .rico svg,
 #radio #listen .rbtn:focus-visible .rico svg,
 #radio #rside .rreq .rbtn:hover .rico svg,
-#radio #rside .rreq .rbtn:focus-visible .rico svg { stroke: rgb(var(--c)); }
+#radio #rside .rreq .rbtn:focus-visible .rico svg {
+  stroke: rgb(var(--c));
+}
 #radio #listen .rbtn:hover .rico svg .fill,
 #radio #listen .rbtn:focus-visible .rico svg .fill,
 #radio #rside .rreq .rbtn:hover .rico svg .fill,
-#radio #rside .rreq .rbtn:focus-visible .rico svg .fill { fill: rgb(var(--c)); }
+#radio #rside .rreq .rbtn:focus-visible .rico svg .fill {
+  fill: rgb(var(--c));
+}
+
 #radio #listen .rbtn-index .rico svg,
 #radio #listen .rbtn-index:hover .rico svg,
 #radio #listen .rbtn-index:focus-visible .rico svg,
 #radio #rside .rreq .rbtn-index .rico svg,
 #radio #rside .rreq .rbtn-index:hover .rico svg,
-#radio #rside .rreq .rbtn-index:focus-visible .rico svg { stroke: #fff; }
-#radio #listen .rico.rico-img img,
-#radio #rside .rreq .rico.rico-img img { border-radius: 50%; }
+#radio #rside .rreq .rbtn-index:focus-visible .rico svg {
+  stroke: #fff;
+}
 
+#radio #listen .rico.rico-img img,
+#radio #rside .rreq .rico.rico-img img {
+  border-radius: 50%;
+}
 #radio #listen .rico.rico-brand,
 #radio #listen .rbtn:hover .rico.rico-brand,
 #radio #listen .rbtn:focus-visible .rico.rico-brand,
 #radio #rside .rreq .rico.rico-brand,
 #radio #rside .rreq .rbtn:hover .rico.rico-brand,
-#radio #rside .rreq .rbtn:focus-visible .rico.rico-brand { width: 40px; height: 40px; background: none; clip-path: none; border: 0; padding: 0; overflow: visible; }
+#radio #rside .rreq .rbtn:focus-visible .rico.rico-brand {
+  width: 40px;
+  height: 40px;
+  background: none;
+  clip-path: none;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+}
+
 #radio #listen .rico-brand img,
-#radio #rside .rreq .rico-brand img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 0; filter: none; }
+#radio #rside .rreq .rico-brand img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0;
+  filter: none;
+}
 
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
@@ -1634,11 +2291,22 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
 }
 
 #radio #listen .rarr.rarr-menu,
-#radio #rside .rreq .rarr.rarr-menu { opacity: 0.8; transform: none; transition: transform 0.2s; }
+#radio #rside .rreq .rarr.rarr-menu {
+  opacity: 0.8;
+  transform: none;
+  transition: transform 0.2s;
+}
+
 #radio #listen .rbtn[aria-expanded="true"] .rarr-menu,
-#radio #rside .rreq .rbtn[aria-expanded="true"] .rarr-menu { transform: rotate(180deg); }
+#radio #rside .rreq .rbtn[aria-expanded="true"] .rarr-menu {
+  transform: rotate(180deg);
+}
 #radio #listen .rbtn[aria-expanded="true"]::after,
-#radio #rside .rreq .rbtn[aria-expanded="true"]::after { background: rgb(var(--tc-hi)); }
+#radio #rside .rreq .rbtn[aria-expanded="true"]::after {
+  background: rgb(var(--tc-hi));
+}
+
+/* ---- Playlist menus ---- */
 
 .rmenu {
   --c: 30, 215, 96;
@@ -1652,15 +2320,44 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   transform-origin: top;
   animation: rmenu-in 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
-.rmenu-ytm { --c: 255, 72, 90; }
-.rmenu-tidal { --c: 0, 224, 255; }
-.rmenu-applemusic { --c: 250, 88, 106; }
-.rmenu-soundcloud { --c: 255, 119, 0; }
-.rmenu.up { transform-origin: bottom; }
+
+.rmenu-ytm {
+  --c: 255, 72, 90;
+}
+
+.rmenu-tidal {
+  --c: 0, 224, 255;
+}
+
+.rmenu-applemusic {
+  --c: 250, 88, 106;
+}
+
+.rmenu-soundcloud {
+  --c: 255, 119, 0;
+}
+
+.rmenu.up {
+  transform-origin: bottom;
+}
 .rmenu::before,
-.rmenu::after { content: ""; position: absolute; clip-path: var(--card); pointer-events: none; }
-.rmenu::before { inset: 0; z-index: -2; background: rgb(var(--tc-edge)); }
-.rmenu::after { inset: 4px; z-index: -1; background: rgb(var(--tc-panel)); }
+.rmenu::after {
+  content: "";
+  position: absolute;
+  clip-path: var(--card);
+  pointer-events: none;
+}
+.rmenu::before {
+  inset: 0;
+  z-index: -2;
+  background: rgb(var(--tc-edge));
+}
+.rmenu::after {
+  inset: 4px;
+  z-index: -1;
+  background: rgb(var(--tc-panel));
+}
+
 .rmenu-list {
   display: flex;
   flex-direction: column;
@@ -1669,6 +2366,7 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
 .rmenu-item {
   --q: polygon(0 0, 100% 5%, 99% 100%, 1% 95%);
   --tilt: 0.7deg;
@@ -1690,12 +2388,17 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   text-decoration: none;
   overflow-wrap: anywhere;
   transform: rotate(var(--tilt));
-  /* kept on its own layer so the text glides with the row instead of snapping letter by letter */
+  /* own layer, so the text glides with the row instead of snapping */
   will-change: transform;
   backface-visibility: hidden;
-  transition: color 0.2s, transform 0.18s ease-out;
+  transition:
+    color 0.2s,
+    transform 0.18s ease-out;
 }
-.rmenu-item:nth-child(even) { --q: polygon(1% 5%, 100% 0, 98% 95%, 0 100%); --tilt: -0.6deg; }
+.rmenu-item:nth-child(even) {
+  --q: polygon(1% 5%, 100% 0, 98% 95%, 0 100%);
+  --tilt: -0.6deg;
+}
 .rmenu-item::before,
 .rmenu-item::after {
   content: "";
@@ -1703,10 +2406,21 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   clip-path: var(--q);
   transform: rotate(calc(var(--tilt) * -1));
 }
-.rmenu-item::after { inset: 0; z-index: -2; background: var(--frame); }
-.rmenu-item::before { inset: 3px; z-index: -1; background: var(--fill); }
+.rmenu-item::after {
+  inset: 0;
+  z-index: -2;
+  background: var(--frame);
+}
+.rmenu-item::before {
+  inset: 3px;
+  z-index: -1;
+  background: var(--fill);
+}
+
 .rmenu-label,
-.rmenu-note { grid-column: 1; }
+.rmenu-note {
+  grid-column: 1;
+}
 .rmenu-label {
   font-family: "Digitalt", "Figtree", system-ui, sans-serif;
   font-size: 18px;
@@ -1715,7 +2429,13 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   line-height: 1.1;
   text-transform: uppercase;
 }
-.rmenu-note { font-size: 13px; line-height: 1.3; color: var(--soft); transition: color 0.2s; }
+
+.rmenu-note {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--soft);
+  transition: color 0.2s;
+}
 
 .rmenu-item > .rmenu-arrow {
   grid-column: 2;
@@ -1738,20 +2458,50 @@ body:has(#radio.on) #radio .form { background: var(--frame); }
   outline: none;
 }
 
-/* the whole row lifts as one piece; it keeps its angle so the letters don't shift against each other */
+/* the row lifts as one piece and keeps its angle, so letters don't shift */
 .rmenu-item:hover,
-.rmenu-item:focus-visible { transform: translateY(-2px) rotate(var(--tilt)); }
-.rmenu-item:focus-visible { --frame: #fff; }
+.rmenu-item:focus-visible {
+  transform: translateY(-2px) rotate(var(--tilt));
+}
+.rmenu-item:focus-visible {
+  --frame: #fff;
+}
 .rmenu-item:hover .rmenu-note,
-.rmenu-item:focus-visible .rmenu-note { color: #fff; }
+.rmenu-item:focus-visible .rmenu-note {
+  color: #fff;
+}
 .rmenu-item:hover .rmenu-arrow,
-.rmenu-item:focus-visible .rmenu-arrow { opacity: 1; }
-.rmenu-item:active { transform: rotate(var(--tilt)) scale(0.98); }
-@keyframes rmenu-in { from { opacity: 0; transform: scale(0.94, 0.86); } }
-@media (prefers-reduced-motion: reduce) { .rmenu { animation: none; } .rmenu-item { transition: none; } }
-html.lowfx .rmenu { animation: none; filter: none; }
+.rmenu-item:focus-visible .rmenu-arrow {
+  opacity: 1;
+}
+.rmenu-item:active {
+  transform: rotate(var(--tilt)) scale(0.98);
+}
 
-html:has(dialog.rpop[open]) { overflow: hidden; }
+@keyframes rmenu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94, 0.86);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rmenu {
+    animation: none;
+  }
+  .rmenu-item {
+    transition: none;
+  }
+}
+
+html.lowfx .rmenu {
+  animation: none;
+  filter: none;
+}
+
+html:has(dialog.rpop[open]) {
+  overflow: hidden;
+}
 dialog.rpop {
   position: fixed;
   inset: 0;
@@ -1766,8 +2516,13 @@ dialog.rpop {
   background: rgba(var(--tc-void), 0.72);
   overscroll-behavior: contain;
 }
-dialog.rpop[open] { display: grid; place-items: center; }
-dialog.rpop::backdrop { background: transparent; }
+dialog.rpop[open] {
+  display: grid;
+  place-items: center;
+}
+dialog.rpop::backdrop {
+  background: transparent;
+}
 .rpop .rmenu {
   position: relative;
   display: flex;
@@ -1778,9 +2533,22 @@ dialog.rpop::backdrop { background: transparent; }
   outline: none;
   transform-origin: center;
 }
-.rpop .rmenu-list { min-height: 0; padding-top: 8px; }
-.rmenu-head { display: flex; align-items: center; gap: 12px; padding: 16px 14px 6px; }
-.rmenu-head img { width: 36px; height: 36px; }
+.rpop .rmenu-list {
+  min-height: 0;
+  padding-top: 8px;
+}
+
+.rmenu-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 14px 6px;
+}
+.rmenu-head img {
+  width: 36px;
+  height: 36px;
+}
+
 .rmenu-title {
   flex: 1;
   margin: 0;
@@ -1791,6 +2559,7 @@ dialog.rpop::backdrop { background: transparent; }
   line-height: 1.1;
   text-transform: uppercase;
 }
+
 .rmenu-x {
   flex: none;
   position: relative;
@@ -1813,8 +2582,15 @@ dialog.rpop::backdrop { background: transparent; }
   background: var(--ink);
   transform: rotate(45deg);
 }
-.rmenu-x::after { transform: rotate(-45deg); }
-.rmenu-x:focus-visible { background: rgb(var(--tc-accent)); outline: none; }
+.rmenu-x::after {
+  transform: rotate(-45deg);
+}
+.rmenu-x:focus-visible {
+  background: rgb(var(--tc-accent));
+  outline: none;
+}
+
+/* ---- Follow and request buttons ---- */
 
 #radio #listen .rlinks .rrow2 {
   grid-column: 1 / -1;
@@ -1824,29 +2600,93 @@ dialog.rpop::backdrop { background: transparent; }
   align-items: center;
   gap: 18px 20px;
 }
-#radio #listen .rlinks .rrow2 .rbtn { width: auto; max-width: 100%; }
+
+#radio #listen .rlinks .rrow2 .rbtn {
+  width: auto;
+  max-width: 100%;
+}
 #radio #listen button.rbtn,
-#radio #rside .rreq button.rbtn { font-size: 21px; cursor: pointer; }
-#radio #listen .rlinks .rrow2 .rbtn-req { gap: 10px; padding: 0 14px 0 12px; }
-#radio #listen .rlinks .rrow2 .rbtn-req .rlab { letter-spacing: 0.03em; white-space: normal; overflow-wrap: anywhere; }
-#radio #rside .rreq { display: flex; justify-content: center; }
-#radio #rside .rreq .rbtn { width: 100%; }
-#radio #rside .rreq .rbtn.rbtn-req { width: auto; max-width: 100%; justify-content: center; padding: 0 28px; }
-#radio #listen .rbtn-req,
-#radio #rside .rreq .rbtn-req { --c: 191, 192, 248; --q: polygon(1% 4%, 100% 0, 98% 96%, 0 100%); --tilt: -0.5deg; }
-@media (max-width: 640px),
-  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  #radio #listen .rlinks .rrow2 { gap: 10px; flex-wrap: nowrap; justify-content: center; }
-  #radio #listen .rlinks .rrow2 .rbtn { flex: 0 1 auto; min-width: 0; width: auto; padding-right: 16px; }
-  #radio #listen .rlinks .rrow2 { gap: 8px; }
-  #radio #listen .rlinks .rrow2 .rbtn { gap: 8px; padding: 0 12px 0 10px; }
-  #radio #listen .rlinks .rrow2 .rlab { white-space: nowrap; font-size: 0.88em; }
-  #radio #listen .rlinks .rrow2 .rico.rico-brand { width: 30px; height: 30px; flex: 0 0 30px; }
+#radio #rside .rreq button.rbtn {
+  font-size: 21px;
+  cursor: pointer;
 }
 
-.reqovl { overflow-y: auto; overscroll-behavior: contain; }
-.reqovl[hidden] { display: none; }
-#radio:has(#reqOv:not([hidden])) { z-index: 1000; }
+#radio #listen .rlinks .rrow2 .rbtn-req {
+  gap: 10px;
+  padding: 0 14px 0 12px;
+}
+#radio #listen .rlinks .rrow2 .rbtn-req .rlab {
+  letter-spacing: 0.03em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#radio #rside .rreq {
+  display: flex;
+  justify-content: center;
+}
+
+#radio #rside .rreq .rbtn {
+  width: 100%;
+}
+#radio #rside .rreq .rbtn.rbtn-req {
+  width: auto;
+  max-width: 100%;
+  justify-content: center;
+  padding: 0 28px;
+}
+
+#radio #listen .rbtn-req,
+#radio #rside .rreq .rbtn-req {
+  --c: 191, 192, 248;
+  --q: polygon(1% 4%, 100% 0, 98% 96%, 0 100%);
+  --tilt: -0.5deg;
+}
+
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  #radio #listen .rlinks .rrow2 {
+    gap: 10px;
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+  #radio #listen .rlinks .rrow2 .rbtn {
+    flex: 0 1 auto;
+    min-width: 0;
+    width: auto;
+    padding-right: 16px;
+  }
+  #radio #listen .rlinks .rrow2 {
+    gap: 8px;
+  }
+  #radio #listen .rlinks .rrow2 .rbtn {
+    gap: 8px;
+    padding: 0 12px 0 10px;
+  }
+  #radio #listen .rlinks .rrow2 .rlab {
+    white-space: nowrap;
+    font-size: 0.88em;
+  }
+  #radio #listen .rlinks .rrow2 .rico.rico-brand {
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
+  }
+}
+
+/* ---- Request form overlay ---- */
+
+.reqovl {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.reqovl[hidden] {
+  display: none;
+}
+
+#radio:has(#reqOv:not([hidden])) {
+  z-index: 1000;
+}
 html body #radio #reqOv #request {
   flex: none;
   width: min(440px, 100%);
@@ -1855,10 +2695,17 @@ html body #radio #reqOv #request {
   transform: translateY(12px) scale(0.97);
   transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.25, 1);
 }
-html body #radio #reqOv.in #request { transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  html body #radio #reqOv #request { transition: none; }
+html body #radio #reqOv.in #request {
+  transform: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  html body #radio #reqOv #request {
+    transition: none;
+  }
+}
+
+/* ---- FURRY MUSIC wordmark ---- */
 
 #radio #listen h1 {
   position: absolute !important;
@@ -1887,13 +2734,36 @@ html body #radio #reqOv.in #request { transform: none; }
   -webkit-user-drag: none;
   pointer-events: none;
 }
-#radio #listen .rlogo .wm { display: block; width: 100%; height: 100%; overflow: visible; }
-
-#radio #listen .rlogo .wm-o, #radio #listen .rlogo .wm-f1, #radio #listen .rlogo .wm-f2 { font-family: "Digitalt", sans-serif; font-weight: 400; font-style: normal; font-kerning: normal; font-synthesis: none; text-rendering: geometricPrecision; }
-#radio #listen .rlogo .wm-top { stop-color: rgb(var(--tc-wm-top)); }
-#radio #listen .rlogo .wm-bot { stop-color: rgb(var(--tc-wm-bottom)); }
-#radio #listen .rlogo .wm-f1 { fill: rgb(var(--tc-wm-fill)); stroke: none; }
-#radio #listen .rlogo .wm-f2 { fill: rgb(var(--tc-wm-fill2, var(--tc-wm-fill))); stroke: none; }
+#radio #listen .rlogo .wm {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#radio #listen .rlogo .wm-o,
+#radio #listen .rlogo .wm-f1,
+#radio #listen .rlogo .wm-f2 {
+  font-family: "Digitalt", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  font-kerning: normal;
+  font-synthesis: none;
+  text-rendering: geometricPrecision;
+}
+#radio #listen .rlogo .wm-top {
+  stop-color: rgb(var(--tc-wm-top));
+}
+#radio #listen .rlogo .wm-bot {
+  stop-color: rgb(var(--tc-wm-bottom));
+}
+#radio #listen .rlogo .wm-f1 {
+  fill: rgb(var(--tc-wm-fill));
+  stroke: none;
+}
+#radio #listen .rlogo .wm-f2 {
+  fill: rgb(var(--tc-wm-fill2, var(--tc-wm-fill)));
+  stroke: none;
+}
 
 @media (min-width: 861px) and (not ((pointer: coarse) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4))) {
   html body #radio .hero {
@@ -1906,132 +2776,417 @@ html body #radio #reqOv.in #request { transform: none; }
     column-gap: clamp(28px, 5vw, 72px);
     row-gap: 16px;
   }
-  #radio #listen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; grid-column: 1; grid-row: 1; align-self: center; min-width: 0; }
-  #radio #listen .rlogo { width: min(390px, 100%); max-height: 28dvh; flex: 0 0 auto; }
-  #radio #listen .rlinks { width: min(560px, 100%); flex: 0 0 auto; }
-  #radio .hero > #rside { grid-column: 2; grid-row: 1; align-self: center; position: relative; display: block; width: 100%; }
-  #radio .hero > #rside .rreq { margin-top: 16px; }
+
+  #radio #listen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    min-width: 0;
+  }
+
+  #radio #listen .rlogo {
+    width: min(390px, 100%);
+    max-height: 28dvh;
+    flex: 0 0 auto;
+  }
+
+  #radio #listen .rlinks {
+    width: min(560px, 100%);
+    flex: 0 0 auto;
+  }
+
+  #radio .hero > #rside {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    position: relative;
+    display: block;
+    width: 100%;
+  }
+  #radio .hero > #rside .rreq {
+    margin-top: 16px;
+  }
 }
 
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  #radio #listen .rlogo { display: none; }
+  #radio #listen .rlogo {
+    display: none;
+  }
 }
 
 @media (min-width: 861px) {
-  #radio #rside #spot { min-height: clamp(300px, 50dvh, 460px); }
+  #radio #rside #spot {
+    min-height: clamp(300px, 50dvh, 460px);
+  }
 }
 
-#npHistList button span { transition: color 0.2s; }
+#npHistList button span {
+  transition: color 0.2s;
+}
 
-/* stacked layout: the spotlight takes the place of the FURRY MUSIC wordmark, with a bigger picture; the request button stays at the bottom */
+/* stacked: a bigger spotlight replaces the wordmark, request button at the bottom */
 @media (max-width: 860px) {
-  html #radio #listen .rlogo { display: none; }
-  html #radio .hero > #rside { display: contents; }
-  html #radio .hero > #rside .stage { order: -1; width: min(410px, 100%); }
-  html #radio .hero > #listen { order: 0; }
-  html #radio .hero > #rside .rreq { order: 1; }
-  html #radio #spot .row { display: none; }
-  html #radio #spot .spav { flex: none; height: clamp(150px, min(52vw, 30dvh), 300px); }
+  html #radio #listen .rlogo {
+    display: none;
+  }
+  html #radio .hero > #rside {
+    display: contents;
+  }
+  html #radio .hero > #rside .stage {
+    order: -1;
+    width: min(410px, 100%);
+  }
+  html #radio .hero > #listen {
+    order: 0;
+  }
+  html #radio .hero > #rside .rreq {
+    order: 1;
+  }
+  html #radio #spot .row {
+    display: none;
+  }
+  html #radio #spot .spav {
+    flex: none;
+    height: clamp(150px, min(52vw, 30dvh), 300px);
+  }
 }
 
-/* desktop: the Artist card button sits below the spotlight panel */
+/* desktop: Artist card button below the spotlight */
 @media (min-width: 861px) {
-  html #radio #rside #spot { overflow: visible; clip-path: none; background: none; }
-  html #radio #rside #spot::after { display: block; content: ""; position: absolute; inset: 0; width: auto; height: auto; opacity: 1; border-radius: 0; z-index: -2; background: var(--frame); clip-path: var(--q); pointer-events: none; }
-  html #radio #rside #spot .row { position: absolute; top: 100%; left: 0; right: 0; margin-top: 18px; }
-  html #radio #rside #spot .row .qbtn { flex: 1 1 100%; justify-content: center; }
+  html #radio #rside #spot {
+    overflow: visible;
+    clip-path: none;
+    background: none;
+  }
+  html #radio #rside #spot::after {
+    display: block;
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    opacity: 1;
+    border-radius: 0;
+    z-index: -2;
+    background: var(--frame);
+    clip-path: var(--q);
+    pointer-events: none;
+  }
+  html #radio #rside #spot .row {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    margin-top: 18px;
+  }
+  html #radio #rside #spot .row .qbtn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
 }
 
-/* Follow Artists and Request a track take the same column width as the other link buttons */
-html #radio #listen .rlinks .rrow2 { display: contents; }
-html #radio #listen .rlinks .rrow2 .rbtn { width: 100%; max-width: none; box-sizing: border-box; }
-
-/* spotlight panel: the outline is the blurred picture colours, same as the artist's picture border */
-html #radio #spot .sp-bg { inset: 0; }
-html #radio #spot .sp-bg i { inset: var(--bw); }
-html #radio #rside #spot.sp-themed { --bw: 3px; }
-
-/* Artist card button: exactly the outline of the other link buttons (no picture-tinted ring) */
-html #radio #spot .qbtn { --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%); --tilt: 0.7deg; --frame: rgba(var(--tc-edge), 0.6); }
-
-/* spotlight panel border: the same picture-derived colour as the artist picture's border */
-html #radio #spot > .mx-ringl { inset: 0; clip-path: var(--q); }
-html #radio #spot.sp-themed { background: none; }
-html #radio #rside #spot.sp-themed::after { background: transparent; }
-
-/* spotlight panel border: thicker and lighter than the blurred inside, like the picture and name borders */
-html #radio #spot { --bw: 6px; }
-html #radio #spot > .mx-ringl img { filter: blur(26px) saturate(1.25) brightness(1.4); }
-
-/* spotlight panel: inner shape offset by an even 5px from the tilted outer shape, so the border is uniform all round */
-html #radio #spot .sp-bg { inset: 0; clip-path: polygon(5px 5px, calc(100% - 5px) 13px, calc(100% - 10px) calc(100% - 5px), 10px calc(100% - 14px)); }
-
-/* Artist card button: themed like the spotlight panel (light blurred picture border, dark inside) */
-html #radio #spot .qbtn > .mx-ringl { inset: 0; clip-path: var(--q); }
-html #radio #spot .qbtn > .mx-ringl img { filter: blur(26px) saturate(1.25) brightness(1.4); }
-html #radio #spot.sp-themed .qbtn { --fill: rgba(var(--tc-night), 0.62); }
-html #radio #spot.sp-themed .qbtn::after { background: transparent; }
-html #radio #spot.sp-themed .qbtn::before { inset: 4px; }
-html #radio #spot.sp-themed .qbtn:hover::after, html #radio #spot.sp-themed .qbtn:focus-visible::after { background: rgb(var(--tc-hi)); }
-html #radio #spot.sp-themed .qbtn:focus-visible::after { background: #fff; }
-
-/* clicking the artist name opens their artist card */
-#spot .spn .spa { color: inherit; text-decoration: none; cursor: pointer; }
-#spot .spn .spa::after { content: ""; position: absolute; inset: 0; z-index: 2; }
-html #radio #spot .spn { --pf-q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%); --tilt: 0.7deg; transform: rotate(var(--tilt)); transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1); }
-html #radio #spot .spn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: transparent; pointer-events: none; clip-path: polygon(evenodd, 0 0, 100% 3%, 99% 100%, 1% 97%, 0 0, 3px 3px, calc(100% - 3px) calc(3% + 3px), calc(99% - 3px) calc(100% - 3px), calc(1% + 3px) calc(97% - 3px), 3px 3px); }
-html #radio #spot .spn:hover, html #radio #spot .spn:has(.spa:focus-visible) { transform: translateY(-3px) rotate(calc(var(--tilt) - 1deg)); }
-html #radio #spot .spn:hover::before, html #radio #spot .spn:has(.spa:focus-visible)::before { background: rgb(var(--tc-hi)); }
-html #radio #spot .spn:has(.spa:focus-visible)::before { background: #fff; }
-html #radio #spot .spn:active { transform: rotate(var(--tilt)) scale(0.98); transition-duration: 0.08s; }
-#spot .spn .spa:focus-visible { outline: none; }
-
-/* Request a track: same layout as the other link buttons (icon left, label, arrow right); the icon is a bit bolder */
-html #radio #listen .rlinks .rrow2 .rbtn-req .rico svg { stroke-width: 2.6; }
-/* playlist menus: platform logos and the playlist's note */
-.rmenu-about { display: block; font-size: 13px; opacity: 0.8; overflow-wrap: anywhere; }
-
-/* two rows of three slim buttons: platforms on top, then Events, Request a song and Artist Index (icon left, label beside it) */
-html body #radio #listen .rlinks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; width: min(660px, 100%); max-width: none; }
-html body #radio #listen .rlinks .rbtn { grid-column: span 2; width: auto; min-width: 0; max-width: none; height: 58px; min-height: 0; justify-content: center; gap: 10px; padding: 4px 10px; font-size: 19px; }
-html body #radio #listen .rlinks .rbtn.wide { grid-column: span 3; }
-html body #radio #listen .rlinks .rbtn.full { grid-column: 1 / -1; }
-html body #radio #listen .rlinks .rbtn .rlab { flex: 0 1 auto; margin: 0; text-align: left; letter-spacing: 0.03em; font-size: 1em; line-height: 1.1; white-space: normal; overflow-wrap: normal; }
-html body #radio #listen .rlinks .rbtn .rico { flex: none; width: 26px; height: 26px; margin: 0; }
-html body #radio #listen .rlinks .rbtn .rico.rico-brand { width: 34px; height: 34px; flex: none; }
-html body #radio #listen .rlinks .rarr-go { display: none; }
-@media (min-width: 861px) and (max-width: 1100px) { html body #radio #listen .rlinks .rbtn { gap: 8px; padding: 4px 8px; font-size: 16px; } html body #radio #listen .rlinks .rbtn .rico.rico-brand { width: 28px; height: 28px; } }
-@media (max-width: 640px), (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  html body #radio #listen .rlinks { gap: 10px; }
-  html body #radio #listen .rlinks .rbtn { height: 54px; gap: 6px; padding: 4px 6px; font-size: 14px; }
-  html body #radio #listen .rlinks .rbtn .rico.rico-brand { width: 26px; height: 26px; }
-  html body #radio #listen .rlinks .rbtn .rico:not(.rico-brand), html body #radio #listen .rlinks .rarr { display: none; }
-  html body #radio #listen .rlinks .rbtn .rlab { text-align: center; }
+/* follow and request buttons as wide as the others */
+html #radio #listen .rlinks .rrow2 {
+  display: contents;
 }
 
-/* Apple Music and SoundCloud buttons: same plate shape as the others, in their own colours */
-#radio #listen .rbtn-applemusic { --c: 250, 88, 106; --q: polygon(2% 0, 100% 6%, 98% 100%, 0 94%); --tilt: 0.8deg; }
-#radio #listen .rbtn-soundcloud { --c: 255, 119, 0; --q: polygon(0 5%, 100% 0, 99% 95%, 1% 100%); --tilt: -0.7deg; }
-
-/* phones: no artist name under the spotlight; the picture opens the artist card instead */
-#spot .spa-pic { display: none; }
-@media (max-width: 640px), (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  html #radio #spot .spn { display: none; }
-  html #radio #rside #spot { padding-bottom: 24px; }
-  #spot .spa-pic { display: block; position: absolute; inset: 0; z-index: 3; }
-  #spot .spa-pic:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+html #radio #listen .rlinks .rrow2 .rbtn {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
 }
 
-/* very wide buttons keep their resting angle on hover and only lift */
+/* ---- Spotlight panel border ---- */
+
+html #radio #spot .sp-bg {
+  inset: 0;
+}
+html #radio #spot .sp-bg i {
+  inset: var(--bw);
+}
+html #radio #rside #spot.sp-themed {
+  --bw: 3px;
+}
+
+/* Artist card button: plain outline like the link buttons */
+html #radio #spot .qbtn {
+  --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
+  --tilt: 0.7deg;
+  --frame: rgba(var(--tc-edge), 0.6);
+}
+
+/* border colour comes from the artist's picture */
+html #radio #spot > .mx-ringl {
+  inset: 0;
+  clip-path: var(--q);
+}
+html #radio #spot.sp-themed {
+  background: none;
+}
+html #radio #rside #spot.sp-themed::after {
+  background: transparent;
+}
+
+/* thicker and lighter than the blurred inside */
+html #radio #spot {
+  --bw: 6px;
+}
+html #radio #spot > .mx-ringl img {
+  filter: blur(26px) saturate(1.25) brightness(1.4);
+}
+
+/* even 5px inset, so the border is the same all round */
+html #radio #spot .sp-bg {
+  inset: 0;
+  clip-path: polygon(
+    5px 5px,
+    calc(100% - 5px) 13px,
+    calc(100% - 10px) calc(100% - 5px),
+    10px calc(100% - 14px)
+  );
+}
+
+/* Artist card button: blurred picture border, dark inside */
+html #radio #spot .qbtn > .mx-ringl {
+  inset: 0;
+  clip-path: var(--q);
+}
+html #radio #spot .qbtn > .mx-ringl img {
+  filter: blur(26px) saturate(1.25) brightness(1.4);
+}
+html #radio #spot.sp-themed .qbtn {
+  --fill: rgba(var(--tc-night), 0.62);
+}
+html #radio #spot.sp-themed .qbtn::after {
+  background: transparent;
+}
+html #radio #spot.sp-themed .qbtn::before {
+  inset: 4px;
+}
+html #radio #spot.sp-themed .qbtn:hover::after,
+html #radio #spot.sp-themed .qbtn:focus-visible::after {
+  background: rgb(var(--tc-hi));
+}
+html #radio #spot.sp-themed .qbtn:focus-visible::after {
+  background: #fff;
+}
+
+/* the artist's name opens their card */
+#spot .spn .spa {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+#spot .spn .spa::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+html #radio #spot .spn {
+  --pf-q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
+  --tilt: 0.7deg;
+  transform: rotate(var(--tilt));
+  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+html #radio #spot .spn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: transparent;
+  pointer-events: none;
+  clip-path: polygon(
+    evenodd,
+    0 0,
+    100% 3%,
+    99% 100%,
+    1% 97%,
+    0 0,
+    3px 3px,
+    calc(100% - 3px) calc(3% + 3px),
+    calc(99% - 3px) calc(100% - 3px),
+    calc(1% + 3px) calc(97% - 3px),
+    3px 3px
+  );
+}
+html #radio #spot .spn:hover,
+html #radio #spot .spn:has(.spa:focus-visible) {
+  transform: translateY(-3px) rotate(calc(var(--tilt) - 1deg));
+}
+html #radio #spot .spn:hover::before,
+html #radio #spot .spn:has(.spa:focus-visible)::before {
+  background: rgb(var(--tc-hi));
+}
+html #radio #spot .spn:has(.spa:focus-visible)::before {
+  background: #fff;
+}
+html #radio #spot .spn:active {
+  transform: rotate(var(--tilt)) scale(0.98);
+  transition-duration: 0.08s;
+}
+#spot .spn .spa:focus-visible {
+  outline: none;
+}
+
+/* request button: slightly bolder icon */
+html #radio #listen .rlinks .rrow2 .rbtn-req .rico svg {
+  stroke-width: 2.6;
+}
+
+/* menu footer: platform logos and the playlist's note */
+.rmenu-about {
+  display: block;
+  font-size: 13px;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Two rows of slim buttons ---- */
+
+html body #radio #listen .rlinks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+  width: min(660px, 100%);
+  max-width: none;
+}
+
+html body #radio #listen .rlinks .rbtn {
+  grid-column: span 2;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  height: 58px;
+  min-height: 0;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 10px;
+  font-size: 19px;
+}
+html body #radio #listen .rlinks .rbtn.wide {
+  grid-column: span 3;
+}
+html body #radio #listen .rlinks .rbtn.full {
+  grid-column: 1 / -1;
+}
+html body #radio #listen .rlinks .rbtn .rlab {
+  flex: 0 1 auto;
+  margin: 0;
+  text-align: left;
+  letter-spacing: 0.03em;
+  font-size: 1em;
+  line-height: 1.1;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+html body #radio #listen .rlinks .rbtn .rico {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+}
+html body #radio #listen .rlinks .rbtn .rico.rico-brand {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+html body #radio #listen .rlinks .rarr-go {
+  display: none;
+}
+
+@media (min-width: 861px) and (max-width: 1100px) {
+  html body #radio #listen .rlinks .rbtn {
+    gap: 8px;
+    padding: 4px 8px;
+    font-size: 16px;
+  }
+  html body #radio #listen .rlinks .rbtn .rico.rico-brand {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  html body #radio #listen .rlinks {
+    gap: 10px;
+  }
+  html body #radio #listen .rlinks .rbtn {
+    height: 54px;
+    gap: 6px;
+    padding: 4px 6px;
+    font-size: 14px;
+  }
+  html body #radio #listen .rlinks .rbtn .rico.rico-brand {
+    width: 26px;
+    height: 26px;
+  }
+  html body #radio #listen .rlinks .rbtn .rico:not(.rico-brand),
+  html body #radio #listen .rlinks .rarr {
+    display: none;
+  }
+  html body #radio #listen .rlinks .rbtn .rlab {
+    text-align: center;
+  }
+}
+
+/* Apple Music and SoundCloud, in their own colours */
+#radio #listen .rbtn-applemusic {
+  --c: 250, 88, 106;
+  --q: polygon(2% 0, 100% 6%, 98% 100%, 0 94%);
+  --tilt: 0.8deg;
+}
+
+#radio #listen .rbtn-soundcloud {
+  --c: 255, 119, 0;
+  --q: polygon(0 5%, 100% 0, 99% 95%, 1% 100%);
+  --tilt: -0.7deg;
+}
+
+/* phones: no name under the spotlight; the picture opens the card */
+#spot .spa-pic {
+  display: none;
+}
+
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  html #radio #spot .spn {
+    display: none;
+  }
+  html #radio #rside #spot {
+    padding-bottom: 24px;
+  }
+  #spot .spa-pic {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+  }
+  #spot .spa-pic:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+  }
+}
+
+/* very wide buttons only lift on hover, no tilt change */
 html body #radio #listen .rlinks:not(.odd) .rrow2 .rbtn-req:hover,
 html body #radio #listen .rlinks:not(.odd) .rrow2 .rbtn-req:focus-visible,
 html body #radio #spot .qbtn:hover,
 html body #radio #spot .qbtn:focus-visible,
 html body #request .sub.qbtn:not(:disabled):hover,
-html body #request .sub.qbtn:not(:disabled):focus-visible { transform: translateY(-3px) rotate(var(--tilt)); }
+html body #request .sub.qbtn:not(:disabled):focus-visible {
+  transform: translateY(-3px) rotate(var(--tilt));
+}
 
-/* phones: the player opens on its own row under the logo and the sound button, so its buttons and song list fit the screen */
+/* phones: the player gets its own row, so its buttons and song list fit */
 @media (max-width: 500px) {
   html body #npBox,
   html body #npBox.shift {
@@ -2040,49 +3195,147 @@ html body #request .sub.qbtn:not(:disabled):focus-visible { transform: translate
     min-width: 0;
     max-width: calc(100vw - 124px);
   }
-  html body #npCtl { flex-wrap: nowrap; justify-content: flex-end; width: auto; margin-left: 0; }
-  html body #npCtl > button { flex: 0 1 40px; width: 40px; min-width: 0; height: 40px; }
-  html body #npHistPanel { right: -100px; width: min(340px, calc(100vw - 24px)); max-height: min(60dvh, 380px, calc(100dvh - 222px - env(safe-area-inset-top, 0px))); }
-  html body #npHistList .hrow .hcopy { width: 40px; height: 40px; }
+  html body #npCtl {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    width: auto;
+    margin-left: 0;
+  }
+  html body #npCtl > button {
+    flex: 0 1 40px;
+    width: 40px;
+    min-width: 0;
+    height: 40px;
+  }
+  html body #npHistPanel {
+    right: -100px;
+    width: min(340px, calc(100vw - 24px));
+    max-height: min(60dvh, 380px, calc(100dvh - 222px - env(safe-area-inset-top, 0px)));
+  }
+  html body #npHistList .hrow .hcopy {
+    width: 40px;
+    height: 40px;
+  }
 }
 
-/* narrow phones: smaller lettering keeps every button label inside its frame */
+/* narrow phones: smaller labels stay inside their frames */
 @media (max-width: 389px) {
-  html body #radio #listen .rlinks .rbtn { font-size: 13px; }
+  html body #radio #listen .rlinks .rbtn {
+    font-size: 13px;
+  }
 }
+
 @media (max-width: 350px) {
-  html body #radio #listen .rlinks .rbtn { font-size: 12px; gap: 4px; padding: 4px 5px; }
-  html body #radio #listen .rlinks .rbtn .rico.rico-brand { width: 20px; height: 20px; }
-  html body #radio #spot .spl { letter-spacing: 0.04em; }
-  html body #radio #request .field { padding-left: 12px; padding-right: 4px; }
+  html body #radio #listen .rlinks .rbtn {
+    font-size: 12px;
+    gap: 4px;
+    padding: 4px 5px;
+  }
+  html body #radio #listen .rlinks .rbtn .rico.rico-brand {
+    width: 20px;
+    height: 20px;
+  }
+  html body #radio #spot .spl {
+    letter-spacing: 0.04em;
+  }
+  html body #radio #request .field {
+    padding-left: 12px;
+    padding-right: 4px;
+  }
 }
 
-/* short phones: the spotlight caption stays inside its frame, and the request fields are tall enough to tap */
+/* short phones: caption stays framed, fields stay tall enough to tap */
 @media (max-width: 640px) and (max-height: 700px) {
-  html body #radio #rside #spot { padding-bottom: 22px; }
-  html body #radio #request .field { height: 40px; min-height: 40px; }
+  html body #radio #rside #spot {
+    padding-bottom: 22px;
+  }
+  html body #radio #request .field {
+    height: 40px;
+    min-height: 40px;
+  }
 }
 
-/* a phone on its side: the sound button, slider and player keep clear of the notch */
+/* phone on its side: keep the controls clear of the notch */
 @media (min-width: 641px) and (pointer: coarse) and (max-height: 500px) {
-  html body #sfxBtn { left: calc(16px + env(safe-area-inset-left, 0px)); }
-  html body #volBox { left: calc(17px + env(safe-area-inset-left, 0px)); }
-  html body #npBox { left: calc(66px + env(safe-area-inset-left, 0px)); }
+  html body #sfxBtn {
+    left: calc(16px + env(safe-area-inset-left, 0px));
+  }
+  html body #volBox {
+    left: calc(17px + env(safe-area-inset-left, 0px));
+  }
+  html body #npBox {
+    left: calc(66px + env(safe-area-inset-left, 0px));
+  }
 }
 
-
-/* request form on PC: the slanted field frame is drawn as shapes, so no corner of the border is cut away */
+/* request form on PC: frame drawn as shapes, so no border corner is cut off */
 @media (min-width: 861px) and (pointer: fine) {
-  html body #radio #request .fg { --q: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); --line: rgba(var(--tc-edge), 0.55); position: relative; isolation: isolate; }
-  html body #radio #request .fg:nth-of-type(2n) { --q: polygon(0 4px, 100% 0, 100% calc(100% - 4px), 2px 100%); }
-  html body #radio #request .fg::before, html body #radio #request .fg::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--line); clip-path: var(--q); pointer-events: none; transition: background 0.2s; }
-  html body #radio #request .fg::after { inset: 3px; background: rgb(var(--tc-c19)); }
-  html body #radio #request .fg:has(.field:hover) { --line: #8f9ce6; }
-  html body #radio #request .fg:has(.field:focus) { --line: rgb(var(--tc-hi2)); }
-  html body #radio #request .fg .field { display: block; border-color: transparent; background: transparent; clip-path: none; }
-  html body #radio #request .reqmsg { --q: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px)); --line: rgb(var(--tc-edge)); position: relative; isolation: isolate; border-color: transparent; background: none; clip-path: none; }
-  html body #radio #request .reqmsg.ok { --line: #4b9c6d; --in: rgba(90, 220, 140, 0.16); }
-  html body #radio #request .reqmsg.err { --line: #a85555; --in: rgba(255, 120, 120, 0.1); }
-  html body #radio #request .reqmsg::before, html body #radio #request .reqmsg::after { content: ""; position: absolute; inset: -3px; z-index: -1; background: var(--line); clip-path: var(--q); pointer-events: none; }
-  html body #radio #request .reqmsg::after { inset: 0; background: linear-gradient(var(--in, transparent), var(--in, transparent)), rgb(var(--tc-panel)); }
+  html body #radio #request .fg {
+    --q: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px));
+    --line: rgba(var(--tc-edge), 0.55);
+    position: relative;
+    isolation: isolate;
+  }
+  html body #radio #request .fg:nth-of-type(2n) {
+    --q: polygon(0 4px, 100% 0, 100% calc(100% - 4px), 2px 100%);
+  }
+  html body #radio #request .fg::before,
+  html body #radio #request .fg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--line);
+    clip-path: var(--q);
+    pointer-events: none;
+    transition: background 0.2s;
+  }
+  html body #radio #request .fg::after {
+    inset: 3px;
+    background: rgb(var(--tc-c19));
+  }
+  html body #radio #request .fg:has(.field:hover) {
+    --line: #8f9ce6;
+  }
+  html body #radio #request .fg:has(.field:focus) {
+    --line: rgb(var(--tc-hi2));
+  }
+  html body #radio #request .fg .field {
+    display: block;
+    border-color: transparent;
+    background: transparent;
+    clip-path: none;
+  }
+  html body #radio #request .reqmsg {
+    --q: polygon(0 0, 100% 4px, calc(100% - 2px) 100%, 2px calc(100% - 4px));
+    --line: rgb(var(--tc-edge));
+    position: relative;
+    isolation: isolate;
+    border-color: transparent;
+    background: none;
+    clip-path: none;
+  }
+  html body #radio #request .reqmsg.ok {
+    --line: #4b9c6d;
+    --in: rgba(90, 220, 140, 0.16);
+  }
+  html body #radio #request .reqmsg.err {
+    --line: #a85555;
+    --in: rgba(255, 120, 120, 0.1);
+  }
+  html body #radio #request .reqmsg::before,
+  html body #radio #request .reqmsg::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    z-index: -1;
+    background: var(--line);
+    clip-path: var(--q);
+    pointer-events: none;
+  }
+  html body #radio #request .reqmsg::after {
+    inset: 0;
+    background:
+      linear-gradient(var(--in, transparent), var(--in, transparent)), rgb(var(--tc-panel));
+  }
 }

@@ -1,308 +1,348 @@
+// The wall of album covers behind the Radio page. Covers come from sprite sheets and swap at random.
 (function () {
-  var rd = document.getElementById("radio"),
-    m = document.getElementById("mosaic");
-  if (!rd || !m) return;
+  var radioPage = document.getElementById("radio");
+  var mosaic = document.getElementById("mosaic");
+  if (!radioPage || !mosaic) return;
 
-  var CFG = window.FURREST_ART,
-    SH = (CFG && CFG.sheets) || [],
-    SIZE = CFG ? CFG.size : 0,
-    CELL = CFG ? CFG.size + 2 * CFG.pad : 0,
-    ART = [],
-    tok = 0,
-    GAP = 10,
-    reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  var covers = window.FURREST_ART;
+  var sheets = (covers && covers.sheets) || [];
+  var SIZE = covers ? covers.size : 0;
+  var CELL = covers ? covers.size + 2 * covers.pad : 0;
+  var ART = []; // every cover: sheet number and background position
+  var showId = 0;
+  var GAP = 10;
+  var reduce = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
-  function pct(off, span) {
+  function percent(off, span) {
     return +((off / (span - SIZE || 1)) * 100).toFixed(4) + "%";
   }
-  SH.forEach(function (sh, s) {
-    for (var k = 0; k < sh.n; k++)
+
+  sheets.forEach(function (sheet, index) {
+    for (var k = 0; k < sheet.n; k++) {
       ART.push({
-        s: s,
+        s: index,
         p:
-          pct((k % CFG.cols) * CELL + CFG.pad, sh.w) +
+          percent((k % covers.cols) * CELL + covers.pad, sheet.w) +
           " " +
-          pct(Math.floor(k / CFG.cols) * CELL + CFG.pad, sh.h),
+          percent(Math.floor(k / covers.cols) * CELL + covers.pad, sheet.h),
       });
+    }
   });
 
-  var urlOf = SH.map(function (sh) {
-      return sh.src;
-    }),
-    st = document.createElement("style");
+  var urlOf = sheets.map(function (sheet) {
+    return sheet.src;
+  });
+  var style = document.createElement("style");
+
   function writeCss() {
     var css = "";
-    SH.forEach(function (sh, s) {
+    sheets.forEach(function (sheet, index) {
       css +=
         ".mosaic .mc.s" +
-        s +
+        index +
         '{background-image:url("' +
-        urlOf[s] +
+        urlOf[index] +
         '");background-size:' +
-        (sh.w / SIZE) * 100 +
+        (sheet.w / SIZE) * 100 +
         "% " +
-        (sh.h / SIZE) * 100 +
+        (sheet.h / SIZE) * 100 +
         "%}";
     });
-    st.textContent = css;
+
+    style.textContent = css;
   }
+
   if (ART.length) {
     writeCss();
-    document.head.appendChild(st);
+    document.head.appendChild(style);
   }
 
-  var ready = [],
-    loading = [],
-    cur = 0,
-    preloading = false;
-  function loadSheet(s) {
-    if (ready[s]) return Promise.resolve(true);
-    if (!loading[s])
-      loading[s] = new Promise(function (res) {
+  var ready = [];
+  var loading = [];
+  var currentSheet = 0;
+  var preloading = false;
 
-        (function attempt(n) {
-          var im = new Image();
-          im.decoding = "async";
-          im.onerror = function () {
-            if (n >= 3) return res(false);
-            setTimeout(
+  function loadSheet(index) {
+    if (ready[index]) return Promise.resolve(true);
+    if (!loading[index]) {
+      loading[index] = new Promise(function (resolve) {
+        (function attempt(tries) {
+          var img = new Image();
+          img.decoding = "async";
+          img.onerror = function () {
+            if (tries >= 3) return resolve(false);
+            setTimeout(function () {
+              if (!/^data:/.test(sheets[index].src)) {
+                urlOf[index] = sheets[index].src + "?retry=" + (tries + 1);
+              }
+              writeCss();
+              attempt(tries + 1);
+            }, [1000, 3000, 8000][tries]);
+          };
+
+          img.onload = function () {
+            (img.decode ? img.decode() : Promise.resolve()).then(
               function () {
-                if (!/^data:/.test(SH[s].src))
-                  urlOf[s] = SH[s].src + "?retry=" + (n + 1);
-                writeCss();
-                attempt(n + 1);
+                resolve(true);
               },
-              [1000, 3000, 8000][n],
+              function () {
+                resolve(true);
+              }
             );
           };
-          im.onload = function () {
-            (im.decode ? im.decode() : Promise.resolve()).then(
-              function () {
-                res(true);
-              },
-              function () {
-                res(true);
-              },
-            );
-          };
-          im.src = urlOf[s];
+
+          img.src = urlOf[index];
         })(0);
       }).then(function (ok) {
-        if (ok) ready[s] = true;
-        else loading[s] = 0;
+        if (ok) ready[index] = true;
+        else loading[index] = 0;
         return ok;
       });
-    return loading[s];
-  }
-  function usable(a) {
-    var s = ART[a].s;
-    return !!ready[s] || s === cur;
-  }
-  function poolSize() {
-    var n = 0,
-      a;
-    for (a = 0; a < ART.length; a++) if (usable(a)) n++;
-    return n;
-  }
-  function preloadRest() {
-    var c = navigator.connection;
-    if (preloading || (c && (c.saveData || /(^|-)[23]g$/.test(c.effectiveType || "")))) return; // the other sheets are fetched ahead of time only on a fast, unmetered-looking connection
-    preloading = true;
-    (function next(s) {
+    }
 
-      if (s >= SH.length || window.__lowfx() || !rd.classList.contains("on")) {
+    return loading[index];
+  }
+
+  function usable(art) {
+    var sheet = ART[art].s;
+    return !!ready[sheet] || sheet === currentSheet;
+  }
+
+  function poolSize() {
+    var count = 0;
+    var a;
+    for (a = 0; a < ART.length; a++) if (usable(a)) count++;
+    return count;
+  }
+
+  // fetches the other sheets early, but not on slow or metered connections
+  function preloadRest() {
+    var connection = navigator.connection;
+    if (
+      preloading ||
+      (connection && (connection.saveData || /(^|-)[23]g$/.test(connection.effectiveType || "")))
+    ) {
+      return;
+    } // the other sheets are fetched ahead of time only on a fast, unmetered-looking connection
+
+    preloading = true;
+    (function next(index) {
+      if (index >= sheets.length || window.__lowfx() || !radioPage.classList.contains("on")) {
         preloading = false;
         return;
       }
-      loadSheet(s).then(function () {
+      loadSheet(index).then(function () {
         setTimeout(function () {
-          next(s + 1);
+          next(index + 1);
         }, 400);
       });
     })(0);
   }
+
   function show() {
-    var t = ++tok;
-    m.classList.remove("rdy");
+    var id = ++showId;
+    mosaic.classList.remove("rdy");
     Promise.race([
-      loadSheet(cur),
-      new Promise(function (r) {
-        setTimeout(r, 2500);
+      loadSheet(currentSheet),
+      new Promise(function (resolve) {
+        setTimeout(resolve, 2500);
       }),
     ]).then(function () {
-      if (t !== tok || !rd.classList.contains("on")) return;
+      if (id !== showId || !radioPage.classList.contains("on")) return;
       setTimeout(preloadRest, 1200);
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
-          if (t === tok) m.classList.add("rdy");
+          if (id === showId) mosaic.classList.add("rdy");
         });
       });
     });
   }
 
-  var tiles = [],
-    inUse = {},
-    size = 0,
-    W = 0,
-    H = 0,
-    timer = 0,
-    rt = 0,
-    built = false;
+  /* ---- Tiles ---- */
+
+  var tiles = [];
+  var inUse = {};
+  var size = 0;
+  var W = 0;
+  var H = 0;
+  var timer = 0;
+  var resizeRaf = 0;
+  var built = false;
+
   function pitch() {
     return size + GAP;
   }
+
   function pickSize(w, h) {
-    var s,
-      p,
-      cap = Math.min(poolSize() - 6, 96);
-    for (s = 140; s < 900; s += 10) {
-      p = s + GAP;
-      if (Math.ceil(h / p) * Math.ceil(w / p) <= cap) return s;
+    var tileSize, step;
+    var cap = Math.min(poolSize() - 6, 96);
+    for (tileSize = 140; tileSize < 900; tileSize += 10) {
+      step = tileSize + GAP;
+      if (Math.ceil(h / step) * Math.ceil(w / step) <= cap) return tileSize;
     }
     return 900;
   }
+
   function measure() {
-    W = m.clientWidth;
-    H = m.clientHeight;
+    W = mosaic.clientWidth;
+    H = mosaic.clientHeight;
     return W > 0 && H > 0;
   }
+
   function pick() {
-    var free = [],
-      i;
+    var free = [];
+    var i;
     for (i = 0; i < ART.length; i++) if (!inUse[i] && usable(i)) free.push(i);
     return free.length ? free[Math.floor(Math.random() * free.length)] : -1;
   }
 
-  function mkImg(a) {
-    var im = document.createElement("div");
-    im.className = "mc s" + ART[a].s;
-    im.style.backgroundPosition = ART[a].p;
-    return im;
+  function makeImage(art) {
+    var img = document.createElement("div");
+    img.className = "mc s" + ART[art].s;
+    img.style.backgroundPosition = ART[art].p;
+    return img;
   }
+
   function clear() {
-    m.textContent = "";
+    mosaic.textContent = "";
     tiles = [];
     inUse = {};
   }
-  var bt = 0,
-    pendRe = 0,
-    lastW = 0,
-    lastH = 0;
+
+  var buildId = 0;
+  var relayoutPending = 0;
+  var lastW = 0;
+  var lastH = 0;
+
+  // builds the tiles in small batches, one per frame
   function layout(done) {
     if (!ART.length || !measure()) return false;
-    var my = ++bt;
 
-    var rs = [],
-      s0;
-    for (s0 = 0; s0 < SH.length; s0++) if (ready[s0]) rs.push(s0);
-    cur = rs.length
-      ? rs[Math.floor(Math.random() * rs.length)]
-      : Math.floor(Math.random() * SH.length);
-    loadSheet(cur);
+    var id = ++buildId;
+
+    var loaded = [];
+    var sheet;
+
+    for (sheet = 0; sheet < sheets.length; sheet++) if (ready[sheet]) loaded.push(sheet);
+    currentSheet = loaded.length
+      ? loaded[Math.floor(Math.random() * loaded.length)]
+      : Math.floor(Math.random() * sheets.length);
+    loadSheet(currentSheet);
     size = pickSize(W, H);
     clear();
     built = false;
     lastW = W;
     lastH = H;
-    var p = pitch(),
-      cols = Math.ceil(W / p),
-      rows = Math.ceil(H / p),
-      cells = [],
-      r,
-      c,
-      i = 0;
-    for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) cells.push([r, c]);
+
+    var spacing = pitch();
+    var cols = Math.ceil(W / spacing);
+    var rows = Math.ceil(H / spacing);
+    var cells = [];
+    var row, col;
+    var i = 0;
+
+    for (row = 0; row < rows; row++) for (col = 0; col < cols; col++) cells.push([row, col]);
+
     function chunk() {
-      if (my !== bt) return;
-      var end = Math.min(cells.length, i + 14),
-        a,
-        d,
-        im;
+      if (id !== buildId) return;
+      var end = Math.min(cells.length, i + 14);
+      var art, tile, img;
       for (; i < end; i++) {
-        a = pick();
-        if (a < 0) continue;
-        inUse[a] = 1;
-        d = document.createElement("div");
-        d.className = "mtile";
-        d.style.width = d.style.height = size + "px";
-        d.style.left = cells[i][1] * p + "px";
-        d.style.top = cells[i][0] * p + "px";
-        im = mkImg(a);
-        d.appendChild(im);
-        m.appendChild(d);
-        tiles.push({ el: d, a: a, img: im, r: cells[i][0], c: cells[i][1] });
+        art = pick();
+        if (art < 0) continue;
+        inUse[art] = 1;
+        tile = document.createElement("div");
+        tile.className = "mtile";
+        tile.style.width = tile.style.height = size + "px";
+        tile.style.left = cells[i][1] * spacing + "px";
+        tile.style.top = cells[i][0] * spacing + "px";
+        img = makeImage(art);
+        tile.appendChild(img);
+        mosaic.appendChild(tile);
+        tiles.push({ el: tile, a: art, img: img, r: cells[i][0], c: cells[i][1] });
       }
+
       if (i < cells.length) {
         requestAnimationFrame(chunk);
         return;
       }
       built = true;
-      if (pendRe) {
-        pendRe = 0;
+      if (relayoutPending) {
+        relayoutPending = 0;
         relayout();
       }
       if (done) done();
     }
+
     chunk();
     return true;
   }
-  function swap(t) {
-    if (!t) return;
-    var a = pick();
-    if (a < 0 || t.busy) return;
-    t.busy = 1;
-    var im = mkImg(a);
-    inUse[a] = 1;
 
-    if (!t.el.isConnected) {
-      inUse[a] = 0;
-      t.busy = 0;
+  /* ---- Swapping covers ---- */
+
+  function swap(tile) {
+    if (!tile) return;
+    var art = pick();
+    if (art < 0 || tile.busy) return;
+    tile.busy = 1;
+    var img = makeImage(art);
+    inUse[art] = 1;
+
+    if (!tile.el.isConnected) {
+      inUse[art] = 0;
+      tile.busy = 0;
       return;
     }
-    im.classList.add("mf");
-    t.el.appendChild(im);
+
+    img.classList.add("mf");
+    tile.el.appendChild(img);
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
-        im.style.opacity = "1";
+        img.style.opacity = "1";
       });
     });
+
     setTimeout(
       function () {
-        if (!t.el.isConnected) return;
-        var old = t.img;
-        inUse[t.a] = 0;
+        if (!tile.el.isConnected) return;
+        var old = tile.img;
+        inUse[tile.a] = 0;
         if (old.parentNode) old.remove();
-        im.classList.remove("mf");
-        im.style.opacity = "";
-        t.img = im;
-        t.a = a;
-        t.busy = 0;
+        img.classList.remove("mf");
+        img.style.opacity = "";
+        tile.img = img;
+        tile.a = art;
+        tile.busy = 0;
       },
-      reduce ? 50 : 1900,
+      reduce ? 50 : 1900
     );
   }
-  var down = false,
-    lg = document.getElementById("logo");
+
+  var down = false;
+  var logo = document.getElementById("logo");
+
   addEventListener(
     "pointerdown",
     function () {
       down = true;
     },
-    true,
+    true
   );
+
   addEventListener(
     "pointerup",
     function () {
       down = false;
     },
-    true,
+    true
   );
+
   addEventListener(
     "pointercancel",
     function () {
       down = false;
     },
-    true,
+    true
   );
 
   function busy() {
@@ -311,161 +351,173 @@
       document.hidden ||
       !!window.__lowfx() ||
       !!document.querySelector(".thr-free") ||
-      !!(lg && lg.style.transform)
+      !!(logo && logo.style.transform)
     );
   }
+
   function loop() {
     timer = 0;
-    if (!rd.classList.contains("on")) return;
+    if (!radioPage.classList.contains("on")) return;
     if (built && !busy()) {
       swap(randomVisible());
-      if (Math.random() < 0.6)
+      if (Math.random() < 0.6) {
         setTimeout(
           function () {
             swap(randomVisible());
           },
-          100 + Math.random() * 350,
+          100 + Math.random() * 350
         );
+      }
     }
+
     timer = setTimeout(loop, reduce ? 3000 : 200 + Math.random() * 750);
   }
+
   function start() {
     if (!timer) timer = setTimeout(loop, 1500);
   }
 
-  function visible(t) {
-    var r = t.el.getBoundingClientRect(),
-      vw = innerWidth,
-      vh = innerHeight,
-      w = Math.min(r.right, vw) - Math.max(r.left, 0),
-      h = Math.min(r.bottom, vh) - Math.max(r.top, 0);
-    if (w <= 0 || h <= 0 || w * h < r.width * r.height * 0.6) return false;
-    var f = document.querySelector("#radio .form");
-    if (f) {
-      var q = f.getBoundingClientRect(),
-        fw = Math.min(r.right, q.right) - Math.max(r.left, q.left),
-        fh = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
-      if (fw > 0 && fh > 0 && fw * fh > r.width * r.height * 0.5) return false;
+  function visible(tile) {
+    var box = tile.el.getBoundingClientRect();
+    var vw = innerWidth;
+    var vh = innerHeight;
+    var w = Math.min(box.right, vw) - Math.max(box.left, 0);
+    var h = Math.min(box.bottom, vh) - Math.max(box.top, 0);
+    if (w <= 0 || h <= 0 || w * h < box.width * box.height * 0.6) return false;
+    var form = document.querySelector("#radio .form");
+    if (form) {
+      var formBox = form.getBoundingClientRect();
+      var coveredW = Math.min(box.right, formBox.right) - Math.max(box.left, formBox.left);
+      var coveredH = Math.min(box.bottom, formBox.bottom) - Math.max(box.top, formBox.top);
+      if (coveredW > 0 && coveredH > 0 && coveredW * coveredH > box.width * box.height * 0.5) {
+        return false;
+      }
     }
+
     return true;
   }
+
   function randomVisible() {
-    if (rd.getBoundingClientRect().bottom <= 0) return null; // the Radio page is scrolled away
-    var v = tiles.filter(function (t) {
-      return !t.busy && visible(t);
+    if (radioPage.getBoundingClientRect().bottom <= 0) return null; // scrolled away
+    var candidates = tiles.filter(function (tile) {
+      return !tile.busy && visible(tile);
     });
-    return v.length ? v[Math.floor(Math.random() * v.length)] : null;
+    return candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : null;
   }
 
-  function wave(list, from, to, dur, step, cap, done) {
-    var n = list.length,
-      fin = 0;
-    if (!n || reduce || window.__lowfx()) {
-      done && done();
+  /* ---- Resizing ---- */
+
+  function wave(list, from, to, duration, step, cap, done) {
+    var count = list.length;
+    var finished = 0;
+    if (!count || reduce || window.__lowfx()) {
+      if (done) done();
       return;
     }
-    list.forEach(function (t) {
-      var d = Math.min(cap, (t.r + t.c) * step);
-      var an = t.el.animate([from, to], {
-        duration: dur,
-        delay: d,
+    list.forEach(function (tile) {
+      var delay = Math.min(cap, (tile.r + tile.c) * step);
+      var anim = tile.el.animate([from, to], {
+        duration: duration,
+        delay: delay,
         easing: "cubic-bezier(.2,.7,.2,1)",
         fill: "both",
       });
-      an.onfinish = function () {
-        if (++fin === n && done) done();
+      anim.onfinish = function () {
+        if (++finished === count && done) done();
       };
     });
   }
+
   function relayout() {
-    rt = 0;
-    if (!rd.classList.contains("on") || !measure()) return;
+    resizeRaf = 0;
+    if (!radioPage.classList.contains("on") || !measure()) return;
     if (!built) {
-      pendRe = 1;
+      relayoutPending = 1;
       return;
     }
     lastW = W;
     lastH = H;
-    var ns = pickSize(W, H),
-      old = size,
-      p = ns + GAP,
-      cols = Math.ceil(W / p),
-      rows = Math.ceil(H / p),
-      key = {},
-      r,
-      c,
-      i,
-      t,
-      a,
-      d,
-      im,
-      fresh = [],
-      gone = [];
-    size = ns;
-    tiles.forEach(function (x) {
-      key[x.r + "," + x.c] = x;
+
+    var newSize = pickSize(W, H);
+    var oldSize = size;
+    var spacing = newSize + GAP;
+    var cols = Math.ceil(W / spacing);
+    var rows = Math.ceil(H / spacing);
+    var byCell = {};
+    var row, col, i, tile, art, el, img;
+    var fresh = [];
+    var gone = [];
+
+    size = newSize;
+    tiles.forEach(function (tile) {
+      byCell[tile.r + "," + tile.c] = tile;
     });
     var keep = {};
-    for (r = 0; r < rows; r++)
-      for (c = 0; c < cols; c++) {
-        t = key[r + "," + c];
-        if (t) {
-          keep[r + "," + c] = 1;
-          if (ns !== old) {
-            t.el.classList.add("mv");
-            t.el.style.width = t.el.style.height = ns + "px";
-            t.el.style.left = c * p + "px";
-            t.el.style.top = r * p + "px";
+    for (row = 0; row < rows; row++) {
+      for (col = 0; col < cols; col++) {
+        tile = byCell[row + "," + col];
+        if (tile) {
+          keep[row + "," + col] = 1;
+          if (newSize !== oldSize) {
+            tile.el.classList.add("mv");
+            tile.el.style.width = tile.el.style.height = newSize + "px";
+            tile.el.style.left = col * spacing + "px";
+            tile.el.style.top = row * spacing + "px";
           }
         } else {
-          a = pick();
-          if (a < 0) continue;
-          inUse[a] = 1;
-          d = document.createElement("div");
-          d.className = "mtile";
-          d.style.width = d.style.height = ns + "px";
-          d.style.left = c * p + "px";
-          d.style.top = r * p + "px";
-          im = mkImg(a);
-          d.appendChild(im);
-          m.appendChild(d);
-          t = { el: d, a: a, img: im, r: r, c: c };
-          tiles.push(t);
-          fresh.push(t);
+          art = pick();
+          if (art < 0) continue;
+          inUse[art] = 1;
+          el = document.createElement("div");
+          el.className = "mtile";
+          el.style.width = el.style.height = newSize + "px";
+          el.style.left = col * spacing + "px";
+          el.style.top = row * spacing + "px";
+          img = makeImage(art);
+          el.appendChild(img);
+          mosaic.appendChild(el);
+          tile = { el: el, a: art, img: img, r: row, c: col };
+          tiles.push(tile);
+          fresh.push(tile);
         }
       }
+    }
 
-    tiles = tiles.filter(function (x) {
-      if (keep[x.r + "," + x.c] || fresh.indexOf(x) >= 0) return true;
-      gone.push(x);
+    tiles = tiles.filter(function (tile) {
+      if (keep[tile.r + "," + tile.c] || fresh.indexOf(tile) >= 0) return true;
+      gone.push(tile);
       return false;
     });
-    gone.forEach(function (x) {
-      inUse[x.a] = 0;
-      x.gone = 1;
+
+    gone.forEach(function (tile) {
+      inUse[tile.a] = 0;
+      tile.gone = 1;
       if (reduce || window.__lowfx()) {
-        x.el.remove();
+        tile.el.remove();
         return;
       }
-      var an = x.el.animate(
+      var anim = tile.el.animate(
         [
           { opacity: 1, transform: "scale(1)" },
           { opacity: 0, transform: "scale(.82)" },
         ],
-        { duration: 300, easing: "ease-in", fill: "forwards" },
+        { duration: 300, easing: "ease-in", fill: "forwards" }
       );
-      an.onfinish = function () {
-        x.el.remove();
+      anim.onfinish = function () {
+        tile.el.remove();
       };
     });
-    if (ns !== old)
+
+    if (newSize !== oldSize) {
       setTimeout(function () {
-        tiles.forEach(function (x) {
-          x.el.classList.remove("mv");
+        tiles.forEach(function (tile) {
+          tile.el.classList.remove("mv");
         });
       }, 700);
-    fresh.forEach(function (x) {
-      x.el.style.opacity = "0";
+    }
+
+    fresh.forEach(function (tile) {
+      tile.el.style.opacity = "0";
     });
     wave(
       fresh,
@@ -475,49 +527,57 @@
       34,
       420,
       function () {
-        fresh.forEach(function (x) {
-          x.el.getAnimations().forEach(function (a) {
-            a.cancel();
+        fresh.forEach(function (tile) {
+          tile.el.getAnimations().forEach(function (anim) {
+            anim.cancel();
           });
-          x.el.style.opacity = "";
+          tile.el.style.opacity = "";
         });
-      },
+      }
     );
   }
+
   addEventListener("resize", function () {
-    if (rt) return;
-    rt = requestAnimationFrame(relayout);
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(relayout);
   });
-  var ent = 0;
+
+  /* ---- Showing and hiding ---- */
+
+  var enterTimer = 0;
+
   function enter() {
-    if (!rd.classList.contains("on")) return;
+    if (!radioPage.classList.contains("on")) return;
     if (built && measure() && W === lastW && H === lastH) {
-      if (!m.classList.contains("rdy")) show();
+      if (!mosaic.classList.contains("rdy")) show();
       return;
     }
     layout(show);
   }
+
   new MutationObserver(function () {
-    if (rd.classList.contains("on")) {
-      if (!m.dataset.s) {
-        m.dataset.s = "1";
-        clearTimeout(ent);
-        ent = setTimeout(enter, reduce || window.__lowfx() ? 0 : 300);
+    if (radioPage.classList.contains("on")) {
+      if (!mosaic.dataset.s) {
+        mosaic.dataset.s = "1";
+        clearTimeout(enterTimer);
+        enterTimer = setTimeout(enter, reduce || window.__lowfx() ? 0 : 300);
       }
+
       start();
     } else {
-      delete m.dataset.s;
-      clearTimeout(ent);
-      tok++;
+      delete mosaic.dataset.s;
+      clearTimeout(enterTimer);
+      showId++;
       if (!built) {
-        bt++;
-        m.classList.remove("rdy");
+        buildId++;
+        mosaic.classList.remove("rdy");
       }
     }
-  }).observe(rd, { attributes: true, attributeFilter: ["class"] });
-  if (rd.classList.contains("on")) {
-    m.dataset.s = "1";
-    ent = setTimeout(enter, 0);
+  }).observe(radioPage, { attributes: true, attributeFilter: ["class"] });
+
+  if (radioPage.classList.contains("on")) {
+    mosaic.dataset.s = "1";
+    enterTimer = setTimeout(enter, 0);
     start();
   }
 })();

@@ -1,182 +1,202 @@
+// Low-effects mode: turned on for weak or software graphics, or when frames start to lag.
+// ?fx=low, ?fx=high and ?fx=debug override it.
 (function () {
-  var de = document.documentElement,
-    on = false,
-    q = /[?&]fx=(low|high|debug)/.exec(location.search),
-    force = q && q[1],
-    saved = null,
-    info = { webgl: "?", renderer: "?" };
+  var root = document.documentElement;
+  var on = false;
+  var param = /[?&]fx=(low|high|debug)/.exec(location.search);
+  var force = param && param[1];
+  var saved = null;
+  var info = { webgl: "?", renderer: "?" };
+
   window.__fxInfo = info;
-  function set(r) {
+
+  function turnOn(reason) {
     if (on) return;
     on = true;
-    window.__lowfxWhy = r;
-    de.classList.add("lowfx");
+    window.__lowfxWhy = reason;
+    root.classList.add("lowfx");
     try {
-      sessionStorage.setItem("furrest-lowfx", r);
+      sessionStorage.setItem("furrest-lowfx", reason);
     } catch (_) {}
     try {
       dispatchEvent(new Event("fxlow"));
     } catch (_) {}
   }
+
   window.__lowfx = function () {
     return on;
   };
   window.__fxWatch = function () {};
-  var SOFT =
+  var SOFTWARE_GPU =
     /swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen|microsoft basic|gdi generic/i;
-  function rend(gl) {
+
+  function rendererName(gl) {
     try {
-      var x = gl.getExtension("WEBGL_debug_renderer_info");
+      var debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
       return String(
-        x
-          ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL)
-          : gl.getParameter(gl.RENDERER),
+        debugInfo
+          ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
+          : gl.getParameter(gl.RENDERER)
       );
     } catch (_) {
       return "?";
     }
   }
-  function detect() {
 
+  function detect() {
     try {
-      var c = document.createElement("canvas"),
-        o = { failIfMajorPerformanceCaveat: true },
-        gl =
-          c.getContext("webgl2", o) ||
-          c.getContext("webgl", o) ||
-          c.getContext("experimental-webgl", o);
+      var canvas = document.createElement("canvas");
+      var options = { failIfMajorPerformanceCaveat: true };
+      var gl =
+        canvas.getContext("webgl2", options) ||
+        canvas.getContext("webgl", options) ||
+        canvas.getContext("experimental-webgl", options);
+
       if (!gl) {
         info.webgl = "none";
-        var g2 = document.createElement("canvas").getContext("webgl");
-        info.renderer = g2 ? rend(g2) : "(no webgl)";
+        var plain = document.createElement("canvas").getContext("webgl");
+        info.renderer = plain ? rendererName(plain) : "(no webgl)";
         return "no-gpu";
       }
+
       info.webgl = "ok";
-      info.renderer = rend(gl);
-      var bad = SOFT.test(info.renderer);
-      var l = gl.getExtension("WEBGL_lose_context");
-      if (l) l.loseContext();
-      return bad ? "software-gl" : "";
+      info.renderer = rendererName(gl);
+      var software = SOFTWARE_GPU.test(info.renderer);
+      var release = gl.getExtension("WEBGL_lose_context");
+      if (release) release.loseContext();
+      return software ? "software-gl" : "";
     } catch (_) {
       info.webgl = "error";
       return "no-gpu";
     }
   }
+
   if (force === "high") {
     try {
       sessionStorage.removeItem("furrest-lowfx");
     } catch (_) {}
-  } else if (force === "low") set("forced");
-  else {
+  } else if (force === "low") {
+    turnOn("forced");
+  } else {
     try {
       saved = sessionStorage.getItem("furrest-lowfx");
     } catch (_) {}
-    if (saved) set(saved);
-    else {
-      var r = detect();
-      if (r) set(r);
+
+    if (saved) {
+      turnOn(saved);
+    } else {
+      var reason = detect();
+      if (reason) turnOn(reason);
     }
   }
 
+  // measures frame times for a while after any activity; two slow seconds in a row switch it on
   if (!on && force !== "high") {
-    var raf = 0,
-      endAt = 0,
-      last = 0,
-      n = 0,
-      sum = 0,
-      bad = 0,
-      ws = 0;
-    function frame(t) {
+    var raf = 0;
+    var endAt = 0;
+    var lastFrame = 0;
+    var frames = 0;
+    var totalMs = 0;
+    var slowSeconds = 0;
+    var windowStart = 0;
+
+    function frame(now) {
       raf = 0;
       if (on) return;
       if (document.hidden) {
-        last = 0;
-        ws = 0;
+        lastFrame = 0;
+        windowStart = 0;
       } else {
-        if (last) {
-          var dt = t - last;
+        if (lastFrame) {
+          var dt = now - lastFrame;
           if (dt < 400) {
-            n++;
-            sum += dt;
+            frames++;
+            totalMs += dt;
           }
         }
-        last = t;
-        if (!ws) ws = t;
-        if (t - ws >= 1000) {
-          if (n >= 4 && sum / n > 40) bad++;
-          else bad = 0;
-          n = 0;
-          sum = 0;
-          ws = t;
-          if (bad >= 2) {
-            set("lag");
+
+        lastFrame = now;
+        if (!windowStart) windowStart = now;
+        if (now - windowStart >= 1000) {
+          if (frames >= 4 && totalMs / frames > 40) slowSeconds++;
+          else slowSeconds = 0;
+          frames = 0;
+          totalMs = 0;
+          windowStart = now;
+          if (slowSeconds >= 2) {
+            turnOn("lag");
             return;
           }
         }
       }
-      if (t < endAt) raf = requestAnimationFrame(frame);
-      else {
-        last = 0;
-        n = 0;
-        sum = 0;
-        bad = 0;
-        ws = 0;
+
+      if (now < endAt) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        lastFrame = 0;
+        frames = 0;
+        totalMs = 0;
+        slowSeconds = 0;
+        windowStart = 0;
       }
     }
+
     window.__fxWatch = function (ms) {
       if (on) return;
       endAt = performance.now() + ms;
       if (!raf) {
-        last = 0;
-        n = 0;
-        sum = 0;
-        bad = 0;
-        ws = 0;
+        lastFrame = 0;
+        frames = 0;
+        totalMs = 0;
+        slowSeconds = 0;
+        windowStart = 0;
         raf = requestAnimationFrame(frame);
       }
     };
+
     addEventListener("load", function () {
       setTimeout(function () {
         window.__fxWatch(10000);
       }, 1200);
     });
-    [
-      "pointerdown",
-      "hashchange",
-      "wheel",
-      "touchstart",
-      "keydown",
-      "scroll",
-    ].forEach(function (ev) {
-      addEventListener(
-        ev,
-        function () {
-          window.__fxWatch(7000);
-        },
-        { capture: true, passive: true },
-      );
-    });
+
+    ["pointerdown", "hashchange", "wheel", "touchstart", "keydown", "scroll"].forEach(
+      function (type) {
+        addEventListener(
+          type,
+          function () {
+            window.__fxWatch(7000);
+          },
+          { capture: true, passive: true }
+        );
+      }
+    );
   }
+
   if (force === "debug" || /[?&]fx=debug/.test(location.search)) {
     addEventListener("DOMContentLoaded", function () {
-      var d = document.createElement("div");
-      d.style.cssText =
+      var panel = document.createElement("div");
+      panel.style.cssText =
         "position:fixed;left:8px;bottom:8px;z-index:99999;font:12px/1.35 monospace;color:#fff;background:rgba(0,0,0,.78);padding:8px 10px;border-radius:8px;pointer-events:none;white-space:pre";
-      document.body.appendChild(d);
-      var f = 0,
-        t0 = performance.now(),
-        fps = "…";
-      (function tick(t) {
-        f++;
-        if (t - t0 >= 500) {
-          fps = Math.round((f * 1000) / (t - t0));
-          f = 0;
-          t0 = t;
+      document.body.appendChild(panel);
+
+      var frames = 0;
+      var since = performance.now();
+      var fps = "…";
+
+      (function tick(now) {
+        frames++;
+        if (now - since >= 500) {
+          fps = Math.round((frames * 1000) / (now - since));
+          frames = 0;
+          since = now;
         }
+
         requestAnimationFrame(tick);
-      })(t0);
+      })(since);
+
       setInterval(function () {
-        d.textContent =
+        panel.textContent =
           "fx mode: " +
           (on ? "LOW (" + window.__lowfxWhy + ")" : "normal") +
           "\nwebgl: " +

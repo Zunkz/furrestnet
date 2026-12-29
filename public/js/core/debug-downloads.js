@@ -1,3 +1,4 @@
+// Debug button that lists how much data the page downloaded. Off unless SHOW_DEBUG_BUTTON is true.
 (function () {
   var SHOW_DEBUG_BUTTON = false;
   if (!SHOW_DEBUG_BUTTON || !window.PerformanceObserver) return;
@@ -14,26 +15,39 @@
     ["other", "Other"],
   ];
 
-  function categoryOf(e) {
-    var u = e.name.split("?")[0].toLowerCase(),
-      t = e.initiatorType;
-    if (/\.(mp3|ogg|m4a|wav|opus|aac)$/.test(u) || t === "audio" || t === "video") return "music";
-    if (/playlist\.json$/.test(u)) return "music";
-    if (/\.(woff2?|ttf|otf)$/.test(u) || /fonts\.(googleapis|gstatic)\.com/.test(e.name)) return "font";
-    if (t === "img" || /\.(png|jpe?g|webp|gif|svg|ico|avif)$/.test(u)) return "img";
-    if (t === "script" || t === "link" || t === "css" || t === "navigation" || /\.(js|css|html?)$/.test(u)) return "page";
+  function categoryOf(entry) {
+    var url = entry.name.split("?")[0].toLowerCase();
+    var type = entry.initiatorType;
+    if (/\.(mp3|ogg|m4a|wav|opus|aac)$/.test(url) || type === "audio" || type === "video") {
+      return "music";
+    }
+    if (/playlist\.json$/.test(url)) return "music";
+    if (/\.(woff2?|ttf|otf)$/.test(url) || /fonts\.(googleapis|gstatic)\.com/.test(entry.name)) {
+      return "font";
+    }
+    if (type === "img" || /\.(png|jpe?g|webp|gif|svg|ico|avif)$/.test(url)) return "img";
+    if (
+      type === "script" ||
+      type === "link" ||
+      type === "css" ||
+      type === "navigation" ||
+      /\.(js|css|html?)$/.test(url)
+    ) {
+      return "page";
+    }
+
     return "other";
   }
 
-  function record(e) {
-    var net = e.transferSize || 0,
-      body = e.encodedBodySize || 0;
+  function record(entry) {
+    var received = entry.transferSize || 0;
+    var body = entry.encodedBodySize || 0;
     seen.push({
-      url: e.name,
-      cat: e.entryType === "navigation" ? "page" : categoryOf(e),
-      bytes: net,
-      cached: net === 0 && body > 0,
-      hidden: net === 0 && body === 0,
+      url: entry.name,
+      cat: entry.entryType === "navigation" ? "page" : categoryOf(entry),
+      bytes: received,
+      cached: received === 0 && body > 0,
+      hidden: received === 0 && body === 0,
     });
   }
 
@@ -48,10 +62,10 @@
     return;
   }
 
-  function fmt(n) {
-    if (n < 1024) return n + " B";
-    if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB";
-    return (n / 1048576).toFixed(2) + " MB";
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1048576) return (bytes / 1024).toFixed(bytes < 10240 ? 1 : 0) + " KB";
+    return (bytes / 1048576).toFixed(2) + " MB";
   }
 
   function build() {
@@ -76,37 +90,57 @@
     var timer = 0;
 
     function draw() {
-      var tot = 0,
-        by = {},
-        cached = 0,
-        hidden = 0,
-        cachedN = 0;
-      seen.forEach(function (r) {
-        by[r.cat] = by[r.cat] || { b: 0, n: 0 };
-        by[r.cat].n++;
-        by[r.cat].b += r.bytes;
-        tot += r.bytes;
-        if (r.cached) cachedN++;
-        if (r.hidden) hidden++;
+      var total = 0;
+      var byCategory = {};
+      var cached = 0;
+      var hidden = 0;
+      var cachedCount = 0;
+
+      seen.forEach(function (file) {
+        byCategory[file.cat] = byCategory[file.cat] || { b: 0, n: 0 };
+        byCategory[file.cat].n++;
+        byCategory[file.cat].b += file.bytes;
+        total += file.bytes;
+        if (file.cached) cachedCount++;
+        if (file.hidden) hidden++;
       });
-      document.getElementById("dbgTotal").textContent = fmt(tot);
-      document.getElementById("dbgRows").innerHTML = CATEGORIES.filter(function (c) {
-        return by[c[0]];
+
+      document.getElementById("dbgTotal").textContent = formatBytes(total);
+      document.getElementById("dbgRows").innerHTML = CATEGORIES.filter(function (category) {
+        return byCategory[category[0]];
       })
-        .map(function (c) {
-          return "<li><span>" + c[1] + " <small>(" + by[c[0]].n + ")</small></span><b>" + fmt(by[c[0]].b) + "</b></li>";
+        .map(function (category) {
+          return (
+            "<li><span>" +
+            category[1] +
+            " <small>(" +
+            byCategory[category[0]].n +
+            ")</small></span><b>" +
+            formatBytes(byCategory[category[0]].b) +
+            "</b></li>"
+          );
         })
         .join("");
+
       var note = [];
-      if (location.protocol === "file:") note.push("Opened from disk, so sizes read 0. Open through a web server for real numbers.");
-      else {
-        if (cachedN) note.push(cachedN + " file" + (cachedN > 1 ? "s" : "") + " came from cache (not counted).");
-        if (hidden) note.push(hidden + " request" + (hidden > 1 ? "s" : "") + " did not report a size.");
+      if (location.protocol === "file:") {
+        note.push("Opened from disk, so sizes read 0. Open through a web server for real numbers.");
+      } else {
+        if (cachedCount) {
+          note.push(
+            cachedCount + " file" + (cachedCount > 1 ? "s" : "") + " came from cache (not counted)."
+          );
+        }
+
+        if (hidden) {
+          note.push(hidden + " request" + (hidden > 1 ? "s" : "") + " did not report a size.");
+        }
       }
+
       document.getElementById("dbgNote").textContent = note.join(" ");
     }
 
-    function set(open) {
+    function setOpen(open) {
       panel.classList.toggle("show", open);
       btn.setAttribute("aria-expanded", open ? "true" : "false");
       clearInterval(timer);
@@ -118,14 +152,14 @@
 
     btn.addEventListener("click", function (e) {
       e.stopPropagation();
-      set(!panel.classList.contains("show"));
+      setOpen(!panel.classList.contains("show"));
     });
     document.addEventListener("click", function (e) {
-      if (panel.classList.contains("show") && !panel.contains(e.target)) set(false);
+      if (panel.classList.contains("show") && !panel.contains(e.target)) setOpen(false);
     });
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape" && panel.classList.contains("show")) {
-        set(false);
+        setOpen(false);
         btn.focus();
       }
     });

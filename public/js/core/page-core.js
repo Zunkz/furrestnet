@@ -1,183 +1,229 @@
+// Switching pages, the nav bubble and the logo (including picking it up and throwing it).
+
+// phones, plus unfolded foldables
 window.FURREST_MOBILE_MQ =
   "(max-width:640px), (pointer:coarse) and (min-width:641px) and (max-width:900px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:5/4)";
 
 (function () {
   var views = ["home", "radio", "rules", "events", "music"];
+
   function show() {
-    var h = __route();
-    var v = views.indexOf(h) > -1 ? h : "home";
-    // The Radio page and the Music Index are one page: the Index sits under the Radio hero (/music/index/ is the same page, scrolled down to it).
-    views.forEach(function (n) {
-      document.getElementById(n).classList.toggle("on", n === v || (n === "music" && v === "radio") || (n === "radio" && v === "music"));
+    var route = __route();
+    var view = views.indexOf(route) > -1 ? route : "home";
+
+    // Radio and the Music Index are one page, with the Index under the Radio hero
+    views.forEach(function (name) {
+      document
+        .getElementById(name)
+        .classList.toggle(
+          "on",
+          name === view ||
+            (name === "music" && view === "radio") ||
+            (name === "radio" && view === "music")
+        );
     });
+
     if (phys && phys.mode !== modeNow()) goHome();
-    Array.prototype.forEach.call(
-      document.querySelectorAll(".navlink"),
-      function (a) {
-        if (
-          !a.hasAttribute("data-scroll") &&
-          (a.getAttribute("data-v") || a.getAttribute("href")) === (v === "music" || v === "events" ? "radio" : v)
-        )
-          a.setAttribute("aria-current", "page");
-        else a.removeAttribute("aria-current");
-      },
-    );
-    if (v !== "home") contact = false;
-    place(contact ? "contact" : v);
+    Array.prototype.forEach.call(document.querySelectorAll(".navlink"), function (link) {
+      if (
+        !link.hasAttribute("data-scroll") &&
+        (link.getAttribute("data-v") || link.getAttribute("href")) ===
+          (view === "music" || view === "events" ? "radio" : view)
+      ) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+
+    if (view !== "home") contact = false;
+    moveBubble(contact ? "contact" : view);
     placeLogo();
   }
+
+  /* ---- Logo position ---- */
+
   var logo = document.getElementById("logo");
-  function pos(el) {
-    var x = 0,
-      y = 0;
+
+  function pagePos(el) {
+    var x = 0;
+    var y = 0;
     while (el && el !== document.body) {
       x += el.offsetLeft;
       y += el.offsetTop;
       el = el.offsetParent;
     }
-    // offsets that end at the body already count from the top of the page, notch padding included
+
+    // offsets up to the body already include the notch padding
     return { x: x, y: y };
   }
-  var mode = null,
-    animT = null,
-    topbar = document.querySelector(".top");
+
+  var mode = null;
+  var logoTimer = null;
+  var topbar = document.querySelector(".top");
+
   function modeNow() {
-    var n = document.getElementById("navLogo").getBoundingClientRect();
+    var nav = document.getElementById("navLogo").getBoundingClientRect();
     if (document.getElementById("home").classList.contains("on")) {
-      var h = document.getElementById("heroLogo"),
-        q = pos(h);
-      if (q.y - window.pageYOffset > n.top) return "hero";
+      var hero = document.getElementById("heroLogo");
+      var heroPos = pagePos(hero);
+      if (heroPos.y - window.pageYOffset > nav.top) return "hero";
     }
+
     return "nav";
   }
-  function mobileLogo() { return !!(window.matchMedia && matchMedia(window.FURREST_MOBILE_MQ).matches); }
+
+  function mobileLogo() {
+    return !!(window.matchMedia && matchMedia(window.FURREST_MOBILE_MQ).matches);
+  }
+
   function placeLogo(instant) {
     if (phys) return;
     if (window.__lowfx()) instant = true;
-    var n = document.getElementById("navLogo").getBoundingClientRect(),
-      m = "nav",
-      t = { x: n.left, y: n.top, w: n.width };
+
+    var nav = document.getElementById("navLogo").getBoundingClientRect();
+    var newMode = "nav";
+    var spot = { x: nav.left, y: nav.top, w: nav.width };
+
     if (document.getElementById("home").classList.contains("on")) {
-      var h = document.getElementById("heroLogo"),
-        q = pos(h),
-        hy = q.y - window.pageYOffset;
-      if (hy > n.top) {
-        m = "hero";
-        t = { x: q.x - window.pageXOffset, y: hy, w: h.offsetWidth };
+      var hero = document.getElementById("heroLogo");
+      var heroPos = pagePos(hero);
+      var heroY = heroPos.y - window.pageYOffset;
+      if (heroY > nav.top) {
+        newMode = "hero";
+        spot = { x: heroPos.x - window.pageXOffset, y: heroY, w: hero.offsetWidth };
       }
     }
+
     topbar.classList.toggle("sc", window.pageYOffset > 8);
-    var changed = mode !== null && m !== mode;
-    // on phones the logo stays put in the top left once it is there; it only moves when going to or from the home page
-    if (mobileLogo() && m === "nav" && !changed) instant = true;
-    mode = m;
+    var changed = mode !== null && newMode !== mode;
+
+    // on phones the logo only moves when going to or from the home page
+    if (mobileLogo() && newMode === "nav" && !changed) instant = true;
+    mode = newMode;
     logo.classList.add("grab");
     if (instant) {
-      clearTimeout(animT);
+      clearTimeout(logoTimer);
       logo.classList.add("nt0");
     } else if (changed) {
       logo.classList.remove("nt0");
-      clearTimeout(animT);
-      animT = setTimeout(function () {
+      clearTimeout(logoTimer);
+      logoTimer = setTimeout(function () {
         logo.classList.add("nt0");
       }, 320);
     }
-    logo.style.left = t.x + "px";
-    logo.style.top = t.y + "px";
-    logo.style.width = t.w + "px";
+
+    logo.style.left = spot.x + "px";
+    logo.style.top = spot.y + "px";
+    logo.style.width = spot.w + "px";
   }
-  var bub = document.getElementById("bubble"),
-    links = document.querySelectorAll(".navlink"),
-    cur = "home",
-    contact = false;
-  function place(v) {
-    cur = v;
-    var pv = v === "music" || v === "events" ? "radio" : v;
-    links.forEach(function (l) {
-      var on = l.dataset.v === pv;
-      l.classList.toggle("act", on);
+
+  /* ---- Nav bubble ---- */
+
+  var bubble = document.getElementById("bubble");
+  var links = document.querySelectorAll(".navlink");
+  var currentPage = "home";
+  var contact = false;
+
+  function moveBubble(page) {
+    currentPage = page;
+    var tab = page === "music" || page === "events" ? "radio" : page;
+    links.forEach(function (link) {
+      var on = link.dataset.v === tab;
+      link.classList.toggle("act", on);
       if (on && !drag) {
-        bub.style.left = l.offsetLeft + "px";
-        bub.style.width = l.offsetWidth + "px";
+        bubble.style.left = link.offsetLeft + "px";
+        bubble.style.width = link.offsetWidth + "px";
       }
     });
-    bubKick();
+
+    wakeBubble();
   }
-  function snap() {
-    bub.classList.add("nt0");
-    place(cur);
+
+  function snapAll() {
+    bubble.classList.add("nt0");
+    moveBubble(currentPage);
     placeLogo(true);
-    void bub.offsetWidth;
-    bub.classList.remove("nt0");
+    void bubble.offsetWidth;
+    bubble.classList.remove("nt0");
   }
-  links.forEach(function (l) {
-    l.addEventListener("click", function () {
-      contact = l.dataset.v === "contact";
-      place(contact ? "contact" : l.dataset.v);
+
+  links.forEach(function (link) {
+    link.addEventListener("click", function () {
+      contact = link.dataset.v === "contact";
+      moveBubble(contact ? "contact" : link.dataset.v);
     });
   });
-  var pill = document.getElementById("pill"),
-    down = false,
-    drag = false,
-    suppress = false,
-    sx = 0,
-    bw = 0,
-    pid = null;
+
+  var pill = document.getElementById("pill");
+  var down = false;
+  var drag = false;
+  var suppress = false;
+  var dragStartX = 0;
+  var bubbleWidth = 0;
+  var pointerId = null;
+
   function nearest() {
-    var c = parseFloat(bub.style.left || 0) + bw / 2,
-      best = null,
-      d = 1e9;
-    links.forEach(function (l) {
-      var k = Math.abs(l.offsetLeft + l.offsetWidth / 2 - c);
-      if (k < d) {
-        d = k;
-        best = l;
+    var centre = parseFloat(bubble.style.left || 0) + bubbleWidth / 2;
+    var best = null;
+    var bestDist = 1e9;
+
+    links.forEach(function (link) {
+      var dist = Math.abs(link.offsetLeft + link.offsetWidth / 2 - centre);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = link;
       }
     });
+
     return best;
   }
+
   pill.addEventListener("dragstart", function (e) {
     e.preventDefault();
   });
   pill.addEventListener("pointerdown", function () {});
+
   pill.addEventListener("pointermove", function (e) {
     if (!down) return;
     if (!drag) {
-      if (Math.abs(e.clientX - sx) < 5) return;
+      if (Math.abs(e.clientX - dragStartX) < 5) return;
       drag = true;
       pill.classList.add("drag");
-      bub.classList.add("nt0");
+      bubble.classList.add("nt0");
       try {
-        pill.setPointerCapture(pid);
+        pill.setPointerCapture(pointerId);
       } catch (_) {}
     }
-    var r = pill.getBoundingClientRect(),
-      lo = 6,
-      hi = r.width - bw - 6,
-      want = e.clientX - r.left - bw / 2,
-      over = want < lo ? lo - want : want > hi ? want - hi : 0,
-      s = Math.min(over / (bw * 1.1), 0.42);
-    bub.style.left =
-      Math.max(lo, Math.min(hi, want)) +
-      (want < lo ? -Math.min(over, lo) : want > hi ? Math.min(over, 6) : 0) +
+
+    var box = pill.getBoundingClientRect();
+    var min = 6;
+    var max = box.width - bubbleWidth - 6;
+    var want = e.clientX - box.left - bubbleWidth / 2;
+    var over = want < min ? min - want : want > max ? want - max : 0;
+    var squeeze = Math.min(over / (bubbleWidth * 1.1), 0.42);
+
+    bubble.style.left =
+      Math.max(min, Math.min(max, want)) +
+      (want < min ? -Math.min(over, min) : want > max ? Math.min(over, 6) : 0) +
       "px";
-    bub.style.transition = "box-shadow .25s ease";
+    bubble.style.transition = "box-shadow .25s ease";
     if (over) {
-      bTarget = s;
-      bOrg = want < lo ? "0% 50%" : "100% 50%";
-    } else bTarget = 0;
-    bubKick();
-    var nl = nearest(),
-      vw = document.querySelector(".view.on");
-    if (
-      nl &&
-      vw &&
-      nl.dataset.v !== vw.id &&
-      __route() !== nl.dataset.v
-    )
-      __go(nl.dataset.v);
+      squashTarget = squeeze;
+      squashOrigin = want < min ? "0% 50%" : "100% 50%";
+    } else {
+      squashTarget = 0;
+    }
+
+    wakeBubble();
+    var link = nearest();
+    var shown = document.querySelector(".view.on");
+    if (link && shown && link.dataset.v !== shown.id && __route() !== link.dataset.v) {
+      __go(link.dataset.v);
+    }
   });
-  function end() {
+
+  function endDrag() {
     if (!down) return;
     down = false;
     if (!drag) return;
@@ -187,119 +233,134 @@ window.FURREST_MOBILE_MQ =
     setTimeout(function () {
       suppress = false;
     }, 60);
-    var t = nearest();
-    bTarget = 0;
-    bub.style.transition =
-      "none";
+    var link = nearest();
+    squashTarget = 0;
+    bubble.style.transition = "none";
     setTimeout(function () {
-      bub.style.transition = "";
+      bubble.style.transition = "";
     }, 300);
-    bubKick();
-    bub.classList.remove("nt0");
-    void bub.offsetWidth;
-    var v = t.dataset.v;
-    place(v);
-    if (__route() !== v)
-      __go(v);
+    wakeBubble();
+    bubble.classList.remove("nt0");
+    void bubble.offsetWidth;
+    var page = link.dataset.v;
+    moveBubble(page);
+    if (__route() !== page) __go(page);
   }
 
-  var bV = 0,
-    bR = 0,
-    bX = null,
-    bT = 0,
-    bRaf = 0,
-    bBase = 1,
-    bSo = 0,
-    bSv = 0,
-    bTarget = 0,
-    bOrg = "50% 50%";
+  var speedX = 0;
+  var lastRight = 0;
+  var lastLeft = null;
+  var lastTime = 0;
+  var bubbleRaf = 0;
+  var grabScale = 1;
+  var squash = 0;
+  var squashSpeed = 0;
+  var squashTarget = 0;
+  var squashOrigin = "50% 50%";
 
-  function bubCalm() {
-    if (bRaf) cancelAnimationFrame(bRaf);
-    bRaf = 0;
-    bV = bSo = bSv = 0;
-    bBase = 1;
-    bOrg = "50% 50%";
-    bub.style.transform = "";
-    bub.style.transformOrigin = "";
+  function calmBubble() {
+    if (bubbleRaf) cancelAnimationFrame(bubbleRaf);
+    bubbleRaf = 0;
+    speedX = squash = squashSpeed = 0;
+    grabScale = 1;
+    squashOrigin = "50% 50%";
+    bubble.style.transform = "";
+    bubble.style.transformOrigin = "";
   }
-  window.addEventListener("fxlow", bubCalm);
-  function bubKick() {
+
+  window.addEventListener("fxlow", calmBubble);
+
+  // the stretch effect is switched off
+  function wakeBubble() {
     return;
     if (window.__lowfx()) return;
-    if (!bRaf) {
-      bX = null;
-      bT = performance.now();
-      bRaf = requestAnimationFrame(bubLoop);
+    if (!bubbleRaf) {
+      lastLeft = null;
+      lastTime = performance.now();
+      bubbleRaf = requestAnimationFrame(bubbleStep);
     }
   }
-  function bubLoop(t) {
+
+  function bubbleStep(now) {
     if (window.__lowfx()) {
-      bubCalm();
+      calmBubble();
       return;
     }
-    var dt = Math.min((t - bT) / 1000, 0.05) || 0.016;
-    bT = t;
-    var dragging = pill.classList.contains("drag"),
-      cs = getComputedStyle(bub),
-      x = parseFloat(cs.left) || 0,
-      xr = x + (parseFloat(cs.width) || 0);
-    if (bX === null || (!dragging && bub.classList.contains("nt0"))) bV = 0;
-    else {
-      var vl = (x - bX) / dt,
-        vr = (xr - bR) / dt,
-        vv = Math.abs(vl) > Math.abs(vr) ? vl : vr;
-      bV += (vv - bV) * Math.min(1, dt * 11);
-    }
-    bX = x;
-    bR = xr;
-    bBase += ((dragging ? 1.08 : 1) - bBase) * Math.min(1, dt * 26);
-    bSv += (-900 * (bSo - bTarget) - 32 * bSv) * dt;
-    bSo += bSv * dt;
-    var av = Math.max(0, Math.abs(bV) - 140),
-      sp = Math.min(av / 900, 0.6) * Math.min(1, av / 220),
-      sx = 1 + sp * 0.9,
-      sy = 1 - sp * 0.45,
-      s = Math.max(-0.2, Math.min(0.45, bSo));
-    var W = bub.offsetWidth || 1,
-      Hh = bub.offsetHeight || 1,
-      pw = pill.clientWidth,
-      ph = pill.clientHeight,
-      L0 = parseFloat(cs.left) || 0,
-      cc = L0 + W / 2,
-      ax = bBase * sx * (1 - s),
-      ay = bBase * sy * (1 + s * 0.55);
+    var dt = Math.min((now - lastTime) / 1000, 0.05) || 0.016;
+    lastTime = now;
 
-    if (bOrg === "50% 50%")
-      ax = Math.min(ax, Math.max(1, (2 * Math.min(cc, pw - cc) - 2) / W));
-    else
-      ax = Math.min(
-        ax,
-        bOrg === "0% 50%"
-          ? Math.max(1, (pw - L0 - 1) / W)
-          : Math.max(1, (L0 + W - 1) / W),
+    var dragging = pill.classList.contains("drag");
+    var style = getComputedStyle(bubble);
+    var left = parseFloat(style.left) || 0;
+    var right = left + (parseFloat(style.width) || 0);
+
+    if (lastLeft === null || (!dragging && bubble.classList.contains("nt0"))) {
+      speedX = 0;
+    } else {
+      var leftSpeed = (left - lastLeft) / dt;
+      var rightSpeed = (right - lastRight) / dt;
+      var fastest = Math.abs(leftSpeed) > Math.abs(rightSpeed) ? leftSpeed : rightSpeed;
+      speedX += (fastest - speedX) * Math.min(1, dt * 11);
+    }
+
+    lastLeft = left;
+    lastRight = right;
+    grabScale += ((dragging ? 1.08 : 1) - grabScale) * Math.min(1, dt * 26);
+    squashSpeed += (-900 * (squash - squashTarget) - 32 * squashSpeed) * dt;
+    squash += squashSpeed * dt;
+
+    var extra = Math.max(0, Math.abs(speedX) - 140);
+    var stretch = Math.min(extra / 900, 0.6) * Math.min(1, extra / 220);
+    var stretchX = 1 + stretch * 0.9;
+    var stretchY = 1 - stretch * 0.45;
+    var squeeze = Math.max(-0.2, Math.min(0.45, squash));
+    var width = bubble.offsetWidth || 1;
+    var height = bubble.offsetHeight || 1;
+    var pillWidth = pill.clientWidth;
+    var pillHeight = pill.clientHeight;
+    var edge = parseFloat(style.left) || 0;
+    var centre = edge + width / 2;
+    var scaleX = grabScale * stretchX * (1 - squeeze);
+    var scaleY = grabScale * stretchY * (1 + squeeze * 0.55);
+
+    if (squashOrigin === "50% 50%") {
+      scaleX = Math.min(
+        scaleX,
+        Math.max(1, (2 * Math.min(centre, pillWidth - centre) - 2) / width)
       );
-    ay = Math.min(ay, Math.max(1, (ph - 2) / Hh));
-    bub.style.transformOrigin = bOrg;
-    bub.style.transform = "scale(" + ax.toFixed(3) + "," + ay.toFixed(3) + ")";
+    } else {
+      scaleX = Math.min(
+        scaleX,
+        squashOrigin === "0% 50%"
+          ? Math.max(1, (pillWidth - edge - 1) / width)
+          : Math.max(1, (edge + width - 1) / width)
+      );
+    }
+
+    scaleY = Math.min(scaleY, Math.max(1, (pillHeight - 2) / height));
+    bubble.style.transformOrigin = squashOrigin;
+    bubble.style.transform = "scale(" + scaleX.toFixed(3) + "," + scaleY.toFixed(3) + ")";
     if (
       !dragging &&
-      Math.abs(bV) < 4 &&
-      Math.abs(bSo) < 0.003 &&
-      Math.abs(bSv) < 0.02 &&
-      Math.abs(bBase - 1) < 0.002
+      Math.abs(speedX) < 4 &&
+      Math.abs(squash) < 0.003 &&
+      Math.abs(squashSpeed) < 0.02 &&
+      Math.abs(grabScale - 1) < 0.002
     ) {
-      bub.style.transform = "";
-      bub.style.transformOrigin = "";
-      bOrg = "50% 50%";
-      bSo = bSv = 0;
-      bRaf = 0;
+      bubble.style.transform = "";
+      bubble.style.transformOrigin = "";
+      squashOrigin = "50% 50%";
+      squash = squashSpeed = 0;
+      bubbleRaf = 0;
       return;
     }
-    bRaf = requestAnimationFrame(bubLoop);
+
+    bubbleRaf = requestAnimationFrame(bubbleStep);
   }
-  pill.addEventListener("pointerup", end);
-  pill.addEventListener("pointercancel", end);
+
+  pill.addEventListener("pointerup", endDrag);
+  pill.addEventListener("pointercancel", endDrag);
+
   pill.addEventListener(
     "click",
     function (e) {
@@ -308,20 +369,26 @@ window.FURREST_MOBILE_MQ =
         e.stopPropagation();
       }
     },
-    true,
+    true
   );
+
   var snapRaf = 0;
+
   window.addEventListener("resize", function () {
     if (snapRaf) return;
     snapRaf = requestAnimationFrame(function () {
       snapRaf = 0;
-      snap();
+      snapAll();
     });
   });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(snap);
 
-  var swapTok = 0,
-    scrubbed = [];
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(snapAll);
+
+  /* ---- Page transitions ---- */
+
+  var swapId = 0;
+  var scrubbed = [];
+
   function clearScrub() {
     scrubbed.forEach(function (el) {
       el.style.opacity = "";
@@ -330,553 +397,649 @@ window.FURREST_MOBILE_MQ =
     scrubbed = [];
   }
 
-  function bez(x1, y1, x2, y2) {
+  function bezier(x1, y1, x2, y2) {
     return function (x) {
       if (x <= 0) return 0;
       if (x >= 1) return 1;
-      var lo = 0,
-        hi = 1,
-        t = x,
-        i;
+
+      var lo = 0;
+      var hi = 1;
+      var t = x;
+      var i;
+
       for (i = 0; i < 24; i++) {
         t = (lo + hi) / 2;
-        var cx =
-          3 * x1 * t * (1 - t) * (1 - t) + 3 * x2 * t * t * (1 - t) + t * t * t;
-        if (cx < x) lo = t;
+        var curveX = 3 * x1 * t * (1 - t) * (1 - t) + 3 * x2 * t * t * (1 - t) + t * t * t;
+        if (curveX < x) lo = t;
         else hi = t;
       }
-      return (
-        3 * y1 * t * (1 - t) * (1 - t) + 3 * y2 * t * t * (1 - t) + t * t * t
-      );
+
+      return 3 * y1 * t * (1 - t) * (1 - t) + 3 * y2 * t * t * (1 - t) + t * t * t;
     };
   }
-  var barEase = bez(0.65, 0, 0.2, 1);
 
-  function pageTransition(tok, v, dir, getP) {
-    var old = document.querySelector(".view.on"),
-      reduce =
-        window.matchMedia &&
-        matchMedia("(prefers-reduced-motion:reduce)").matches;
+  var barEase = bezier(0.65, 0, 0.2, 1);
+
+  function pageTransition(id, page, dir, getProgress) {
+    var oldView = document.querySelector(".view.on");
+    var reducedMotion = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
+
     function swapNow() {
       window.scrollTo({ top: 0, behavior: "instant" });
       show();
     }
 
-    if (reduce || window.__lowfx() || !old || old.id === v) {
+    if (reducedMotion || window.__lowfx() || !oldView || oldView.id === page) {
       swapNow();
       return;
     }
-    var SL = 36,
-      t0 = performance.now(),
-      swapped = false,
-      nv = null;
-    scrubbed.push(old);
-    old.style.animation = "none";
+
+    var SLIDE = 36;
+    var started = performance.now();
+    var swapped = false;
+    var newView = null;
+
+    scrubbed.push(oldView);
+    oldView.style.animation = "none";
+
     function tick() {
-      if (tok !== swapTok) return;
-      var p = Math.max(0, Math.min(1, getP()));
-      if (performance.now() - t0 > 900 || window.__lowfx()) p = 1;
-      if (p < 0.5) {
-        var q = p * 2;
-        old.style.opacity = String(1 - q);
-        old.style.transform =
-          "translateX(" + (-dir * SL * q).toFixed(1) + "px)";
+      if (id !== swapId) return;
+      var progress = Math.max(0, Math.min(1, getProgress()));
+      if (performance.now() - started > 900 || window.__lowfx()) progress = 1;
+      if (progress < 0.5) {
+        var gone = progress * 2;
+        oldView.style.opacity = String(1 - gone);
+        oldView.style.transform = "translateX(" + (-dir * SLIDE * gone).toFixed(1) + "px)";
       } else {
         if (!swapped) {
           swapped = true;
-          old.style.opacity = "";
-          old.style.transform = "";
+          oldView.style.opacity = "";
+          oldView.style.transform = "";
           swapNow();
-          nv = document.querySelector(".view.on");
-          if (nv) {
-            nv.style.animation = "none";
-            scrubbed.push(nv);
+          newView = document.querySelector(".view.on");
+          if (newView) {
+            newView.style.animation = "none";
+            scrubbed.push(newView);
           }
         }
-        if (nv) {
-          var r = (p - 0.5) * 2;
-          nv.style.opacity = String(r);
-          nv.style.transform =
-            r >= 1
-              ? ""
-              : "translateX(" + (dir * SL * (1 - r)).toFixed(1) + "px)";
+
+        if (newView) {
+          var shown = (progress - 0.5) * 2;
+          newView.style.opacity = String(shown);
+          newView.style.transform =
+            shown >= 1 ? "" : "translateX(" + (dir * SLIDE * (1 - shown)).toFixed(1) + "px)";
         }
       }
-      if (p >= 1) {
-        if (nv) {
-          nv.style.opacity = "";
-          nv.style.transform = "";
+
+      if (progress >= 1) {
+        if (newView) {
+          newView.style.opacity = "";
+          newView.style.transform = "";
         }
         scrubbed = [];
         return;
       }
+
       requestAnimationFrame(tick);
     }
+
     requestAnimationFrame(tick);
   }
+
   window.addEventListener("hashchange", function () {
-    var tok = ++swapTok,
-      h = __route(),
-      v = views.indexOf(h) > -1 ? h : "home";
+    var id = ++swapId;
+    var route = __route();
+    var page = views.indexOf(route) > -1 ? route : "home";
+
     clearScrub();
-    // scroll-gate has already glided there on screen: just switch, with no page animation
-    if (window.__glided) { show(); return; }
-    views.forEach(function (n) {
-      var el = document.getElementById(n);
-      if (!el.classList.contains("on")) el.style.animation = "";
-    });
-    var cur0 = document.querySelector(".view.on"),
-      dirV = cur0 && views.indexOf(v) < views.indexOf(cur0.id) ? -1 : 1;
-    // Radio <-> Music Index is the same page: no page swap, just scroll to the Index or back to the top.
-    if (cur0 && (cur0.id === "radio" || cur0.id === "music") && (v === "radio" || v === "music")) {
+
+    // scroll-gate already glided there, so skip the animation
+    if (window.__glided) {
       show();
-      var mx = document.getElementById("music");
-      if (window.__gateTo) window.__gateTo(v === "music" ? "index" : "hero");
-      else if (v === "music" && mx) mx.scrollIntoView({ behavior: window.__lowfx() ? "instant" : "smooth" });
-      else window.scrollTo({ top: 0, behavior: window.__lowfx() ? "instant" : "smooth" });
       return;
     }
+    views.forEach(function (name) {
+      var el = document.getElementById(name);
+      if (!el.classList.contains("on")) el.style.animation = "";
+    });
+    var oldView = document.querySelector(".view.on");
+    var dir = oldView && views.indexOf(page) < views.indexOf(oldView.id) ? -1 : 1;
+
+    // Radio <-> Music Index is the same page, so only scroll
+    if (
+      oldView &&
+      (oldView.id === "radio" || oldView.id === "music") &&
+      (page === "radio" || page === "music")
+    ) {
+      show();
+      var music = document.getElementById("music");
+      if (window.__gateTo) {
+        window.__gateTo(page === "music" ? "index" : "hero");
+      } else if (page === "music" && music) {
+        music.scrollIntoView({ behavior: window.__lowfx() ? "instant" : "smooth" });
+      } else {
+        window.scrollTo({ top: 0, behavior: window.__lowfx() ? "instant" : "smooth" });
+      }
+
+      return;
+    }
+
     if (drag) {
-      var td = performance.now();
-      pageTransition(tok, v, dirV, function () {
-        return barEase((performance.now() - td) / 400);
+      var started = performance.now();
+      pageTransition(id, page, dir, function () {
+        return barEase((performance.now() - started) / 400);
       });
       return;
     }
-    var l = null;
-    links.forEach(function (x) {
-      if (x.dataset.v === (v === "music" || v === "events" ? "radio" : v)) l = x;
+
+    var link = null;
+    links.forEach(function (item) {
+      if (item.dataset.v === (page === "music" || page === "events" ? "radio" : page)) link = item;
     });
-    var start = parseFloat(getComputedStyle(bub).left) || 0;
-    place(v);
-    var target = l ? l.offsetLeft : start,
-      dist = target - start;
+    var start = parseFloat(getComputedStyle(bubble).left) || 0;
+    moveBubble(page);
+    var target = link ? link.offsetLeft : start;
+    var dist = target - start;
     if (Math.abs(dist) < 2) {
       window.scrollTo({ top: 0, behavior: "instant" });
       show();
       return;
     }
-    pageTransition(tok, v, dist > 0 ? 1 : -1, function () {
-      var cur = parseFloat(getComputedStyle(bub).left) || 0;
-      return (cur - start) / dist;
+
+    pageTransition(id, page, dist > 0 ? 1 : -1, function () {
+      var left = parseFloat(getComputedStyle(bubble).left) || 0;
+      return (left - start) / dist;
     });
   });
+
   window.addEventListener(
     "scroll",
     function () {
       placeLogo();
     },
-    { passive: true },
+    { passive: true }
   );
+
   document.addEventListener("click", function (e) {
-    var a = e.target.closest("[data-scroll]");
-    if (!a) return;
+    var link = e.target.closest("[data-scroll]");
+    if (!link) return;
     e.preventDefault();
     var go = function () {
-      var t = a.getAttribute("data-scroll");
-      var el = t === "top" ? document.body : document.getElementById(t);
+      var target = link.getAttribute("data-scroll");
+      var el = target === "top" ? document.body : document.getElementById(target);
       if (el) el.scrollIntoView({ behavior: "smooth" });
     };
-    var h = a.getAttribute("href").slice(1);
-    if (__route() !== h) {
-      __go(h);
+    var page = link.getAttribute("href").slice(1);
+    if (__route() !== page) {
+      __go(page);
       setTimeout(go, 60);
-    } else go();
+    } else {
+      go();
+    }
   });
 
-  var phys = null,
-    held = null,
-    raf = 0,
-    restT = 0,
-    UNLOCK = 170,
-    suppressLogo = false,
-    HOLD_G = 2400 ,
-    RAD = Math.PI / 180,
-    MASK = null,
-    HULL = [
-      [-0.5, -0.5],
-      [0.5, -0.5],
-      [0.5, 0.5],
-      [-0.5, 0.5],
-    ],
-    root = document.documentElement;
+  /* ---- Throwing the logo ---- */
+
+  var phys = null;
+  var held = null;
+  var raf = 0;
+  var restTime = 0;
+  var UNLOCK = 170;
+  var suppressLogo = false;
+  var HOLD_GRAVITY = 2400;
+  var RAD = Math.PI / 180;
+  var MASK = null;
+  var HULL = [
+    [-0.5, -0.5],
+    [0.5, -0.5],
+    [0.5, 0.5],
+    [-0.5, 0.5],
+  ];
+
+  var root = document.documentElement;
+
   function clamp(v, a, b) {
     return Math.max(a, Math.min(b, v));
   }
 
+  // reads the logo's pixels: MASK for hit tests, HULL (its convex outline) for collisions
   function buildMask(src) {
-    var im = new Image();
+    var img = new Image();
     var read = function (pic) {
       try {
-        var mw = 280,
-          mh = Math.max(
-            1,
-            Math.round((mw * im.naturalHeight) / im.naturalWidth),
-          ),
-          cv = document.createElement("canvas");
-        cv.width = mw;
-        cv.height = mh;
-        var cx = cv.getContext("2d");
-        cx.drawImage(pic, 0, 0, mw, mh);
-        var d = cx.getImageData(0, 0, mw, mh).data,
-          m = new Uint8Array(mw * mh),
-          pts = [],
-          x,
-          y;
-        for (y = 0; y < mh; y++) {
-          var lo = -1,
-            hi = -1;
-          for (x = 0; x < mw; x++)
-            if (d[(y * mw + x) * 4 + 3] > 40) {
-              m[y * mw + x] = 1;
-              if (lo < 0) lo = x;
-              hi = x;
+        var width = 280;
+        var height = Math.max(1, Math.round((width * img.naturalHeight) / img.naturalWidth));
+        var canvas = document.createElement("canvas");
+
+        canvas.width = width;
+        canvas.height = height;
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(pic, 0, 0, width, height);
+
+        var pixels = ctx.getImageData(0, 0, width, height).data;
+        var solid = new Uint8Array(width * height);
+        var points = [];
+        var x, y;
+
+        for (y = 0; y < height; y++) {
+          var left = -1;
+          var right = -1;
+          for (x = 0; x < width; x++) {
+            if (pixels[(y * width + x) * 4 + 3] > 40) {
+              solid[y * width + x] = 1;
+              if (left < 0) left = x;
+              right = x;
             }
-          if (lo >= 0) {
-            pts.push(
-              [lo / mw - 0.5, y / mh - 0.5],
-              [lo / mw - 0.5, (y + 1) / mh - 0.5],
-              [(hi + 1) / mw - 0.5, y / mh - 0.5],
-              [(hi + 1) / mw - 0.5, (y + 1) / mh - 0.5],
+          }
+
+          if (left >= 0) {
+            points.push(
+              [left / width - 0.5, y / height - 0.5],
+              [left / width - 0.5, (y + 1) / height - 0.5],
+              [(right + 1) / width - 0.5, y / height - 0.5],
+              [(right + 1) / width - 0.5, (y + 1) / height - 0.5]
             );
           }
         }
-        if (pts.length < 3) return;
-        pts.sort(function (a, b) {
+
+        if (points.length < 3) return;
+        points.sort(function (a, b) {
           return a[0] - b[0] || a[1] - b[1];
         });
-        function cr(o, a, b) {
+
+        function cross(o, a, b) {
           return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
         }
-        var lw = [],
-          up = [],
-          k;
-        for (k = 0; k < pts.length; k++) {
+
+        var lower = [];
+        var upper = [];
+        var k;
+
+        for (k = 0; k < points.length; k++) {
           while (
-            lw.length > 1 &&
-            cr(lw[lw.length - 2], lw[lw.length - 1], pts[k]) <= 0
-          )
-            lw.pop();
-          lw.push(pts[k]);
+            lower.length > 1 &&
+            cross(lower[lower.length - 2], lower[lower.length - 1], points[k]) <= 0
+          ) {
+            lower.pop();
+          }
+
+          lower.push(points[k]);
         }
-        for (k = pts.length - 1; k >= 0; k--) {
+
+        for (k = points.length - 1; k >= 0; k--) {
           while (
-            up.length > 1 &&
-            cr(up[up.length - 2], up[up.length - 1], pts[k]) <= 0
-          )
-            up.pop();
-          up.push(pts[k]);
+            upper.length > 1 &&
+            cross(upper[upper.length - 2], upper[upper.length - 1], points[k]) <= 0
+          ) {
+            upper.pop();
+          }
+
+          upper.push(points[k]);
         }
-        lw.pop();
-        up.pop();
-        HULL = lw.concat(up);
-        MASK = { m: m, w: mw, h: mh };
+
+        lower.pop();
+        upper.pop();
+        HULL = lower.concat(upper);
+        MASK = { m: solid, w: width, h: height };
         if (phys) phys.hp = scaleHull(phys.w, phys.h);
       } catch (_) {}
     };
-    // decoded in the background first, so reading its outline doesn't freeze the page while it opens
-    im.onload = function () {
-      if (!window.createImageBitmap || !window.fetch) return read(im);
-      fetch(src).then(function (r) { return r.blob(); }).then(createImageBitmap).then(read, function () { read(im); });
+
+    // decode in the background first, or reading the pixels freezes the page
+    img.onload = function () {
+      if (!window.createImageBitmap || !window.fetch) return read(img);
+      fetch(src)
+        .then(function (res) {
+          return res.blob();
+        })
+        .then(createImageBitmap)
+        .then(read, function () {
+          read(img);
+        });
     };
-    im.src = src;
+
+    img.src = src;
   }
+
   function scaleHull(w, h) {
-    return HULL.map(function (p) {
-      return [p[0] * w, p[1] * h];
+    return HULL.map(function (point) {
+      return [point[0] * w, point[1] * h];
     });
   }
-  function ext(hp, th) {
-    var a = th * RAD,
-      c = Math.cos(a),
-      s = Math.sin(a),
-      l = 1e9,
-      r = -1e9,
-      t = 1e9,
-      b = -1e9;
-    for (var i = 0; i < hp.length; i++) {
-      var x = c * hp[i][0] - s * hp[i][1],
-        y = s * hp[i][0] + c * hp[i][1];
-      if (x < l) l = x;
-      if (x > r) r = x;
-      if (y < t) t = y;
-      if (y > b) b = y;
+
+  // how far the turned hull reaches from its centre, per side
+  function extents(hull, angle) {
+    var rad = angle * RAD;
+    var cos = Math.cos(rad);
+    var sin = Math.sin(rad);
+    var minX = 1e9;
+    var maxX = -1e9;
+    var minY = 1e9;
+    var maxY = -1e9;
+
+    for (var i = 0; i < hull.length; i++) {
+      var x = cos * hull[i][0] - sin * hull[i][1];
+      var y = sin * hull[i][0] + cos * hull[i][1];
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
     }
-    return { l: -l, r: r, t: -t, b: b };
+
+    return { l: -minX, r: maxX, t: -minY, b: maxY };
   }
-  function sq() {
-    var K = 0.4,
-      qx = phys.qx * K,
-      qy = phys.qy * K;
+
+  function squashScale() {
+    var strength = 0.4;
+    var qx = phys.qx * strength;
+    var qy = phys.qy * strength;
     return { x: (1 - qx) * (1 + qy * 0.6), y: (1 - qy) * (1 + qx * 0.6) };
   }
-  function squish(dt, tx, ty) {
-    var k = 320,
-      c = 14;
-    phys.qvx += (-k * (phys.qx - tx) - c * phys.qvx) * dt;
+
+  function squish(dt, targetX, targetY) {
+    var stiffness = 320;
+    var damping = 14;
+    phys.qvx += (-stiffness * (phys.qx - targetX) - damping * phys.qvx) * dt;
     phys.qx = clamp(phys.qx + phys.qvx * dt, -0.25, 0.5);
-    phys.qvy += (-k * (phys.qy - ty) - c * phys.qvy) * dt;
+    phys.qvy += (-stiffness * (phys.qy - targetY) - damping * phys.qvy) * dt;
     phys.qy = clamp(phys.qy + phys.qvy * dt, -0.25, 0.5);
   }
+
   function draw() {
-    var k = held && held.moved ? 1.02 : 1,
-      q = sq();
+    var zoom = held && held.moved ? 1.02 : 1;
+    var scale = squashScale();
     logo.style.left = phys.cx - phys.w / 2 + "px";
     logo.style.top = phys.cy - phys.h / 2 + "px";
     logo.style.transform =
-      "scale(" + q.x * k + "," + q.y * k + ") rotate(" + phys.th + "deg)";
+      "scale(" + scale.x * zoom + "," + scale.y * zoom + ") rotate(" + phys.th + "deg)";
   }
+
   function endPhys() {
     cancelAnimationFrame(raf);
     phys = null;
     held = null;
-    restT = 0;
+    restTime = 0;
     logo.classList.remove("held");
     root.classList.remove("lg");
     logo.style.transform = "";
   }
+
   function goHome() {
     if (phys) {
-      var t = (((phys.th % 360) + 540) % 360) - 180;
-      logo.style.transform = "rotate(" + t + "deg)";
+      var angle = (((phys.th % 360) + 540) % 360) - 180;
+      logo.style.transform = "rotate(" + angle + "deg)";
       void logo.offsetWidth;
     }
+
     cancelAnimationFrame(raf);
     phys = null;
     held = null;
-    restT = 0;
+    restTime = 0;
     logo.classList.remove("nt0", "held");
     logo.style.transform = "";
-    clearTimeout(animT);
-    animT = setTimeout(function () {
+    clearTimeout(logoTimer);
+    logoTimer = setTimeout(function () {
       logo.classList.add("nt0");
     }, 460);
     placeLogo();
   }
 
   function hitLogo(x, y) {
-    var cx,
-      cy,
-      th = 0,
-      sx = 1,
-      sy = 1,
-      w = logo.offsetWidth,
-      h = logo.offsetHeight;
+    var cx, cy;
+    var angle = 0;
+    var scaleX = 1;
+    var scaleY = 1;
+    var w = logo.offsetWidth;
+    var h = logo.offsetHeight;
+
     if (phys) {
       cx = phys.cx;
       cy = phys.cy;
-      th = phys.th;
-      var q = sq();
-      sx = q.x;
-      sy = q.y;
+      angle = phys.th;
+      var scale = squashScale();
+      scaleX = scale.x;
+      scaleY = scale.y;
       w = phys.w;
       h = phys.h;
     } else {
-      var r = logo.getBoundingClientRect();
-      cx = r.left + r.width / 2;
-      cy = r.top + r.height / 2;
+      var box = logo.getBoundingClientRect();
+      cx = box.left + box.width / 2;
+      cy = box.top + box.height / 2;
     }
-    var dx = x - cx,
-      dy = y - cy,
-      a = -th * RAD,
-      c = Math.cos(a),
-      s = Math.sin(a),
-      u = (c * dx - s * dy) / sx / w + 0.5,
-      v = (s * dx + c * dy) / sy / h + 0.5;
+
+    var dx = x - cx;
+    var dy = y - cy;
+    var rad = -angle * RAD;
+    var cos = Math.cos(rad);
+    var sin = Math.sin(rad);
+    var u = (cos * dx - sin * dy) / scaleX / w + 0.5;
+    var v = (sin * dx + cos * dy) / scaleY / h + 0.5;
     if (u < 0 || u > 1 || v < 0 || v > 1) return false;
     if (!MASK) return true;
-    var px = Math.min(MASK.w - 1, (u * MASK.w) | 0),
-      py = Math.min(MASK.h - 1, (v * MASK.h) | 0);
-    for (var j = -1; j <= 1; j++)
+    var maskX = Math.min(MASK.w - 1, (u * MASK.w) | 0);
+    var maskY = Math.min(MASK.h - 1, (v * MASK.h) | 0);
+    for (var j = -1; j <= 1; j++) {
       for (var i = -1; i <= 1; i++) {
-        var X = px + i,
-          Y = py + j;
-        if (
-          X >= 0 &&
-          Y >= 0 &&
-          X < MASK.w &&
-          Y < MASK.h &&
-          MASK.m[Y * MASK.w + X]
-        )
+        var col = maskX + i;
+        var row = maskY + j;
+        if (col >= 0 && row >= 0 && col < MASK.w && row < MASK.h && MASK.m[row * MASK.w + col]) {
           return true;
+        }
       }
+    }
+
     return false;
   }
 
-  function holdStep(t) {
+  // logo in the hand: a spring pulls the grabbed point to the pointer
+  function holdStep(now) {
     if (!held || !phys) return;
-    var frame = Math.min((t - holdStep.last) / 1000, 0.05) || 0.016;
-    holdStep.last = t;
-    var n = Math.max(1, Math.ceil(frame / 0.004)),
-      dt = frame / n,
-      I = (phys.w * phys.w + phys.h * phys.h) / 12,
-      W = innerWidth,
-      H = innerHeight,
-      a0 = phys.th * RAD,
-      c0 = Math.cos(a0),
-      s0 = Math.sin(a0),
-      E = ext(phys.hp, phys.th),
-      tcx = held.px - (c0 * held.gx - s0 * held.gy),
-      tcy = held.py - (s0 * held.gx + c0 * held.gy),
-      tx = clamp(
-        Math.max(E.l - tcx, tcx + E.r - W, 0) / (E.l + E.r || 1),
-        0,
-        0.45,
-      ),
-      ty = clamp(
-        Math.max(E.t - tcy, tcy + E.b - H, 0) / (E.t + E.b || 1),
-        0,
-        0.45,
-      );
-    for (var i = 0; i < n; i++) {
-      var a = phys.th * RAD,
-        c = Math.cos(a),
-        s = Math.sin(a),
-        rx = c * held.gx - s * held.gy,
-        ry = s * held.gx + c * held.gy,
-        om = phys.om * RAD,
-        fx = 900 * (held.px - (phys.cx + rx)) - 36 * (phys.vx - om * ry),
-        fy = 900 * (held.py - (phys.cy + ry)) - 36 * (phys.vy + om * rx);
-      phys.vx += fx * dt;
-      phys.vy += (fy + HOLD_G) * dt;
-      om += ((rx * fy - ry * fx) / I) * dt;
-      om *= Math.exp(-5 * dt);
-      om = clamp(om, -26, 26);
+    var frame = Math.min((now - holdStep.last) / 1000, 0.05) || 0.016;
+    holdStep.last = now;
+
+    var steps = Math.max(1, Math.ceil(frame / 0.004));
+    var dt = frame / steps;
+    var inertia = (phys.w * phys.w + phys.h * phys.h) / 12;
+    var W = innerWidth;
+    var H = innerHeight;
+    var startRad = phys.th * RAD;
+    var startCos = Math.cos(startRad);
+    var startSin = Math.sin(startRad);
+    var edges = extents(phys.hp, phys.th);
+    var wantX = held.px - (startCos * held.gx - startSin * held.gy);
+    var wantY = held.py - (startSin * held.gx + startCos * held.gy);
+    var pressX = clamp(
+      Math.max(edges.l - wantX, wantX + edges.r - W, 0) / (edges.l + edges.r || 1),
+      0,
+      0.45
+    );
+    var pressY = clamp(
+      Math.max(edges.t - wantY, wantY + edges.b - H, 0) / (edges.t + edges.b || 1),
+      0,
+      0.45
+    );
+
+    for (var i = 0; i < steps; i++) {
+      var rad = phys.th * RAD;
+      var cos = Math.cos(rad);
+      var sin = Math.sin(rad);
+      var armX = cos * held.gx - sin * held.gy;
+      var armY = sin * held.gx + cos * held.gy;
+      var spin = phys.om * RAD;
+      var forceX = 900 * (held.px - (phys.cx + armX)) - 36 * (phys.vx - spin * armY);
+      var forceY = 900 * (held.py - (phys.cy + armY)) - 36 * (phys.vy + spin * armX);
+
+      phys.vx += forceX * dt;
+      phys.vy += (forceY + HOLD_GRAVITY) * dt;
+      spin += ((armX * forceY - armY * forceX) / inertia) * dt;
+      spin *= Math.exp(-5 * dt);
+      spin = clamp(spin, -26, 26);
       phys.cx += phys.vx * dt;
       phys.cy += phys.vy * dt;
-      phys.th += (om / RAD) * dt;
-      phys.om = om / RAD;
-      squish(dt, tx, ty);
-      var q = sq(),
-        L = E.l * q.x,
-        R = E.r * q.x,
-        T = E.t * q.y,
-        B = E.b * q.y;
-      if (L + R > W) phys.cx = (W + L - R) / 2;
-      else if (phys.cx < L) {
-        phys.cx = L;
+      phys.th += (spin / RAD) * dt;
+      phys.om = spin / RAD;
+      squish(dt, pressX, pressY);
+
+      var scale = squashScale();
+      var left = edges.l * scale.x;
+      var right = edges.r * scale.x;
+      var top = edges.t * scale.y;
+      var bottom = edges.b * scale.y;
+
+      if (left + right > W) {
+        phys.cx = (W + left - right) / 2;
+      } else if (phys.cx < left) {
+        phys.cx = left;
         if (phys.vx < 0) phys.vx = 0;
-      } else if (phys.cx > W - R) {
-        phys.cx = W - R;
+      } else if (phys.cx > W - right) {
+        phys.cx = W - right;
         if (phys.vx > 0) phys.vx = 0;
       }
-      if (T + B > H) phys.cy = (H + T - B) / 2;
-      else if (phys.cy < T) {
-        phys.cy = T;
+
+      if (top + bottom > H) {
+        phys.cy = (H + top - bottom) / 2;
+      } else if (phys.cy < top) {
+        phys.cy = top;
         if (phys.vy < 0) phys.vy = 0;
-      } else if (phys.cy > H - B) {
-        phys.cy = H - B;
+      } else if (phys.cy > H - bottom) {
+        phys.cy = H - bottom;
         if (phys.vy > 0) phys.vy = 0;
       }
     }
+
     if (window.__logoMoved) window.__logoMoved();
     draw();
     raf = requestAnimationFrame(holdStep);
   }
 
-  function step(t) {
+  // logo in the air: gravity, and bouncing off the window edges
+  function step(now) {
     if (!phys || held) return;
-    var dt = Math.min((t - step.last) / 1000, 0.05) || 0.016,
-      W = innerWidth,
-      H = innerHeight,
-      w = phys.w,
-      h = phys.h,
-      I = (w * w + h * h) / 12,
-      floorHit = false,
-      hp = phys.hp;
-    step.last = t;
+
+    var dt = Math.min((now - step.last) / 1000, 0.05) || 0.016;
+    var W = innerWidth;
+    var H = innerHeight;
+    var w = phys.w;
+    var h = phys.h;
+    var inertia = (w * w + h * h) / 12;
+    var floorHit = false;
+    var hull = phys.hp;
+
+    step.last = now;
     phys.age += dt;
     phys.vy += 2400 * dt;
     phys.cx += phys.vx * dt;
     phys.cy += phys.vy * dt;
     phys.th += phys.om * dt;
     phys.om *= Math.exp(-0.25 * dt);
+
+    // normal x, normal y, offset; the floor comes first
     var walls = [
       [0, -1, H],
       [0, 1, 0],
       [1, 0, 0],
       [-1, 0, W],
     ];
-    for (var k = 0; k < 4; k++) {
-      var nx = walls[k][0],
-        ny = walls[k][1],
-        off = walls[k][2],
-        a = phys.th * RAD,
-        c = Math.cos(a),
-        s = Math.sin(a),
-        pts = [],
-        bd = 1e9,
-        p;
-      for (p = 0; p < hp.length; p++) {
-        var rx = c * hp[p][0] - s * hp[p][1],
-          ry = s * hp[p][0] + c * hp[p][1],
-          d = (phys.cx + rx) * nx + (phys.cy + ry) * ny + off;
-        pts.push({ x: rx, y: ry, d: d });
-        if (d < bd) bd = d;
-      }
-      if (bd < 0) {
-        phys.cx -= bd * nx;
-        phys.cy -= bd * ny;
-        for (p = 0; p < pts.length; p++) pts[p].d -= bd;
-      }
-      var con = pts.filter(function (q) {
-        return q.d < 1.2;
-      });
-      if (!con.length) continue;
-      if (k === 0) floorHit = true;
+    for (var side = 0; side < 4; side++) {
+      var nx = walls[side][0];
+      var ny = walls[side][1];
+      var offset = walls[side][2];
+      var rad = phys.th * RAD;
+      var cos = Math.cos(rad);
+      var sin = Math.sin(rad);
+      var points = [];
+      var deepest = 1e9;
+      var p;
 
-      for (var it = 0; it < 4; it++)
-        for (p = 0; p < con.length; p++) {
-          var om = phys.om * RAD,
-            rx = con[p].x,
-            ry = con[p].y,
-            vcx = phys.vx - om * ry,
-            vcy = phys.vy + om * rx,
-            vn = vcx * nx + vcy * ny;
-          if (vn >= 0) continue;
-          var e = it === 0 && vn < -120 ? 0.68 : 0,
-            rn = rx * ny - ry * nx,
-            j = (-(1 + e) * vn) / (1 + (rn * rn) / I);
-          phys.vx += j * nx;
-          phys.vy += j * ny;
-          om += (j * rn) / I;
-          vcx = phys.vx - om * ry;
-          vcy = phys.vy + om * rx;
-          var tx = -ny,
-            ty = nx,
-            vt = vcx * tx + vcy * ty,
-            rt = rx * ty - ry * tx,
-            jt = clamp(-vt / (1 + (rt * rt) / I), -0.45 * j, 0.45 * j);
-          phys.vx += jt * tx;
-          phys.vy += jt * ty;
-          om += (jt * rt) / I;
-          phys.om = om / RAD;
-          if (it === 0 && vn < -60) {
-            window.__sfx && window.__sfx("hit", -vn);
-            var kick = Math.min(-vn * 0.0035, 7);
+      for (p = 0; p < hull.length; p++) {
+        var armX = cos * hull[p][0] - sin * hull[p][1];
+        var armY = sin * hull[p][0] + cos * hull[p][1];
+        var dist = (phys.cx + armX) * nx + (phys.cy + armY) * ny + offset;
+
+        points.push({ x: armX, y: armY, d: dist });
+        if (dist < deepest) deepest = dist;
+      }
+
+      if (deepest < 0) {
+        phys.cx -= deepest * nx;
+        phys.cy -= deepest * ny;
+        for (p = 0; p < points.length; p++) points[p].d -= deepest;
+      }
+
+      var touching = points.filter(function (point) {
+        return point.d < 1.2;
+      });
+      if (!touching.length) continue;
+      if (side === 0) floorHit = true;
+
+      for (var pass = 0; pass < 4; pass++) {
+        for (p = 0; p < touching.length; p++) {
+          var spin = phys.om * RAD;
+          var armX = touching[p].x;
+          var armY = touching[p].y;
+          var contactVx = phys.vx - spin * armY;
+          var contactVy = phys.vy + spin * armX;
+          var normalSpeed = contactVx * nx + contactVy * ny;
+
+          if (normalSpeed >= 0) continue;
+
+          var bounce = pass === 0 && normalSpeed < -120 ? 0.68 : 0;
+          var normalArm = armX * ny - armY * nx;
+          var impulse = (-(1 + bounce) * normalSpeed) / (1 + (normalArm * normalArm) / inertia);
+
+          phys.vx += impulse * nx;
+          phys.vy += impulse * ny;
+          spin += (impulse * normalArm) / inertia;
+          contactVx = phys.vx - spin * armY;
+          contactVy = phys.vy + spin * armX;
+
+          var tangentX = -ny;
+          var tangentY = nx;
+          var slideSpeed = contactVx * tangentX + contactVy * tangentY;
+          var tangentArm = armX * tangentY - armY * tangentX;
+          var friction = clamp(
+            -slideSpeed / (1 + (tangentArm * tangentArm) / inertia),
+            -0.45 * impulse,
+            0.45 * impulse
+          );
+
+          phys.vx += friction * tangentX;
+          phys.vy += friction * tangentY;
+          spin += (friction * tangentArm) / inertia;
+          phys.om = spin / RAD;
+          if (pass === 0 && normalSpeed < -60) {
+            if (window.__sfx) window.__sfx("hit", -normalSpeed);
+            var kick = Math.min(-normalSpeed * 0.0035, 7);
             if (nx) phys.qvx += kick;
             else phys.qvy += kick;
           }
         }
+      }
     }
-    var sp = Math.hypot(phys.vx, phys.vy);
-    if (floorHit && sp < 150) {
+
+    var speed = Math.hypot(phys.vx, phys.vy);
+    if (floorHit && speed < 150) {
       phys.om *= Math.exp(-2.5 * dt);
       phys.vx *= Math.exp(-2 * dt);
-      sp = Math.hypot(phys.vx, phys.vy);
+      speed = Math.hypot(phys.vx, phys.vy);
     }
+
     squish(dt, 0, 0);
     draw();
     if (window.__logoMoved) window.__logoMoved();
-    if (floorHit && sp < 20 && Math.abs(phys.om) < 4) {
-      restT += dt;
-    } else restT = 0;
-    if (restT > 0.9 || phys.age > 12) {
+    if (floorHit && speed < 20 && Math.abs(phys.om) < 4) {
+      restTime += dt;
+    } else {
+      restTime = 0;
+    }
+
+    if (restTime > 0.9 || phys.age > 12) {
       goHome();
       return;
     }
     raf = requestAnimationFrame(step);
   }
+
   function fly() {
     step.last = performance.now();
     raf = requestAnimationFrame(step);
@@ -889,27 +1052,26 @@ window.FURREST_MOBILE_MQ =
       if (document.querySelector("dialog[open]")) return;
       if (window.__lowfx() || mobileLogo()) {
         if (e.button <= 0 && !held && hitLogo(e.clientX, e.clientY)) {
-          var tx0 = e.clientX,
-            ty0 = e.clientY;
+          var downX = e.clientX;
+          var downY = e.clientY;
           e.preventDefault();
           e.stopPropagation();
           window.addEventListener(
             "pointerup",
-            function f(u) {
-              window.removeEventListener("pointerup", f, true);
+            function onUp(up) {
+              window.removeEventListener("pointerup", onUp, true);
               suppressLogo = true;
               setTimeout(function () {
                 suppressLogo = false;
               }, 80);
-              if (
-                Math.hypot(u.clientX - tx0, u.clientY - ty0) < 8 &&
-                __route() !== "home"
-              )
+              if (Math.hypot(up.clientX - downX, up.clientY - downY) < 8 && __route() !== "home") {
                 __go("home");
+              }
             },
-            true,
+            true
           );
         }
+
         return;
       }
 
@@ -919,42 +1081,50 @@ window.FURREST_MOBILE_MQ =
         (window.__reqPopOpen && window.__reqPopOpen()) ||
         (window.__thrHeld && window.__thrHeld()) ||
         !hitLogo(e.clientX, e.clientY)
-      )
+      ) {
         return;
-      var r = logo.getBoundingClientRect(),
-        fresh = !phys;
+      }
+
+      var box = logo.getBoundingClientRect();
+      var fresh = !phys;
       cancelAnimationFrame(raf);
-      clearTimeout(animT);
-      restT = 0;
-      var gx = 0,
-        gy = 0,
-        snap = null;
+      clearTimeout(logoTimer);
+      restTime = 0;
+
+      var grabX = 0;
+      var grabY = 0;
+      var start = null;
+
       logo.style.transition = "";
       if (!phys) {
-        snap = {
-          cx: r.left + r.width / 2,
-          cy: r.top + r.height / 2,
+        start = {
+          cx: box.left + box.width / 2,
+          cy: box.top + box.height / 2,
           w: logo.offsetWidth,
           h: logo.offsetHeight,
         };
-        gx = e.clientX - snap.cx;
-        gy = e.clientY - snap.cy;
+
+        grabX = e.clientX - start.cx;
+        grabY = e.clientY - start.cy;
       } else {
-        phys.cx = r.left + r.width / 2;
-        phys.cy = r.top + r.height / 2;
+        phys.cx = box.left + box.width / 2;
+        phys.cy = box.top + box.height / 2;
         phys.vx = phys.vy = phys.om = 0;
         phys.age = 0;
-        var sx = e.clientX - phys.cx,
-          sy = e.clientY - phys.cy,
-          a = -phys.th * RAD,
-          c = Math.cos(a),
-          sn = Math.sin(a);
-        gx = c * sx - sn * sy;
-        gy = sn * sx + c * sy;
+
+        var offX = e.clientX - phys.cx;
+        var offY = e.clientY - phys.cy;
+        var rad = -phys.th * RAD;
+        var cos = Math.cos(rad);
+        var sin = Math.sin(rad);
+
+        grabX = cos * offX - sin * offY;
+        grabY = sin * offX + cos * offY;
       }
+
       held = {
-        gx: gx,
-        gy: gy,
+        gx: grabX,
+        gy: grabY,
         px: e.clientX,
         py: e.clientY,
         sx: e.clientX,
@@ -963,61 +1133,66 @@ window.FURREST_MOBILE_MQ =
         id: e.pointerId,
         fresh: fresh,
         unlocked: !fresh,
-        snap: snap,
+        snap: start,
       };
+
       logo.classList.add("nt0");
       root.classList.add("lg");
       e.preventDefault();
       e.stopPropagation();
     },
-    true,
+    true
   );
+
   window.addEventListener("pointermove", function (e) {
     if (!held) {
-      if (e.pointerType === "mouse")
-        root.classList.toggle(
-          "lh",
-          !window.__lowfx() && hitLogo(e.clientX, e.clientY),
-        );
+      if (e.pointerType === "mouse") {
+        root.classList.toggle("lh", !window.__lowfx() && hitLogo(e.clientX, e.clientY));
+      }
       return;
     }
+
     if (e.pointerId !== held.id) return;
     held.px = e.clientX;
     held.py = e.clientY;
-    var dx = e.clientX - held.sx,
-      dy = e.clientY - held.sy,
-      d = Math.hypot(dx, dy);
+
+    var dx = e.clientX - held.sx;
+    var dy = e.clientY - held.sy;
+    var dist = Math.hypot(dx, dy);
+
     if (!held.unlocked) {
-      if (d < 6 && !held.moved) return;
+      if (dist < 6 && !held.moved) return;
       held.moved = true;
 
-      if (d < UNLOCK) {
-        var ang = Math.atan2(dy, dx),
-          sc = d / UNLOCK;
-        held.ang = ang;
+      if (dist < UNLOCK) {
+        var angle = Math.atan2(dy, dx);
+        var pull = dist / UNLOCK;
+        held.ang = angle;
         logo.style.transform =
           "translate(" +
           dx * 0.5 +
           "px," +
           dy * 0.5 +
           "px) rotate(" +
-          ang +
+          angle +
           "rad) scale(" +
-          (1 + sc * 0.22) +
+          (1 + pull * 0.22) +
           "," +
-          (1 - sc * 0.1) +
+          (1 - pull * 0.1) +
           ") rotate(" +
-          -ang +
+          -angle +
           "rad)";
+
         return;
       }
-      var sp0 = held.snap;
+
+      var start = held.snap;
       phys = {
-        cx: sp0.cx + dx * 0.5,
-        cy: sp0.cy + dy * 0.5,
-        w: sp0.w,
-        h: sp0.h,
-        hp: scaleHull(sp0.w, sp0.h),
+        cx: start.cx + dx * 0.5,
+        cy: start.cy + dy * 0.5,
+        w: start.w,
+        h: start.h,
+        hp: scaleHull(start.w, start.h),
         mode: mode,
         vx: 0,
         vy: 0,
@@ -1029,24 +1204,27 @@ window.FURREST_MOBILE_MQ =
         qvx: 0,
         qvy: 0,
       };
+
       held.unlocked = true;
-      window.__sfx && window.__sfx("pop");
+      if (window.__sfx) window.__sfx("pop");
       logo.classList.add("held");
       holdStep.last = performance.now();
       raf = requestAnimationFrame(holdStep);
       return;
     }
+
     if (!held.moved) {
-      if (d < 6) return;
+      if (dist < 6) return;
       held.moved = true;
       logo.classList.add("held");
       holdStep.last = performance.now();
       raf = requestAnimationFrame(holdStep);
     }
   });
+
   function release(e) {
     if (!held || e.pointerId !== held.id) return;
-    var h = held;
+    var grab = held;
     held = null;
     cancelAnimationFrame(raf);
     logo.classList.remove("held");
@@ -1055,38 +1233,34 @@ window.FURREST_MOBILE_MQ =
     setTimeout(function () {
       suppressLogo = false;
     }, 80);
-    if (h.moved && !phys) {
-      var an = h.ang || 0;
-      logo.style.setProperty(
-        "transition",
-        "transform .5s cubic-bezier(.3,1.6,.5,1)",
-        "important",
-      );
+    if (grab.moved && !phys) {
+      var angle = grab.ang || 0;
+      logo.style.setProperty("transition", "transform .5s cubic-bezier(.3,1.6,.5,1)", "important");
       logo.style.transform =
-        "translate(0px,0px) rotate(" +
-        an +
-        "rad) scale(1,1) rotate(" +
-        -an +
-        "rad)";
+        "translate(0px,0px) rotate(" + angle + "rad) scale(1,1) rotate(" + -angle + "rad)";
       setTimeout(function () {
         if (!held && !phys) {
           logo.style.transition = "";
           logo.style.transform = "";
         }
       }, 540);
-    } else if (h.moved) {
-      window.__sfx && window.__sfx("throw", Math.hypot(phys.vx, phys.vy));
-      var k = Math.min(1, 3600 / (Math.hypot(phys.vx, phys.vy) || 1));
-      phys.vx *= k;
-      phys.vy *= k;
+    } else if (grab.moved) {
+      if (window.__sfx) window.__sfx("throw", Math.hypot(phys.vx, phys.vy));
+      var limit = Math.min(1, 3600 / (Math.hypot(phys.vx, phys.vy) || 1));
+      phys.vx *= limit;
+      phys.vy *= limit;
       phys.om = clamp(phys.om, -1500, 1500);
       fly();
-    } else if (h.fresh) {
+    } else if (grab.fresh) {
       phys = null;
       logo.style.transform = "";
       if (__route() !== "home") __go("home");
-    } else fly();
+    } else {
+      fly();
+    }
   }
+
+  /* ---- Used by throw-physics.js ---- */
 
   window.__logoHeld = function () {
     return !!held;
@@ -1099,14 +1273,15 @@ window.FURREST_MOBILE_MQ =
       return phys;
     }
     if (held) return null;
-    var r = logo.getBoundingClientRect(),
-      w = logo.offsetWidth,
-      h = logo.offsetHeight;
+
+    var box = logo.getBoundingClientRect();
+    var w = logo.offsetWidth;
+    var h = logo.offsetHeight;
     if (!w) return null;
     return {
       virtual: true,
-      cx: r.left + r.width / 2,
-      cy: r.top + r.height / 2,
+      cx: box.left + box.width / 2,
+      cy: box.top + box.height / 2,
       w: w,
       h: h,
       hp: scaleHull(w, h),
@@ -1121,17 +1296,20 @@ window.FURREST_MOBILE_MQ =
       held: true,
     };
   };
+
   window.__logoWake = function () {
     if (phys) return phys;
-    var r = logo.getBoundingClientRect(),
-      w = logo.offsetWidth,
-      h = logo.offsetHeight;
+
+    var box = logo.getBoundingClientRect();
+    var w = logo.offsetWidth;
+    var h = logo.offsetHeight;
+
     cancelAnimationFrame(raf);
-    clearTimeout(animT);
-    restT = 0;
+    clearTimeout(logoTimer);
+    restTime = 0;
     phys = {
-      cx: r.left + r.width / 2,
-      cy: r.top + r.height / 2,
+      cx: box.left + box.width / 2,
+      cy: box.top + box.height / 2,
       w: w,
       h: h,
       hp: scaleHull(w, h),
@@ -1146,23 +1324,28 @@ window.FURREST_MOBILE_MQ =
       qvx: 0,
       qvy: 0,
     };
+
     logo.classList.add("nt0");
     fly();
     return phys;
   };
+
   window.__logoDraw = function () {
     if (phys) draw();
   };
+
   window.addEventListener("fxlow", function () {
     endPhys();
-    clearTimeout(animT);
+    clearTimeout(logoTimer);
     logo.style.setProperty("transition", "none", "important");
     placeLogo(true);
     void logo.offsetWidth;
     logo.style.removeProperty("transition");
   });
+
   window.addEventListener("pointerup", release);
   window.addEventListener("pointercancel", release);
+
   window.addEventListener(
     "click",
     function (e) {
@@ -1171,62 +1354,82 @@ window.FURREST_MOBILE_MQ =
         e.stopPropagation();
       }
     },
-    true,
+    true
   );
 
   window.addEventListener(
     "touchstart",
     function (e) {
-      var t = e.touches[0];
+      var touch = e.touches[0];
       if (document.querySelector("dialog[open]")) return;
       if (e.target && e.target.closest && e.target.closest("#pill, #menuBtn")) return;
-      if (t && e.touches.length === 1 && hitLogo(t.clientX, t.clientY))
+      if (touch && e.touches.length === 1 && hitLogo(touch.clientX, touch.clientY)) {
         e.preventDefault();
+      }
     },
-    { passive: false },
+    { passive: false }
   );
+
   window.addEventListener(
     "touchmove",
     function (e) {
       if (held) e.preventDefault();
     },
-    { passive: false },
+    { passive: false }
   );
-  var c = [
-      "#7F1FEA",
-      "#665CFF",
-      "#201B68",
-      "#463CE2",
-      "#2BC8D7",
-      "#C9F6FE",
-      "#BFC0F8",
-      "#292485",
-      "#6653E4",
-      "#322DA3",
-    ],
-    s = 7;
-  function r(n) {
-    s = (s * 1664525 + 1013904223) % 4294967296;
-    return Math.floor((s / 4294967296) * n);
+
+  /* ---- Start-up ---- */
+
+  var COLORS = [
+    "#7F1FEA",
+    "#665CFF",
+    "#201B68",
+    "#463CE2",
+    "#2BC8D7",
+    "#C9F6FE",
+    "#BFC0F8",
+    "#292485",
+    "#6653E4",
+    "#322DA3",
+  ];
+
+  var seed = 7;
+
+  function random(n) {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return Math.floor((seed / 4294967296) * n);
   }
+
   var ART = window.FURREST_COVERS;
   window.FURREST_ART = ART;
-  var L = window.FURREST_LOGO;
-  Array.prototype.forEach.call(
-    document.querySelectorAll("img[data-logo]"),
-    function (i) {
-      i.src = L;
-    },
-  );
-  buildMask(L);
+  var logoSrc = window.FURREST_LOGO;
+  Array.prototype.forEach.call(document.querySelectorAll("img[data-logo]"), function (img) {
+    img.src = logoSrc;
+  });
+  buildMask(logoSrc);
   show();
+
   if (__route() === "music") {
-    var toIndex = function () { var mx = document.getElementById("music"); if (mx && __route() === "music" && window.pageYOffset < 4) window.scrollTo({ top: mx.getBoundingClientRect().top + window.pageYOffset, behavior: "instant" }); };
+    var toIndex = function () {
+      var music = document.getElementById("music");
+      if (music && __route() === "music" && window.pageYOffset < 4) {
+        window.scrollTo({
+          top: music.getBoundingClientRect().top + window.pageYOffset,
+          behavior: "instant",
+        });
+      }
+    };
+
     toIndex();
-    window.addEventListener("load", function () { toIndex(); setTimeout(toIndex, 300); });
+
+    window.addEventListener("load", function () {
+      toIndex();
+      setTimeout(toIndex, 300);
+    });
   }
-  void bub.offsetWidth;
-  bub.classList.remove("nt0");
-  snap();
-  window.addEventListener("load", snap);
+
+  void bubble.offsetWidth;
+  bubble.classList.remove("nt0");
+  snapAll();
+  window.addEventListener("load", snapAll);
 })();

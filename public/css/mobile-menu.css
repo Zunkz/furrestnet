@@ -1,3 +1,5 @@
+/* Phone and small tablet menu: the round button and the panel it opens. */
+
 :root {
   --mm-frame: rgba(var(--tc-edge), 0.6);
   --mm-fill: rgba(var(--tc-panel), 0.96);
@@ -6,16 +8,30 @@
   --mm-a: rgb(var(--tc-accent));
   --mm-b: rgb(var(--tc-accent2));
 }
-.menubtn { display: none; }
+
+.menubtn {
+  display: none;
+}
 
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  html:root {
+    --navb: 0px;
+    --navclear: 28px;
+  }
 
-  html:root { --navb: 0px; --navclear: 28px; }
-  .foot { padding-bottom: 48px; }
+  .foot {
+    padding-bottom: 48px;
+  }
 
-  .top { z-index: 70; pointer-events: none; }
-  .top .menubtn, .top #pill { pointer-events: auto; }
+  .top {
+    z-index: 70;
+    pointer-events: none;
+  }
+  .top .menubtn,
+  .top #pill {
+    pointer-events: auto;
+  }
 
   .menubtn {
     display: block;
@@ -40,10 +56,23 @@
     position: absolute;
     clip-path: polygon(0 0, 100% 6%, 98% 100%, 2% 94%);
   }
-  .menubtn::after { inset: 0; z-index: -2; background: var(--mm-frame); }
-  .menubtn::before { inset: 3px; z-index: -1; background: var(--mm-fill); }
-  .menubtn[aria-expanded="true"]::before { background: linear-gradient(135deg, var(--mm-a), var(--mm-b)); }
-  .menubtn:focus-visible { outline: 2px solid var(--mm-hi); outline-offset: 3px; }
+  .menubtn::after {
+    inset: 0;
+    z-index: -2;
+    background: var(--mm-frame);
+  }
+  .menubtn::before {
+    inset: 3px;
+    z-index: -1;
+    background: var(--mm-fill);
+  }
+  .menubtn[aria-expanded="true"]::before {
+    background: linear-gradient(135deg, var(--mm-a), var(--mm-b));
+  }
+  .menubtn:focus-visible {
+    outline: 2px solid var(--mm-hi);
+    outline-offset: 3px;
+  }
   .menubtn .mb,
   .menubtn .mb::before,
   .menubtn .mb::after {
@@ -53,14 +82,38 @@
     border-radius: 2px;
     background: currentColor;
   }
-  .menubtn .mb { position: absolute; left: 14px; top: 20px; transition: background 0.15s; }
+  .menubtn .mb {
+    position: absolute;
+    left: 14px;
+    top: 20px;
+    transition: background 0.15s;
+  }
   .menubtn .mb::before,
-  .menubtn .mb::after { content: ""; position: absolute; left: 0; transition: transform 0.15s, top 0.15s; }
-  .menubtn .mb::before { top: -7px; }
-  .menubtn .mb::after { top: 7px; }
-  .menubtn[aria-expanded="true"] .mb { background: transparent; }
-  .menubtn[aria-expanded="true"] .mb::before { top: 0; transform: rotate(45deg); }
-  .menubtn[aria-expanded="true"] .mb::after { top: 0; transform: rotate(-45deg); }
+  .menubtn .mb::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    transition:
+      transform 0.15s,
+      top 0.15s;
+  }
+  .menubtn .mb::before {
+    top: -7px;
+  }
+  .menubtn .mb::after {
+    top: 7px;
+  }
+  .menubtn[aria-expanded="true"] .mb {
+    background: transparent;
+  }
+  .menubtn[aria-expanded="true"] .mb::before {
+    top: 0;
+    transform: rotate(45deg);
+  }
+  .menubtn[aria-expanded="true"] .mb::after {
+    top: 0;
+    transform: rotate(-45deg);
+  }
 
   html body #pill#pill {
     display: none !important;
@@ -80,13 +133,19 @@
     border: 0 !important;
     border-radius: 0 !important;
     background: var(--mm-panel) !important;
-    box-shadow: 0 0 0 3px var(--mm-frame), 0 22px 44px -10px rgba(0, 0, 0, 0.75) !important;
+    box-shadow:
+      0 0 0 3px var(--mm-frame),
+      0 22px 44px -10px rgba(0, 0, 0, 0.75) !important;
     filter: none !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
   }
-  html body #pill#pill.open { display: flex !important; }
-  #pill .bubble { display: none !important; }
+  html body #pill#pill.open {
+    display: flex !important;
+  }
+  #pill .bubble {
+    display: none !important;
+  }
   #pill .navlink {
     display: block;
     min-width: 0;
@@ -94,12 +153,23 @@
     text-align: center;
     font-size: 1.05rem;
   }
+  #pill .navlink.act::after {
+    opacity: 1;
+    background: var(--mm-hi);
+  }
+  #pill .navlink.act::before {
+    opacity: 1;
+    background: linear-gradient(135deg, var(--mm-a), var(--mm-b));
+  }
 
-  #pill .navlink.act::after { opacity: 1; background: var(--mm-hi); }
-  #pill .navlink.act::before { opacity: 1; background: linear-gradient(135deg, var(--mm-a), var(--mm-b)); }
+  #sfxBtn {
+    right: 66px;
+  }
 
-  #sfxBtn { right: 66px; }
-  #volBox { right: 65px; }
+  #volBox {
+    right: 65px;
+  }
+
   #npBox,
   #npBox.shift {
     right: 112px;
@@ -110,7 +180,16 @@
 
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  #logo, #sfxBtn, #volBox { z-index: 71; }
-  body:has(#pill.open) #logo { z-index: 12; }
-  body:has(#pill.open) #sfxBtn, body:has(#pill.open) #volBox { z-index: 60; }
+  #logo,
+  #sfxBtn,
+  #volBox {
+    z-index: 71;
+  }
+  body:has(#pill.open) #logo {
+    z-index: 12;
+  }
+  body:has(#pill.open) #sfxBtn,
+  body:has(#pill.open) #volBox {
+    z-index: 60;
+  }
 }

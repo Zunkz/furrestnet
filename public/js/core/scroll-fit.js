@@ -1,41 +1,53 @@
+// Hides the page scrollbar when everything fits in the window.
 (function () {
-  var de = document.documentElement;
-  // stops as soon as something reaches past "enough": only "taller than the window" matters
-  function need(v, enough) {
-    var t = v.getBoundingClientRect().top,
-      m = 0,
-      st = [v],
-      n,
-      c,
-      b;
-    while (st.length) {
-      n = st.pop();
-      for (c = n.firstElementChild; c; c = c.nextElementSibling) {
-        if (c.classList.contains("mosaic") || c.classList.contains("veil"))
-          continue;
-        b = c.getBoundingClientRect().bottom;
-        if (b > m) m = b;
-        if (b - t > enough) return m - t;
-        st.push(c);
+  var root = document.documentElement;
+
+  // stops measuring once something reaches past "enough"
+  function contentHeight(view, enough) {
+    var top = view.getBoundingClientRect().top;
+    var lowest = 0;
+    var stack = [view];
+    var node, child, bottom;
+
+    while (stack.length) {
+      node = stack.pop();
+      for (child = node.firstElementChild; child; child = child.nextElementSibling) {
+        if (child.classList.contains("mosaic") || child.classList.contains("veil")) continue;
+        bottom = child.getBoundingClientRect().bottom;
+        if (bottom > lowest) lowest = bottom;
+        if (bottom - top > enough) return lowest - top;
+        stack.push(child);
       }
     }
-    return m - t + parseFloat(getComputedStyle(v).paddingBottom);
+
+    return lowest - top + parseFloat(getComputedStyle(view).paddingBottom);
   }
+
   function fit() {
-    var vs = Array.prototype.filter.call(document.querySelectorAll(".view.on"), function (n) { return n.getClientRects().length; });
-    if (!vs.length) return;
-    var v = vs[0], last = vs[vs.length - 1];
-    // the Radio page has the Music Index under it, so the page height runs to the last view
-    var above = last.getBoundingClientRect().top - v.getBoundingClientRect().top;
-    var total = need(last, window.innerHeight + 1 - above) + above;
-    de.style.overflowY = total > window.innerHeight + 1 ? "auto" : "hidden";
+    var shown = Array.prototype.filter.call(document.querySelectorAll(".view.on"), function (view) {
+      return view.getClientRects().length;
+    });
+    if (!shown.length) return;
+
+    var first = shown[0];
+    var last = shown[shown.length - 1];
+
+    // the Music Index sits under the Radio page, so measure to the last view
+    var above = last.getBoundingClientRect().top - first.getBoundingClientRect().top;
+    var total = contentHeight(last, window.innerHeight + 1 - above) + above;
+
+    root.style.overflowY = total > window.innerHeight + 1 ? "auto" : "hidden";
   }
+
   window.__scrollFit = fit;
+
   window.addEventListener("hashchange", function () {
     setTimeout(fit, 0);
     setTimeout(fit, 420);
   });
+
   var fitRaf = 0;
+
   window.addEventListener("resize", function () {
     if (fitRaf) return;
     fitRaf = requestAnimationFrame(function () {
@@ -43,10 +55,12 @@
       fit();
     });
   });
+
   window.addEventListener("load", function () {
     fit();
     setTimeout(fit, 500);
   });
+
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   fit();
 })();
