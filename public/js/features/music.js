@@ -691,7 +691,11 @@
       "scroll",
       function (e) {
         var target = e.target;
-        if (target && target.nodeType === 1 && (genPop.contains(target) || radPop.contains(target))) {
+        if (
+          target &&
+          target.nodeType === 1 &&
+          (genPop.contains(target) || radPop.contains(target))
+        ) {
           return;
         }
         closePops();
@@ -938,17 +942,11 @@
         return;
       }
       picBusy(true);
-      var img = new Image();
-      img.alt = "";
-      img.referrerPolicy = "no-referrer";
-      img.decoding = "async";
-      img.onload = function () {
-        if (token === picTok) showPic(img, url);
-      };
-      img.onerror = function () {
-        if (token === picTok) picBusy(false);
-      };
-      img.src = url;
+      picture(url).then(function (img) {
+        if (token !== picTok) return;
+        if (img) showPic(img, url);
+        else picBusy(false);
+      });
     }
 
     /* ---- Song rows: scrolling long titles, slanted edges ---- */
@@ -1627,12 +1625,18 @@
 
     /* ---- Artist pop-up ---- */
 
+    // the artist's info if it was loaded in the last minute
+    function knownProfile(card) {
+      var key = card._n.toLowerCase();
+      return Date.now() - (profAt[key] || 0) < 60000 ? { data: profCache[key] } : null;
+    }
+
     function loadProfile(card) {
       var key = card._n.toLowerCase();
       if (location.protocol === "file:" || !window.fetch) return Promise.resolve(null);
       var url = "/api/artist?name=" + encodeURIComponent(card._n);
-      var known = profCache[key] && Date.now() - (profAt[key] || 0) < 60000;
-      if (known) return Promise.resolve(profCache[key]);
+      var known = knownProfile(card);
+      if (known) return Promise.resolve(known.data);
       if (profWait[key]) return profWait[key];
 
       profWait[key] = fetch(url, { cache: "no-cache" })
@@ -1661,51 +1665,47 @@
 
     // decoded pictures of the last few artists; null if one can't be loaded
     var pictures = [];
-    function picture(url) {
-      var known = pictures.filter(function (entry) {
+    function findPicture(url) {
+      return pictures.filter(function (entry) {
         return entry.url === url;
       })[0];
+    }
+
+    function loadedPicture(url) {
+      var entry = findPicture(url);
+      return entry && entry.img;
+    }
+
+    function picture(url) {
+      var known = findPicture(url);
       if (known) return known.ready;
 
       var img = new Image();
       img.alt = "";
       img.referrerPolicy = "no-referrer";
       img.src = url;
-      var ready = !img.decode
-        ? Promise.resolve(null)
-        : img.decode().then(
-            function () {
-              return img;
-            },
-            function () {
-              pictures = pictures.filter(function (entry) {
-                return entry.url !== url;
-              });
-              return null;
-            }
-          );
-      pictures.push({ url: url, ready: ready });
+      var loaded = img.decode
+        ? img.decode()
+        : new Promise(function (resolve, reject) {
+            img.onload = resolve;
+            img.onerror = reject;
+          });
+      var ready = loaded.then(
+        function () {
+          entry.img = img;
+          return img;
+        },
+        function () {
+          pictures = pictures.filter(function (entry) {
+            return entry.url !== url;
+          });
+          return null;
+        }
+      );
+      var entry = { url: url, ready: ready };
+      pictures.push(entry);
       if (pictures.length > 12) pictures.shift();
       return ready;
-    }
-
-    // everything a card shows: its info, the picture (downloaded and decoded) and its events
-    function gather(card) {
-      var info = loadProfile(card).then(function (data) {
-        var url = data && (data.pic || data.img);
-        if (!url) return { data: data };
-        return picture(url).then(function (img) {
-          return { data: data, img: img };
-        });
-      });
-      var events = window.__artistEvents
-        ? window.__artistEvents(card._n).catch(function () {
-            return [];
-          })
-        : [];
-      return Promise.all([info, events]).then(function (got) {
-        return { data: got[0].data, img: got[0].img, events: got[1] };
-      });
     }
 
     // changes what's in the card; if that changes its height, it glides to the new size
@@ -1812,62 +1812,67 @@
         syncUrl();
       }
 
-      function fill(got) {
-        var data = got && got.data;
+      // opens right in the click; whatever is already here goes in first
+      var online = location.protocol !== "file:" && !!window.fetch;
+      var known = knownProfile(artist);
+      var painted = false;
+
+      function fill(data) {
+        var url = data && (data.pic || data.img);
         profSongs(data);
-        profEvents(artist, got && got.events);
-        if (data) profPic(data.pic || data.img, got.img);
+        if (url) profPic(url, loadedPicture(url));
         else picBusy(false);
       }
 
-      var settled = false;
-      function settle(got) {
-        if (settled || !current()) return;
-        settled = true;
-        if (prof.open) {
-          refill(function () {
-            fill(got);
-          });
-          return;
-        }
+      // a change before the card is on screen needs no glide
+      function update(change) {
+        if (painted) refill(change);
+        else change();
+      }
 
-        // it's all here already: open the finished card, without fading the colors in
+      if (known) {
         prof.classList.add("mx-ready");
-        fill(got);
-        show();
-        // the card is still fading in, so let it appear before drawing the frames
-        requestAnimationFrame(function () {
-          setTimeout(function () {
-            if (!current() || !prof.open) return;
-            measureSongs();
-            paintRings();
-          });
-        });
+        fill(known.data);
+      } else if (online) {
+        songsShell();
+        picBusy(true);
       }
+      show();
 
-      gather(artist).then(settle, function () {
-        settle(null);
+      // the card is still fading in, so let it appear before drawing the frames
+      requestAnimationFrame(function () {
+        painted = true;
+        setTimeout(function () {
+          if (!known || !current() || !prof.open) return;
+          measureSongs();
+          paintRings();
+        });
       });
-      var coming = null;
-      if (window.__artistEvents) {
-        window.__artistEvents(artist._n).then(function (list) {
-          coming = list;
-        });
+
+      if (!known) {
+        var filled = false;
+        var finish = function (data) {
+          if (filled || !current() || !prof.open) return;
+          filled = true;
+          update(function () {
+            fill(data);
+          });
+        };
+        loadProfile(artist).then(finish);
+        setTimeout(finish, 10000);
       }
 
-      // if it takes longer, open with placeholders and fill them in later
-      setTimeout(function () {
-        if (settled || !current()) return;
-        if (location.protocol !== "file:" && window.fetch) {
-          songsShell();
-          picBusy(true);
-        }
-        profEvents(artist, coming);
-        show();
-      }, 180);
-      setTimeout(function () {
-        settle(null);
-      }, 10000);
+      if (window.__artistEvents) {
+        window.__artistEvents(artist._n).then(
+          function (list) {
+            if (!list.length || !current() || !prof.open) return;
+            update(function () {
+              profEvents(artist, list);
+            });
+          },
+          function () {}
+        );
+      }
     }
 
     /* ---- Tilted bar buttons ---- */
