@@ -629,6 +629,16 @@ export async function eventsOf(env, id) {
   return [...mine.values()];
 }
 
+/* The username that stands with someone's events */
+export const renameOwner = (env, id, name) =>
+  mutate(env, (data) => {
+    const theirs = data.pending
+      .concat(data.published)
+      .filter((event) => event.by && event.by.id === id);
+    for (const event of theirs) event.by.name = name;
+    return theirs.length ? {} : { error: "none" }; // nothing to save
+  });
+
 /* A deleted account's events stay, without the link */
 export const forgetOwner = (env, id) =>
   mutate(env, (data) => {

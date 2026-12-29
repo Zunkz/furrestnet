@@ -80,8 +80,8 @@ def main():
     pages = {MASTER: master}
     for folder in COPIES:
         pages[PUB / folder / "index.html"] = make_copy(master, folder, v)
-    not_found = PUB / "404.html"
-    pages[not_found] = stamped(not_found.read_text(encoding="utf-8"), v)
+    for name in ("404.html", "privacy/index.html"):  # pages of their own
+        pages[PUB / name] = stamped((PUB / name).read_text(encoding="utf-8"), v)
 
     outdated = 0
     for path, text in pages.items():

@@ -72,6 +72,9 @@ export function songLink(raw) {
   return { p: hit[0], u: hit[0] === "YouTube" ? ytmLink(url.href) : url.href };
 }
 
+/* What tells one of an artist's songs from the others */
+export const songKey = (song) => song.id || song.u || "";
+
 /* Uploaded pictures are kept at o/assets/artists/<id>.<ext>. The profile's "pic" holds the full
    https address, so the rest of the site treats it like any other link. */
 export const PIC_KINDS = ["png", "jpg", "webp", "gif"];

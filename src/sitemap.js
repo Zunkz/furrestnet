@@ -28,6 +28,7 @@ const PAGES = {
   "music/events": ["Furry Music Events", "/music/events/"],
   "music/events/request": ["Request an event", "/music/events/"],
   rules: ["Community Rules", "/rules/"],
+  privacy: ["Privacy", "/privacy/"],
 };
 
 export function pageInfo(pathname) {

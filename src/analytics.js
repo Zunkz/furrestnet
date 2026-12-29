@@ -99,6 +99,7 @@ export async function track(request, env, kind, status, extra) {
     await env.ASSET_STORE.put(key, JSON.stringify(rec), {
       httpMetadata: { contentType: "application/json" },
     });
+    if (Math.random() < 0.01) await dropOld(env);
   } catch (_) {}
 }
 

@@ -8,10 +8,12 @@ import { peekProfile } from "./profiles.js";
 import { bannerStamp, BANNER_PATH } from "./banners.js";
 import { slugOf, artistPathOf, artistLink, slugCounts } from "./slug.js";
 import { eventPreview } from "./events.js";
+import { userNamed, shownName, picUrl } from "./accounts.js";
 import { searchTags, pageInfo } from "./sitemap.js";
 
 const MUSIC = /^\/music\/index(?:\/(?:index\.html)?)?$/;
 const ARTIST_PATH = /^\/artist\/([^/]+)\/?$/i;
+const USER_PATH = /^\/user\/([\w-]{3,20})\/?$/;
 const EVENT_PATH = /^\/music\/events\/(\d+)\/?$/;
 const DEFAULT_IMAGE = "/assets/icons/embed.png"; // 1200 x 630
 
@@ -155,8 +157,25 @@ export async function addEmbed(res, request, env, event) {
       } catch (_) {}
     }
 
-    // people's profiles stay out of search engines
-    if (/^\/user\//.test(url.pathname)) search.missing = true;
+    // people's profiles stay out of search engines, but a shared link shows whose it is
+    const profileLink = USER_PATH.exec(url.pathname);
+    if (profileLink) {
+      search.missing = true;
+      const user = env.ASSET_STORE ? await userNamed(env, profileLink[1]).catch(() => null) : null;
+      if (user && !user.banned) {
+        title = search.name = shownName(user) + " (@" + user.name + ")";
+        desc = "";
+        noDesc = true;
+        link = origin + "/user/" + user.name;
+        alt = title;
+        const kind = user.banner ? "banner" : user.icon ? "icon" : "";
+        if (kind) {
+          image = origin + picUrl(user, kind);
+          size = false;
+          if (kind === "icon") card = "summary";
+        }
+      }
+    }
 
     const eventLink = EVENT_PATH.exec(url.pathname);
     if (eventLink) {

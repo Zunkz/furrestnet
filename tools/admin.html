@@ -5402,6 +5402,7 @@ body:has(#vBar:not([hidden])) .vside {
           <option value="listener">Listener</option>
           <option value="artist">Artist</option>
           <option value="label">Label</option>
+          <option value="staff">Staff</option>
         </select>
         <button class="btn sm pri" type="submit">Create</button>
       </form>
@@ -18432,6 +18433,14 @@ body:has(#vBar:not([hidden])) .vside {
       chip.title = "Unlink";
       chips.appendChild(chip);
     });
+    user.shows.forEach(function (artist) {
+      var chip = accButton("Shows " + artist + " \u00d7", "", function () {
+        if (!confirm("Take " + artist + " off the page of " + user.name + "?")) return;
+        accSend("/show", { id: user.id, artist: artist, on: false }, "Removed.");
+      });
+      chip.title = "Remove from their page";
+      chips.appendChild(chip);
+    });
     // the picker shows them already
     (accBadging === user.id ? [] : user.badges).forEach(function (badge) {
       var chip = accButton(badge.text + " \u00d7", " acc-badge", function () {
@@ -18444,7 +18453,7 @@ body:has(#vBar:not([hidden])) .vside {
     });
     var kind = el("select", "field acc-kind");
     kind.setAttribute("aria-label", "Account type of @" + user.name);
-    ["Listener", "Artist", "Label"].forEach(function (name) {
+    ["Listener", "Artist", "Label", "Staff"].forEach(function (name) {
       var option = el("option", "", name);
       option.value = name.toLowerCase();
       kind.appendChild(option);
@@ -18496,6 +18505,13 @@ body:has(#vBar:not([hidden])) .vside {
         })
       );
     }
+    if (user.links) {
+      tools.appendChild(
+        accButton("Remove links", "", function () {
+          accSend("/unlinks", { id: user.id }, "Links removed.");
+        })
+      );
+    }
     if (user.display) {
       tools.appendChild(
         accButton("Reset name", "", function () {
@@ -18509,6 +18525,15 @@ body:has(#vBar:not([hidden])) .vside {
           var artist = prompt("Which artist should " + user.name + " manage?");
           if (artist && artist.trim())
             accSend("/link", { id: user.id, artist: artist.trim() }, "Linked.");
+        })
+      );
+    }
+    if (!user.banned && user.kind === "label") {
+      tools.appendChild(
+        accButton("Show artist", "", function () {
+          var artist = prompt("Which artist should be on the page of " + user.name + "?");
+          if (artist && artist.trim())
+            accSend("/show", { id: user.id, artist: artist.trim(), on: true }, "Added.");
         })
       );
     }
@@ -18566,7 +18591,10 @@ body:has(#vBar:not([hidden])) .vside {
     var box = $("#accAsks");
     var badge = $("#accBadge");
     var claims = accData.claims;
-    var waiting = claims.length + accData.kindAsks.length + accData.picAsks.length;
+    var waiting = claims.length +
+      accData.kindAsks.length +
+      accData.picAsks.length +
+      accData.showAsks.length;
     badge.textContent = waiting;
     badge.hidden = !waiting;
     box.innerHTML = "";
@@ -18595,6 +18623,23 @@ body:has(#vBar:not([hidden])) .vside {
         ])
       );
     }
+    accData.showAsks.forEach(function (ask) {
+      function answer(on) {
+        return function () {
+          accSend(
+            "/show",
+            { id: ask.id, artist: ask.artist, on: on },
+            on ? "Approved." : "Declined."
+          );
+        };
+      }
+      box.appendChild(
+        accLine("@" + ask.user, "Wants to show " + ask.artist + " on their page", [
+          accButton("Approve", " pri", answer(true)),
+          accButton("Decline", "", answer(false)),
+        ])
+      );
+    });
     accData.picAsks.forEach(function (ask) {
       function answer(ok) {
         return function () {

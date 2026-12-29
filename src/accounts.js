@@ -12,6 +12,15 @@
 //   POST /api/account/unlink                 { artist }  stops managing it
 //   POST /api/account/picture                { kind, data }  kind: icon or banner; no data removes it
 //   POST /api/account/claim                  { artist }  asks to manage an artist in the index
+//   POST /api/account/profile                { sections, color, links, pin }  only what is sent changes
+//   POST /api/account/rename                 { name }  a new username; the old one keeps leading here
+//   POST /api/account/unlogin                { p }  removes a login, never the last way in
+//   POST /api/account/code                   makes a new recovery code, shown this once
+//   POST /api/account/recover                { name, code }  logs in with it; it works one time
+//   POST /api/account/show                   { artist }  a label asks to have an artist on its page
+//   POST /api/account/unshow                 { artist, label }  ends that, from either side
+//   POST /api/account/allow                  { artist, label, ok }  the artist's answer
+//   POST /api/account/stamp                  { name, stamp }  on or off; only for the admin
 //   GET  /join/<code>                        an invite link: one new account, even while closed
 //   GET  /login                              shows the login button to invited people
 //   GET  /api/user/icon, /api/user/banner    ?name=&v=  their pictures
@@ -25,7 +34,8 @@
 // Nothing personal is kept: only the provider's account number, never a name, email or picture.
 // In R2, all under accounts/:
 //   settings.json         { open }
-//   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }], pass }
+//   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }], pass,
+//                           sections, color, links, pin, code, renamed, was, stamps }
 //   pics/<id>-<kind>      their pictures, as jpeg
 //   pics/<id>-<kind>-<v>  a new one the admin has not looked at yet ("waiting" holds its v)
 //   names/<name>          { id }   one file per username, so nobody can get one twice
@@ -34,6 +44,7 @@
 //   badges.json           { list: [{ id, text, note, color }], given: { "<account>": ["<badge>"] } }
 //   kinds.json            { "<account>": { kind, at } }   asked to become an artist or a label
 //   favs/<id>.json        { list: [artist] }   newest first
+//   shown.json            { "<artist, lower case>": { "<label's account>": 0 while asked, 1 once allowed } }
 //   claims.json           { "<account>|<artist>": { id, artist, at } }   waiting for an answer
 //   invites/<hash>.json   { until, used }   the code itself is only in the link
 //   sessions/<hash>.json  { user, epoch, until } or { signup, until }
@@ -42,9 +53,9 @@ import { sameSite } from "./forms.js";
 import { clear, take, waitText } from "./guard.js";
 import { liveRows } from "./artists.js";
 import { sanitizeImage } from "./sanitize.js";
-import { loadProfiles } from "./profiles.js";
+import { loadProfiles, songKey } from "./profiles.js";
 import { forgetSender } from "./submissions.js";
-import { eventsOf, forgetOwner } from "./events.js";
+import { eventsOf, forgetOwner, renameOwner } from "./events.js";
 
 export const ACCOUNTS = "accounts/";
 const USERS = ACCOUNTS + "users/";
@@ -60,6 +71,7 @@ const KIND_ASKS = ACCOUNTS + "kinds.json";
 const favKey = (id) => ACCOUNTS + "favs/" + id + ".json";
 const FAVS_EACH = 300;
 const CLAIMS = ACCOUNTS + "claims.json";
+const SHOWN = ACCOUNTS + "shown.json";
 const OWNERS = ACCOUNTS + "owners.json";
 const SETTINGS = ACCOUNTS + "settings.json";
 
@@ -68,6 +80,7 @@ const SESSION = 30 * DAY;
 const SIGNUP = DAY / 24; // to pick a username
 const INVITE = 7 * DAY;
 const CLAIMS_EACH = 20; // waiting at once
+const RENAME = 30 * DAY; // between two new usernames
 const STATE = 600000; // to come back from Discord or Google
 
 const NAME = /^(?=.*[a-z0-9])[a-z0-9_]{3,20}$/i;
@@ -530,6 +543,7 @@ export async function owns(env, user, artist) {
 export async function setOwner(env, url, artist, id) {
   const user = id ? await loadUser(env, id) : null;
   let linked = !!user && !user.banned;
+  let before = "";
   const rows = linked ? await liveRows(env, url) : null;
   await change(env, OWNERS, {}, (owners) => {
     if (linked) {
@@ -537,11 +551,20 @@ export async function setOwner(env, url, artist, id) {
       const others = has.filter((key) => key !== lower(artist));
       linked = others.length < LIMITS[kindOf(user.kind, has.length)];
       if (!linked) return false;
+      before = (owners[lower(artist)] || {}).id || "";
     }
     if (linked) owners[lower(artist)] = { id: user.id, name: artist };
     else if (owners[lower(artist)]) delete owners[lower(artist)];
     else return false;
   });
+  // the artist took over from their label: the label goes on showing them
+  if (linked && before && before !== id) {
+    const label = await loadUser(env, before);
+    if (label && label.kind === "label")
+      await change(env, SHOWN, {}, (shown) => {
+        shown[lower(artist)] = { ...shown[lower(artist)], [before]: 1 };
+      });
+  }
   return linked;
 }
 
@@ -591,6 +614,62 @@ const claimsOf = async (env, id) =>
     .filter((ask) => ask.id === id)
     .map((ask) => ask.artist);
 
+/* ---- Artists on a label's page ---- */
+
+// The artist's own account keeps the card; the label only shows it. Whoever manages the artist
+// answers, or the admin when nobody does.
+
+const loadShown = async (env) => ((await readJson(env, SHOWN)) || { data: {} }).data;
+
+const setShown = (env, artist, label, to) =>
+  change(env, SHOWN, {}, (shown) => {
+    const key = lower(artist);
+    const had = (shown[key] || {})[label];
+    if (had === to) return false;
+    if (to === undefined) delete shown[key][label];
+    else shown[key] = { ...shown[key], [label]: to };
+    if (!Object.keys(shown[key]).length) delete shown[key];
+  });
+
+const shownBy = (shown, label, value) =>
+  Object.keys(shown).filter((artist) => shown[artist][label] === value);
+
+async function askToShow(request, env, user, wanted) {
+  if (user.kind !== "label") return json({ error: "Only a label can do this." }, 403);
+  const row = (await liveRows(env, request.url)).get(lower(String(wanted || "").trim()));
+  if (!row) return json({ error: "That artist isn't in the index." }, 404);
+  const shown = await loadShown(env);
+  const had = (shown[lower(row[0])] || {})[user.id];
+  if (had !== undefined || (await owns(env, user, row[0]))) return json({ ok: true });
+  const tries = await take(env, request, "claim", { max: 20, minutes: 60 });
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+  const count = (await artistsOf(env, request.url, user.id)).length;
+  const more = Object.values(shown).filter((labels) => user.id in labels).length;
+  if (count + more >= LABEL_SHOWS)
+    return json({ error: "A label can show up to " + LABEL_SHOWS + " artists." }, 400);
+  await setShown(env, row[0], user.id, 0);
+  return json({ ok: true });
+}
+
+// what an account is told about this: its own page as a label, and the labels of its artists
+async function showing(env, user, artists) {
+  const shown = await loadShown(env);
+  const rows = artists.rows;
+  const names = (value) =>
+    shownBy(shown, user.id, value)
+      .filter((artist) => rows.has(artist))
+      .map((artist) => rows.get(artist)[0]);
+  const labels = [];
+  for (const artist of artists.names) {
+    for (const [id, value] of Object.entries(shown[lower(artist)] || {})) {
+      const label = await loadUser(env, id);
+      if (label && !label.banned && label.kind === "label")
+        labels.push({ artist, label: label.name, display: shownName(label), ok: value === 1 });
+    }
+  }
+  return { shows: names(1), showAsks: names(0), labels };
+}
+
 /* ---- Listener, artist or label ---- */
 
 const loadKindAsks = async (env) => ((await readJson(env, KIND_ASKS)) || { data: {} }).data;
@@ -611,6 +690,7 @@ async function setKind(env, url, user, kind) {
 async function chooseKind(request, env, user, kind) {
   const count = (await artistsOf(env, request.url, user.id)).length;
   const now = kindOf(user.kind, count);
+  if (now === STAFF) return json({ error: "Only the admin can change this." }, 403);
   if (KINDS.indexOf(kind) <= KINDS.indexOf(now)) {
     const problem = await setKind(env, request.url, user, kind);
     return problem ? json({ error: problem }, 400) : json({ ok: true, kind, wanted: "" });
@@ -749,19 +829,24 @@ async function nameProblem(env, name) {
 
 /* What someone is here, lowest first, and how many artists each can manage */
 const KINDS = ["listener", "artist", "label"];
-const LIMITS = { listener: 0, artist: 2, label: 20 };
+// only the admin hands this one out
+const STAFF = "staff";
+const ALL_KINDS = [...KINDS, STAFF];
+const LIMITS = { listener: 0, artist: 2, label: 20, staff: 20 };
+const LABEL_SHOWS = 40; // its own artists included
 const TOO_MANY = {
   listener: "A listener can't manage artists.",
   artist: "An artist can manage up to 2 artists.",
   label: "A label can manage up to 20 artists.",
+  staff: "Staff can manage up to 20 artists.",
 };
 
 // accounts from before there were types go by the artists they have
 const kindOf = (kind, count = 0) =>
-  KINDS.includes(kind) ? kind : KINDS.find((one) => count <= LIMITS[one]) || "label";
+  ALL_KINDS.includes(kind) ? kind : KINDS.find((one) => count <= LIMITS[one]) || "label";
 
 /* The shown name: anything readable, and not unique, so the @username always stands next to it */
-const shown = (user) => user.display || user.name;
+export const shownName = (user) => user.display || user.name;
 
 function cleanDisplay(raw) {
   return String(raw || "")
@@ -880,7 +965,7 @@ const picKeys = (user) =>
     return [picKey(user.id, kind), ...(v ? [waitKey(user.id, kind, v)] : [])];
   });
 
-const picUrl = (user, kind) =>
+export const picUrl = (user, kind) =>
   user[kind]
     ? "/api/user/" + kind + "?name=" + encodeURIComponent(user.name) + "&v=" + user[kind]
     : "";
@@ -997,6 +1082,14 @@ async function deleteUser(env, user) {
     if (!mine.length) return false;
     for (const key of mine) delete claims[key];
   });
+  await change(env, SHOWN, {}, (shown) => {
+    const mine = Object.keys(shown).filter((key) => user.id in shown[key]);
+    if (!mine.length) return false;
+    for (const key of mine) {
+      delete shown[key][user.id];
+      if (!Object.keys(shown[key]).length) delete shown[key];
+    }
+  });
   await change(env, OWNERS, {}, (owners) => {
     const mine = Object.keys(owners).filter((key) => owners[key].id === user.id);
     if (!mine.length) return false;
@@ -1005,6 +1098,7 @@ async function deleteUser(env, user) {
   await removeAll(env, [
     userKey(user.id),
     NAMES + lower(user.name),
+    ...(user.was || []).map((name) => NAMES + name),
     ...user.logins.map((login) => LOGINS + login.p + "-" + login.id),
     ...picKeys(user),
     favKey(user.id),
@@ -1017,7 +1111,9 @@ export async function onAccount(request, env, isAdmin) {
   // profiles are open to everyone, also while accounts are closed
   if (url.pathname.startsWith("/api/user")) {
     if (!works(env)) return json({ error: "Not found" }, 404);
-    return url.pathname === "/api/user" ? publicProfile(request, env, url) : servePicture(env, url);
+    return url.pathname === "/api/user"
+      ? publicProfile(request, env, url, isAdmin)
+      : servePicture(env, url);
   }
 
   // logging out and deleting work even while accounts are closed
@@ -1038,20 +1134,29 @@ export async function onAccount(request, env, isAdmin) {
     if (session && session.signup) return json({ signup: true });
     const user = await accountOf(request, env, isAdmin);
     if (!user) return json({ out: true });
+    const [mine, rows] = await Promise.all([
+      artistsOf(env, request.url, user.id),
+      liveRows(env, request.url),
+    ]);
     return json({
       name: user.name,
-      display: shown(user),
-      kind: kindOf(user.kind, (await artistsOf(env, request.url, user.id)).length),
+      display: shownName(user),
+      kind: kindOf(user.kind, mine.length),
       logins: user.logins.map((login) => PROVIDERS[login.p].label),
       password: !!user.pass,
       events: await eventsOf(env, user.id),
-      artists: await artistsOf(env, request.url, user.id),
+      artists: mine,
+      ...(await showing(env, user, { names: mine, rows })),
       asked: await claimsOf(env, user.id),
       waiting: Object.fromEntries(
         PICS.map((kind) => [kind, picUrl({ name: user.name, ...user.waiting }, kind)])
       ),
       wanted: ((await loadKindAsks(env))[user.id] || {}).kind || "",
       favorites: await loadFavs(env, user.id),
+      code: !!user.code,
+      renameAt: user.renamed ? user.renamed + RENAME : 0,
+      links: user.links || [],
+      pin: user.pin || null,
     });
   }
 
@@ -1075,6 +1180,11 @@ export async function onAccount(request, env, isAdmin) {
   }
 
   if (action === "login") return passwordLogin(request, env, session, body);
+  if (action === "recover") return recover(request, env, session, body, isAdmin);
+  if (action === "stamp") {
+    if (!(await isAdmin())) return json({ error: "Not allowed." }, 403);
+    return stamp(env, body, await signedIn(request, env));
+  }
   if (action === "create") return create(request, env, session, body, isAdmin);
 
   const user = await signedIn(request, env);
@@ -1138,11 +1248,259 @@ export async function onAccount(request, env, isAdmin) {
     });
     return json({ ok: true, display: plain ? user.name : text });
   }
-  if (action === "claim") {
-    if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
-    return askFor(request, env, user, body.artist);
+  if (!OWN_ACTIONS[action]) return json({ error: "Not found" }, 404);
+  if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
+  return OWN_ACTIONS[action](request, env, user, body, isAdmin);
+}
+
+const OWN_ACTIONS = {
+  claim: (request, env, user, body) => askFor(request, env, user, body.artist),
+  show: (request, env, user, body) => askToShow(request, env, user, body.artist),
+  profile: saveProfile,
+  rename,
+  unlogin,
+  code: newCode,
+
+  // the label takes it off its page, or the artist takes it back
+  async unshow(request, env, user, body) {
+    const artist = String(body.artist || "");
+    const label = body.label ? await userNamed(env, String(body.label)) : user;
+    if (label && (label.id === user.id || (await owns(env, user, artist))))
+      await setShown(env, artist, label.id, undefined);
+    return json({ ok: true });
+  },
+
+  async allow(request, env, user, body) {
+    const artist = String(body.artist || "");
+    const label = await userNamed(env, String(body.label || ""));
+    if (!label || !(await owns(env, user, artist)))
+      return json({ error: "That request is gone." }, 404);
+    const asked = ((await loadShown(env))[lower(artist)] || {})[label.id];
+    if (asked === undefined) return json({ error: "That request is gone." }, 404);
+    await setShown(env, artist, label.id, body.ok === true ? 1 : undefined);
+    return json({ ok: true });
+  },
+};
+
+/* ---- What someone sets on their profile ---- */
+
+const SECTIONS = ["song", "artists", "events", "favorites", "stamps"];
+const COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"]; // names of theme colors
+const LINKS_EACH = 4;
+export const STAMPS = ["paw", "star", "heart", "note", "moon", "bolt"];
+
+// site -> address before the name
+const SITES = {
+  Bluesky: "https://bsky.app/profile/",
+  Telegram: "https://t.me/",
+  Twitter: "https://x.com/",
+  Instagram: "https://www.instagram.com/",
+  FurAffinity: "https://www.furaffinity.net/user/",
+  Twitch: "https://www.twitch.tv/",
+  YouTube: "https://www.youtube.com/@",
+  SoundCloud: "https://soundcloud.com/",
+};
+
+// the name out of what was typed or pasted: "@fox", "fox" or a link that ends in it
+function handleOf(site, raw) {
+  let text = String(raw || "").trim();
+  if (/^https?:\/\//i.test(text)) {
+    text =
+      text
+        .replace(/[?#].*$/, "")
+        .split("/")
+        .filter(Boolean)
+        .pop() || "";
   }
-  return json({ error: "Not found" }, 404);
+  text = text.replace(/^@/, "");
+  if (site === "Bluesky" && text && !text.includes(".")) text += ".bsky.social";
+  return /^[\w.-]{2,60}$/.test(text) && /\w/.test(text) ? text : "";
+}
+
+const linksOf = (user) =>
+  (user.links || [])
+    .filter((link) => SITES[link.site])
+    .map((link) => ({ site: link.site, url: SITES[link.site] + encodeURIComponent(link.name) }));
+
+const sectionsOf = (user) => {
+  const { order = [], hidden = [] } = user.sections || {};
+  return {
+    order: [...order.filter((one) => SECTIONS.includes(one)), ...SECTIONS].filter(
+      (one, at, all) => all.indexOf(one) === at
+    ),
+    hidden: hidden.filter((one) => SECTIONS.includes(one)),
+  };
+};
+
+async function saveProfile(request, env, user, body) {
+  const tries = await take(env, request, "saveprofile", { max: 60, minutes: 60 });
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+  const set = {};
+
+  if (body.sections) {
+    const list = (raw) => (Array.isArray(raw) ? raw.filter((one) => SECTIONS.includes(one)) : []);
+    const order = [...new Set(list(body.sections.order))];
+    set.sections = { order, hidden: [...new Set(list(body.sections.hidden))] };
+  }
+  if (body.color !== undefined) {
+    if (!COLORS.includes(body.color)) return json({ error: "Pick a color." }, 400);
+    set.color = body.color;
+  }
+  if (body.links) {
+    set.links = [];
+    const blocked = await blockChecker(env);
+    for (const link of Array.isArray(body.links) ? body.links.slice(0, 20) : []) {
+      const site = String((link || {}).site);
+      if (!Object.hasOwn(SITES, site) || !String(link.name || "").trim()) continue;
+      const name = handleOf(site, link.name);
+      if (!name || blocked(name)) return json({ error: "Check your " + site + " name." }, 400);
+      if (!set.links.some((had) => had.site === site)) set.links.push({ site, name });
+    }
+    if (set.links.length > LINKS_EACH)
+      return json({ error: "Use up to " + LINKS_EACH + " links." }, 400);
+  }
+  if (body.pin === null) set.pin = null;
+  else if (body.pin) {
+    const artist = lower(String(body.pin.artist || ""));
+    const songs = ((await loadProfiles(env))[artist] || {}).songs || [];
+    const song = songs.find((one) => songKey(one) === body.pin.song);
+    if (!song || !(await liveRows(env, request.url)).has(artist))
+      return json({ error: "That song isn't in the index." }, 404);
+    set.pin = { artist, song: songKey(song) };
+  }
+  await changeUser(env, user, (data) => {
+    Object.assign(data, set);
+    if (data.pin === null) delete data.pin;
+  });
+  return json({ ok: true });
+}
+
+// { artist, name, id, t } or { artist, name, p, u }; null when it left the index
+function pinned(user, rows, profiles) {
+  const pin = user.pin;
+  if (!pin || !rows.has(pin.artist)) return null;
+  const songs = (profiles[pin.artist] || {}).songs || [];
+  const song = songs.find((one) => songKey(one) === pin.song);
+  if (!song) return null;
+  const { n, ...rest } = song;
+  return { ...rest, name: n, artist: rows.get(pin.artist)[0], key: pin.song };
+}
+
+async function stamp(env, body, me) {
+  const user = await userNamed(env, String(body.name || ""));
+  if (!user || user.banned) return json({ error: "Not found" }, 404);
+  if (!STAMPS.includes(body.stamp)) return json({ error: "Bad request." }, 400);
+  await changeUser(env, user, (data) => {
+    const all = data.stamps || [];
+    const rest = all.filter((one) => one.k !== body.stamp);
+    if (rest.length === all.length) rest.push({ k: body.stamp, by: me ? me.id : "" });
+    data.stamps = rest;
+  });
+  return json({ ok: true });
+}
+
+/* ---- Username, logins and the recovery code ---- */
+
+async function rename(request, env, user, body, isAdmin) {
+  const name = String(body.name || "")
+    .trim()
+    .replace(/^@/, "");
+  if (name === user.name) return json({ ok: true, name });
+  const admin = await isAdmin();
+  const problem = admin && NAME.test(name) ? "" : await nameProblem(env, name);
+  if (problem) return json({ error: problem }, 400);
+  const wait = (user.renamed || 0) + RENAME - Date.now();
+  if (!admin && wait > 0)
+    return json({ error: "You can change it again in " + Math.ceil(wait / DAY) + " days." }, 429);
+  const tries = await take(env, request, "rename", { max: 20, minutes: 60 });
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+
+  // one of their own from before is theirs already
+  const mine = [user.name, ...(user.was || [])].map(lower).includes(lower(name));
+  if (!mine && !(await claim(env, NAMES + lower(name), { id: user.id })))
+    return json({ error: "That name is taken." }, 409);
+  await changeUser(env, user, (data) => {
+    data.was = [...new Set([...(data.was || []), lower(data.name)])].filter(
+      (old) => old !== lower(name)
+    );
+    data.name = name;
+    data.renamed = Date.now();
+  });
+  await renameOwner(env, user.id, name);
+  return json({ ok: true, name });
+}
+
+async function unlogin(request, env, user, body) {
+  const gone = [];
+  const done = await changeUser(env, user, (data) => {
+    gone.length = 0;
+    gone.push(...data.logins.filter((login) => login.p === body.p));
+    const left = data.logins.filter((login) => login.p !== body.p);
+    if (!gone.length || (!left.length && !data.pass)) return false;
+    data.logins = left;
+  });
+  if (!done) return json({ error: "Add another login first." }, 400);
+  await env.ASSET_STORE.delete(gone.map((login) => LOGINS + login.p + "-" + login.id));
+  return json({ ok: true });
+}
+
+const CODE_SET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
+function makeCode() {
+  let out = "";
+  while (out.length < 16) {
+    const byte = crypto.getRandomValues(new Uint8Array(1))[0];
+    if (byte < 256 - (256 % CODE_SET.length)) out += CODE_SET[byte % CODE_SET.length];
+  }
+  return out;
+}
+
+// 16 random characters can't be guessed from the hash, so a plain one is enough
+const codeHash = async (id, code) => base64url(await sha("recovery|" + id + "|" + code));
+
+async function saveCode(env, user) {
+  const code = makeCode();
+  const hash = await codeHash(user.id, code);
+  await changeUser(env, user, (data) => void (data.code = hash));
+  return code.match(/.{4}/g).join("-");
+}
+
+async function newCode(request, env, user) {
+  const tries = await take(env, request, "code", { max: 10, minutes: 60 });
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+  return json({ ok: true, code: await saveCode(env, user) });
+}
+
+async function recover(request, env, session, body, isAdmin) {
+  const tries = await take(env, request, "password", TRIES);
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+  const user = await userNamed(
+    env,
+    String(body.name || "")
+      .trim()
+      .replace(/^@/, "")
+  );
+  const code = String(body.code || "")
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "");
+  const hash = await codeHash(user ? user.id : "", code);
+  if (!user || !user.code || user.code !== hash)
+    return json({ error: "Wrong username or code." }, 403);
+  if (user.banned) return json({ error: "This account is banned." }, 403);
+  if (!user.invited && !(await allowed(env, isAdmin)))
+    return json({ error: "Accounts are closed right now." }, 403);
+  // used up, also when it is sent twice at the same moment
+  const used = await changeUser(env, user, (data) =>
+    data.code === hash ? void delete data.code : false
+  );
+  if (!used) return json({ error: "Wrong username or code." }, 403);
+  await clear(env, request, "password");
+  if (session) await env.ASSET_STORE.delete(session.key);
+  const res = json({ ok: true, code: await saveCode(env, user) }, 200, {
+    "set-cookie": await startSession(request, env, { user: user.id, epoch: user.epoch }, SESSION),
+  });
+  res.headers.append("set-cookie", known(request));
+  return res;
 }
 
 async function create(request, env, session, body, isAdmin) {
@@ -1193,24 +1551,42 @@ async function create(request, env, session, body, isAdmin) {
   return res;
 }
 
-async function publicProfile(request, env, url) {
-  // enough for looking around, too few to try out every name
-  const tries = await take(env, request, "profile", { max: 100, minutes: 60 });
-  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
-
+async function publicProfile(request, env, url, isAdmin) {
   const name = lower(url.searchParams.get("name") || "");
-  const found = LOOKUP.test(name) ? await readJson(env, NAMES + name) : null;
+  const [found, viewer] = await Promise.all([
+    LOOKUP.test(name) ? readJson(env, NAMES + name) : null,
+    readCookie(request, "user") ? signedIn(request, env) : null,
+  ]);
+  const mine = !!found && !!viewer && viewer.id === found.data.id;
+  if (!mine) {
+    // enough for looking around, too few to try out every name
+    const tries = await take(env, request, "profile", { max: 100, minutes: 60 });
+    if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+  }
   const user = found && (await loadUser(env, found.data.id));
   if (!user || user.banned) return json({ error: "Not found" }, 404);
 
-  const [names, rows, profiles, badges, events, favs] = await Promise.all([
+  const [own, rows, profiles, badges, events, favs, shown] = await Promise.all([
     artistsOf(env, url.href, user.id),
     liveRows(env, url.href),
     loadProfiles(env).catch(() => ({})),
     loadBadges(env),
     eventsOf(env, user.id),
     loadFavs(env, user.id),
+    user.kind === "label" ? loadShown(env) : {},
   ]);
+  const names = [
+    ...own,
+    ...shownBy(shown, user.id, 1)
+      .filter((artist) => rows.has(artist))
+      .map((artist) => rows.get(artist)[0]),
+  ]
+    .filter((name, at, all) => all.indexOf(name) === at)
+    .sort((a, b) => a.localeCompare(b));
+  const { order, hidden } = sectionsOf(user);
+  // hidden parts are only sent to the owner
+  const see = (section) => mine || !hidden.includes(section);
+  const admin = await isAdmin();
   const card = (artist) => {
     const profile = profiles[lower(artist)] || {};
     const genres = String((rows.get(lower(artist)) || [])[1] || "");
@@ -1225,14 +1601,21 @@ async function publicProfile(request, env, url) {
   };
   return json({
     name: user.name,
-    events: events.flatMap((event) => event.nums),
-    display: shown(user),
-    kind: kindOf(user.kind, names.length),
+    events: see("events") ? events.flatMap((event) => event.nums) : [],
+    display: shownName(user),
+    kind: kindOf(user.kind, own.length),
+    order,
+    hidden: mine ? hidden : hidden.filter((section) => section === "events"),
+    color: user.color || COLORS[0],
+    links: linksOf(user),
+    song: see("song") ? pinned(user, rows, profiles) : null,
+    stamps: see("stamps") ? (user.stamps || []).map((one) => one.k) : [],
+    admin: admin || undefined,
     icon: picUrl(user, "icon"),
     banner: picUrl(user, "banner"),
     badges: badgesOf(badges, user.id).map(({ text, note, color }) => ({ text, note, color })),
-    artists: names.map(card),
-    favorites: favs
+    artists: see("artists") ? names.map(card) : [],
+    favorites: (see("favorites") ? favs : [])
       .map((artist) => rows.get(lower(artist)))
       .filter(Boolean)
       .map((row) => card(row[0])),
@@ -1252,6 +1635,7 @@ const listing = (user) => ({
   banned: user.banned ? "1" : "",
   invited: user.invited ? "1" : "",
   pics: user.icon || user.banner ? "1" : "",
+  links: user.links && user.links.length ? "1" : "",
   waiting: PICS.map((kind) => (user.waiting || {})[kind] || "").join(","),
   kind: user.kind || "",
   display: encodeURIComponent(user.display || ""),
@@ -1269,14 +1653,16 @@ async function listInvites(env) {
     .sort((a, b) => b.until - a.until);
 }
 
-async function describe(env) {
-  const [owners, open, claims, invites, badges, kindAsks] = await Promise.all([
+async function describe(env, url) {
+  const [owners, open, claims, invites, badges, kindAsks, shown, rows] = await Promise.all([
     loadOwners(env),
     isOpen(env, true),
     loadClaims(env),
     listInvites(env),
     loadBadges(env),
     loadKindAsks(env),
+    loadShown(env),
+    liveRows(env, url),
   ]);
   const users = [];
   let cursor;
@@ -1293,6 +1679,8 @@ async function describe(env) {
         banned: info.banned === "1",
         invited: info.invited === "1",
         pics: info.pics === "1",
+        links: info.links === "1",
+        shows: shownBy(shown, id, 1).map((artist) => (rows.get(artist) || [artist])[0]),
         waiting: (info.waiting || ",").split(","),
         kind: info.kind || "",
         badges: badgesOf(badges, id),
@@ -1332,6 +1720,14 @@ async function describe(env) {
       }))
       .filter((ask) => ask.user)
       .sort((a, b) => a.at - b.at),
+    // only the ones nobody else can answer
+    showAsks: Object.entries(shown).flatMap(([artist, labels]) =>
+      owners[artist]
+        ? []
+        : Object.keys(labels)
+            .filter((id) => labels[id] === 0 && nameOf(id))
+            .map((id) => ({ id, user: nameOf(id), artist: (rows.get(artist) || [artist])[0] }))
+    ),
     ready: available(env).map((p) => PROVIDERS[p].label),
     badges: badges.list,
     users,
@@ -1340,13 +1736,14 @@ async function describe(env) {
 
 /* Everything under /api/admin/accounts. admin.js has checked the login. */
 export async function adminAccounts(route, request, env) {
-  if (route === "accounts" && request.method === "GET") return json(await describe(env));
+  if (route === "accounts" && request.method === "GET")
+    return json(await describe(env, request.url));
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const body = (await request.json().catch(() => null)) || {};
 
   if (route === "accounts/open") {
     await write(env, SETTINGS, { open: body.open === true });
-    return json(await describe(env));
+    return json(await describe(env, request.url));
   }
 
   if (route === "accounts/invite") {
@@ -1361,19 +1758,19 @@ export async function adminAccounts(route, request, env) {
       { customMetadata: { until: String(until) } }
     );
     return json({
-      ...(await describe(env)),
+      ...(await describe(env, request.url)),
       link: new URL(request.url).origin + "/join/" + code,
       made: (await inviteKey(code)).slice(INVITES.length, -5),
     });
   }
   if (route === "accounts/create") {
     const problem = await createByAdmin(env, body);
-    return problem ? json({ error: problem }, 400) : json(await describe(env));
+    return problem ? json({ error: problem }, 400) : json(await describe(env, request.url));
   }
   if (route === "accounts/uninvite") {
     if (/^[\w-]{43}$/.test(body.id || ""))
       await env.ASSET_STORE.delete(INVITES + body.id + ".json");
-    return json(await describe(env));
+    return json(await describe(env, request.url));
   }
   if (route === "accounts/claim") {
     const ask = (await loadClaims(env))[body.key];
@@ -1389,13 +1786,15 @@ export async function adminAccounts(route, request, env) {
       }
     }
     await dropClaim(env, body.key);
-    return json(await describe(env));
+    return json(await describe(env, request.url));
   }
   if (route === "accounts/badge/save" || route === "accounts/badge/delete") {
     const problem = await (route === "accounts/badge/save"
       ? saveBadge(env, body)
       : deleteBadge(env, body.id));
-    return problem ? json({ error: problem[0] }, problem[1]) : json(await describe(env));
+    return problem
+      ? json({ error: problem[0] }, problem[1])
+      : json(await describe(env, request.url));
   }
 
   const user = await loadUser(env, body.id);
@@ -1407,7 +1806,7 @@ export async function adminAccounts(route, request, env) {
       data.epoch++; // ends every session they have
     });
   } else if (route === "accounts/kind") {
-    if (!KINDS.includes(body.kind)) return json({ error: "Bad request." }, 400);
+    if (!ALL_KINDS.includes(body.kind)) return json({ error: "Bad request." }, 400);
     const problem = await setKind(env, request.url, user, body.kind);
     if (problem) return json({ error: problem }, 400);
   } else if (route === "accounts/unkind") {
@@ -1425,6 +1824,14 @@ export async function adminAccounts(route, request, env) {
   } else if (route === "accounts/badge/give") {
     const problem = await giveBadge(env, user.id, body.badge, body.on === true);
     if (problem) return json({ error: problem[0] }, problem[1]);
+  } else if (route === "accounts/unlinks") {
+    await changeUser(env, user, (data) => void delete data.links);
+  } else if (route === "accounts/show") {
+    const row = (await liveRows(env, request.url)).get(lower(body.artist || ""));
+    if (body.on === true && !row) return json({ error: "That artist isn't in the index." }, 404);
+    if (body.on === true && user.kind !== "label")
+      return json({ error: "Only a label can show other artists." }, 400);
+    await setShown(env, row ? row[0] : body.artist, user.id, body.on === true ? 1 : undefined);
   } else if (route === "accounts/unpicture") {
     await changeUser(env, user, (data) => {
       delete data.icon;
@@ -1449,5 +1856,5 @@ export async function adminAccounts(route, request, env) {
       return json({ error: TOO_MANY[kindOf(user.kind, count)] }, 400);
     }
   } else return json({ error: "Not found" }, 404);
-  return json({ ...(await describe(env)), name: user.name });
+  return json({ ...(await describe(env, request.url)), name: user.name });
 }

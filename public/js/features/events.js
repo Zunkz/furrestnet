@@ -2599,6 +2599,7 @@
     return {
       num: event.num,
       start: event.start,
+      day: venueDate(event.start, zone),
       row: function (parent) {
         var link = el("a", "", parent);
         link.className = "mx-ev";

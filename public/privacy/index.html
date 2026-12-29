@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#140F43" />
+    <meta name="color-scheme" content="dark" />
+    <title>Privacy | The Furrest</title>
+    <meta name="description" content="Exactly what the Furrest sees and saves about you." />
+    <link rel="canonical" href="https://furrest.net/privacy/" />
+    <link rel="icon" type="image/png" href="/assets/icons/favicon.png" />
+    <!-- Same fonts and stylesheets as the rest of the site, so design and theme changes carry over -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="/css/themes.css?v=706e8b14" />
+    <link rel="stylesheet" href="/css/main.css?v=706e8b14" />
+    <link rel="stylesheet" href="/css/mobile-menu.css?v=706e8b14" />
+    <style>
+      .pv {
+        box-sizing: border-box;
+        width: min(1180px, calc(100% - 40px));
+        margin: 0 auto;
+        padding: clamp(110px, 16vh, 150px) 0 80px;
+      }
+      .pv-logo { pointer-events: auto; }
+      .pv-logo img { display: block; width: 100%; height: auto; }
+      .pv h1, .pv h2, .pv dt {
+        margin: 0;
+        font-family: "Digitalt", "Figtree", system-ui, sans-serif;
+        font-weight: 400;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+      .pv h1 { font-size: clamp(42px, 7vw, 76px); line-height: 1; }
+      .pv-date { margin: 8px 0 26px; color: rgb(var(--tc-soft)); }
+      .pv-boxes { columns: 2; column-gap: 20px; }
+      .pv-box {
+        break-inside: avoid;
+        margin: 0 0 20px;
+        padding: 22px 24px 24px;
+        border: 3px solid rgba(var(--tc-edge), 0.6);
+        background: rgba(var(--tc-panel), 0.94);
+        transform: rotate(0.2deg);
+      }
+      .pv-box:nth-child(even) { transform: rotate(-0.2deg); }
+      .pv h2 {
+        padding-bottom: 8px;
+        border-bottom: 3px solid rgba(var(--tc-edge), 0.6);
+        font-size: 28px;
+        line-height: 1.05;
+      }
+      .pv dl { display: grid; gap: 14px; margin: 16px 0 0; }
+      .pv dt { color: rgb(var(--tc-cyan)); font-size: 19px; line-height: 1.1; }
+      .pv dd { margin: 3px 0 0; line-height: 1.5; }
+      @media (max-width: 860px) {
+        .pv { width: calc(100% - 24px); }
+        .pv-boxes { columns: 1; }
+        .pv-box { padding: 18px 16px 20px; }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Site navigation; no tab is marked active because this isn't one of them -->
+    <header class="top">
+      <div class="wrap nav">
+        <a id="navLogo" class="pv-logo" href="/home"><img id="pvLogo" alt="The Furrest" /></a>
+        <!-- Shown on phones only (styled by mobile-menu.css) -->
+        <button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="pill"><span class="mb" aria-hidden="true"></span></button>
+        <nav class="pill" id="pill" aria-label="Main">
+          <a class="navlink" href="/home" data-v="home" data-t="nav.home">Home</a><a class="navlink" href="/music" data-v="radio" data-t="nav.radio">Radio</a><a class="navlink" href="/rules" data-v="rules" data-t="nav.rules">Rules</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="pv">
+      <h1>Privacy</h1>
+      <p class="pv-date">Updated December 29, 2026</p>
+      <div class="pv-boxes">
+      <section class="pv-box">
+        <h2>When you log in</h2>
+        <dl>
+          <div>
+            <dt>Discord</dt>
+            <dd>Discord sends us your account number, username and profile info. We save the number and throw the rest away.</dd>
+          </div>
+          <div>
+            <dt>Google</dt>
+            <dd>Google sends us your account number. We don’t ask for your name or email.</dd>
+          </div>
+          <div>
+            <dt>Passwords</dt>
+            <dd>We never see your Discord or Google password.</dd>
+          </div>
+        </dl>
+      </section>
+        <section class="pv-box">
+        <h2>What we save</h2>
+        <dl>
+          <div>
+            <dt>Logins</dt>
+            <dd>The account number from Discord or Google. If we gave you a password, or you made a recovery code, only a scrambled version we can’t read back.</dd>
+          </div>
+          <div>
+            <dt>Names</dt>
+            <dd>Your @username, any older ones, when you last changed it, and your display name.</dd>
+          </div>
+          <div>
+            <dt>Profile</dt>
+            <dd>Pictures, links, pinned song, color, section settings, account type, badges and stamps.</dd>
+          </div>
+          <div>
+            <dt>Music</dt>
+            <dd>Your favorite artists, the artists and events you manage, and your requests.</dd>
+          </div>
+          <div>
+            <dt>Account</dt>
+            <dd>The day it was made, if you used an invite link, and if it’s banned.</dd>
+          </div>
+          <div>
+            <dt>Staying logged in</dt>
+            <dd>A random code for each browser you log in with, for up to 30 days. Not which device it is or where.</dd>
+          </div>
+        </dl>
+      </section>
+        <section class="pv-box">
+        <h2>What everyone can see</h2>
+        <dl>
+          <div>
+            <dt>Your profile</dt>
+            <dd>@username, display name, account type, approved pictures, badges, stamps, links, pinned song, artists, upcoming events and favorite artists.</dd>
+          </div>
+          <div>
+            <dt>Only me</dt>
+            <dd>Any section you set to “Only me” is hidden from everyone else.</dd>
+          </div>
+          <div>
+            <dt>Old usernames</dt>
+            <dd>A link with your old @username still opens your profile.</dd>
+          </div>
+        </dl>
+      </section>
+        <section class="pv-box">
+        <h2>What only the site owner can see</h2>
+        <dl>
+          <div>
+            <dt>In the admin panel</dt>
+            <dd>If you use Discord, Google or a password, the day you joined, new pictures and your requests. If the owner made your password, they saw it once, so change it in Settings.</dd>
+          </div>
+          <div>
+            <dt>In the site’s files</dt>
+            <dd>Everything under “What we save”, including your account number and “Only me” sections.</dd>
+          </div>
+          <div>
+            <dt>Forms</dt>
+            <dd>What you write in a request, like the contact on an event request or the proof on a takedown request.</dd>
+          </div>
+        </dl>
+      </section>
+        <section class="pv-box">
+        <h2>When you visit</h2>
+        <dl>
+          <div>
+            <dt>Counts</dt>
+            <dd>Which pages, artists and links get opened, from which country, and which site people came from. It’s only totals, not who did it, and is kept for about 90 days.</dd>
+          </div>
+          <div>
+            <dt>Your IP address</dt>
+            <dd>We don’t save it. To stop spam and password guessing, a scrambled version is kept with a counter, usually for a day or two.</dd>
+          </div>
+          <div>
+            <dt>Cookies</dt>
+            <dd>One keeps you logged in (30 days), one shows the login button (1 year), and two are used while you log in or open an invite (up to an hour). None are for ads.</dd>
+          </div>
+          <div>
+            <dt>On your device</dt>
+            <dd>If you’re logged in, when you last sent a request, your sound settings, and the city you picked for events. We don’t get that city.</dd>
+          </div>
+        </dl>
+      </section>
+        <section class="pv-box">
+        <h2>Other companies</h2>
+        <dl>
+          <div>
+            <dt>Cloudflare</dt>
+            <dd>Runs our site and files, so it sees your IP address.</dd>
+          </div>
+          <div>
+            <dt>Google Fonts</dt>
+            <dd>Our text style loads from Google, so Google sees your IP address.</dd>
+          </div>
+          <div>
+            <dt>Pictures</dt>
+            <dd>Some artist pictures load straight from sites like Spotify, which then see your IP address.</dd>
+          </div>
+          <div>
+            <dt>Pinned songs</dt>
+            <dd>Spotify, YouTube and other players only load after you press Play. After that, their own rules apply.</dd>
+          </div>
+        </dl>
+      </section>
+        <section class="pv-box">
+        <h2>Never</h2>
+        <dl>
+          <div>
+            <dt>We don’t have</dt>
+            <dd>Your email, real name, address, phone number, payment info, Discord servers or messages.</dd>
+          </div>
+          <div>
+            <dt>We don’t use</dt>
+            <dd>Ads or ad trackers.</dd>
+          </div>
+        </dl>
+      </section>
+        <section class="pv-box">
+        <h2>Deleting your account</h2>
+        <dl>
+          <div>
+            <dt>How</dt>
+            <dd>Account, Settings, Delete account.</dd>
+          </div>
+          <div>
+            <dt>Gone right away</dt>
+            <dd>Your account, logins, names, pictures, links and favorites.</dd>
+          </div>
+          <div>
+            <dt>What stays</dt>
+            <dd>Artists and events stay on the site without your name. A backup made before you deleted it can still have your account.</dd>
+          </div>
+        </dl>
+      </section>
+      </div>
+    </main>
+
+    <!-- Shared logo data and the site's starfield -->
+    <script src="/js/data/logo.js?v=706e8b14"></script>
+    <script>document.getElementById("pvLogo").src = window.FURREST_LOGO;</script>
+    <script>
+      document.getElementById("menuBtn").addEventListener("click", function () {
+        var open = document.getElementById("pill").classList.toggle("open");
+        this.setAttribute("aria-expanded", open);
+      });
+    </script>
+    <script src="/js/features/stars.js?v=706e8b14"></script>
+  </body>
+</html>

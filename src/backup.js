@@ -24,8 +24,19 @@ const FILES = [
   { is: DATA, json: true, max: JSON_MAX },
   { is: /^history\/(artists|text)\/\d{13}-[a-z0-9]{1,8}$/, json: true, max: JSON_MAX },
   { is: /^analytics\/\d{4}-\d\d-\d\d\.json$/, json: true, max: 2 * MB },
-  { is: /^accounts\/(settings|owners)\.json$/, json: true, max: JSON_MAX },
+  {
+    is: /^accounts\/(settings|owners|badges|kinds|claims|shown)\.json$/,
+    json: true,
+    max: JSON_MAX,
+  },
   { is: /^accounts\/users\/[0-9a-f-]{36}\.json$/, json: true, max: 20000 },
+  { is: /^accounts\/favs\/[0-9a-f-]{36}\.json$/, json: true, max: 100000 },
+  {
+    is: /^accounts\/pics\/[0-9a-f-]{36}-(icon|banner)(-[\w-]{16})?$/,
+    kinds: ["jpg"],
+    max: 2 * MB,
+    clean: true,
+  },
   { is: /^accounts\/names\/[a-z0-9_-]{3,20}$/, json: true, max: 200 },
   { is: /^accounts\/logins\/(discord|google)-\d{1,64}$/, json: true, max: 200 },
   { is: /^banners\/[0-9a-f]{20}\.jpg$/, kinds: ["jpg"], max: 2 * MB },
@@ -44,7 +55,22 @@ const FILES = [
   },
 ];
 
-const META = ["type", "name", "src", "s", "f", "created", "logins", "banned"]; // the details the site keeps with a file
+const META = [
+  "type",
+  "name",
+  "src",
+  "s",
+  "f",
+  "created",
+  "logins",
+  "banned",
+  "invited",
+  "pics",
+  "links",
+  "waiting",
+  "kind",
+  "display",
+]; // the details the site keeps with a file
 const META_MAX = 1000;
 
 const json = (obj, status = 200) =>
