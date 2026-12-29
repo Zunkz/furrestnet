@@ -6,7 +6,7 @@
 //   POST /api/admin/backup/check     which files of a backup can be put back
 //   POST /api/admin/backup/done      notes a finished restore in the change log
 import { GUARD } from "./guard.js";
-import { SESSIONS, sweepSessions } from "./accounts.js";
+import { INVITES, SESSIONS, sweepSessions } from "./accounts.js";
 import { logChange } from "./history.js";
 import { sanitizeImage } from "./sanitize.js";
 
@@ -54,7 +54,7 @@ const json = (obj, status = 200) =>
   });
 
 // neither try counters nor sign-ins belong in a backup
-const left = (key) => key.startsWith(GUARD) || key.startsWith(SESSIONS);
+const left = (key) => [GUARD, SESSIONS, INVITES].some((skip) => key.startsWith(skip));
 
 const unsafe = (key) =>
   typeof key !== "string" ||

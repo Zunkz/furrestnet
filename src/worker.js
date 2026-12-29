@@ -74,7 +74,7 @@ const handle = {
     if (url.pathname === "/api/events") return onEvents(request, env, isAdmin);
     if (url.pathname === "/api/events/banner" || url.pathname === "/api/events/icon")
       return serveEventImage(request, env, isAdmin);
-    if (url.pathname.startsWith("/login/")) {
+    if (/^\/(login|join)(\/|$)/.test(url.pathname)) {
       const answer = await onLogin(request, env, isAdmin);
       if (answer) return answer;
     }
@@ -150,7 +150,7 @@ const handle = {
       return res; // not a page: nothing below applies
 
     // the login button, for those who can use it
-    const logins = await loginsFor(env, isAdmin);
+    const logins = await loginsFor(request, env, isAdmin);
 
     // theme first, then text edits, menus and the spotlight
     const [theme, edits, menus, live] = await saved;

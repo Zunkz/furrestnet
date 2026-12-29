@@ -4942,6 +4942,12 @@ body:has(#vBar:not([hidden])) .vside {
     margin: 0;
   }
 }
+#accAsks .an.acc-link {
+  font: 14px/1.4 ui-monospace, monospace;
+  text-transform: none;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 </style>
 </head>
 <body>
@@ -4957,7 +4963,7 @@ body:has(#vBar:not([hidden])) .vside {
       <button class="nav" id="tabArtists" type="button" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 15c1.7.8 2.7 2.5 3 5"/></svg><span>Artists</span><span class="badge" id="artBadge" hidden></span></button>
       <button class="nav" id="tabEvents" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Events</span></button>
       <button class="nav" id="tabSpotlight" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1L6.4 20l1.2-6.2L3 9.5l6.3-.8z"/></svg><span>Spotlight</span></button>
-      <button class="nav" id="tabAccounts" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4.2 4-6 8-6s7.2 1.800 8 6"/></svg><span>Accounts</span></button>
+      <button class="nav" id="tabAccounts" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4.2 4-6 8-6s7.2 1.800 8 6"/></svg><span>Accounts</span><span class="badge" id="accBadge" hidden></span></button>
       <div class="navh" role="presentation">Site</div>
       <button class="nav" id="tabText" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/></svg><span>Text</span></button>
       <button class="nav" id="tabImages" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/></svg><span>Images &amp; fonts</span></button>
@@ -5290,7 +5296,9 @@ body:has(#vBar:not([hidden])) .vside {
           <button class="btn sm" id="accAll" type="button" role="tab" aria-selected="false">Everyone</button>
         </div>
         <input class="field" id="accSearch" type="search" placeholder="Search name or artist" aria-label="Search accounts" />
+        <button class="btn sm" id="accInvite" type="button">Create invite link</button>
       </div>
+      <div class="alist rows" id="accAsks"></div>
       <div class="meta" id="accReady"></div>
       <div class="alist rows" id="accList"></div>
     </section>
@@ -5890,6 +5898,7 @@ body:has(#vBar:not([hidden])) .vside {
     if (!tdata || !dirtyCount()) textReady = loadText();
     if (!adata || !artDirty()) loadArtists();
     loadSubs();
+    loadAccounts();
     loadTheme();
     if (!mdata || !menuDirtyIds().length) loadMenus();
     loadSpot();
@@ -18117,6 +18126,7 @@ body:has(#vBar:not([hidden])) .vside {
         accData = data;
         renderAccounts();
         toast(said);
+        return data;
       },
       function (err) {
         if (err.status === 401) show("login");
@@ -18141,7 +18151,11 @@ body:has(#vBar:not([hidden])) .vside {
 
     info.appendChild(el("div", "an", user.name));
     info.appendChild(
-      el("div", "ag", user.logins + " \u00b7 " + new Date(user.created).toLocaleDateString())
+      el("div", "ag", user.logins +
+          " \u00b7 " +
+          new Date(user.created).toLocaleDateString() +
+          (user.invited ? " \u00b7 Invited" : "")
+      )
     );
     if (user.banned) chips.appendChild(el("span", "chip", "Banned"));
     user.artists.forEach(function (artist) {
@@ -18184,8 +18198,74 @@ body:has(#vBar:not([hidden])) .vside {
     return row;
   }
 
+  function accLine(name, sub, buttons) {
+    var row = el("div", "fsec arow");
+    var info = el("div", "ai");
+    var tools = el("div", "ab");
+    info.appendChild(el("div", "an", name));
+    info.appendChild(el("div", "ag", sub));
+    buttons.forEach(function (btn) {
+      tools.appendChild(btn);
+    });
+    row.appendChild(info);
+    row.appendChild(tools);
+    return row;
+  }
+
+  var accLinks = {}; // the links made since this page was opened; the server doesn't keep them
+
+  function renderAsks() {
+    var box = $("#accAsks");
+    var badge = $("#accBadge");
+    var claims = accData.claims;
+    badge.textContent = claims.length;
+    badge.hidden = !claims.length;
+    box.innerHTML = "";
+
+    claims.forEach(function (ask) {
+      function answer(ok) {
+        return function () {
+          accSend("/claim", { key: ask.key, ok: ok }, ok ? "Approved." : "Declined.");
+        };
+      }
+      box.appendChild(
+        accLine(
+          ask.user + " wants to manage " + ask.artist,
+          new Date(ask.at).toLocaleDateString() + (ask.now ? " \u00b7 Now: " + ask.now : ""),
+          [accButton("Approve", " pri", answer(true)), accButton("Decline", " danger", answer(false))]
+        )
+      );
+    });
+    accData.invites.forEach(function (invite) {
+      var link = accLinks[invite.id];
+      var buttons = [
+        accButton("Delete", " danger", function () {
+          accSend("/uninvite", { id: invite.id }, "Link deleted.");
+        }),
+      ];
+      if (link) {
+        buttons.unshift(
+          accButton("Copy", " pri", function () {
+            navigator.clipboard.writeText(link).then(function () {
+              toast("Copied.");
+            });
+          })
+        );
+      }
+      var line = box.appendChild(
+        accLine(
+          link || "Unused invite link",
+          "One account \u00b7 until " + new Date(invite.until).toLocaleDateString(),
+          buttons
+        )
+      );
+      if (link) line.querySelector(".an").classList.add("acc-link");
+    });
+  }
+
   function renderAccounts() {
     if (!accData) return;
+    renderAsks();
     var list = $("#accList");
     var query = lc($("#accSearch").value.trim());
     $("#accOnly").setAttribute("aria-selected", String(!accData.open));
@@ -18224,6 +18304,13 @@ body:has(#vBar:not([hidden])) .vside {
     loadAccounts();
   });
   $("#accSearch").addEventListener("input", renderAccounts);
+  $("#accInvite").addEventListener("click", function () {
+    accSend("/invite", {}, "Link created.").then(function (data) {
+      if (!data) return;
+      accLinks[data.made] = data.link;
+      renderAccounts();
+    });
+  });
   $("#accOnly").addEventListener("click", function () {
     if (accData && accData.open) accSend("/open", { open: false }, "Only you can log in now.");
   });

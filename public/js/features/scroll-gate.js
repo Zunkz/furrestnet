@@ -52,6 +52,7 @@
 
   function active() {
     if (mobile()) return false;
+    if (/^\/user\//.test(location.pathname)) return false; // a profile scrolls like any page
     if (!radio.classList.contains("on") || !music.classList.contains("on")) return false;
     var overlay = document.getElementById("reqOv");
     var pill = document.getElementById("pill");
@@ -168,9 +169,7 @@
     return !!(
       target &&
       target.closest &&
-      target.closest(
-        ".rmenu-list, .mx-menu, .mx-pop, input, textarea, select, [contenteditable]"
-      )
+      target.closest(".rmenu-list, .mx-menu, .mx-pop, input, textarea, select, [contenteditable]")
     );
   }
 

@@ -4,23 +4,30 @@
 //   POST /api/account/create                 { name, old }  picks the username, makes the account
 //   POST /api/account/logout                 { all }
 //   POST /api/account/delete
+//   POST /api/account/claim                  { artist }  asks to manage an artist in the index
+//   GET  /join/<code>                        an invite link: one new account, even while closed
+//   GET  /login                              shows the login button to invited people
 //   GET  /api/user?name=                     a public profile
 //   /api/admin/accounts...                   the Accounts tab
-// Until it is opened in the Accounts tab, all of this only works for someone logged in as admin.
+// Until it is opened in the Accounts tab, all of this only works for someone logged in as admin,
+// and for accounts made with an invite link.
 // Needs DISCORD_CLIENT_ID + DISCORD_CLIENT_SECRET and/or GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET.
 //
 // Nothing personal is kept: only the provider's account number, never a name, email or picture.
 // In R2, all under accounts/:
 //   settings.json         { open }
-//   users/<id>.json       { id, name, created, epoch, banned, logins: [{ p, id }] }
+//   users/<id>.json       { id, name, created, epoch, banned, invited, logins: [{ p, id }] }
 //   names/<name>          { id }   one file per username, so nobody can get one twice
 //   logins/<p>-<number>   { id }
 //   owners.json           { "<artist, lower case>": { id, name } }
+//   claims.json           { "<account>|<artist>": { id, artist, at } }   waiting for an answer
+//   invites/<hash>.json   { until, used }   the code itself is only in the link
 //   sessions/<hash>.json  { user, epoch, until } or { signup, until }
 import { blockChecker } from "./blocklist.js";
 import { sameSite } from "./forms.js";
 import { take, waitText } from "./guard.js";
 import { liveRows } from "./artists.js";
+import { loadProfiles } from "./profiles.js";
 import { forgetSender } from "./submissions.js";
 
 export const ACCOUNTS = "accounts/";
@@ -28,12 +35,16 @@ const USERS = ACCOUNTS + "users/";
 const NAMES = ACCOUNTS + "names/";
 const LOGINS = ACCOUNTS + "logins/";
 export const SESSIONS = ACCOUNTS + "sessions/";
+export const INVITES = ACCOUNTS + "invites/";
+const CLAIMS = ACCOUNTS + "claims.json";
 const OWNERS = ACCOUNTS + "owners.json";
 const SETTINGS = ACCOUNTS + "settings.json";
 
 const DAY = 864e5;
 const SESSION = 30 * DAY;
 const SIGNUP = DAY / 24; // to pick a username
+const INVITE = 7 * DAY;
+const CLAIMS_EACH = 10; // waiting at once
 const STATE = 600000; // to come back from Discord or Google
 
 const NAME = /^[a-z0-9](?:[a-z0-9_-]{1,18})[a-z0-9]$/i;
@@ -183,10 +194,47 @@ async function isOpen(env, force) {
 const allowed = async (env, isAdmin) => (await isOpen(env)) || (await isAdmin());
 
 /* The login buttons this visitor gets, "" for none */
-export async function loginsFor(env, isAdmin) {
+export async function loginsFor(request, env, isAdmin) {
   const list = available(env);
-  return list.length && (await allowed(env, isAdmin)) ? list.join(" ") : "";
+  if (!list.length) return "";
+  const yes =
+    readCookie(request, "known") ||
+    (await allowed(env, isAdmin)) ||
+    (await inviteOf(request, env)) ||
+    (await isInvited(request, env));
+  return yes ? list.join(" ") : "";
 }
+
+/* ---- Invite links ---- */
+
+const inviteKey = async (code) => INVITES + base64url(await sha(code)) + ".json";
+const usable = (invite) => !!invite && !invite.used && invite.until > Date.now();
+
+// where the invite this browser came in with is saved, or "" when it can't be used any more
+async function inviteOf(request, env) {
+  const code = readCookie(request, "invite");
+  if (!/^[\w-]{43}$/.test(code)) return "";
+  const key = await inviteKey(code);
+  const found = await readJson(env, key);
+  return found && usable(found.data) ? key : "";
+}
+
+const isInvited = async (request, env) => {
+  const user = await signedIn(request, env);
+  return !!user && user.invited === true;
+};
+
+// Opening the link uses nothing up, or a chat app's link preview would
+async function join(request, env, code) {
+  const tries = await take(env, request, "join", { max: 30, minutes: 60 });
+  if (!tries.ok) return go("/?account=wait");
+  const found = /^[\w-]{43}$/.test(code) ? await readJson(env, await inviteKey(code)) : null;
+  if (!found || !usable(found.data)) return go("/?account=invite");
+  return go("/?account=join", [setCookie(request, "invite", code, STATE * 6)]);
+}
+
+// "known" only shows the login button; the account still has to be one that may come in
+const known = (request) => setCookie(request, "known", "1", 365 * DAY);
 
 /* ---- Sessions ---- */
 
@@ -245,7 +293,8 @@ const changeUser = (env, user, fn) => change(env, userKey(user.id), user, fn, li
 /* The signed-in account, or null. Banned and logged-out-everywhere sessions don't count. */
 export async function accountOf(request, env, isAdmin) {
   if (!env.ASSET_STORE || !readCookie(request, "user")) return null;
-  return (await allowed(env, isAdmin)) ? signedIn(request, env) : null;
+  const user = await signedIn(request, env);
+  return user && (user.invited || (await allowed(env, isAdmin))) ? user : null;
 }
 
 async function signedIn(request, env) {
@@ -288,6 +337,11 @@ const arrive = (to, cookies) => {
 
 export async function onLogin(request, env, isAdmin) {
   const url = new URL(request.url);
+  if (request.method === "GET" && available(env).length) {
+    const code = /^\/join\/([^/]+)\/?$/.exec(url.pathname);
+    if (code) return join(request, env, code[1]);
+    if (/^\/login\/?$/.test(url.pathname)) return go("/?account=login", [known(request)]);
+  }
   const match = /^\/login\/(discord|google)(\/callback)?\/?$/.exec(url.pathname);
   if (request.method !== "GET" || !match || !available(env).includes(match[1])) return null;
   const p = match[1];
@@ -296,7 +350,7 @@ export async function onLogin(request, env, isAdmin) {
 
 async function leave(request, env, url, p, isAdmin) {
   const admin = await isAdmin();
-  if (!admin && !(await isOpen(env))) return null;
+  if (!admin && !(await loginsFor(request, env, isAdmin))) return null;
   const back = backTo(url.searchParams.get("to"));
   await sweepSessions(env).catch(() => {});
   // the account that asked to add this login; without it, signing in never touches another one
@@ -339,7 +393,7 @@ async function comeBack(request, env, url, p) {
   if (!secret || secret.p !== p || !query.get("state") || query.get("state") !== secret.state)
     return arrive("/?account=error", [done]);
   // the admin cookie isn't sent along from another site, so this was checked before leaving
-  if (!secret.admin && !(await isOpen(env, true))) return arrive("/", [done]);
+  const free = secret.admin || (await isOpen(env, true));
   if (query.get("error") || !query.get("code")) return arrive(secret.back, [done]);
 
   let who;
@@ -357,6 +411,7 @@ async function comeBack(request, env, url, p) {
   // "Add Google" on the account card: a second way in
   if (secret.add) {
     const mine = await signedIn(request, env);
+    if (mine && !free && !mine.invited) return arrive("/?account=closed", [done]);
     if (login || !mine || mine.id !== secret.add || mine.logins.some((had) => had.p === p))
       return arrive(secret.back + "?account=" + (login ? "used" : "error"), [done]);
     if (await claim(env, LOGINS + p + "-" + who.id, { id: mine.id }))
@@ -364,13 +419,20 @@ async function comeBack(request, env, url, p) {
     return arrive(secret.back + "?account=in", [done]);
   }
 
+  if (!free && !(user ? user.invited : await inviteOf(request, env)))
+    return arrive("/?account=closed", [done]);
+
   // an old session never carries over
   if (old) await env.ASSET_STORE.delete(old.key);
   if (user && user.banned) return arrive(secret.back + "?account=banned", [done]);
   const cookie = user
     ? await startSession(request, env, { user: user.id, epoch: user.epoch }, SESSION)
     : await startSession(request, env, { signup: { p, id: who.id } }, SIGNUP);
-  return arrive(secret.back + "?account=" + (user ? "in" : "new"), [done, cookie]);
+  return arrive(secret.back + "?account=" + (user ? "in" : "new"), [
+    done,
+    cookie,
+    ...(user && user.invited ? [known(request)] : []),
+  ]);
 }
 
 // { id }: the provider's number for this person. Their name there is never used.
@@ -460,6 +522,38 @@ async function artistsOf(env, url, id) {
     .sort((a, b) => a.localeCompare(b));
 }
 
+/* ---- Asking to manage an artist ---- */
+
+const loadClaims = async (env) => ((await readJson(env, CLAIMS)) || { data: {} }).data;
+const claimKey = (id, artist) => id + "|" + lower(artist);
+
+async function askFor(request, env, user, wanted) {
+  const row = (await liveRows(env, request.url)).get(lower(String(wanted || "").trim()));
+  if (!row) return json({ error: "That artist isn't in the index." }, 404);
+  if (await owns(env, user, row[0])) return json({ ok: true, mine: true });
+  const tries = await take(env, request, "claim", { max: 20, minutes: 60 });
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+
+  const key = claimKey(user.id, row[0]);
+  let full = false;
+  await change(env, CLAIMS, {}, (claims) => {
+    const mine = Object.values(claims).filter((ask) => ask.id === user.id);
+    full = !claims[key] && mine.length >= CLAIMS_EACH;
+    if (full || claims[key]) return false;
+    claims[key] = { id: user.id, artist: row[0], at: Date.now() };
+  });
+  // the answer is the same when someone else manages it: nobody learns that here
+  return full ? json({ error: "Too many requests are waiting." }, 429) : json({ ok: true });
+}
+
+const dropClaim = (env, key) =>
+  change(env, CLAIMS, {}, (claims) => (claims[key] ? void delete claims[key] : false));
+
+const claimsOf = async (env, id) =>
+  Object.values(await loadClaims(env))
+    .filter((ask) => ask.id === id)
+    .map((ask) => ask.artist);
+
 /* ---- The visitor's side ---- */
 
 async function nameProblem(env, name) {
@@ -472,6 +566,11 @@ const removeAll = (env, keys) => (keys.length ? env.ASSET_STORE.delete(keys) : n
 
 async function deleteUser(env, user) {
   await forgetSender(env, user.id);
+  await change(env, CLAIMS, {}, (claims) => {
+    const mine = Object.keys(claims).filter((key) => claims[key].id === user.id);
+    if (!mine.length) return false;
+    for (const key of mine) delete claims[key];
+  });
   await change(env, OWNERS, {}, (owners) => {
     const mine = Object.keys(owners).filter((key) => owners[key].id === user.id);
     if (!mine.length) return false;
@@ -491,10 +590,21 @@ export async function onAccount(request, env, isAdmin) {
   const leaving = action === "logout" || action === "delete";
   if (
     !available(env).length ||
-    !((await allowed(env, isAdmin)) || (leaving && readCookie(request, "user")))
+    !(
+      (leaving && readCookie(request, "user")) ||
+      // create() says when the link is used up
+      (action === "create" && readCookie(request, "invite")) ||
+      (await loginsFor(request, env, isAdmin))
+    )
   )
     return json({ error: "Not found" }, 404);
 
+  if (
+    url.pathname === "/api/user" &&
+    !(await allowed(env, isAdmin)) &&
+    !(await isInvited(request, env))
+  )
+    return json({ error: "Not found" }, 404);
   if (url.pathname === "/api/user") return publicProfile(request, env, url);
 
   const session = await readSession(request, env);
@@ -506,6 +616,7 @@ export async function onAccount(request, env, isAdmin) {
       name: user.name,
       logins: user.logins.map((login) => PROVIDERS[login.p].label),
       artists: await artistsOf(env, request.url, user.id),
+      asked: await claimsOf(env, user.id),
     });
   }
 
@@ -527,7 +638,7 @@ export async function onAccount(request, env, isAdmin) {
     return json({ ok: true }, 200, bye);
   }
 
-  if (action === "create") return create(request, env, session, body);
+  if (action === "create") return create(request, env, session, body, isAdmin);
 
   const user = await signedIn(request, env);
   if (!user) return json({ error: "Please log in." }, 401);
@@ -536,11 +647,18 @@ export async function onAccount(request, env, isAdmin) {
     await env.ASSET_STORE.delete(session.key);
     return json({ ok: true }, 200, bye);
   }
+  if (action === "claim") {
+    if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
+    return askFor(request, env, user, body.artist);
+  }
   return json({ error: "Not found" }, 404);
 }
 
-async function create(request, env, session, body) {
+async function create(request, env, session, body, isAdmin) {
   if (!session || !session.signup) return json({ error: "Please log in again." }, 401);
+  const invite = await inviteOf(request, env);
+  if (!invite && !(await allowed(env, isAdmin)))
+    return json({ error: "This link was already used or has expired." }, 403);
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const problem = await nameProblem(env, name);
   if (problem) return json({ error: problem }, 400);
@@ -556,12 +674,26 @@ async function create(request, env, session, body) {
     await env.ASSET_STORE.delete(NAMES + lower(name));
     return json({ error: "You already have an account. Log in again." }, 409);
   }
+  // only one account gets the invite, also when two are made at the same moment
+  const spent =
+    !invite ||
+    (await change(env, invite, {}, (data) => (usable(data) ? void (data.used = true) : false)));
+  if (!spent) {
+    await env.ASSET_STORE.delete([NAMES + lower(name), LOGINS + p + "-" + number]);
+    return json({ error: "This link was already used or has expired." }, 403);
+  }
   const user = { id, name, created: Date.now(), epoch: 1, logins: [{ p, id: number }] };
+  if (invite) user.invited = true;
   await write(env, userKey(id), user, { customMetadata: listing(user) });
-  await env.ASSET_STORE.delete(session.key);
-  return json({ ok: true }, 200, {
+  await env.ASSET_STORE.delete(invite ? [session.key, invite] : session.key);
+  const res = json({ ok: true }, 200, {
     "set-cookie": await startSession(request, env, { user: id, epoch: 1 }, SESSION),
   });
+  if (invite) {
+    res.headers.append("set-cookie", known(request));
+    res.headers.append("set-cookie", setCookie(request, "invite", "", 0));
+  }
+  return res;
 }
 
 async function publicProfile(request, env, url) {
@@ -573,7 +705,27 @@ async function publicProfile(request, env, url) {
   const found = NAME.test(name) ? await readJson(env, NAMES + name) : null;
   const user = found && (await loadUser(env, found.data.id));
   if (!user || user.banned) return json({ error: "Not found" }, 404);
-  return json({ name: user.name, artists: await artistsOf(env, url.href, user.id) });
+
+  const [names, rows, profiles] = await Promise.all([
+    artistsOf(env, url.href, user.id),
+    liveRows(env, url.href),
+    loadProfiles(env).catch(() => ({})),
+  ]);
+  return json({
+    name: user.name,
+    artists: names.map((artist) => {
+      const profile = profiles[lower(artist)] || {};
+      const genres = String((rows.get(lower(artist)) || [])[1] || "");
+      return {
+        name: artist,
+        pic: profile.pic || profile.img || "",
+        genres: genres
+          .split(",")
+          .map((g) => g.trim())
+          .filter(Boolean),
+      };
+    }),
+  });
 }
 
 /* ---- The Accounts tab ---- */
@@ -584,10 +736,28 @@ const listing = (user) => ({
   created: String(user.created),
   logins: user.logins.map((login) => PROVIDERS[login.p].label).join(", "),
   banned: user.banned ? "1" : "",
+  invited: user.invited ? "1" : "",
 });
 
+// the ones still waiting to be used; old ones are thrown away
+async function listInvites(env) {
+  const page = await env.ASSET_STORE.list({ prefix: INVITES, include: ["customMetadata"] });
+  const until = (obj) => Number((obj.customMetadata || {}).until) || 0;
+  const old = page.objects.filter((obj) => until(obj) <= Date.now()).map((obj) => obj.key);
+  await removeAll(env, old);
+  return page.objects
+    .filter((obj) => until(obj) > Date.now())
+    .map((obj) => ({ id: obj.key.slice(INVITES.length, -5), until: until(obj) }))
+    .sort((a, b) => b.until - a.until);
+}
+
 async function describe(env) {
-  const [owners, open] = await Promise.all([loadOwners(env), isOpen(env, true)]);
+  const [owners, open, claims, invites] = await Promise.all([
+    loadOwners(env),
+    isOpen(env, true),
+    loadClaims(env),
+    listInvites(env),
+  ]);
   const users = [];
   let cursor;
   do {
@@ -601,6 +771,7 @@ async function describe(env) {
         created: Number(info.created) || 0,
         logins: info.logins || "",
         banned: info.banned === "1",
+        invited: info.invited === "1",
         artists: Object.values(owners)
           .filter((owner) => owner.id === id)
           .map((owner) => owner.name)
@@ -610,8 +781,20 @@ async function describe(env) {
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor && users.length < 20000);
   users.sort((a, b) => b.created - a.created);
+  const nameOf = (id) => (users.find((user) => user.id === id) || {}).name || "";
   return {
     open,
+    invites,
+    claims: Object.entries(claims)
+      .map(([key, ask]) => ({
+        key,
+        artist: ask.artist,
+        at: ask.at,
+        user: nameOf(ask.id),
+        now: nameOf((owners[lower(ask.artist)] || {}).id),
+      }))
+      .filter((ask) => ask.user)
+      .sort((a, b) => a.at - b.at),
     ready: available(env).map((p) => PROVIDERS[p].label),
     users,
   };
@@ -625,6 +808,42 @@ export async function adminAccounts(route, request, env) {
 
   if (route === "accounts/open") {
     await write(env, SETTINGS, { open: body.open === true });
+    return json(await describe(env));
+  }
+
+  if (route === "accounts/invite") {
+    if ((await listInvites(env)).length >= 100)
+      return json({ error: "Delete some unused links first." }, 400);
+    const code = random();
+    const until = Date.now() + INVITE;
+    await write(
+      env,
+      await inviteKey(code),
+      { until },
+      { customMetadata: { until: String(until) } }
+    );
+    return json({
+      ...(await describe(env)),
+      link: new URL(request.url).origin + "/join/" + code,
+      made: (await inviteKey(code)).slice(INVITES.length, -5),
+    });
+  }
+  if (route === "accounts/uninvite") {
+    if (/^[\w-]{43}$/.test(body.id || ""))
+      await env.ASSET_STORE.delete(INVITES + body.id + ".json");
+    return json(await describe(env));
+  }
+  if (route === "accounts/claim") {
+    const ask = (await loadClaims(env))[body.key];
+    if (!ask) return json({ error: "That request is gone." }, 404);
+    if (body.ok === true) {
+      const row = (await liveRows(env, request.url)).get(lower(ask.artist));
+      const asker = await loadUser(env, ask.id);
+      if (!row) return json({ error: "That artist isn't in the index." }, 404);
+      if (!asker || asker.banned) return json({ error: "That account is gone or banned." }, 400);
+      await setOwner(env, row[0], ask.id);
+    }
+    await dropClaim(env, body.key);
     return json(await describe(env));
   }
 

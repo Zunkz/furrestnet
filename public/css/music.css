@@ -4929,3 +4929,225 @@ button.mx-takedown {
 .acct-small button:hover {
   color: #fff;
 }
+
+/* ---- Profile pages (/user/<name>) ---- */
+
+.on-profile #radio,
+#music.usr-on > :not(.usr-page) {
+  display: none;
+}
+.usr-page {
+  box-sizing: border-box;
+  position: relative;
+  padding: 4px;
+  margin-top: clamp(96px, 14vh, 140px);
+  margin-bottom: 40px;
+  background: rgba(var(--tc-panel), 0.94);
+  box-shadow: 0 0 0 3px rgba(var(--tc-edge), 0.6);
+  text-align: left;
+}
+.usr-cover {
+  position: relative;
+  height: clamp(130px, 22vw, 260px);
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    rgb(var(--tc-accent)),
+    rgb(var(--tc-accent2)) 55%,
+    rgb(var(--tc-cyan))
+  );
+}
+.usr-cover img {
+  position: absolute;
+  inset: -15%;
+  width: 130%;
+  height: 130%;
+  object-fit: cover;
+  filter: blur(28px) saturate(1.3);
+}
+.usr-cover::after {
+  content: "";
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(transparent, rgba(var(--tc-panel), 0.94));
+}
+.usr-body {
+  padding: 0 clamp(16px, 3vw, 32px) 32px;
+}
+.usr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 24px;
+  min-height: 76px;
+}
+.usr-icon {
+  flex: none;
+  width: 150px;
+  height: 150px;
+  margin-top: -84px;
+  box-sizing: border-box;
+  border: 4px solid rgb(var(--tc-hi));
+  background: rgb(var(--tc-surface));
+  transform: rotate(-2deg);
+  position: relative;
+  z-index: 1;
+}
+.usr-icon img,
+.usr-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.usr-nopic svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: rgba(var(--tc-soft), 0.55);
+}
+.usr-title {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.usr-page h1,
+.usr-page h2,
+.usr-open strong {
+  margin: 0;
+  font-family: "Digitalt", "Figtree", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.usr-page h1 {
+  font-size: clamp(34px, 5.5vw, 60px);
+  line-height: 1;
+}
+.usr-page h2 {
+  margin: 34px 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 3px solid rgba(var(--tc-edge), 0.6);
+  font-size: 26px;
+  line-height: 1;
+}
+.usr-count {
+  display: inline-block;
+  margin-top: 8px;
+  color: rgb(var(--tc-soft));
+}
+.usr-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.usr-page .qbtn {
+  min-height: 46px;
+  padding: 0 18px;
+}
+.usr-grid,
+.usr-events {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+}
+.usr-events {
+  --pf-dark: rgba(var(--tc-night), 0.6);
+}
+.usr-artist {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 12px;
+  background: rgba(var(--tc-night), 0.45);
+  border: 3px solid rgba(var(--tc-edge), 0.35);
+  transform: rotate(0.25deg);
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+.usr-artist:nth-child(even) {
+  transform: rotate(-0.25deg);
+}
+.usr-artist:is(:hover, :focus-within) {
+  border-color: rgb(var(--tc-hi));
+  transform: translateY(-2px);
+}
+.usr-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  color: #fff;
+  text-decoration: none;
+  outline: none;
+}
+.usr-pic {
+  flex: none;
+  width: 92px;
+  height: 92px;
+  background: rgb(var(--tc-surface));
+}
+.usr-text {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  padding: 10px 0;
+}
+.usr-open strong {
+  font-size: 20px;
+  line-height: 1.05;
+}
+.usr-artist .qbtn {
+  flex: none;
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+.usr-none {
+  margin: 0;
+  padding: 34px 0 4px;
+  text-align: center;
+}
+.usr-loading > * {
+  opacity: 0.5;
+}
+
+@media (max-width: 640px) {
+  .usr-page {
+    width: calc(100% - 24px);
+    margin-top: 100px;
+  }
+  .usr-icon {
+    width: 104px;
+    height: 104px;
+    margin-top: -56px;
+  }
+  .usr-tools {
+    width: 100%;
+  }
+  .usr-tools .qbtn {
+    flex: 1 1 120px;
+    padding: 0 10px;
+  }
+}
+
+/* your own button at the bottom of an artist's card */
+.mx-manage {
+  display: flex;
+  justify-content: flex-end;
+}
+.mx-manage:empty {
+  display: none;
+}
+.mx-manage .qbtn {
+  min-height: 42px;
+  padding: 0 18px;
+  font-size: 16px;
+}
+.mx-manage .qbtn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

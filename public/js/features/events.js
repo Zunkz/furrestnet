@@ -2587,6 +2587,8 @@
               : event.place;
 
           return {
+            num: event.num,
+            start: event.start,
             row: function (parent) {
               var link = el("a", "", parent);
               link.className = "mx-ev";

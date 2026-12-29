@@ -1137,6 +1137,15 @@
       sync();
     }
     name.focus({ preventScroll: true });
+
+    // Only the music page has the artist list already. Without it the form can't tell
+    // that an artist exists, so fetch it and look again.
+    if (!window.FM_ARTISTS && window.__loadArtists) {
+      var form = popup;
+      window.__loadArtists(function () {
+        if (popup === form && name.value) sync();
+      }, true);
+    }
   }
 
   window.addEventListener("popstate", function () {

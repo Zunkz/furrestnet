@@ -1,4 +1,4 @@
-// Signing in, your own account, and other people's profiles (/user/<name>).
+// Signing in, your own account, and the profile pages (/user/<name>).
 // The server puts data-login on the page for visitors who can use it; without it none of this runs.
 (function () {
   var offered = document.documentElement.getAttribute("data-login");
@@ -7,7 +7,7 @@
     var rest = location.search.replace(/([?&])account=\w+&?/, "$1").replace(/[?&]$/, "");
     history.replaceState(history.state, "", location.pathname + rest + location.hash);
   }
-  if (!offered) return;
+  if (!offered && !state) return;
 
   var NAMES = { discord: "Discord", google: "Google" };
   var HINT = "furrest-account"; // "1" while signed in. Never the name: others may use this browser
@@ -16,6 +16,8 @@
     banned: "This account is banned.",
     wait: "Too many tries. Wait a few minutes.",
     used: "That login already has an account.",
+    closed: "Accounts are closed right now.",
+    invite: "This link was already used or has expired.",
   };
   var pop = null;
   var done = null;
@@ -35,7 +37,10 @@
     }
   }
 
+  var asked = null; // your account, asked for once an artist card is opened
+
   function hint(on) {
+    asked = null;
     try {
       if (on) localStorage.setItem(HINT, "1");
       else localStorage.removeItem(HINT);
@@ -141,7 +146,7 @@
     if (row.firstChild) box.appendChild(row);
   }
 
-  function artists(box, names, mine) {
+  function artists(box, names) {
     if (!names.length) return;
     var list = el("div", "acct-artists");
     names.forEach(function (name) {
@@ -149,7 +154,7 @@
       var link = el("a", "", name);
       link.href = "/artist/" + encodeURIComponent(name);
       row.appendChild(link);
-      if (mine && window.__changeArtist) {
+      if (window.__changeArtist) {
         row.appendChild(
           button("Edit", false, function () {
             close();
@@ -162,7 +167,7 @@
       }
       list.appendChild(row);
     });
-    box.appendChild(el("h3", "", mine ? "Your artists" : "Artists"));
+    box.appendChild(el("h3", "", "Your artists"));
     box.appendChild(list);
   }
 
@@ -170,7 +175,7 @@
 
   function showOut(problem) {
     hint(false);
-    var box = card("Log in");
+    var box = card(state && state[1] === "join" ? "Create account" : "Log in");
     logins(box, [], "");
     if (problem) message(box, problem);
   }
@@ -218,7 +223,7 @@
   function showMe(me) {
     hint(true);
     var box = card(me.name);
-    artists(box, me.artists, true);
+    artists(box, me.artists);
 
     var row = el("div", "acct-row");
     row.appendChild(
@@ -294,25 +299,220 @@
     );
   }
 
-  /* ---- Someone's profile ---- */
+  /* ---- Profile pages: /user/<name> ---- */
+
+  var music = document.getElementById("music");
+  var page = null;
+
+  function userName() {
+    var match = /^\/user\/([\w-]+)\/?$/.exec(location.pathname);
+    return match ? match[1] : "";
+  }
+
+  // an artist's picture, or the grey stand-in the artist cards have
+  function picture(cls, src) {
+    var box = el("div", cls);
+    if (!src) {
+      box.classList.add("usr-nopic");
+      box.innerHTML =
+        '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z"/></svg>';
+      return box;
+    }
+    var img = new Image();
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.decoding = "async";
+    img.src = src;
+    box.appendChild(img);
+    return box;
+  }
+
+  function artistCard(artist, mine) {
+    var box = el("div", "usr-artist");
+    var open = el("a", "usr-open");
+    var text = el("span", "usr-text");
+    var genres = el("span", "mx-genres");
+
+    open.href = "/artist/" + encodeURIComponent(artist.name);
+    open.addEventListener("click", function (e) {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (window.__openArtist && window.__openArtist(artist.name)) e.preventDefault();
+    });
+    open.appendChild(picture("usr-pic", artist.pic));
+    text.appendChild(el("strong", "", artist.name));
+    artist.genres.slice(0, 3).forEach(function (genre) {
+      genres.appendChild(el("span", "", genre));
+    });
+    if (artist.genres.length) text.appendChild(genres);
+    open.appendChild(text);
+    box.appendChild(open);
+    if (mine) {
+      box.appendChild(
+        button("Edit", false, function () {
+          window.__changeArtist(artist.name);
+        })
+      );
+    }
+    return box;
+  }
+
+  // the coming shows of all their artists, each one once
+  function events(names, box) {
+    if (!window.__artistEvents) return;
+    Promise.all(names.map(window.__artistEvents)).then(
+      function (lists) {
+        var seen = {};
+        var rows = [].concat.apply([], lists).filter(function (event) {
+          if (seen[event.num]) return false;
+          return (seen[event.num] = true);
+        });
+        rows.sort(function (a, b) {
+          return a.start - b.start;
+        });
+        if (!rows.length || !page || !page.contains(box)) return;
+        box.appendChild(el("h2", "", "Upcoming events"));
+        var list = el("div", "usr-events");
+        box.appendChild(list);
+        rows.slice(0, 12).forEach(function (event) {
+          event.row(list);
+        });
+      },
+      function () {}
+    );
+  }
+
+  function drawUser(user, mine) {
+    page.innerHTML = "";
+    var first = user.artists.filter(function (artist) {
+      return artist.pic;
+    })[0];
+    var cover = picture("usr-cover", first && first.pic);
+    if (!first) cover.innerHTML = "";
+    page.appendChild(cover);
+
+    var body = el("div", "usr-body");
+    var head = el("div", "usr-head");
+    var title = el("div", "usr-title");
+    var tools = el("div", "usr-tools");
+    head.appendChild(picture("usr-icon", first && first.pic));
+    title.appendChild(el("h1", "", user.name));
+    if (user.artists.length) {
+      title.appendChild(
+        el(
+          "span",
+          "usr-count",
+          user.artists.length + (user.artists.length === 1 ? " artist" : " artists")
+        )
+      );
+    }
+    head.appendChild(title);
+
+    if (mine) {
+      tools.appendChild(
+        button("Request artist", true, function () {
+          location.href = "/music/index/request/";
+        })
+      );
+      tools.appendChild(
+        button("Account", false, function () {
+          show();
+        })
+      );
+    }
+    var share = button("Copy link", false, function () {
+      navigator.clipboard.writeText(location.origin + "/user/" + user.name).then(
+        function () {
+          share.textContent = "Copied!";
+          setTimeout(function () {
+            share.textContent = "Copy link";
+          }, 1800);
+        },
+        function () {}
+      );
+    });
+    tools.appendChild(share);
+    head.appendChild(tools);
+    body.appendChild(head);
+
+    if (user.artists.length) {
+      var grid = el("div", "usr-grid");
+      user.artists.forEach(function (artist) {
+        grid.appendChild(artistCard(artist, mine));
+      });
+      body.appendChild(el("h2", "", "Artists"));
+      body.appendChild(grid);
+    } else body.appendChild(el("p", "usr-none", "No artists yet."));
+
+    var shows = el("div");
+    body.appendChild(shows);
+    page.appendChild(body);
+    events(
+      user.artists.map(function (artist) {
+        return artist.name;
+      }),
+      shows
+    );
+  }
 
   function showUser(name) {
-    // closing leads to the page below it
-    history.replaceState(null, "", "/music/index/");
-    card(name);
-    api("user?name=" + encodeURIComponent(name)).then(
-      function (user) {
-        if (!pop) return;
-        artists(card(user.name), user.artists, false);
-        history.replaceState(history.state, "", "/user/" + user.name);
+    page = el("div", "wrap usr-page usr-loading");
+    page.setAttribute("aria-busy", "true");
+    page.innerHTML =
+      '<div class="usr-cover"></div><div class="usr-body"><div class="usr-head"><div class="usr-icon"></div></div></div>';
+    music.appendChild(page);
+    music.classList.add("usr-on");
+    document.documentElement.classList.add("on-profile");
+    window.scrollTo(0, 0);
+
+    // is it your own? Only asked when this browser is signed in
+    var me = hinted()
+      ? api("account").catch(function () {
+          return {};
+        })
+      : Promise.resolve({});
+    Promise.all([api("user?name=" + encodeURIComponent(name)), me]).then(
+      function (got) {
+        if (!page) return;
+        page.classList.remove("usr-loading");
+        page.removeAttribute("aria-busy");
+        drawUser(got[0], !!got[1].name && got[1].name === got[0].name);
+        window.__profileName = got[0].name;
+        if (window.__pageTitle && userName()) window.__pageTitle(got[0].name);
       },
       function (err) {
-        if (pop) message(pop, err.status === 404 ? "This account doesn't exist." : err.message);
+        if (!page) return;
+        page.classList.remove("usr-loading");
+        page.innerHTML = "";
+        page.appendChild(
+          el("p", "usr-none", err.status === 404 ? "This account doesn't exist." : err.message)
+        );
       }
     );
   }
 
+  // an artist's card opens over the profile, anything else leaves it
+  window.addEventListener("hashchange", function () {
+    var name = userName();
+    if (page && !name && !/^\/artist\//.test(location.pathname)) {
+      page.remove();
+      page = null;
+      music.classList.remove("usr-on");
+      document.documentElement.classList.remove("on-profile");
+      window.__profileName = "";
+      window.__mxHome = "";
+    } else if (!page && name) showUser(name);
+  });
+  window.addEventListener("popstate", function () {
+    window.dispatchEvent(new Event("hashchange"));
+  });
+
   /* ---- The menu ---- */
+
+  // someone who can't log in, back with an error: only that is shown
+  if (!offered) {
+    if (ERRORS[state[1]]) message(card("Log in"), ERRORS[state[1]]);
+    return;
+  }
 
   var label = el("a", "navlink nav-acct", hinted() ? "Account" : "Log in");
   label.href = "#";
@@ -327,7 +527,49 @@
   document.getElementById("pill").appendChild(label);
   window.dispatchEvent(new Event("resize"));
 
-  var user = /^\/user\/([\w-]+)\/?$/.exec(location.pathname);
+  if (userName()) showUser(userName());
   if (state) show(ERRORS[state[1]]);
-  else if (user) showUser(user[1]);
+
+  /* ---- "Manage" on an artist's card ---- */
+
+  // music.js calls this when a card opens; "box" is an empty spot at the bottom of it
+  window.__manageArtist = function (name, box) {
+    box.innerHTML = "";
+    if (!hinted()) return;
+    asked = asked || api("account");
+    asked.then(
+      function (me) {
+        if (!me.name || box.dataset.for !== name) return;
+        var has = function (list) {
+          return (list || []).indexOf(name) > -1;
+        };
+        var btn = button(has(me.artists) ? "Edit" : "Manage", false, function () {
+          if (has(me.artists)) return window.__changeArtist(name);
+          btn.disabled = true;
+          api("account/claim", { artist: name }).then(
+            function () {
+              me.asked.push(name);
+              btn.textContent = "Requested";
+            },
+            function (err) {
+              btn.disabled = false;
+              btn.textContent = err.message;
+            }
+          );
+        });
+        if (has(me.asked) && !has(me.artists)) {
+          btn.textContent = "Requested";
+          btn.disabled = true;
+        }
+        box._add(btn);
+      },
+      function () {
+        asked = null;
+      }
+    );
+  };
+
+  // a card that was open before this file had loaded
+  var early = document.querySelector(".mx-manage[data-for]");
+  if (early) window.__manageArtist(early.dataset.for, early);
 })();
