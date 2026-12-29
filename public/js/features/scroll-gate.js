@@ -539,8 +539,7 @@
   function canDown(target) {
     var pill = document.getElementById("pill");
     // a single event's page and the request page stay put
-    if (/\/events\/\d+\/?$/i.test(location.pathname)) return false;
-    if (/^#request/.test(location.hash)) return false;
+    if (/\/events\/(\d+|request)\/?$/i.test(location.pathname)) return false;
 
     if (
       busy ||

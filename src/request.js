@@ -1,4 +1,4 @@
-const MAX = { name: 64, text: 1800, links: 8, title: 80 };
+const MAX = { name: 64, text: 1800, links: 8, title: 80, body: 8 * 1024 };
 // Song requests from the Radio page (POST /api/request). They wait in the admin queue.
 
 // One of the song link boxes -> { url } on the right site, or { error }
@@ -21,6 +21,7 @@ function songLink(link, allowed, name) {
 import { queueTrack } from "./submissions.js";
 import { ytmLink } from "./profiles.js";
 import { blockChecker, blockMessage } from "./blocklist.js";
+import { sameSite, tooManyTries, tooManySends } from "./forms.js";
 
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), {
@@ -242,28 +243,22 @@ export async function parseTrack(text) {
   };
 }
 
-export async function onRequestPost({ request, env }) {
-  const origin = request.headers.get("origin");
-  if (origin) {
-    const own = new URL(request.url).host;
-    const extra = String(env.ALLOWED_ORIGINS || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    let ok = false;
-    try {
-      const originHost = new URL(origin).host;
-      ok = originHost === own || extra.includes(origin) || extra.includes(originHost);
-    } catch (_) {}
-    if (!ok) return json({ ok: false, error: "Not allowed." }, 403);
-  }
+export async function onRequestPost({ request, env, isAdmin }) {
+  if (!sameSite(request, env)) return json({ ok: false, error: "Not allowed." }, 403);
 
   if (!/application\/json/i.test(request.headers.get("content-type") || ""))
     return json({ ok: false, error: "Bad request." }, 415);
+  if (Number(request.headers.get("content-length") || 0) > MAX.body)
+    return json({ ok: false, error: "That's too much text." }, 413);
+
+  const flood = await tooManyTries(request, env, "request", isAdmin);
+  if (flood) return json({ ok: false, error: flood }, 429);
 
   let body;
   try {
-    body = await request.json();
+    const text = await request.text();
+    if (text.length > MAX.body) return json({ ok: false, error: "That's too much text." }, 413);
+    body = JSON.parse(text);
   } catch (_) {
     return json({ ok: false, error: "Bad request." }, 400);
   }
@@ -300,6 +295,10 @@ export async function onRequestPost({ request, env }) {
     const hit = (await blockChecker(env))(name);
     if (hit) return json({ ok: false, error: blockMessage(hit) }, 403);
   } catch (_) {}
+
+  const limit = await tooManySends(request, env, "request", isAdmin);
+  if (limit) return json({ ok: false, error: limit }, 429);
+
   let info;
   try {
     info = await parseTrack([youtube.url, spotify.url, tidal.url].filter(Boolean).join("\n"));

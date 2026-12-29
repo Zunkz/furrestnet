@@ -7,6 +7,7 @@
 // Images go to takedown-proofs/<id>.<ext>: PNG, JPEG, WebP or GIF, checked by their first bytes.
 
 import { sanitizeImage } from "./sanitize.js";
+import { sameSite, tooManyTries, tooManySends } from "./forms.js";
 
 const KEY = "takedowns.json";
 const PROOF_DIR = "takedown-proofs/";
@@ -74,28 +75,18 @@ async function mutateQueue(env, fn) {
 
 /* ---- Public: POST /api/takedown ---- */
 
-export async function onTakedownPost({ request, env }) {
+export async function onTakedownPost({ request, env, isAdmin }) {
   if (!env.ASSET_STORE) return fail("Takedown requests aren't set up yet.", 500);
 
-  const origin = request.headers.get("origin");
-  if (origin) {
-    const own = new URL(request.url).host;
-    const extra = String(env.ALLOWED_ORIGINS || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    let ok = false;
-    try {
-      const originHost = new URL(origin).host;
-      ok = originHost === own || extra.includes(origin) || extra.includes(originHost);
-    } catch (_) {}
-    if (!ok) return fail("Not allowed.", 403);
-  }
+  if (!sameSite(request, env)) return fail("Not allowed.", 403);
 
   if (!/multipart\/form-data/i.test(request.headers.get("content-type") || ""))
     return fail("Bad request.", 415);
   if (Number(request.headers.get("content-length") || 0) > MAX_BODY)
     return fail("That image is too big (4 MB max).", 413);
+
+  const flood = await tooManyTries(request, env, "takedown", isAdmin);
+  if (flood) return fail(flood, 429);
 
   let form;
   try {
@@ -122,6 +113,9 @@ export async function onTakedownPost({ request, env }) {
     bytes = pic.bytes;
     ext = pic.ext;
   }
+
+  const limit = await tooManySends(request, env, "takedown", isAdmin);
+  if (limit) return fail(limit, 429);
 
   const id = Date.now() + "-" + Math.random().toString(36).slice(2, 6).padEnd(4, "0");
   let proofKey = "";

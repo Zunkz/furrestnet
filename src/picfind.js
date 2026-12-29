@@ -5,6 +5,7 @@
 // Bluesky has a public API; for the others we read the page's og:image. Nothing is saved here.
 import { userLink, cleanSocial, cleanWebsite } from "./artists.js";
 import { spotifyArtistImage } from "./lookup.js";
+import { sameSite, tooManyTries } from "./forms.js";
 
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
@@ -191,21 +192,8 @@ async function tooSoon(request) {
   return false;
 }
 
-export async function onPublicPicfind({ request, env }) {
-  const origin = request.headers.get("origin");
-  if (origin) {
-    const own = new URL(request.url).host;
-    const extra = String(env.ALLOWED_ORIGINS || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    let ok = false;
-    try {
-      const originHost = new URL(origin).host;
-      ok = originHost === own || extra.includes(origin) || extra.includes(originHost);
-    } catch (_) {}
-    if (!ok) return json({ error: "Not allowed." }, 403);
-  }
+export async function onPublicPicfind({ request, env, isAdmin }) {
+  if (!sameSite(request, env)) return json({ error: "Not allowed." }, 403);
 
   if (!/application\/json/i.test(request.headers.get("content-type") || ""))
     return json({ error: "Bad request." }, 415);
@@ -223,6 +211,10 @@ export async function onPublicPicfind({ request, env }) {
 
   if (!body || typeof body !== "object") return json({ error: "Bad request." }, 400);
   if (await tooSoon(request)) return json({ error: "Please wait a moment and try again." }, 429);
+
+  // the wait above is only a few seconds and per location
+  const flood = await tooManyTries(request, env, "picfind", isAdmin);
+  if (flood) return json({ error: flood }, 429);
 
   const links = {};
   for (const source of PIC_SOURCES)

@@ -11,6 +11,7 @@ import { blockChecker, blockMessage } from "./blocklist.js";
 import { songLink, ytmLink, getProfile, saveProfiles, loadProfiles } from "./profiles.js";
 import { songTitle } from "./songtitle.js";
 import { spotifyItem } from "./lookup.js";
+import { sameSite, tooManyTries, tooManySends } from "./forms.js";
 import {
   cleanRow,
   PLATS,
@@ -52,6 +53,7 @@ function withHidden(row) {
 const MAX_TRACK_LINKS = 4; // the "Song/Album" slots on the request form
 const KEY = "submissions.json";
 const MAX_PENDING = 100;
+const MAX_PLACEHOLDERS = 50; // events leave room for real submissions
 const MAX_TRACKS = 200;
 const MAX_BODY = 8 * 1024;
 const lower = (s) => String(s).toLowerCase();
@@ -133,28 +135,18 @@ function fail(error, status) {
   return json({ ok: false, error }, status);
 }
 
-export async function onSubmitPost({ request, env }) {
+export async function onSubmitPost({ request, env, isAdmin }) {
   if (!env.ASSET_STORE) return fail("Submissions aren't set up yet.", 500);
 
-  const origin = request.headers.get("origin");
-  if (origin) {
-    const own = new URL(request.url).host;
-    const extra = String(env.ALLOWED_ORIGINS || "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    let ok = false;
-    try {
-      const originHost = new URL(origin).host;
-      ok = originHost === own || extra.includes(origin) || extra.includes(originHost);
-    } catch (_) {}
-    if (!ok) return fail("Not allowed.", 403);
-  }
+  if (!sameSite(request, env)) return fail("Not allowed.", 403);
 
   if (!/application\/json/i.test(request.headers.get("content-type") || ""))
     return fail("Bad request.", 415);
   if (Number(request.headers.get("content-length") || 0) > MAX_BODY)
     return fail("That's too much text.", 413);
+
+  const flood = await tooManyTries(request, env, "submit", isAdmin);
+  if (flood) return fail(flood, 429);
 
   let body;
   try {
@@ -357,8 +349,9 @@ export async function onSubmitPost({ request, env }) {
   if (pic) entry.pic = pic;
 
   let result;
+  let limit = null;
   try {
-    result = await mutateQueue(env, (items) => {
+    result = await mutateQueue(env, async (items) => {
       if (existing) {
         // the same links may already be waiting from someone else
         const pairs = (row, cleared) =>
@@ -392,6 +385,11 @@ export async function onSubmitPost({ request, env }) {
           error: "We have a lot of submissions waiting right now. Please try again later.",
           status: 503,
         };
+
+      // counted once, even if the save has to be tried again
+      if (limit === null) limit = await tooManySends(request, env, "submit", isAdmin);
+      if (limit) return { error: limit, status: 429 };
+
       // a real submission takes the place of a name-only request from an event
       return {
         items: [...items.filter((s) => !(s.placeholder && lower(s.row[0]) === lower(name))), entry],
@@ -413,7 +411,13 @@ export async function queuePlaceholders(env, names, eventTitle) {
   try {
     await mutateQueue(env, (items) => {
       const have = new Set(items.filter((s) => s.row && !s.update).map((s) => lower(s.row[0])));
-      const room = Math.max(0, MAX_PENDING - items.filter((s) => s.row).length);
+      const room = Math.max(
+        0,
+        Math.min(
+          MAX_PENDING - items.filter((s) => s.row).length,
+          MAX_PLACEHOLDERS - items.filter((s) => s.placeholder).length
+        )
+      );
       const fresh = rows
         .filter((r) => !have.has(lower(r[0])))
         .slice(0, room)

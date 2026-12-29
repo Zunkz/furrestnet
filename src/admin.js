@@ -58,9 +58,12 @@ import {
 import { describeBanners, bannerData, putBanner, proxyPic } from "./banners.js";
 import { findPictures } from "./picfind.js";
 import { listFiles, serveFile, deleteFiles } from "./files.js";
+import { take, clear, waitText } from "./guard.js";
+import { listBackup, readBackupFile, checkBackup, restoreFile, finishRestore } from "./backup.js";
 
 const COOKIE = "furrest_admin";
 const SESSION_SECONDS = 12 * 3600;
+const LOGIN_TRIES = { max: 8, minutes: 15 };
 const PREFIX = "o/"; // R2 key = o/<path>, e.g. o/assets/icons/favicon.png
 const IMG = ["png", "jpg", "webp", "gif", "svg"];
 const MB = 1024 * 1024;
@@ -347,6 +350,14 @@ function sniff(bytes) {
 
 const BAD_SVG = /<script|<foreignObject|\son[a-z]+\s*=|javascript:|<iframe|<embed|<object/i;
 
+// the type of an uploaded file, or null when it isn't one of "kinds" or has scripts in it
+function typeOf(bytes, kinds) {
+  const kind = sniff(bytes);
+  if (!kind || !kinds.includes(kind)) return null;
+  if (kind === "svg" && BAD_SVG.test(new TextDecoder().decode(bytes))) return null;
+  return MIME[kind];
+}
+
 function describe(asset, swapped) {
   const override = swapped.get(asset.path);
   return {
@@ -473,17 +484,31 @@ export async function handleAdmin(request, env) {
     return json({ error: "Admin isn't set up yet: " + missing.join(", ") + " missing." }, 503);
 
   if (route === "login" && request.method === "POST") {
-    let body = {};
+    if (Number(request.headers.get("content-length") || 0) > 4096)
+      return json({ error: "Bad request" }, 413);
+
+    // counted before the check, so guesses sent all at once can't slip through
+    const tries = await take(env, request, "login", LOGIN_TRIES);
+    if (!tries.ok)
+      return json(
+        { error: `Too many tries. Wait ${waitText(tries.wait)}.`, retryAfter: tries.wait },
+        429,
+        { "retry-after": String(tries.wait) }
+      );
+
+    let body = null;
     try {
       body = await request.json();
     } catch (_) {}
     const ok =
+      body &&
       typeof body.password === "string" &&
       same(await sha(body.password), await sha(String(env.ADMIN_PASSWORD)));
     if (!ok) {
       await sleep(700);
       return json({ error: "Wrong password" }, 401);
     }
+    await clear(env, request, "login");
     return json({ ok: true }, 200, {
       "set-cookie": cookie(await makeToken(env), SESSION_SECONDS, url.protocol === "https:"),
     });
@@ -941,6 +966,24 @@ export async function handleAdmin(request, env) {
     if (result.error) return json({ error: result.error }, result.status || 400);
     await overrides(env, true);
     return json(result);
+  }
+
+  // backup and restore of the whole bucket, see backup.js
+  if (route === "backup" && request.method === "GET")
+    return json(await listBackup(env, url.searchParams.get("cursor")));
+  if (route === "backup/file" && request.method === "GET")
+    return readBackupFile(env, url.searchParams.get("key"));
+  if (route === "backup/file" && request.method === "PUT")
+    return restoreFile(request, env, { assets: BY_PATH, typeOf });
+  if ((route === "backup/check" || route === "backup/done") && request.method === "POST") {
+    let body = null;
+    try {
+      body = await request.json();
+    } catch (_) {}
+    if (route === "backup/check") return checkBackup(body, BY_PATH);
+    const result = await finishRestore(env, body, whoFrom(request));
+    await overrides(env, true);
+    return result;
   }
 
   // Theme tab, see theme.js

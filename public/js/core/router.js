@@ -64,7 +64,7 @@ window.TA = function (key, fallback, values) {
 
   if (
     parts.length > 3 &&
-    /^\d+$/.test(parts[parts.length - 1]) &&
+    /^(\d+|request)$/i.test(parts[parts.length - 1]) &&
     parts[parts.length - 2].toLowerCase() === "events" &&
     parts[parts.length - 3].toLowerCase() === "music"
   ) {
@@ -98,7 +98,7 @@ window.TA = function (key, fallback, values) {
     if (/^artist\/[^\/]+$/i.test(path)) return "music";
     if (path === "music" || path === "music/request") return "radio";
     if (path === "music/index" || path === "music/index/request") return "music";
-    if (/^music\/events(\/\d+)?$/.test(path)) return "events";
+    if (/^music\/events(\/(\d+|request))?$/.test(path)) return "events";
     return path === "rules" ? path : "home";
   }
 
@@ -130,6 +130,33 @@ window.TA = function (key, fallback, values) {
     window.dispatchEvent(new Event("hashchange"));
     countView(view);
   }
+
+  /* ---- Page title ---- */
+
+  // The server sends the first page's title and address (src/sitemap.js), this follows from there.
+  // "name" is the open artist or event.
+  window.__pageTitle = function (name) {
+    var view = route();
+    var pages = {
+      home: ["", ""],
+      radio: ["Furry Radio", "music/"],
+      rules: ["Community Rules", "rules/"],
+      events: ["Furry Music Events", "music/events/"],
+      music: ["Furry Artist Index", "music/index/"],
+    };
+    var site = document.querySelector('meta[property="og:site_name"]');
+    var link = document.querySelector('link[rel="canonical"]');
+    var own = name || pages[view][0];
+    document.title = (own ? own + " | " : "") + ((site && site.content) || "The Furrest");
+    if (link) {
+      link.href = "https://furrest.net" + (name ? location.pathname : base + pages[view][1]);
+    }
+  };
+
+  // before the pages hear about it, so an open event can put its own name in
+  window.addEventListener("hashchange", function () {
+    window.__pageTitle("");
+  });
 
   /* ---- Popups and the back button ---- */
 

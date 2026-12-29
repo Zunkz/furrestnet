@@ -15,6 +15,7 @@ import { liveRows } from "./artists.js";
 import { blockChecker, blockMessage } from "./blocklist.js";
 import { queuePlaceholders } from "./submissions.js";
 import { dropBanner } from "./banners.js";
+import { sameSite, tooManyTries, tooManySends } from "./forms.js";
 
 const KEY = "events.json";
 const MAX_PENDING = 100;
@@ -233,7 +234,7 @@ async function mutate(env, fn) {
   return { error: "Busy. Try again.", status: 503 };
 }
 
-export async function onEvents(request, env) {
+export async function onEvents(request, env, isAdmin) {
   if (!env.ASSET_STORE) return json({ error: "Events aren't set up yet." }, 500);
   if (request.method === "GET") {
     const { data } = await read(env);
@@ -241,14 +242,14 @@ export async function onEvents(request, env) {
   }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
-  const origin = request.headers.get("origin");
-  const allowed = String(env.ALLOWED_ORIGINS || "")
-    .split(",")
-    .map((s) => s.trim());
-  if (origin && origin !== new URL(request.url).origin && !allowed.includes(origin))
-    return json({ error: "Not allowed." }, 403);
+  if (!sameSite(request, env)) return json({ error: "Not allowed." }, 403);
+  if (!/application\/json/i.test(request.headers.get("content-type") || ""))
+    return json({ error: "Bad request." }, 415);
   if (Number(request.headers.get("content-length") || 0) > BODY_MAX)
     return json({ error: "Too long." }, 413);
+
+  const flood = await tooManyTries(request, env, "event", isAdmin);
+  if (flood) return json({ error: flood }, 429);
 
   const text = await request.text();
   if (text.length > BODY_MAX) return json({ error: "Too long." }, 413);
@@ -339,6 +340,9 @@ export async function onEvents(request, env) {
   const icon = body.icon ? readImage(body.icon) : null;
   if (body.icon && !icon)
     return json({ error: "That icon can't be used. Pick a JPG, PNG or WebP image." }, 400);
+
+  const limit = await tooManySends(request, env, "event", isAdmin);
+  if (limit) return json({ error: limit }, 429);
 
   for (const [kind, img] of [
     ["banner", banner],

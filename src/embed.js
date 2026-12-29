@@ -3,11 +3,12 @@
 //   - an event link (/music/events/<number>) shows the event's card or banner
 //   - everything else shows the site's own image (assets/icons/embed.png)
 // Tags already in the page are replaced. If anything goes wrong the page is served as it was.
-import { liveRows } from "./artists.js";
+import { liveRows, loadArtists } from "./artists.js";
 import { peekProfile } from "./profiles.js";
 import { bannerStamp, BANNER_PATH } from "./banners.js";
-import { slugOf, artistPathOf } from "./slug.js";
+import { slugOf, artistPathOf, artistLink, slugCounts } from "./slug.js";
 import { eventPreview } from "./events.js";
+import { searchTags, pageInfo } from "./sitemap.js";
 
 const MUSIC = /^\/music\/index(?:\/(?:index\.html)?)?$/;
 const ARTIST_PATH = /^\/artist\/([^/]+)\/?$/i;
@@ -107,6 +108,7 @@ export async function addEmbed(res, request, env, event) {
     let alt = title;
     let card = "summary_large_image";
     let size = true;
+    const search = pageInfo(url.pathname); // title and address for search engines
 
     if (isArtistLink(request)) {
       try {
@@ -123,8 +125,12 @@ export async function addEmbed(res, request, env, event) {
               }
         }
 
+        if (!row && ARTIST_PATH.test(url.pathname))
+          search.missing = !(await loadArtists(env)).unread;
         if (row) {
           const name = row[0];
+          search.name = name;
+          search.path = artistLink(name, slugCounts(rows));
           title = name + " \u00b7 Furry Artist Index";
           desc = "";
           noDesc = true; // no description under the title: the banner already shows the genres
@@ -153,7 +159,12 @@ export async function addEmbed(res, request, env, event) {
     if (eventLink) {
       try {
         const found = await (event || eventPreview(env, Number(eventLink[1])));
+        if (found === null) search.missing = true;
         if (found) {
+          search.name = found.title;
+          search.path = "/music/events/" + found.num;
+          search.event = found;
+          search.rows = await liveRows(env, request.url).catch(() => null);
           title = found.title + " \u00b7 Furry Music Events";
           desc = "";
           noDesc = true; // like artist links: the card says it all
@@ -218,6 +229,9 @@ export async function addEmbed(res, request, env, event) {
         /<meta\s[^>]*name="theme-color"[^>]*>/i,
         '<meta name="theme-color" content="' + accent + '" />'
       );
+
+    if (search.event && image !== origin + DEFAULT_IMAGE) search.image = image.slice(origin.length);
+    cleaned = searchTags(cleaned, search, siteName || "The Furrest");
 
     const at = cleaned.search(/<\/head>/i);
     const out = cleaned.slice(0, at) + "    " + tags + "\n  " + cleaned.slice(at);

@@ -13,6 +13,7 @@ import { blacklistLookup } from "./blocklist.js";
 import { servePublicProfile, servePlaylist, loadProfiles } from "./profiles.js";
 import { embedRequest, addEmbed, isArtistLink } from "./embed.js";
 import { serveBanner, BANNER_PATH } from "./banners.js";
+import { serveSitemap, serveRobots } from "./sitemap.js";
 import { track, isPageView } from "./analytics.js";
 
 // Names for the Radio page buttons (data-l keys). Anything else is counted by the site it links to.
@@ -34,6 +35,7 @@ function radioLinkName(key, host) {
 const handle = {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const isAdmin = () => authed(request, env);
     // /radio moved to /music. Old links are out there (shared artists, request forms), so this
     // redirect has to stay.
     const old = /^\/radio(\/.*)?$/i.exec(url.pathname);
@@ -54,24 +56,30 @@ const handle = {
       return Response.redirect(url.toString(), 301);
     }
 
+    // for search engines (sitemap.js)
+    if (url.pathname === "/sitemap.xml") return serveSitemap(request, env);
+    if (url.pathname === "/robots.txt") return serveRobots(request);
+
     // The artist link-preview banner (see banners.js).
     if (url.pathname === BANNER_PATH) return serveBanner(request, env);
     if (url.pathname === "/api/request") {
-      return request.method === "POST" ? onRequestPost({ request, env }) : onRequest();
+      return request.method === "POST" ? onRequestPost({ request, env, isAdmin }) : onRequest();
     }
     if (url.pathname === "/api/blacklist" && request.method === "GET")
       return blacklistLookup(request, env);
     if (url.pathname === "/api/submit") {
-      return request.method === "POST" ? onSubmitPost({ request, env }) : onSubmitOther();
+      return request.method === "POST" ? onSubmitPost({ request, env, isAdmin }) : onSubmitOther();
     }
-    if (url.pathname === "/api/events") return onEvents(request, env);
+    if (url.pathname === "/api/events") return onEvents(request, env, isAdmin);
     if (url.pathname === "/api/events/banner" || url.pathname === "/api/events/icon")
-      return serveEventImage(request, env, () => authed(request, env));
+      return serveEventImage(request, env, isAdmin);
     if (url.pathname === "/api/takedown") {
-      return request.method === "POST" ? onTakedownPost({ request, env }) : onTakedownOther();
+      return request.method === "POST"
+        ? onTakedownPost({ request, env, isAdmin })
+        : onTakedownOther();
     }
     if (url.pathname === "/api/picfind" && request.method === "POST")
-      return onPublicPicfind({ request, env });
+      return onPublicPicfind({ request, env, isAdmin });
     if (url.pathname === "/api/artist" && request.method === "GET" && env.ASSET_STORE)
       return servePublicProfile(request, env);
     if (url.pathname === "/api/playlist" && request.method === "GET" && env.ASSET_STORE)
@@ -91,11 +99,13 @@ const handle = {
     // page with that event open. Always built fresh, so the link preview is up to date.
     const artistPath = /^\/artist\/[^/]+\/?$/i.test(url.pathname);
     const eventPath = /^\/music\/events\/\d+\/?$/.test(url.pathname);
-    const deepPath = artistPath || eventPath;
+    // the Events page with its request form open
+    const askPath = /^\/music\/events\/request\/?$/.test(url.pathname);
+    const deepPath = artistPath || eventPath || askPath;
     let assetReq = embedRequest(request);
     if (deepPath && (request.method === "GET" || request.method === "HEAD")) {
       const page = new URL(request.url);
-      page.pathname = eventPath ? "/music/events/" : "/music/index/";
+      page.pathname = artistPath ? "/music/index/" : "/music/events/";
       page.search = "";
       const headers = new Headers(request.headers);
       headers.delete("if-none-match");
@@ -123,7 +133,7 @@ const handle = {
 
     const event =
       request.method === "GET" && eventPath
-        ? eventPreview(env, Number(url.pathname.split("/")[3])).catch(() => null)
+        ? eventPreview(env, Number(url.pathname.split("/")[3])).catch(() => undefined) // unknown, not missing
         : null;
     let res = await env.ASSETS.fetch(assetReq);
     if (request.method !== "GET") return res;

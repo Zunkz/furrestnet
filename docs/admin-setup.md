@@ -63,7 +63,7 @@ No rebuild, no redeploy for either.
 - Submitters can't set the Furry Radio star or hide platforms; you can still do that afterwards with **Edit** in the Artists tab.
 - **Approve** adds the artist to `artists.json` (the same list the Artists tab edits), so they are live straight away, and removes the entry from the queue. Look at the links in the entry first to check they're really the artist's: Bandcamp links can be any address because artists use their own domains.
 - If you have unsaved changes in the Artists tab, **Approve** asks you to save or discard them first (otherwise saving them would overwrite the new artist).
-- No extra setup: it uses the same bucket and password. Add a Cloudflare rate-limiting rule on `/api/submit` (like the one suggested for `/api/request`) to keep spam down.
+- No extra setup: it uses the same bucket and password. Every public form is limited per visitor (the numbers are at the top of `src/forms.js`); a logged-in admin is not limited.
 
 ## How image swapping works
 - Swapped files are stored in an R2 bucket (`ASSET_STORE`). The Worker serves a swapped file instead of the one in `public/assets/` and passes everything else straight through to the static files.
@@ -89,7 +89,8 @@ Until the bucket and password exist, `/admin` shows a setup checklist and the si
 
 ## Security
 - Login sets an HttpOnly, SameSite=Strict cookie that lasts 12 hours. Every change also needs a custom header, so other sites can't trigger one.
-- Failed logins are delayed, but add a Cloudflare rate-limiting rule on `/api/admin/login` for real protection.
+- After 8 wrong passwords in 15 minutes, that visitor has to wait. Anyone already logged in stays logged in.
+- **Download backup** in the Files tab saves everything stored for the site as one ZIP, **Restore** puts it back. It includes contact details and takedown proofs, so keep the file private.
 - Uploads are checked by content (not just file name) against the allowed types for that slot, size-limited, and SVGs containing scripts are refused. Swapped SVGs are served in a sandbox.
 
 ## Adding more swappable files

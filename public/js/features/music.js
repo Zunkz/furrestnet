@@ -2692,6 +2692,8 @@
       try {
         history.replaceState(history.state, "", path + (all ? "?" + all : "") + location.hash);
       } catch (_) {}
+      var open = focusParam && findCard(focusParam)[0];
+      if (window.__pageTitle) window.__pageTitle(open ? open._n : "");
     }
 
     function syncUrl() {

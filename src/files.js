@@ -2,6 +2,7 @@
 // Data files (artists.json, text.json, ...) can be downloaded but never deleted here,
 // and a picture that is still in use is refused with the name of what uses it.
 import { logChange } from "./history.js";
+import { GUARD } from "./guard.js";
 
 const GROUPS = [
   ["pics", "Artist pictures", "o/assets/artists/"],
@@ -31,7 +32,8 @@ const MIME = {
 };
 
 const groupOf = (key) => (GROUPS.find((g) => key.startsWith(g[2])) || ["data"])[0];
-const deletable = (key) => groupOf(key) !== "data";
+const hidden = (key) => key.startsWith(GUARD); // try counters, not files
+const deletable = (key) => !hidden(key) && groupOf(key) !== "data";
 const lower = (s) => String(s).toLowerCase();
 
 async function readText(env, key) {
@@ -80,6 +82,7 @@ export async function listFiles(env) {
     });
 
     for (const obj of page.objects) {
+      if (hidden(obj.key)) continue;
       const meta = obj.customMetadata || {};
       files.push({
         key: obj.key,
@@ -115,6 +118,7 @@ export async function serveFile(request, env) {
   const url = new URL(request.url);
   const key = url.searchParams.get("key") || "";
   if (!key || key.length > 600) return new Response("Bad request", { status: 400 });
+  if (hidden(key)) return new Response("Not found", { status: 404 });
 
   const obj = await env.ASSET_STORE.get(key);
   if (!obj) return new Response("Not found", { status: 404 });

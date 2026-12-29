@@ -4626,6 +4626,21 @@ body:has(#vBar:not([hidden])) .vside {
   grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(0, 1fr)) auto auto;
 }
 
+.fbak {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.fbak[hidden] {
+  display: none;
+}
+.fbak #fCount,
+.fbak .bfbar {
+  flex: 1 1 160px;
+}
+
 #fList:not(.rows) {
   gap: 14px;
 }
@@ -4670,6 +4685,12 @@ body:has(#vBar:not([hidden])) .vside {
 @media (max-width: 560px) {
   #filesPane .atools {
     grid-template-columns: 1fr 1fr;
+  }
+  .fbak #fCount {
+    flex-basis: 100%;
+  }
+  .fbak .btn {
+    flex: 1;
   }
   .evedit {
     padding: 18px 16px;
@@ -5269,7 +5290,16 @@ body:has(#vBar:not([hidden])) .vside {
         <select class="field" id="fSize" aria-label="Picture size"><option value="120">Small</option><option value="180" selected>Medium</option><option value="280">Large</option></select>
         <button class="btn sm" id="fPick" type="button">Select shown</button>
         <button class="btn sm danger" id="fDel" type="button" disabled>Delete selected</button>
-        <div class="meta" id="fCount"></div>
+        <div class="fbak">
+          <div class="meta" id="fCount"></div>
+          <button class="btn sm" id="bSave" type="button">Download backup</button>
+          <button class="btn sm" id="bLoad" type="button">Restore</button>
+          <input id="bFile" type="file" accept=".zip,application/zip" hidden />
+        </div>
+        <div class="fbak" id="bRun" hidden>
+          <div class="bfbar"><div id="bFill"></div></div>
+          <div class="meta" id="bStat" role="status"></div>
+        </div>
       </div>
       <div class="alist" id="fList"></div>
       <button class="btn sm" id="fMore" type="button" hidden>Show more</button>
@@ -8428,7 +8458,8 @@ body:has(#vBar:not([hidden])) .vside {
       artDirty() ||
       menuDirtyIds().length ||
       (blEdited && blDirty()) ||
-      (evOpen && evOpen.changed)
+      (evOpen && evOpen.changed) ||
+      bBusy
     ) {
       e.preventDefault();
       e.returnValue = "";
@@ -20024,6 +20055,433 @@ body:has(#vBar:not([hidden])) .vside {
   $("#tabFiles").addEventListener("click", function () {
     setTab("files");
     loadFiles();
+  });
+
+  /* ---------- backup (a ZIP of the whole bucket, made and read right here) ---------- */
+  var bBusy = false;
+  var B_AT_ONCE = 4;
+  var B_MAX = 0xffffffff; // bigger ZIPs need another format
+  var bTable = [];
+  for (var bN = 0; bN < 256; bN++) {
+    var bC = bN;
+    for (var bK = 0; bK < 8; bK++) bC = bC & 1 ? (bC >>> 1) ^ 0xedb88320 : bC >>> 1;
+    bTable[bN] = bC >>> 0;
+  }
+
+  function crc32(bytes) {
+    var crc = 0xffffffff;
+    for (var i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ bTable[(crc ^ bytes[i]) & 255];
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  // numbers in ZIP order (lowest byte first): [[size, value], ...]
+  function zipHead(fields) {
+    var view = new DataView(new ArrayBuffer(46));
+    var at = 0;
+    fields.forEach(function (field) {
+      if (field[0] === 2) view.setUint16(at, field[1], true);
+      else view.setUint32(at, field[1], true);
+      at += field[0];
+    });
+    return view.buffer.slice(0, at);
+  }
+
+  // files: [{ name, size, crc, blob }] stored as they are (pictures don't get smaller)
+  function zipBuild(files, date) {
+    var parts = [];
+    var index = [];
+    var at = 0;
+    var indexSize = 0;
+    var time = (date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1);
+    var day = ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+
+    files.forEach(function (file) {
+      var name = new TextEncoder().encode(file.name);
+      // version, UTF-8 names, not compressed
+      var same = [
+        [2, 20],
+        [2, 0x800],
+        [2, 0],
+        [2, time],
+        [2, day],
+        [4, file.crc],
+        [4, file.size],
+        [4, file.size],
+        [2, name.length],
+        [2, 0],
+      ];
+      parts.push(zipHead([[4, 0x04034b50]].concat(same)), name, file.blob);
+      index.push(
+        zipHead(
+          [
+            [4, 0x02014b50],
+            [2, 20],
+          ].concat(same, [
+            [2, 0],
+            [2, 0],
+            [2, 0],
+            [4, 0],
+            [4, at],
+          ])
+        ),
+        name
+      );
+      at += 30 + name.length + file.size;
+      indexSize += 46 + name.length;
+    });
+
+    if (at + indexSize > B_MAX || files.length > 65534)
+      throw new Error("There is too much for one backup.");
+    var end = zipHead([
+      [4, 0x06054b50],
+      [2, 0],
+      [2, 0],
+      [2, files.length],
+      [2, files.length],
+      [4, indexSize],
+      [4, at],
+      [2, 0],
+    ]);
+    return new Blob(parts.concat(index, end), { type: "application/zip" });
+  }
+
+  function bBad() {
+    return new Error("That backup is damaged or isn't one from this site.");
+  }
+
+  // { name: { size, crc, at } } from the list at the end of a ZIP
+  async function zipRead(file) {
+    var tailAt = Math.max(0, file.size - 65557);
+    var tail = new DataView(await file.slice(tailAt).arrayBuffer());
+    var end = tail.byteLength - 22;
+    while (end >= 0 && tail.getUint32(end, true) !== 0x06054b50) end--;
+    if (end < 0) throw bBad();
+
+    var count = tail.getUint16(end + 10, true);
+    var size = tail.getUint32(end + 12, true);
+    var start = tail.getUint32(end + 16, true);
+    if (start + size !== tailAt + end) throw bBad();
+
+    var bytes = await file.slice(start, start + size).arrayBuffer();
+    var view = new DataView(bytes);
+    var found = Object.create(null);
+    var at = 0;
+    for (var i = 0; i < count; i++) {
+      if (at + 46 > size || view.getUint32(at, true) !== 0x02014b50) throw bBad();
+      var nameSize = view.getUint16(at + 28, true);
+      var name = new TextDecoder().decode(bytes.slice(at + 46, at + 46 + nameSize));
+      var item = {
+        crc: view.getUint32(at + 16, true),
+        size: view.getUint32(at + 24, true),
+        at: view.getUint32(at + 42, true),
+      };
+      // compressed, or the same name twice
+      if (view.getUint16(at + 10, true) !== 0 || found[name]) throw bBad();
+      found[name] = item;
+      at += 46 + nameSize + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+    }
+    if (at !== size) throw bBad();
+    return found;
+  }
+
+  // one file's bytes, only if they are what the ZIP says they are
+  async function zipGet(file, item) {
+    var head = new DataView(await file.slice(item.at, item.at + 30).arrayBuffer());
+    if (head.byteLength < 30 || head.getUint32(0, true) !== 0x04034b50) throw bBad();
+    var from = item.at + 30 + head.getUint16(26, true) + head.getUint16(28, true);
+    var bytes = new Uint8Array(await file.slice(from, from + item.size).arrayBuffer());
+    if (bytes.length !== item.size || crc32(bytes) !== item.crc) throw bBad();
+    return bytes;
+  }
+
+  // tries again after a hiccup, but not when the answer would stay the same
+  async function bTry(work) {
+    for (var tries = 1; ; tries++) {
+      try {
+        return await work();
+      } catch (err) {
+        if (tries === 4 || [400, 401, 413, 415].indexOf(err.status) >= 0) throw err;
+        await new Promise(function (done) {
+          setTimeout(done, tries * 700);
+        });
+      }
+    }
+  }
+
+  // runs "work" for every item, a few at a time; the first error stops the rest
+  async function bEach(items, atOnce, work) {
+    var next = 0;
+    var failed = false;
+    async function lane() {
+      while (next < items.length && !failed) {
+        var i = next++;
+        try {
+          await work(items[i], i);
+        } catch (err) {
+          failed = true;
+          throw err;
+        }
+      }
+    }
+    var lanes = [];
+    for (var n = 0; n < atOnce; n++) lanes.push(lane());
+    // wait for what is still under way, so nothing goes on after the error
+    var results = await Promise.allSettled(lanes);
+    results.forEach(function (result) {
+      if (result.status === "rejected") throw result.reason;
+    });
+  }
+
+  function bStep(label, done, total) {
+    $("#bStat").textContent = label + " " + done + " / " + total;
+    $("#bFill").style.width = (total ? (100 * done) / total : 0) + "%";
+  }
+
+  // one backup or restore at a time, with the bar shown while it runs
+  async function bRunning(work) {
+    if (bBusy) return;
+    bBusy = true;
+    $("#bSave").disabled = $("#bLoad").disabled = true;
+    $("#bStat").textContent = "";
+    $("#bFill").style.width = "0";
+    $("#bRun").hidden = false;
+    try {
+      await work();
+    } catch (err) {
+      if (err.status === 401) show("login");
+      toast(err.message, true);
+    }
+    bBusy = false;
+    $("#bSave").disabled = $("#bLoad").disabled = false;
+    $("#bRun").hidden = true;
+  }
+
+  function bPath(key) {
+    return "/api/admin/backup/file?key=" + encodeURIComponent(key);
+  }
+
+  async function bFetch(key) {
+    var res = await fetch(bPath(key), { credentials: "same-origin", cache: "no-store" });
+    var bytes = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+    if (bytes && bytes.length === Number(res.headers.get("x-size"))) return bytes;
+    var err = new Error(
+      res.status === 401 ? "Please log in" : "Backup stopped: couldn't read " + key
+    );
+    err.status = res.status;
+    throw err;
+  }
+
+  // "2026-12-28", as it is here
+  function bDay(date) {
+    return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+      .map(function (n) {
+        return String(n).padStart(2, "0");
+      })
+      .join("-");
+  }
+
+  async function bDownload() {
+    var list = [];
+    var cursor = "";
+    do {
+      var page = await bTry(function () {
+        return api("/api/admin/backup?cursor=" + encodeURIComponent(cursor));
+      });
+      list = list.concat(page.files);
+      cursor = page.cursor;
+    } while (cursor);
+    if (!list.length) throw new Error("There is nothing to back up yet.");
+
+    var date = new Date();
+    var files = [];
+    var done = 0;
+    bStep("Downloading", 0, list.length);
+    await bEach(list, B_AT_ONCE, async function (entry, i) {
+      var bytes = await bTry(function () {
+        return bFetch(entry.key);
+      });
+      files[i] = {
+        name: entry.key,
+        size: bytes.length,
+        crc: crc32(bytes),
+        blob: new Blob([bytes]),
+      };
+      bStep("Downloading", ++done, list.length);
+    });
+
+    var manifest = new TextEncoder().encode(
+      JSON.stringify(
+        {
+          version: 1,
+          date: date.toISOString(),
+          keys: list.map(function (entry, i) {
+            return {
+              key: entry.key,
+              size: files[i].size,
+              contentType: entry.contentType,
+              customMetadata: entry.customMetadata,
+            };
+          }),
+        },
+        null,
+        1
+      )
+    );
+    files.unshift({
+      name: "manifest.json",
+      size: manifest.length,
+      crc: crc32(manifest),
+      blob: new Blob([manifest]),
+    });
+
+    var link = el("a");
+    link.href = URL.createObjectURL(zipBuild(files, date));
+    link.download = "furrest-backup-" + bDay(date) + ".zip";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () {
+      URL.revokeObjectURL(link.href);
+    }, 60000);
+    toast("Backup downloaded (" + plural(list.length, "file") + ")");
+  }
+
+  // the manifest, once everything in the ZIP is what it should be
+  async function bCheck(file, items) {
+    if (!items["manifest.json"]) throw bBad();
+    var text = new TextDecoder().decode(await zipGet(file, items["manifest.json"]));
+    var manifest = null;
+    try {
+      manifest = JSON.parse(text);
+    } catch (_) {}
+    if (!manifest || manifest.version !== 1 || !Array.isArray(manifest.keys)) throw bBad();
+    if (isNaN(Date.parse(manifest.date))) throw bBad();
+
+    var seen = {};
+    manifest.keys.forEach(function (entry) {
+      var item = entry && typeof entry.key === "string" && items[entry.key];
+      if (!item || item.size !== entry.size || seen["/" + entry.key]) throw bBad();
+      seen["/" + entry.key] = true;
+    });
+    if (Object.keys(items).length !== manifest.keys.length + 1) throw bBad();
+
+    for (var i = 0; i < manifest.keys.length; i++) {
+      var entry = manifest.keys[i];
+      var bytes = await zipGet(file, items[entry.key]);
+      if (/\.json$/.test(entry.key)) {
+        try {
+          JSON.parse(new TextDecoder().decode(bytes));
+        } catch (_) {
+          throw bBad();
+        }
+      }
+      bStep("Checking", i + 1, manifest.keys.length);
+    }
+    return manifest;
+  }
+
+  // pictures first: events and artists must never point to one that isn't there yet
+  function bOrder(key) {
+    if (key.indexOf("/") >= 0) return 0;
+    return key === "events.json" || key === "artists.json" ? 2 : 1;
+  }
+
+  async function bRestore(file) {
+    var items = await zipRead(file);
+    var manifest = await bCheck(file, items);
+    var answer = await bTry(function () {
+      return api("/api/admin/backup/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          keys: manifest.keys.map(function (entry) {
+            return entry.key;
+          }),
+        }),
+      });
+    });
+    var skip = new Set(answer.skip);
+    var list = manifest.keys.filter(function (entry) {
+      return !skip.has(entry.key);
+    });
+    if (!list.length) throw bBad();
+
+    var question =
+      "Restore " +
+      plural(list.length, "file") +
+      " from " +
+      new Date(manifest.date).toLocaleString() +
+      "? This replaces what's there now.";
+    if (skip.size)
+      question += " " + plural(skip.size, "file") + " the site doesn't use will be left out.";
+    if (!confirm(question)) return;
+
+    var done = 0;
+    bStep("Restoring", 0, list.length);
+    async function send(entry) {
+      var bytes = await zipGet(file, items[entry.key]);
+      await bTry(function () {
+        return api(bPath(entry.key), {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "X-Meta": encodeURIComponent(JSON.stringify(entry.customMetadata || {})),
+          },
+          body: bytes,
+        });
+      }).catch(function (err) {
+        var stopped = new Error(
+          "Restore stopped at " +
+            entry.key +
+            " (" +
+            done +
+            " of " +
+            list.length +
+            " done): " +
+            err.message
+        );
+        stopped.status = err.status;
+        throw stopped;
+      });
+      bStep("Restoring", ++done, list.length);
+    }
+
+    for (var step = 0; step < 3; step++)
+      await bEach(
+        list.filter(function (entry) {
+          return bOrder(entry.key) === step;
+        }),
+        step ? 1 : B_AT_ONCE,
+        send
+      );
+
+    await bTry(function () {
+      return api("/api/admin/backup/done", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count: list.length, date: bDay(new Date(manifest.date)) }),
+      });
+    });
+    toast("Backup restored (" + plural(list.length, "file") + ")");
+    // the other tabs still hold what was there before
+    setTimeout(function () {
+      location.reload();
+    }, 1600);
+  }
+
+  $("#bSave").addEventListener("click", function () {
+    bRunning(bDownload);
+  });
+  $("#bLoad").addEventListener("click", function () {
+    $("#bFile").click();
+  });
+  $("#bFile").addEventListener("change", function () {
+    var file = this.files[0];
+    this.value = "";
+    if (file)
+      bRunning(function () {
+        return bRestore(file);
+      });
   });
 
   /* ---------- analytics ---------- */

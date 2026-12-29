@@ -134,7 +134,7 @@ export async function loadArtists(env, force) {
         edits.removed = raw.removed.filter((n) => typeof n === "string");
     }
   } catch (_) {
-    edits = cache.ed || edits;
+    edits = cache.ed || { ...edits, unread: true }; // storage trouble: not the whole list
   }
 
   cache = { at: Date.now(), ed: edits };

@@ -862,7 +862,6 @@
   var loaded = false;
   var failed = false;
   var listY = 0;
-  var title = "";
   var left = null; // the calendar's state when an event was opened from it
   page.className = "wrap ev-page";
   view.appendChild(page);
@@ -1694,7 +1693,7 @@
       view.classList.remove("ev-one");
       page.innerHTML = "";
       shown1 = "";
-      document.title = title;
+      window.__pageTitle("");
       if (left) {
         month = left.month;
         day = left.day;
@@ -1707,7 +1706,6 @@
     }
 
     if (!was) {
-      title = document.title;
       view.classList.add("ev-one");
       window.scrollTo(0, 0);
     }
@@ -1733,9 +1731,9 @@
       month = new Date(date.getFullYear(), date.getMonth(), 1);
       day = 0;
       draw();
-      document.title = event.title + " | The Furrest";
-    } else {
-      document.title = title;
+      window.__pageTitle(event.title);
+    } else if (loaded) {
+      window.__pageTitle("");
     }
     fill(event, message);
   }
@@ -2049,8 +2047,17 @@
 
   var dlg = $("dlg");
   var pressedOutside = false;
-  // #request turns the page into a mock-up of an event page, filled in place
-  var making = /^#request(=|$)/.test(location.hash);
+  // /music/events/request turns the page into a mock-up of an event page, filled in place
+  function asking() {
+    return /\/events\/request\/?$/i.test(location.pathname);
+  }
+  var making = asking();
+
+  // the form used to be at /music/events/#request
+  if (/^#request(=|$)/.test(location.hash)) {
+    var oldDate = location.hash.split("=")[1];
+    location.replace(home() + "request" + (oldDate ? "?date=" + oldDate : ""));
+  }
   var readDates = function () {
     return null;
   };
@@ -2058,12 +2065,12 @@
 
   $("ask").onclick = function () {
     var date = $("form").elements.date.value;
-    location.assign(home() + "#request" + (date ? "=" + date : ""));
+    location.assign(home() + "request" + (date ? "?date=" + date : ""));
   };
 
-  // #request is only set up on load, so entering or leaving it reloads
+  // the form is only set up on load, so leaving it reloads
   window.addEventListener("hashchange", function () {
-    if (/^#request(=|$)/.test(location.hash) !== making) location.reload();
+    if (asking() !== making) location.reload();
   });
   $("close").onclick = function () {
     if (making) location.href = home();
@@ -2091,7 +2098,10 @@
           : "Pick a date";
     };
 
-    when.value = location.hash.split("=")[1] || "";
+    var picked = /[?&]date=([\d-]{10})/.exec(location.search);
+    when.value = picked ? picked[1] : "";
+    // or the date would stick to the next page's address
+    if (picked) history.replaceState(history.state, "", location.pathname);
     tile();
     when.addEventListener("input", tile);
 
