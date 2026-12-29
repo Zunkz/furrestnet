@@ -723,7 +723,7 @@ export async function approveSubmission(env, url, id, edited, ctx) {
   // a new artist goes to whoever asked for it, never to the owner of an older one with that name
   if (!item.update) {
     const name = edited && edited[0] ? edited[0] : item.row[0];
-    await setOwner(env, name, item.by && item.by.id).catch((err) => {
+    await setOwner(env, url, name, item.by && item.by.id).catch((err) => {
       console.error("linking the artist failed: " + (err && err.message));
     });
   }

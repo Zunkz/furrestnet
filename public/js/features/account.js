@@ -241,6 +241,19 @@
           })
         );
       }
+      var drop = button("\u00d7", false, function () {
+        if (!confirm("Stop managing " + name + "?")) return;
+        api("account/unlink", { artist: name }).then(
+          function () {
+            show();
+          },
+          function (err) {
+            message(box, err.message);
+          }
+        );
+      });
+      drop.setAttribute("aria-label", "Stop managing " + name);
+      row.appendChild(drop);
       list.appendChild(row);
     });
     box.appendChild(el("h3", "", "Your artists"));
@@ -355,7 +368,32 @@
     if (problem) message(box, problem);
   }
 
+  var KINDS = { listener: "Listener", artist: "Artist", label: "Label" };
+
+  // the three account types to pick from
+  function kinds(now, pick, wanted) {
+    var row = el("div", "usr-kinds");
+    row.setAttribute("role", "radiogroup");
+    row.setAttribute("aria-label", "Account type");
+    Object.keys(KINDS).forEach(function (kind) {
+      var label = el("label");
+      var input = el("input");
+      input.type = "radio";
+      input.name = "kind";
+      input.checked = kind === now;
+      input.addEventListener("change", function () {
+        pick(kind);
+      });
+      label.appendChild(input);
+      if (kind === wanted) label.className = "usr-wanted";
+      label.appendChild(el("span", "", KINDS[kind] + (kind === wanted ? " \u00b7 Requested" : "")));
+      row.appendChild(label);
+    });
+    return row;
+  }
+
   function showSignup() {
+    var kind = "listener";
     var box = card("Pick a username");
     var form = el("form");
     var name = el("input");
@@ -377,7 +415,10 @@
     age.appendChild(old);
     age.appendChild(document.createTextNode("I'm 13 or older"));
     send.type = "submit";
-    [name, age, send].forEach(function (node) {
+    var type = kinds(kind, function (picked) {
+      kind = picked;
+    });
+    [name, type, age, send].forEach(function (node) {
       form.appendChild(node);
     });
     box.appendChild(form);
@@ -386,7 +427,7 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       send.disabled = true;
-      api("account/create", { name: name.value.trim(), old: old.checked }).then(
+      api("account/create", { name: name.value.trim(), kind: kind, old: old.checked }).then(
         function () {
           show();
         },
@@ -460,11 +501,13 @@
         location.href = "/music/events/request";
       })
     );
-    row.appendChild(
-      button("Manage artist", false, function () {
-        manage(me);
-      })
-    );
+    if (me.kind !== "listener") {
+      row.appendChild(
+        button("Manage artist", false, function () {
+          manage(me);
+        })
+      );
+    }
     row.appendChild(
       button("View profile", false, function () {
         location.href = "/user/" + me.name;
@@ -558,6 +601,7 @@
     img.alt = "";
     img.referrerPolicy = "no-referrer";
     img.decoding = "async";
+    img.loading = "lazy";
     img.src = src;
     box.appendChild(img);
     return box;
@@ -720,6 +764,16 @@
         });
       });
     }
+    var requested = false;
+    if (draft.kind !== user.kind || (user.wanted && draft.touched)) {
+      jobs.push(function () {
+        return api("account/kind", { kind: draft.kind }).then(function (now) {
+          user.kind = now.kind;
+          user.wanted = now.wanted;
+          requested = !!now.wanted;
+        });
+      });
+    }
     say("");
     page.classList.add("usr-saving");
     jobs
@@ -729,6 +783,7 @@
       .then(
         function () {
           if (page) drawUser(user, true);
+          if (requested) say("Request sent.");
         },
         function (err) {
           say(err.message);
@@ -796,7 +851,20 @@
       title.appendChild(heading);
       window.__copyLink(heading, location.origin + "/user/" + user.name, user.display);
     }
+    if (draft) {
+      title.appendChild(
+        kinds(
+          draft.kind,
+          function (kind) {
+            draft.kind = kind;
+            draft.touched = true;
+          },
+          user.wanted
+        )
+      );
+    }
     title.appendChild(el("span", "usr-at", "@" + user.name));
+    if (!draft) title.appendChild(el("span", "usr-count", KINDS[user.kind]));
     if (user.artists.length) {
       title.appendChild(
         el(
@@ -831,7 +899,7 @@
           show();
         }),
         button("Edit profile", false, function () {
-          drawUser(user, true, { display: user.display });
+          drawUser(user, true, { display: user.display, kind: user.kind });
           window.scrollTo(0, 0);
           if (matchMedia("(hover: hover)").matches)
             page.querySelector(".usr-name").focus({ preventScroll: true });
@@ -857,10 +925,20 @@
       });
       rest.appendChild(el("h2", "", "Artists"));
       rest.appendChild(grid);
-    } else if (!user.events.length) rest.appendChild(el("p", "usr-none", "No artists yet."));
+    } else if (!user.events.length && user.kind !== "listener")
+      rest.appendChild(el("p", "usr-none", "No artists yet."));
 
     var shows = el("div");
     rest.appendChild(shows);
+
+    if (user.favorites.length) {
+      var favs = el("div", "usr-grid");
+      user.favorites.forEach(function (artist) {
+        favs.appendChild(artistCard(artist));
+      });
+      rest.appendChild(el("h2", "", "Favorite artists"));
+      rest.appendChild(favs);
+    }
     events(
       user.artists.map(function (artist) {
         return artist.name;
@@ -891,6 +969,7 @@
         if (!page) return;
         page.classList.remove("usr-loading");
         page.removeAttribute("aria-busy");
+        got[0].wanted = got[1].wanted;
         drawUser(got[0], !!got[1].name && got[1].name === got[0].name);
         window.__profileName = got[0].display;
         if (window.__pageTitle && userName()) window.__pageTitle(got[0].display);
@@ -966,4 +1045,71 @@
     );
   };
   if (window.__markMine) window.__markMine();
+
+  /* ---- The heart on an artist's card ---- */
+
+  // draws an own profile again when a favorite changed while it is open
+  function refresh(me) {
+    if (!page || page.dataset.name !== me.name || page.classList.contains("usr-editing")) return;
+    var shown = page;
+    api("user?name=" + encodeURIComponent(me.name)).then(
+      function (user) {
+        user.wanted = me.wanted;
+        if (page === shown) drawUser(user, true);
+      },
+      function () {}
+    );
+  }
+
+  window.__heart = function (name, btn) {
+    btn.hidden = !offered;
+    btn.disabled = false;
+
+    function paint(on) {
+      btn.setAttribute("aria-pressed", String(on));
+      btn.title = on ? "Remove from favorites" : "Add to favorites";
+      btn.setAttribute("aria-label", btn.title);
+    }
+    paint(false);
+    btn.onclick = function () {
+      show();
+    };
+    if (!offered || !hinted()) return;
+    asked = asked || api("account");
+    asked.then(
+      function (me) {
+        if (!me.name || btn.dataset.for !== name) return;
+        var at = me.favorites.indexOf(name);
+        paint(at > -1);
+        btn.onclick = function () {
+          var on = me.favorites.indexOf(name) < 0;
+          paint(on);
+          btn.disabled = true;
+          api("account/favorite", { artist: name, on: on })
+            .then(
+              function () {
+                if (on) me.favorites.unshift(name);
+                else me.favorites.splice(me.favorites.indexOf(name), 1);
+                refresh(me);
+              },
+              function (err) {
+                if (btn.dataset.for !== name) return;
+                paint(!on);
+                btn.title = err.message;
+              }
+            )
+            .then(function () {
+              if (btn.dataset.for === name) btn.disabled = false;
+            });
+        };
+      },
+      function () {
+        asked = null;
+      }
+    );
+  };
+
+  // a card that was open before this file had loaded
+  var early = document.querySelector(".mx-fav[data-for]");
+  if (early) window.__heart(early.dataset.for, early);
 })();

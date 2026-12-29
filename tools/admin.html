@@ -4942,6 +4942,21 @@ body:has(#vBar:not([hidden])) .vside {
     margin: 0;
   }
 }
+.acc-bform .field,
+.arow .ab .acc-kind {
+  margin: 0;
+}
+.arow .ab .acc-kind {
+  align-self: center;
+  width: auto;
+  min-width: 112px;
+}
+#accForm {
+  margin-bottom: 14px;
+}
+.acc-bform select.field {
+  flex: 0 1 140px !important;
+}
 .acc-bform {
   display: flex;
   flex-wrap: wrap;
@@ -4966,6 +4981,45 @@ body:has(#vBar:not([hidden])) .vside {
 }
 .ap .btn.acc-badge {
   border-left: 6px solid var(--badge);
+}
+.arow .acc-pick {
+  margin-top: 10px;
+}
+.acc-pick .btn[aria-pressed="false"] {
+  color: var(--soft);
+}
+.acc-pick .btn[aria-pressed="true"] {
+  --frame: var(--badge);
+  --fl: color-mix(in srgb, var(--badge) 35%, rgb(var(--tc-panel)));
+}
+/* as on the profile */
+.acc-look {
+  display: inline-block;
+  max-width: 100%;
+  padding: 6px 12px 4px;
+  border: 2px solid var(--badge);
+  border-left-width: 6px;
+  background: rgba(var(--tc-night), 0.75);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+#accBadges {
+  margin-bottom: 18px;
+}
+#accBadges .field {
+  margin: 0;
+}
+#accBadgeList {
+  margin-top: 14px;
+}
+#accBadgeList .ag {
+  margin-top: 6px;
+}
+#accBadgeList .acc-bform {
+  flex: 1;
+  margin: 0;
 }
 #accAsks .an.acc-link {
   font: 14px/1.4 ui-monospace, monospace;
@@ -5315,6 +5369,15 @@ body:has(#vBar:not([hidden])) .vside {
       <div class="fcap"><div><div class="an" id="fLbName"></div><div class="ag" id="fLbMeta"></div></div><div class="ab" id="fLbAct"></div></div>
     </div>
     <section id="accountsPane" hidden>
+      <div class="tabs" role="tablist" aria-label="Accounts section">
+        <button class="btn sm" id="accListBtn" type="button" role="tab" aria-selected="true">Accounts</button>
+        <button class="btn sm" id="accBadgeBtn" type="button" role="tab" aria-selected="false">Badges</button>
+      </div>
+      <div id="accBadges" hidden>
+        <div id="accBadgeNew"></div>
+        <div class="alist rows" id="accBadgeList"></div>
+      </div>
+      <div id="accMain">
       <div class="evbar">
         <div class="tabs" role="tablist" aria-label="Who can log in">
           <button class="btn sm" id="accOnly" type="button" role="tab" aria-selected="true">Only me</button>
@@ -5327,11 +5390,17 @@ body:has(#vBar:not([hidden])) .vside {
       <form class="acc-bform" id="accForm" hidden>
         <input class="field" id="accName" type="text" maxlength="21" placeholder="@username" aria-label="Username" autocomplete="off" autocapitalize="none" spellcheck="false" required />
         <input class="field" id="accPass" type="text" maxlength="200" placeholder="Password" aria-label="Password" autocomplete="off" spellcheck="false" required />
+        <select class="field" id="accKind" aria-label="Account type">
+          <option value="listener">Listener</option>
+          <option value="artist">Artist</option>
+          <option value="label">Label</option>
+        </select>
         <button class="btn sm pri" type="submit">Create</button>
       </form>
       <div class="alist rows" id="accAsks"></div>
       <div class="meta" id="accReady"></div>
       <div class="alist rows" id="accList"></div>
+      </div>
     </section>
     <section id="filesPane" hidden>
       <div class="atools">
@@ -18206,9 +18275,11 @@ body:has(#vBar:not([hidden])) .vside {
     return btn;
   }
 
-  var accBadging = ""; // the account whose badge form is open
+  var accBadging = ""; // the account whose badge picker is open
+  var accEditing = null; // the badge being edited: { id, form }
 
-  function accBadgeForm(user) {
+  // for a new badge, or to edit one
+  function accBadgeForm(badge, done) {
     var form = el("form", "acc-bform");
     function field(type, label, max) {
       var input = el("input", type === "color" ? "" : "field");
@@ -18224,39 +18295,110 @@ body:has(#vBar:not([hidden])) .vside {
     var text = field("text", "Badge", 24);
     var note = field("text", "Message", 160);
     var color = field("color", "Badge color");
-    text.id = "accBadgeText";
     text.required = true;
-    color.value = "#25c4dc";
-    var add = el("button", "btn sm pri", "Add");
-    add.type = "submit";
-    form.appendChild(add);
+    text.value = badge ? badge.text : "";
+    note.value = badge ? badge.note : "";
+    color.value = badge ? badge.color : "#25c4dc";
+    var save = el("button", "btn sm pri", badge ? "Save" : "Create");
+    save.type = "submit";
+    form.appendChild(save);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      add.disabled = true;
-      api("/api/admin/accounts/badge", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: user.id,
-          text: text.value,
-          note: note.value,
-          color: color.value,
-        }),
-      }).then(
-        function (data) {
-          accData = data;
-          accBadging = "";
-          renderAccounts();
-          toast("Badge added.");
-        },
-        function (err) {
-          add.disabled = false;
-          if (err.status === 401) show("login");
-          else toast(err.message, true);
-        }
-      );
+      save.disabled = true;
+      accSend(
+        "/badge/save",
+        { id: badge ? badge.id : "", text: text.value, note: note.value, color: color.value },
+        badge ? "Badge saved." : "Badge created."
+      ).then(function (data) {
+        save.disabled = false;
+        if (!data) return;
+        if (!badge) text.value = note.value = "";
+        if (done) done();
+      });
     });
     return form;
+  }
+
+  function accShowBadges(open) {
+    $("#accBadges").hidden = !open;
+    $("#accMain").hidden = open;
+    $("#accBadgeBtn").setAttribute("aria-selected", String(open));
+    $("#accListBtn").setAttribute("aria-selected", String(!open));
+    if (!$("#accBadgeNew").firstChild) $("#accBadgeNew").appendChild(accBadgeForm());
+    if (open) $("#accBadgeNew input").focus();
+  }
+
+  function accBadgeRow(badge) {
+    if (accEditing && accEditing.id === badge.id) {
+      var open = el("div", "fsec arow");
+      open.appendChild(accEditing.form);
+      return open;
+    }
+    var row = accLine("", badge.note, [
+      accButton("Edit", "", function () {
+        var form = accBadgeForm(badge, close);
+        function close() {
+          accEditing = null;
+          renderBadges();
+        }
+        form.appendChild(accButton("Cancel", "", close));
+        accEditing = { id: badge.id, form: form };
+        renderBadges();
+        form.querySelector("input").focus();
+      }),
+      accButton("Delete", " danger", function () {
+        var count = accData.users.filter(function (user) {
+          return user.badges.some(function (had) {
+            return had.id === badge.id;
+          });
+        }).length;
+        var has = count === 1 ? "1 profile has it." : count + " profiles have it.";
+        if (!confirm("Delete the badge " + badge.text + "? " + has)) return;
+        accSend("/badge/delete", { id: badge.id }, "Badge deleted.");
+      }),
+    ]);
+    var look = el("span", "acc-look", badge.text);
+    look.style.setProperty("--badge", badge.color);
+    row.querySelector(".an").appendChild(look);
+    return row;
+  }
+
+  function renderBadges() {
+    var list = $("#accBadgeList");
+    list.innerHTML = "";
+    accData.badges.forEach(function (badge) {
+      list.appendChild(accBadgeRow(badge));
+    });
+  }
+
+  // every badge there is: click to put it on, again to take it off
+  function accPicker(user) {
+    var box = el("div", "ap acc-pick");
+    accData.badges.forEach(function (badge) {
+      var on = user.badges.some(function (had) {
+        return had.id === badge.id;
+      });
+      var btn = accButton(badge.text, " acc-badge", function () {
+        // one at a time, so an older answer can't be shown last
+        box.querySelectorAll("button").forEach(function (other) {
+          other.disabled = true;
+        });
+        accSend(
+          "/badge/give",
+          { id: user.id, badge: badge.id, on: !on },
+          on ? "Badge removed." : "Badge added."
+        ).then(function () {
+          var again = document.querySelector('.acc-pick [data-badge="' + badge.id + '"]');
+          if (again) again.focus({ preventScroll: true });
+        });
+      });
+      btn.dataset.badge = badge.id;
+      btn.setAttribute("aria-pressed", String(on));
+      btn.style.setProperty("--badge", badge.color);
+      btn.title = badge.note;
+      box.appendChild(btn);
+    });
+    return box;
   }
 
   function accRow(user) {
@@ -18282,24 +18424,41 @@ body:has(#vBar:not([hidden])) .vside {
       chip.title = "Unlink";
       chips.appendChild(chip);
     });
-    user.badges.forEach(function (badge) {
+    // the picker shows them already
+    (accBadging === user.id ? [] : user.badges).forEach(function (badge) {
       var chip = accButton(badge.text + " \u00d7", " acc-badge", function () {
         if (!confirm("Remove the badge " + badge.text + " from @" + user.name + "?")) return;
-        accSend("/unbadge", { id: user.id, badge: badge.id }, "Badge removed.");
+        accSend("/badge/give", { id: user.id, badge: badge.id, on: false }, "Badge removed.");
       });
       chip.style.setProperty("--badge", badge.color);
       chip.title = badge.note || "Remove badge";
       chips.appendChild(chip);
     });
+    var kind = el("select", "field acc-kind");
+    kind.setAttribute("aria-label", "Account type of @" + user.name);
+    ["Listener", "Artist", "Label"].forEach(function (name) {
+      var option = el("option", "", name);
+      option.value = name.toLowerCase();
+      kind.appendChild(option);
+    });
+    kind.value = user.kind;
+    kind.addEventListener("change", function () {
+      accSend("/kind", { id: user.id, kind: kind.value }, "Changed to " + kind.value + ".").then(
+        function (data) {
+          if (!data) kind.value = user.kind;
+        }
+      );
+    });
+    tools.appendChild(kind);
+
     info.appendChild(chips);
-    if (accBadging === user.id) info.appendChild(accBadgeForm(user));
+    if (accBadging === user.id && accData.badges.length) info.appendChild(accPicker(user));
 
     tools.appendChild(
       accButton("Add badge", "", function () {
+        if (!accData.badges.length) return accShowBadges(true);
         accBadging = accBadging === user.id ? "" : user.id;
         renderAccounts();
-        var first = $("#accBadgeText");
-        if (first) first.focus();
       })
     );
     tools.appendChild(
@@ -18399,8 +18558,9 @@ body:has(#vBar:not([hidden])) .vside {
     var box = $("#accAsks");
     var badge = $("#accBadge");
     var claims = accData.claims;
-    badge.textContent = claims.length;
-    badge.hidden = !claims.length;
+    var waiting = claims.length + accData.kindAsks.length;
+    badge.textContent = waiting;
+    badge.hidden = !waiting;
     box.innerHTML = "";
 
     if (accFresh) {
@@ -18427,6 +18587,22 @@ body:has(#vBar:not([hidden])) .vside {
         ])
       );
     }
+    accData.kindAsks.forEach(function (ask) {
+      box.appendChild(
+        accLine(
+          "@" + ask.user + " wants to be " + (ask.kind === "artist" ? "an artist" : "a label"),
+          new Date(ask.at).toLocaleDateString() + " \u00b7 Now: " + ask.now,
+          [
+            accButton("Approve", " pri", function () {
+              accSend("/kind", { id: ask.id, kind: ask.kind }, "Approved.");
+            }),
+            accButton("Decline", " danger", function () {
+              accSend("/unkind", { id: ask.id }, "Declined.");
+            }),
+          ]
+        )
+      );
+    });
     claims.forEach(function (ask) {
       function answer(ok) {
         return function () {
@@ -18471,6 +18647,7 @@ body:has(#vBar:not([hidden])) .vside {
   function renderAccounts() {
     if (!accData) return;
     renderAsks();
+    renderBadges();
     var list = $("#accList");
     var query = lc($("#accSearch").value.trim());
     $("#accOnly").setAttribute("aria-selected", String(!accData.open));
@@ -18482,7 +18659,7 @@ body:has(#vBar:not([hidden])) .vside {
     list.innerHTML = "";
     accData.users
       .filter(function (user) {
-        return !query || lc("@" + user.name + " " + user.display + " " + user.artists.join(" ")).indexOf(query) > -1;
+        return !query || lc("@" + user.name + " " + user.kind + " " + user.display + " " + user.artists.join(" ")).indexOf(query) > -1;
       })
       .slice(0, 300)
       .forEach(function (user) {
@@ -18523,6 +18700,7 @@ body:has(#vBar:not([hidden])) .vside {
     var made = {
       name: $("#accName").value.trim().replace(/^@/, ""),
       password: $("#accPass").value,
+      kind: $("#accKind").value,
     };
     accSend("/create", made, "Account created.").then(function (data) {
       if (!data) return;
@@ -18531,6 +18709,12 @@ body:has(#vBar:not([hidden])) .vside {
       $("#accNew").setAttribute("aria-expanded", "false");
       renderAccounts();
     });
+  });
+  $("#accBadgeBtn").addEventListener("click", function () {
+    accShowBadges(true);
+  });
+  $("#accListBtn").addEventListener("click", function () {
+    accShowBadges(false);
   });
   $("#accInvite").addEventListener("click", function () {
     accSend("/invite", {}, "Link created.").then(function (data) {

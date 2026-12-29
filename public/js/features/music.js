@@ -760,6 +760,15 @@
     prof.insertBefore(pBg, prof.firstChild);
     document.body.appendChild(prof);
 
+    // the heart is filled in and hidden or shown by account.js
+    var pHeart = document.createElement("button");
+    pHeart.type = "button";
+    pHeart.className = "mx-fav";
+    pHeart.hidden = true;
+    pHeart.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg>';
+    prof.querySelector(".mx-prof-x").after(pHeart);
+
     var pEvents = document.createElement("div");
     pEvents.className = "mx-prof-songs mx-evs";
     prof.querySelector(".mx-prof-songs").after(pEvents);
@@ -1738,6 +1747,8 @@
       });
       artist.classList.add("mx-focus");
       pName.textContent = artist._n;
+      pHeart.dataset.for = artist._n;
+      if (window.__heart) window.__heart(artist._n, pHeart);
       pGen.innerHTML = "";
       artist._g.forEach(function (genre) {
         var tag = document.createElement("span");

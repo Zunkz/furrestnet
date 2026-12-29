@@ -4892,6 +4892,7 @@ button.mx-takedown {
   border-top: 1px solid rgba(var(--tc-edge), 0.35);
 }
 .acct-artists a {
+  flex: 1;
   min-width: 0;
   color: #fff;
   font-weight: 700;
@@ -5132,6 +5133,62 @@ button.mx-takedown {
   flex: none;
   width: auto;
 }
+/* listener, artist or label */
+.usr-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.usr-kinds label {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 150px;
+  cursor: pointer;
+}
+.usr-kinds input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.usr-kinds span {
+  display: block;
+  padding: 9px 12px 7px;
+  border: 2px solid rgba(var(--tc-edge), 0.45);
+  background: rgba(var(--tc-night), 0.5);
+  color: rgb(var(--tc-soft));
+  font:
+    400 16px/1.1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+.usr-kinds label:hover span {
+  border-color: rgb(var(--tc-hi));
+}
+.usr-kinds input:checked + span {
+  border-color: rgb(var(--tc-cyan));
+  background: rgba(var(--tc-cyan), 0.18);
+  color: #fff;
+}
+.usr-kinds .usr-wanted {
+  flex-grow: 2;
+  max-width: 220px;
+}
+.usr-kinds .usr-wanted input:not(:checked) + span {
+  border-style: dashed;
+  border-color: rgb(var(--tc-cyan));
+}
+.usr-kinds input:focus-visible + span {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
 .usr-count {
   display: inline-block;
   margin: 8px 0 0 14px;
@@ -5348,4 +5405,56 @@ button.usr-badge:focus-visible {
 
 .acct-row + .acct-pass {
   margin-top: 18px;
+}
+
+/* the heart, top right on an artist's card */
+.mx-fav {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid rgba(var(--tc-edge), 0.55);
+  background: rgba(var(--tc-night), 0.75);
+  color: #fff;
+  cursor: pointer;
+  transform: rotate(-2deg);
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+.mx-fav[hidden] {
+  display: none;
+}
+.mx-fav:is(:hover, :focus-visible) {
+  border-color: rgb(var(--tc-hi));
+  outline: none;
+  transform: translateY(-2px);
+}
+.mx-fav svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.mx-fav[aria-pressed="true"] {
+  color: #ff5c8a;
+}
+.mx-fav[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.mx-fav:not([hidden]) ~ .mx-prof-top .mx-prof-namerow {
+  box-sizing: border-box;
+  max-width: calc(100% - 38px);
+}
+@media (max-width: 640px) {
+  .mx-fav:not([hidden]) ~ .mx-prof-top .mx-prof-namerow {
+    margin-right: 42px;
+  }
 }

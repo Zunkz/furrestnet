@@ -7,6 +7,9 @@
 //   POST /api/account/logout                 { all }
 //   POST /api/account/delete
 //   POST /api/account/display                { display }  the shown name; "" goes back to the username
+//   POST /api/account/kind                   { kind }  listener, artist or label; moving up is a request
+//   POST /api/account/favorite               { artist, on }
+//   POST /api/account/unlink                 { artist }  stops managing it
 //   POST /api/account/picture                { kind, data }  kind: icon or banner; no data removes it
 //   POST /api/account/claim                  { artist }  asks to manage an artist in the index
 //   GET  /join/<code>                        an invite link: one new account, even while closed
@@ -22,12 +25,14 @@
 // Nothing personal is kept: only the provider's account number, never a name, email or picture.
 // In R2, all under accounts/:
 //   settings.json         { open }
-//   users/<id>.json       { id, name, display, icon, banner, created, epoch, banned, invited, logins: [{ p, id }], pass }
+//   users/<id>.json       { id, name, display, kind, icon, banner, created, epoch, banned, invited, logins: [{ p, id }], pass }
 //   pics/<id>-<kind>      their pictures, as jpeg
 //   names/<name>          { id }   one file per username, so nobody can get one twice
 //   logins/<p>-<number>   { id }
 //   owners.json           { "<artist, lower case>": { id, name } }
-//   badges.json           { "<account>": [{ id, text, note, color }] }   given out by the admin
+//   badges.json           { list: [{ id, text, note, color }], given: { "<account>": ["<badge>"] } }
+//   kinds.json            { "<account>": { kind, at } }   asked to become an artist or a label
+//   favs/<id>.json        { list: [artist] }   newest first
 //   claims.json           { "<account>|<artist>": { id, artist, at } }   waiting for an answer
 //   invites/<hash>.json   { until, used }   the code itself is only in the link
 //   sessions/<hash>.json  { user, epoch, until } or { signup, until }
@@ -48,6 +53,11 @@ export const SESSIONS = ACCOUNTS + "sessions/";
 export const INVITES = ACCOUNTS + "invites/";
 const BADGES = ACCOUNTS + "badges.json";
 const BADGES_EACH = 8;
+const BADGES_MAX = 100;
+const NO_BADGE = ["That badge is gone.", 404];
+const KIND_ASKS = ACCOUNTS + "kinds.json";
+const favKey = (id) => ACCOUNTS + "favs/" + id + ".json";
+const FAVS_EACH = 300;
 const CLAIMS = ACCOUNTS + "claims.json";
 const OWNERS = ACCOUNTS + "owners.json";
 const SETTINGS = ACCOUNTS + "settings.json";
@@ -56,7 +66,7 @@ const DAY = 864e5;
 const SESSION = 30 * DAY;
 const SIGNUP = DAY / 24; // to pick a username
 const INVITE = 7 * DAY;
-const CLAIMS_EACH = 10; // waiting at once
+const CLAIMS_EACH = 20; // waiting at once
 const STATE = 600000; // to come back from Discord or Google
 
 const NAME = /^(?=.*[a-z0-9])[a-z0-9_]{3,20}$/i;
@@ -515,10 +525,18 @@ export async function owns(env, user, artist) {
 }
 
 /* Links an artist to an account; without one the old link goes. True when it is linked now. */
-export async function setOwner(env, artist, id) {
+// Gives the artist to an account, or without "id" to nobody. False when the account can't have it.
+export async function setOwner(env, url, artist, id) {
   const user = id ? await loadUser(env, id) : null;
-  const linked = !!user && !user.banned;
+  let linked = !!user && !user.banned;
+  const rows = linked ? await liveRows(env, url) : null;
   await change(env, OWNERS, {}, (owners) => {
+    if (linked) {
+      const has = Object.keys(owners).filter((key) => owners[key].id === id && rows.has(key));
+      const others = has.filter((key) => key !== lower(artist));
+      linked = others.length < LIMITS[kindOf(user.kind, has.length)];
+      if (!linked) return false;
+    }
     if (linked) owners[lower(artist)] = { id: user.id, name: artist };
     else if (owners[lower(artist)]) delete owners[lower(artist)];
     else return false;
@@ -547,14 +565,19 @@ async function askFor(request, env, user, wanted) {
   const tries = await take(env, request, "claim", { max: 20, minutes: 60 });
   if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
 
+  const count = (await artistsOf(env, request.url, user.id)).length;
+  const kind = kindOf(user.kind, count);
   const key = claimKey(user.id, row[0]);
   let full = false;
+  let over = false;
   await change(env, CLAIMS, {}, (claims) => {
     const mine = Object.values(claims).filter((ask) => ask.id === user.id);
     full = !claims[key] && mine.length >= CLAIMS_EACH;
-    if (full || claims[key]) return false;
+    over = !claims[key] && mine.length + count >= LIMITS[kind];
+    if (full || over || claims[key]) return false;
     claims[key] = { id: user.id, artist: row[0], at: Date.now() };
   });
+  if (over) return json({ error: TOO_MANY[kind] }, 400);
   // the answer is the same when someone else manages it: nobody learns that here
   return full ? json({ error: "Too many requests are waiting." }, 429) : json({ ok: true });
 }
@@ -567,35 +590,152 @@ const claimsOf = async (env, id) =>
     .filter((ask) => ask.id === id)
     .map((ask) => ask.artist);
 
-/* ---- Badges ---- */
+/* ---- Listener, artist or label ---- */
 
-const loadBadges = async (env) => ((await readJson(env, BADGES)) || { data: {} }).data;
+const loadKindAsks = async (env) => ((await readJson(env, KIND_ASKS)) || { data: {} }).data;
+
+const dropKindAsk = (env, id) =>
+  change(env, KIND_ASKS, {}, (asks) => (asks[id] ? void delete asks[id] : false));
 
 // Returns the error to show, or ""
-async function addBadge(env, id, body) {
-  const text = cleanDisplay(body.text);
-  const note = cleanDisplay(body.note);
-  const color = /^#[0-9a-f]{6}$/i.test(body.color || "") ? body.color.toLowerCase() : "#25c4dc";
-  if (!text) return "Give the badge a name.";
-  if ([...text].length > 24) return "Use 24 characters or fewer for the badge.";
-  if ([...note].length > 160) return "Use 160 characters or fewer for the message.";
-  let full = false;
-  await change(env, BADGES, {}, (badges) => {
-    const mine = badges[id] || (badges[id] = []);
-    full = mine.length >= BADGES_EACH;
-    if (full) return false;
-    mine.push({ id: random().slice(0, 8), text, note, color });
-  });
-  return full ? "That account has " + BADGES_EACH + " badges already." : "";
+async function setKind(env, url, user, kind) {
+  const count = (await artistsOf(env, url, user.id)).length;
+  if (count > LIMITS[kind]) return TOO_MANY[kind] + " This account has " + count + ".";
+  await changeUser(env, user, (data) => void (data.kind = kind));
+  await dropKindAsk(env, user.id);
+  return "";
 }
 
-// one badge, or without "badge" all of them
-const dropBadge = (env, id, badge) =>
-  change(env, BADGES, {}, (badges) => {
-    if (!badges[id]) return false;
-    badges[id] = badge ? badges[id].filter((had) => had.id !== badge) : [];
-    if (!badges[id].length) delete badges[id];
+// down is free, up waits for the admin
+async function chooseKind(request, env, user, kind) {
+  const count = (await artistsOf(env, request.url, user.id)).length;
+  const now = kindOf(user.kind, count);
+  if (KINDS.indexOf(kind) <= KINDS.indexOf(now)) {
+    const problem = await setKind(env, request.url, user, kind);
+    return problem ? json({ error: problem }, 400) : json({ ok: true, kind, wanted: "" });
+  }
+  const tries = await take(env, request, "kind", { max: 10, minutes: 60 });
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+  await change(env, KIND_ASKS, {}, (asks) => void (asks[user.id] = { kind, at: Date.now() }));
+  return json({ ok: true, kind: now, wanted: kind });
+}
+
+/* ---- Favorite artists ---- */
+
+const loadFavs = async (env, id) =>
+  ((await readJson(env, favKey(id))) || { data: { list: [] } }).data.list;
+
+async function favorite(request, env, user, body) {
+  const row = (await liveRows(env, request.url)).get(lower(String(body.artist || "")));
+  const name = row ? row[0] : String(body.artist || "");
+  if (!row && body.on === true) return json({ error: "That artist isn't in the index." }, 404);
+  const tries = await take(env, request, "favorite", { max: 200, minutes: 60 });
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+  let full = false;
+  await change(env, favKey(user.id), { list: [] }, (data) => {
+    const rest = data.list.filter((one) => lower(one) !== lower(name));
+    if (body.on !== true && rest.length === data.list.length) return false;
+    full = body.on === true && rest.length >= FAVS_EACH;
+    if (full) return false;
+    data.list = body.on === true ? [name, ...rest] : rest;
   });
+  return full
+    ? json({ error: "You have " + FAVS_EACH + " favorites already." }, 400)
+    : json({ ok: true });
+}
+
+/* ---- Badges ---- */
+
+// Before the shared list, the file was { "<account>": [{ id, text, note, color }] }.
+// Equal badges become one, under the first one's id, so reading it twice gives the same ids.
+function asShared(data) {
+  if (Array.isArray(data.list) && data.given) return data;
+  const list = [];
+  const given = {};
+  for (const [account, badges] of Object.entries(data)) {
+    const ids = badges.map(({ id, text, note = "", color }) => {
+      let same = list.find((b) => b.text === text && b.note === note && b.color === color);
+      if (!same) list.push((same = { id, text, note, color }));
+      return same.id;
+    });
+    if (ids.length) given[account] = [...new Set(ids)];
+  }
+  return { list, given };
+}
+
+const loadBadges = async (env) => asShared(((await readJson(env, BADGES)) || { data: {} }).data);
+
+const changeBadges = (env, fn) =>
+  change(env, BADGES, {}, (data) => {
+    const shared = asShared(data);
+    if (fn(shared) === false) return false;
+    if (shared === data) return;
+    for (const key of Object.keys(data)) delete data[key];
+    Object.assign(data, shared);
+  });
+
+const badgesOf = ({ list, given }, id) =>
+  list.filter((badge) => (given[id] || []).includes(badge.id));
+
+// These three return [error to show, status], or null when it worked
+
+// makes a badge, or with "id" changes one
+async function saveBadge(env, body) {
+  const text = cleanDisplay(body.text);
+  const note = cleanDisplay(body.note);
+  const color = lower(body.color);
+  if (!text) return ["Give the badge a name.", 400];
+  if ([...text].length > 24) return ["Use 24 characters or fewer for the badge.", 400];
+  if ([...note].length > 160) return ["Use 160 characters or fewer for the message.", 400];
+  if (!/^#[0-9a-f]{6}$/.test(color)) return ["Pick a color.", 400];
+  let problem = null;
+  await changeBadges(env, ({ list }) => {
+    problem = null;
+    if (body.id) {
+      const badge = list.find((had) => had.id === body.id);
+      if (badge) return void Object.assign(badge, { text, note, color });
+      problem = NO_BADGE;
+    } else if (list.length >= BADGES_MAX) {
+      problem = ["There are " + BADGES_MAX + " badges already.", 400];
+    } else return void list.push({ id: random().slice(0, 8), text, note, color });
+    return false;
+  });
+  return problem;
+}
+
+// takes it off every account too
+async function deleteBadge(env, id) {
+  const done = await changeBadges(env, (badges) => {
+    const at = badges.list.findIndex((badge) => badge.id === id);
+    if (at < 0) return false;
+    badges.list.splice(at, 1);
+    for (const [account, ids] of Object.entries(badges.given)) {
+      badges.given[account] = ids.filter((had) => had !== id);
+      if (!badges.given[account].length) delete badges.given[account];
+    }
+  });
+  return done ? null : NO_BADGE;
+}
+
+async function giveBadge(env, account, id, on) {
+  let problem = null;
+  await changeBadges(env, ({ list, given }) => {
+    problem = list.some((badge) => badge.id === id) ? null : NO_BADGE;
+    const mine = given[account] || [];
+    if (problem || mine.includes(id) === on) return false;
+    if (on && mine.length >= BADGES_EACH) {
+      problem = ["That account has " + BADGES_EACH + " badges already.", 400];
+      return false;
+    }
+    given[account] = on ? [...mine, id] : mine.filter((had) => had !== id);
+    if (!given[account].length) delete given[account];
+  });
+  return problem;
+}
+
+// for an account that gets deleted
+const dropBadge = (env, account) =>
+  changeBadges(env, ({ given }) => (given[account] ? void delete given[account] : false));
 
 /* ---- The visitor's side ---- */
 
@@ -605,6 +745,19 @@ async function nameProblem(env, name) {
     return "That name can't be used.";
   return "";
 }
+
+/* What someone is here, lowest first, and how many artists each can manage */
+const KINDS = ["listener", "artist", "label"];
+const LIMITS = { listener: 0, artist: 2, label: 20 };
+const TOO_MANY = {
+  listener: "A listener can't manage artists.",
+  artist: "An artist can manage up to 2 artists.",
+  label: "A label can manage up to 20 artists.",
+};
+
+// accounts from before there were types go by the artists they have
+const kindOf = (kind, count = 0) =>
+  KINDS.includes(kind) ? kind : KINDS.find((one) => count <= LIMITS[one]) || "label";
 
 /* The shown name: anything readable, and not unique, so the @username always stands next to it */
 const shown = (user) => user.display || user.name;
@@ -703,6 +856,7 @@ async function createByAdmin(env, body) {
   const id = crypto.randomUUID();
   if (!(await claim(env, NAMES + lower(name), { id }))) return "That name is taken.";
   const user = { id, name, created: Date.now(), epoch: 1, invited: true, logins: [], pass };
+  user.kind = kindOf(body.kind);
   await write(env, userKey(id), user, { customMetadata: listing(user) });
   return "";
 }
@@ -791,6 +945,7 @@ const removeAll = (env, keys) => (keys.length ? env.ASSET_STORE.delete(keys) : n
 async function deleteUser(env, user) {
   await forgetSender(env, user.id);
   await dropBadge(env, user.id);
+  await dropKindAsk(env, user.id);
   await forgetOwner(env, user.id);
   await change(env, CLAIMS, {}, (claims) => {
     const mine = Object.keys(claims).filter((key) => claims[key].id === user.id);
@@ -808,6 +963,7 @@ async function deleteUser(env, user) {
     ...user.logins.map((login) => LOGINS + login.p + "-" + login.id),
     picKey(user.id, "icon"),
     picKey(user.id, "banner"),
+    favKey(user.id),
   ]);
 }
 
@@ -841,11 +997,14 @@ export async function onAccount(request, env, isAdmin) {
     return json({
       name: user.name,
       display: shown(user),
+      kind: kindOf(user.kind, (await artistsOf(env, request.url, user.id)).length),
       logins: user.logins.map((login) => PROVIDERS[login.p].label),
       password: !!user.pass,
       events: await eventsOf(env, user.id),
       artists: await artistsOf(env, request.url, user.id),
       asked: await claimsOf(env, user.id),
+      wanted: ((await loadKindAsks(env))[user.id] || {}).kind || "",
+      favorites: await loadFavs(env, user.id),
     });
   }
 
@@ -905,6 +1064,18 @@ export async function onAccount(request, env, isAdmin) {
     if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
     return setPicture(request, env, user, body);
   }
+  if (action === "kind") {
+    if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
+    if (!KINDS.includes(body.kind)) return json({ error: "Bad request." }, 400);
+    return chooseKind(request, env, user, body.kind);
+  }
+  if (action === "favorite" || action === "unlink") {
+    if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
+    if (action === "favorite") return favorite(request, env, user, body);
+    if (await owns(env, user, String(body.artist || "")))
+      await setOwner(env, request.url, String(body.artist), "");
+    return json({ ok: true });
+  }
   if (action === "display") {
     if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
     const text = cleanDisplay(body.display);
@@ -956,6 +1127,7 @@ async function create(request, env, session, body, isAdmin) {
     return json({ error: "This link was already used or has expired." }, 403);
   }
   const user = { id, name, created: Date.now(), epoch: 1, logins: [{ p, id: number }] };
+  user.kind = kindOf(body.kind);
   if (invite) user.invited = true;
   await write(env, userKey(id), user, { customMetadata: listing(user) });
   await env.ASSET_STORE.delete(invite ? [session.key, invite] : session.key);
@@ -979,32 +1151,39 @@ async function publicProfile(request, env, url) {
   const user = found && (await loadUser(env, found.data.id));
   if (!user || user.banned) return json({ error: "Not found" }, 404);
 
-  const [names, rows, profiles, badges, events] = await Promise.all([
+  const [names, rows, profiles, badges, events, favs] = await Promise.all([
     artistsOf(env, url.href, user.id),
     liveRows(env, url.href),
     loadProfiles(env).catch(() => ({})),
     loadBadges(env),
     eventsOf(env, user.id),
+    loadFavs(env, user.id),
   ]);
+  const card = (artist) => {
+    const profile = profiles[lower(artist)] || {};
+    const genres = String((rows.get(lower(artist)) || [])[1] || "");
+    return {
+      name: artist,
+      pic: profile.pic || profile.img || "",
+      genres: genres
+        .split(",")
+        .map((g) => g.trim())
+        .filter(Boolean),
+    };
+  };
   return json({
     name: user.name,
     events: events.flatMap((event) => event.nums),
     display: shown(user),
+    kind: kindOf(user.kind, names.length),
     icon: picUrl(user, "icon"),
     banner: picUrl(user, "banner"),
-    badges: (badges[user.id] || []).map(({ text, note, color }) => ({ text, note, color })),
-    artists: names.map((artist) => {
-      const profile = profiles[lower(artist)] || {};
-      const genres = String((rows.get(lower(artist)) || [])[1] || "");
-      return {
-        name: artist,
-        pic: profile.pic || profile.img || "",
-        genres: genres
-          .split(",")
-          .map((g) => g.trim())
-          .filter(Boolean),
-      };
-    }),
+    badges: badgesOf(badges, user.id).map(({ text, note, color }) => ({ text, note, color })),
+    artists: names.map(card),
+    favorites: favs
+      .map((artist) => rows.get(lower(artist)))
+      .filter(Boolean)
+      .map((row) => card(row[0])),
   });
 }
 
@@ -1021,6 +1200,7 @@ const listing = (user) => ({
   banned: user.banned ? "1" : "",
   invited: user.invited ? "1" : "",
   pics: user.icon || user.banner ? "1" : "",
+  kind: user.kind || "",
   display: encodeURIComponent(user.display || ""),
 });
 
@@ -1037,12 +1217,13 @@ async function listInvites(env) {
 }
 
 async function describe(env) {
-  const [owners, open, claims, invites, badges] = await Promise.all([
+  const [owners, open, claims, invites, badges, kindAsks] = await Promise.all([
     loadOwners(env),
     isOpen(env, true),
     loadClaims(env),
     listInvites(env),
     loadBadges(env),
+    loadKindAsks(env),
   ]);
   const users = [];
   let cursor;
@@ -1059,7 +1240,8 @@ async function describe(env) {
         banned: info.banned === "1",
         invited: info.invited === "1",
         pics: info.pics === "1",
-        badges: badges[id] || [],
+        kind: info.kind || "",
+        badges: badgesOf(badges, id),
         display: decodeURIComponent(info.display || ""),
         artists: Object.values(owners)
           .filter((owner) => owner.id === id)
@@ -1070,10 +1252,15 @@ async function describe(env) {
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor && users.length < 20000);
   users.sort((a, b) => b.created - a.created);
+  for (const user of users) user.kind = kindOf(user.kind, user.artists.length);
   const nameOf = (id) => (users.find((user) => user.id === id) || {}).name || "";
   return {
     open,
     invites,
+    kindAsks: users
+      .filter((user) => kindAsks[user.id])
+      .map((user) => ({ id: user.id, user: user.name, now: user.kind, ...kindAsks[user.id] }))
+      .sort((a, b) => a.at - b.at),
     claims: Object.entries(claims)
       .map(([key, ask]) => ({
         key,
@@ -1085,6 +1272,7 @@ async function describe(env) {
       .filter((ask) => ask.user)
       .sort((a, b) => a.at - b.at),
     ready: available(env).map((p) => PROVIDERS[p].label),
+    badges: badges.list,
     users,
   };
 }
@@ -1134,10 +1322,19 @@ export async function adminAccounts(route, request, env) {
       const asker = await loadUser(env, ask.id);
       if (!row) return json({ error: "That artist isn't in the index." }, 404);
       if (!asker || asker.banned) return json({ error: "That account is gone or banned." }, 400);
-      await setOwner(env, row[0], ask.id);
+      if (!(await setOwner(env, request.url, row[0], ask.id))) {
+        const count = (await artistsOf(env, request.url, ask.id)).length;
+        return json({ error: TOO_MANY[kindOf(asker.kind, count)] }, 400);
+      }
     }
     await dropClaim(env, body.key);
     return json(await describe(env));
+  }
+  if (route === "accounts/badge/save" || route === "accounts/badge/delete") {
+    const problem = await (route === "accounts/badge/save"
+      ? saveBadge(env, body)
+      : deleteBadge(env, body.id));
+    return problem ? json({ error: problem[0] }, problem[1]) : json(await describe(env));
   }
 
   const user = await loadUser(env, body.id);
@@ -1148,6 +1345,12 @@ export async function adminAccounts(route, request, env) {
       data.banned = banned;
       data.epoch++; // ends every session they have
     });
+  } else if (route === "accounts/kind") {
+    if (!KINDS.includes(body.kind)) return json({ error: "Bad request." }, 400);
+    const problem = await setKind(env, request.url, user, body.kind);
+    if (problem) return json({ error: problem }, 400);
+  } else if (route === "accounts/unkind") {
+    await dropKindAsk(env, user.id);
   } else if (route === "accounts/undisplay") {
     await changeUser(env, user, (data) => void delete data.display);
   } else if (route === "accounts/password") {
@@ -1158,11 +1361,9 @@ export async function adminAccounts(route, request, env) {
       data.pass = pass;
       data.epoch++;
     });
-  } else if (route === "accounts/badge") {
-    const problem = await addBadge(env, user.id, body);
-    if (problem) return json({ error: problem }, 400);
-  } else if (route === "accounts/unbadge") {
-    if (body.badge) await dropBadge(env, user.id, String(body.badge));
+  } else if (route === "accounts/badge/give") {
+    const problem = await giveBadge(env, user.id, body.badge, body.on === true);
+    if (problem) return json({ error: problem[0] }, problem[1]);
   } else if (route === "accounts/unpicture") {
     await changeUser(env, user, (data) => {
       delete data.icon;
@@ -1176,7 +1377,11 @@ export async function adminAccounts(route, request, env) {
       return json({ error: "That artist isn't in the index." }, 404);
     if (route === "accounts/link" && user.banned)
       return json({ error: "That account is banned." }, 400);
-    await setOwner(env, row ? row[0] : body.artist, route === "accounts/link" ? user.id : "");
+    const to = route === "accounts/link" ? user.id : "";
+    if (!(await setOwner(env, request.url, row ? row[0] : body.artist, to)) && to) {
+      const count = (await artistsOf(env, request.url, user.id)).length;
+      return json({ error: TOO_MANY[kindOf(user.kind, count)] }, 400);
+    }
   } else return json({ error: "Not found" }, 404);
   return json({ ...(await describe(env)), name: user.name });
 }
