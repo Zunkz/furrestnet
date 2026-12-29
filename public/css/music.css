@@ -4635,35 +4635,68 @@ button.mx-takedown {
   display: none;
 }
 
-.mx-ev {
+.mx-ev,
+.mx-ev-more {
+  --ev-q: polygon(0 0, 100% 4px, calc(100% - 4px) 100%, 3px calc(100% - 3px));
   position: relative;
   isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 68px;
   color: #fff;
-  text-decoration: none;
+}
+.mx-ev:nth-of-type(even) {
+  --ev-q: polygon(3px 3px, 100% 0, 100% calc(100% - 4px), 0 100%);
 }
 .mx-ev::before,
-.mx-ev::after {
+.mx-ev::after,
+.mx-ev-more::before,
+.mx-ev-more::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -2;
-  background: rgb(var(--tc-edge));
-  clip-path: polygon(0 0, 100% 3px, calc(100% - 4px) 100%, 4px calc(100% - 3px));
+  background: rgba(var(--tc-edge), 0.6);
+  clip-path: var(--ev-q);
 }
-.mx-ev::after {
+.mx-ev::after,
+.mx-ev-more::after {
   inset: 3px;
   z-index: -1;
-  background: rgb(var(--tc-night));
+  background: var(--pf-dark);
+  transition: background 0.2s;
 }
-.mx-ev:is(:hover, :focus-visible)::before {
-  background: rgb(var(--tc-hi));
+/* the frame takes the artist's colors, like the name and genre tags */
+.mx-ringed .mx-ev::before,
+.mx-ringed .mx-ev-more::before {
+  background: none;
 }
-.mx-ev:focus-visible {
+.mx-ev .mx-ringl,
+.mx-ev-more .mx-ringl {
+  clip-path: var(--ev-q);
+}
+.mx-ev:is(:hover, :focus-visible)::after,
+.mx-ev-more:is(:hover, :focus-visible)::after {
+  background: rgba(var(--tc-night), 0.45);
+}
+.mx-ev,
+.mx-ev-more {
+  transition: transform 0.2s;
+}
+.mx-ev:is(:hover, :focus-visible),
+.mx-ev-more:is(:hover, :focus-visible) {
+  transform: translateY(-2px);
   outline: none;
+}
+.mx-ev:focus-visible::before,
+.mx-ev-more:focus-visible::before {
+  z-index: -1;
+  background: #fff;
+}
+
+.mx-ev {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  text-decoration: none;
 }
 .mx-ev .ev-day {
   flex: none;
@@ -4679,7 +4712,7 @@ button.mx-takedown {
   margin: 3px 0 3px 3px;
   padding: 5px 5px 3px 0;
   color: #fff;
-  background: rgba(var(--tc-edge), 0.55);
+  background: rgba(255, 255, 255, 0.16);
   clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 3px 100%);
   font-family: "Digitalt", "Figtree", sans-serif;
   text-transform: uppercase;
@@ -4700,16 +4733,10 @@ button.mx-takedown {
   padding: 9px 12px 8px 0;
 }
 .mx-ev-t strong {
-  font:
-    400 20px/1.05 "Digitalt",
-    "Figtree",
-    sans-serif;
+  font: 400 20px/1.05 "Digitalt", "Figtree", sans-serif;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-}
-.mx-ev:is(:hover, :focus-visible) .mx-ev-t strong {
-  color: rgb(var(--tc-hi));
 }
 .mx-ev-t small {
   font-size: 14px;
@@ -4719,20 +4746,19 @@ button.mx-takedown {
 .mx-ev-more {
   min-height: 48px;
   padding: 5px 14px 0;
-  border: 2px solid rgb(var(--tc-edge));
-  background: rgb(var(--tc-night));
-  color: #fff;
-  font:
-    400 16px/1 "Digitalt",
-    "Figtree",
-    sans-serif;
+  border: 0;
+  background: none;
+  font: 400 18px/1 "Digitalt", "Figtree", sans-serif;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   cursor: pointer;
 }
-.mx-ev-more:is(:hover, :focus-visible) {
-  border-color: rgb(var(--tc-hi));
-  outline: none;
+
+@media (prefers-reduced-motion: reduce) {
+  .mx-ev,
+  .mx-ev-more {
+    transition: none;
+  }
 }
 
 /* keep the status bar clear of the picture */

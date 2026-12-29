@@ -819,6 +819,7 @@
         scrolledBy = prof.scrollTop;
       [pPic, prof.querySelector(".mx-prof-namerow")]
         .concat([].slice.call(pGen.children))
+        .concat([].slice.call(prof.querySelectorAll(".mx-ev, .mx-ev-more")))
         .forEach(function (host) {
           if (!host) return;
           var layer = host.querySelector(":scope > .mx-ringl");
