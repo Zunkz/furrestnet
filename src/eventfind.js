@@ -96,7 +96,7 @@ async function mbSearch(query, page) {
   return mb(MB + "ws/2/event?" + params, true);
 }
 
-// "Germany" or "TX", from the area's own code or the one it is part of (DE-BE, US-TX)
+// "Germany" or "TX, USA", from the area's own code or the one it is part of (DE-BE, US-TX)
 async function mbCountry(area) {
   const codes = (a) => (a && (a["iso-3166-2-codes"] || a["iso-3166-1-codes"])) || [];
   let code = codes(area)[0];
@@ -108,7 +108,7 @@ async function mbCountry(area) {
   const [country, state] = String(code || "").split("-");
   if (!country) return "";
   return country === "US" && state
-    ? state
+    ? state + ", USA"
     : new Intl.DisplayNames(["en"], { type: "region" }).of(country);
 }
 
@@ -124,7 +124,8 @@ async function mbAddress(place, known) {
     const parts = [full, street, street.includes(area) ? "" : area].filter(Boolean);
     // US addresses already end in "TX 78741"
     const country = /\b[A-Z]{2} \d{5}\b/.test(street) ? "" : await mbCountry(data.area);
-    if (country && !street.includes(country)) parts.push(country);
+    const state = country.endsWith(", USA") && street.endsWith(" " + country.slice(0, 2));
+    if (country && !street.includes(country)) parts.push(state ? "USA" : country);
     full = parts.join(", ");
     if (full.length > 120) full = parts.slice(1).join(", ").slice(0, 120);
   } catch (_) {}

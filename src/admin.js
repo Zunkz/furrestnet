@@ -7,6 +7,7 @@
 import { songTitle } from "./songtitle.js";
 import { findSongs } from "./songfind.js";
 import { findEvents, findAllEvents } from "./eventfind.js";
+import { readPoster } from "./poster.js";
 import PAGE from "./admin-page.js";
 import { describeText, saveText, restoreText } from "./text.js";
 import {
@@ -759,6 +760,16 @@ export async function handleAdmin(request, env) {
       ? findEvents(env, name)
       : findAllEvents(env, request.url, Math.floor(page)));
     return result.error ? json({ error: result.error }, result.status) : json(result);
+  }
+
+  // "Import poster", see poster.js
+  if (route === "events/poster" && request.method === "POST") {
+    let body = {};
+    try {
+      body = await request.json();
+    } catch (_) {}
+    const result = await readPoster(env, body && body.image);
+    return result.error ? json({ error: result.error }, result.status || 503) : json(result);
   }
 
   if (route === "events/save" && request.method === "POST") {

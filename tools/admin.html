@@ -4189,6 +4189,11 @@ body:has(#vBar:not([hidden])) .vside {
   }
 }
 
+#eventsPane.evdrop {
+  outline: 3px dashed var(--cyan);
+  outline-offset: 10px;
+}
+
 .feline {
   display: flex;
   flex-wrap: wrap;
@@ -5066,6 +5071,8 @@ body:has(#vBar:not([hidden])) .vside {
         </div>
         <input class="field" id="evSearch" type="search" placeholder="Search name, artist or place" aria-label="Search events" />
         <button class="btn sm" id="evFindOpen" type="button">Find events</button>
+        <button class="btn sm" id="evPoster" type="button">Import poster</button>
+        <input id="evPosterFile" type="file" accept="image/*" hidden />
         <button class="btn pri sm" id="evNew" type="button">New event</button>
         <button class="btn pri sm" id="evNewTour" type="button">New tour</button>
       </div>
@@ -17315,6 +17322,28 @@ body:has(#vBar:not([hidden])) .vside {
       img.src = url;
     }
 
+    // takes a picture without asking: full width, from the top, where a poster has its name
+    input.fill = function (picked) {
+      var img = new Image();
+      var url = URL.createObjectURL(picked);
+      img.onload = function () {
+        var canvas = el("canvas");
+        var scale = Math.max(width / img.naturalWidth, height / img.naturalHeight);
+        var srcW = width / scale;
+        var srcH = height / scale;
+        var left = (img.naturalWidth - srcW) / 2;
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").drawImage(img, left, 0, srcW, srcH, 0, 0, width, height);
+        URL.revokeObjectURL(url);
+        file = picked;
+        input.crop = { out: canvas.toDataURL(type, 0.85), x: left + srcW / 2, y: srcH / 2, zoom: 1 };
+        thumb.src = input.crop.out;
+        wrap.hidden = false;
+      };
+      img.src = url;
+    };
+
     input.addEventListener("change", function () {
       input.crop = null;
       file = null;
@@ -17877,6 +17906,7 @@ body:has(#vBar:not([hidden])) .vside {
     fields.banner.accept = fields.icon.accept = "image/png,image/jpeg,image/webp";
     eventCropInput(fields.banner, "Banner", 1500, 500, "image/jpeg");
     eventCropInput(fields.icon, "Icon", 500, 500, "image/png");
+    if (draft && draft.poster) fields.banner.fill(draft.poster);
     var removeIcon = input("checkbox");
     if (saved.icon) {
       var removeLabel = el("label", "meta");
@@ -18113,6 +18143,25 @@ body:has(#vBar:not([hidden])) .vside {
       .normalize("NFKC")
       .toLowerCase()
       .replace(/[^\p{L}\p{N}]+/gu, "");
+  }
+
+  // every name in the index
+  function feNames() {
+    if (fe.names.length) return Promise.resolve(fe.names);
+    return api("/api/admin/artists").then(function (data) {
+      var removed = {};
+      data.removed.forEach(function (name) {
+        removed[lc(name)] = 1;
+      });
+      return (fe.names = data.base
+        .filter(function (artist) {
+          return !removed[lc(artist[0])];
+        })
+        .concat(data.added)
+        .map(function (artist) {
+          return artist[0];
+        }));
+    });
   }
 
   function feAsk(what) {
@@ -18527,20 +18576,8 @@ body:has(#vBar:not([hidden])) .vside {
     });
     feButtons();
 
-    api("/api/admin/artists").then(
-      function (data) {
-        var removed = {};
-        data.removed.forEach(function (name) {
-          removed[lc(name)] = 1;
-        });
-        fe.names = data.base
-          .filter(function (artist) {
-            return !removed[lc(artist[0])];
-          })
-          .concat(data.added)
-          .map(function (artist) {
-            return artist[0];
-          });
+    feNames().then(
+      function () {
         fe.names.forEach(function (name) {
           var option = el("option");
           option.value = name;
@@ -18555,6 +18592,175 @@ body:has(#vBar:not([hidden])) .vside {
       }
     );
   }
+
+  /* ---------- import a poster (src/poster.js) ---------- */
+  // how many letters differ between two names; stops counting past "max"
+  function misread(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var row = [];
+    var i, j, corner, above;
+    for (j = 0; j <= b.length; j++) row[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      corner = row[0];
+      row[0] = i;
+      for (j = 1; j <= b.length; j++) {
+        above = row[j];
+        row[j] = Math.min(above + 1, row[j - 1] + 1, corner + (a[i - 1] === b[j - 1] ? 0 : 1));
+        corner = above;
+      }
+    }
+    return row[b.length];
+  }
+
+  // the artist in the index with this name; fancy lettering gets a letter or two wrong
+  function posterArtist(name) {
+    var key = feNorm(name);
+    if (!key) return "";
+    var close = [];
+    var max = key.length > 9 ? 2 : key.length > 5 ? 1 : 0;
+    var same = fe.names.filter(function (known) {
+      var other = feNorm(known);
+      if (max && other !== key && misread(other, key, max) <= max) close.push(known);
+      return other === key;
+    })[0];
+    return same || (close.length === 1 ? close[0] : "");
+  }
+
+  function posterDraft(poster, file) {
+    var tags = [];
+    var others = [];
+    poster.artists.forEach(function (name) {
+      var known = posterArtist(name);
+      if (!known) others.push(name);
+      else if (tags.indexOf(known) < 0) tags.push(known);
+    });
+
+    var kind = poster.dj ? "DJ set" : "Show";
+    var type = kind + (poster.virtual ? ", Virtual Reality" : ", Real World");
+    var stops = (poster.dates.length ? poster.dates : [{ day: "", time: "", place: "" }]).map(
+      function (date) {
+        var stop = {
+          type: type,
+          place: date.place,
+          tbd: !!date.day && !date.time,
+          tags: tags.slice(0, 20),
+          artists: others.concat(tags.slice(20)).join(", ").slice(0, 200),
+          link: poster.link,
+        };
+        var zone = venueZone(stop) || goodZone(poster.zone);
+        if (!poster.virtual && zone && !venueZone(stop)) stop.zone = zone;
+        stop.start = date.day ? venueStart(date.day + "T" + (date.time || "12:00"), zone) : 0;
+        return stop;
+      }
+    );
+
+    var shared = { title: poster.title, details: poster.details, poster: file };
+    return stops.length > 1 && !poster.virtual
+      ? Object.assign(shared, { type: kind, stops: stops })
+      : Object.assign(stops[0], shared);
+  }
+
+  // small enough to send, big enough to read
+  function posterShrink(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function () {
+        var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = el("canvas");
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error("Couldn't read that picture."));
+      };
+      img.src = url;
+    });
+  }
+
+  var posterBtn = $("#evPoster");
+  var posterFile = $("#evPosterFile");
+
+  function posterImport(files) {
+    var file = Array.prototype.filter.call(files || [], function (one) {
+      return /^image\//.test(one.type);
+    })[0];
+    if (!file || posterBtn.disabled) return;
+
+    posterBtn.disabled = true;
+    posterBtn.textContent = "Reading\u2026";
+    Promise.all([posterShrink(file), feNames()])
+      .then(function (ready) {
+        return api("/api/admin/events/poster", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: ready[0] }),
+        });
+      })
+      .then(function (poster) {
+        var draft = posterDraft(poster, file);
+        eventForm(null, null, !!draft.stops, draft);
+        var twice = (draft.stops || [draft]).some(function (stop) {
+          return stop.tags.some(function (tag) {
+            return feHave({ start: stop.start, tags: [tag] });
+          });
+        });
+        if (twice) toast("This one may already be on the calendar.", true);
+      })
+      .catch(function (err) {
+        if (err.status === 401) show("login");
+        else toast(err.message, true);
+      })
+      .then(function () {
+        posterBtn.disabled = false;
+        posterBtn.textContent = "Import poster";
+      });
+  }
+
+  posterBtn.addEventListener("click", function () {
+    posterFile.click();
+  });
+  posterFile.addEventListener("change", function () {
+    posterImport(posterFile.files);
+    posterFile.value = "";
+  });
+
+  // or drop it anywhere on the tab, or paste it
+  (function (pane) {
+    function mine(e) {
+      return (
+        e.dataTransfer &&
+        Array.prototype.indexOf.call(e.dataTransfer.types, "Files") > -1 &&
+        !(e.target.closest && e.target.closest("input[type=file]"))
+      );
+    }
+
+    pane.addEventListener("dragover", function (e) {
+      if (!mine(e)) return;
+      e.preventDefault();
+      pane.classList.add("evdrop");
+    });
+    pane.addEventListener("dragleave", function (e) {
+      if (!pane.contains(e.relatedTarget)) pane.classList.remove("evdrop");
+    });
+    pane.addEventListener("drop", function (e) {
+      pane.classList.remove("evdrop");
+      if (!mine(e)) return;
+      e.preventDefault();
+      posterImport(e.dataTransfer.files);
+    });
+    document.addEventListener("paste", function (e) {
+      if (pane.hidden || $("#main").hidden || document.querySelector("dialog[open]")) return;
+      if (e.clipboardData && e.clipboardData.files.length) posterImport(e.clipboardData.files);
+    });
+  })($("#eventsPane"));
 
   /* ---------- artist submissions ---------- */
   var sdata = null;
