@@ -431,7 +431,7 @@
           document.getElementById("acctTitle").textContent = now.display;
           message(box, "Saved.");
           if (page && page.dataset.name === me.name) {
-            page.querySelector("h1").textContent = now.display;
+            page.querySelector("h1").firstChild.data = now.display;
             window.__profileName = now.display;
             if (window.__pageTitle && userName()) window.__pageTitle(now.display);
           }
@@ -624,14 +624,17 @@
     banner: { w: 1600, h: 400, out: 1600, type: "image/jpeg", title: "Crop banner" },
   };
 
-  // one of the two, with its buttons on your own profile
-  function own(kind, user, mine) {
+  // One of the two. While editing, "draft" holds what is new: a picked picture as a data: URL,
+  // "" for a removed one. Nothing is sent before Save.
+  function own(kind, user, draft) {
     var box = el("div", "usr-" + (kind === "icon" ? "icon" : "cover"));
+    var what = kind === "icon" ? "picture" : "banner";
 
     function show() {
+      var src = draft && draft[kind] !== undefined ? draft[kind] : user[kind];
       box.innerHTML = "";
-      if (user[kind] || kind === "icon") box.appendChild(picture("usr-own", user[kind]));
-      if (!mine) return;
+      if (src || kind === "icon") box.appendChild(picture("usr-own", src));
+      if (!draft) return;
       var row = el("div", "usr-edit");
       var pick = el("input");
       pick.type = "file";
@@ -642,28 +645,24 @@
         pick.value = "";
       });
       row.appendChild(pick);
-      var edit = button("Edit", false, function () {
+      var change = button(src ? "Change" : "Add", false, function () {
         pick.click();
       });
-      edit.setAttribute("aria-label", kind === "icon" ? "Edit picture" : "Edit banner");
-      row.appendChild(edit);
-      if (user[kind]) {
+      change.setAttribute("aria-label", (src ? "Change " : "Add ") + what);
+      row.appendChild(change);
+      if (src) {
         var remove = button("\u00d7", false, function () {
-          save("");
+          draft[kind] = "";
+          show();
         });
-        remove.setAttribute("aria-label", kind === "icon" ? "Remove picture" : "Remove banner");
+        remove.setAttribute("aria-label", "Remove " + what);
         row.appendChild(remove);
       }
       box.appendChild(row);
-    }
-
-    function say(text) {
-      var old = page && page.querySelector(".usr-say");
-      if (old) old.remove();
-      if (!text || !page) return;
-      var line = el("p", "usr-say", text);
-      line.setAttribute("role", "alert");
-      page.querySelector(".usr-head").after(line);
+      // the whole picture is the button too
+      box.onclick = function (e) {
+        if (!row.contains(e.target)) pick.click();
+      };
     }
 
     function load(file) {
@@ -673,7 +672,9 @@
       img.onload = function () {
         window.__crop(PICS[kind], img, function (result) {
           URL.revokeObjectURL(url);
-          if (result) save(result.out);
+          if (!result) return;
+          draft[kind] = result.out;
+          show();
         });
       };
       img.onerror = function () {
@@ -683,25 +684,59 @@
       img.src = url;
     }
 
-    function save(data) {
-      box.classList.add("usr-saving");
-      api("account/picture", { kind: kind, data: data })
-        .then(
-          function (now) {
-            user[kind] = now.url;
-            show();
-          },
-          function (err) {
-            say(err.message);
-          }
-        )
-        .then(function () {
-          box.classList.remove("usr-saving");
-        });
-    }
-
     show();
     return box;
+  }
+
+  // a line under the head of the profile, "" to clear it
+  function say(text) {
+    var old = page && page.querySelector(".usr-say");
+    if (old) old.remove();
+    if (!text || !page) return;
+    var line = el("p", "usr-say", text);
+    line.setAttribute("role", "alert");
+    page.querySelector(".usr-head").after(line);
+  }
+
+  // sends what changed, one after the other, and shows the profile again
+  function saveProfile(user, draft) {
+    var jobs = ["banner", "icon"]
+      .filter(function (kind) {
+        return draft[kind] !== undefined && draft[kind] !== user[kind];
+      })
+      .map(function (kind) {
+        return function () {
+          return api("account/picture", { kind: kind, data: draft[kind] }).then(function (now) {
+            user[kind] = now.url;
+            delete draft[kind];
+          });
+        };
+      });
+    if (draft.display.trim() !== user.display) {
+      jobs.unshift(function () {
+        return api("account/display", { display: draft.display }).then(function (now) {
+          user.display = draft.display = window.__profileName = now.display;
+          if (window.__pageTitle && userName()) window.__pageTitle(now.display);
+        });
+      });
+    }
+    say("");
+    page.classList.add("usr-saving");
+    jobs
+      .reduce(function (before, job) {
+        return before.then(job);
+      }, Promise.resolve())
+      .then(
+        function () {
+          if (page) drawUser(user, true);
+        },
+        function (err) {
+          say(err.message);
+        }
+      )
+      .then(function () {
+        if (page) page.classList.remove("usr-saving");
+      });
   }
 
   // given out by the admin; the message shows on hover, focus or tap
@@ -728,17 +763,39 @@
     return row;
   }
 
-  function drawUser(user, mine) {
+  // with a "draft" the page is its own editor
+  function drawUser(user, mine, draft) {
     page.innerHTML = "";
-    page.appendChild(own("banner", user, mine));
+    page.classList.toggle("usr-editing", !!draft);
+    page.appendChild(own("banner", user, draft));
 
     var body = el("div", "usr-body");
     var head = el("div", "usr-head");
     var title = el("div", "usr-title");
     var tools = el("div", "usr-tools");
-    head.appendChild(own("icon", user, mine));
+    head.appendChild(own("icon", user, draft));
     page.dataset.name = user.name;
-    title.appendChild(el("h1", "", user.display));
+    if (draft) {
+      var name = el("input", "usr-name");
+      name.type = "text";
+      name.maxLength = 30;
+      name.autocomplete = "off";
+      name.spellcheck = false;
+      name.value = draft.display;
+      name.placeholder = user.name;
+      name.setAttribute("aria-label", "Display name");
+      name.addEventListener("input", function () {
+        draft.display = name.value;
+      });
+      name.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") saveProfile(user, draft);
+      });
+      title.appendChild(name);
+    } else {
+      var heading = el("h1", "", user.display);
+      title.appendChild(heading);
+      window.__copyLink(heading, location.origin + "/user/" + user.name, user.display);
+    }
     title.appendChild(el("span", "usr-at", "@" + user.name));
     if (user.artists.length) {
       title.appendChild(
@@ -752,50 +809,58 @@
     if (user.badges.length) title.appendChild(badges(user.badges));
     head.appendChild(title);
 
-    if (mine) {
-      tools.appendChild(
+    var buttons = [];
+    if (draft) {
+      buttons = [
+        button("Save", true, function () {
+          saveProfile(user, draft);
+        }),
+        button("Cancel", false, function () {
+          drawUser(user, true);
+        }),
+      ];
+    } else if (mine) {
+      buttons = [
         button("Request artist", true, function () {
           location.href = "/music/index/request/";
-        })
-      );
-      tools.appendChild(
+        }),
         button("Request event", true, function () {
           location.href = "/music/events/request";
-        })
-      );
-      tools.appendChild(
+        }),
         button("Account", false, function () {
           show();
-        })
-      );
+        }),
+        button("Edit profile", false, function () {
+          drawUser(user, true, { display: user.display });
+          window.scrollTo(0, 0);
+          if (matchMedia("(hover: hover)").matches)
+            page.querySelector(".usr-name").focus({ preventScroll: true });
+        }),
+      ];
     }
-    var share = button("Copy link", false, function () {
-      navigator.clipboard.writeText(location.origin + "/user/" + user.name).then(
-        function () {
-          share.textContent = "Copied!";
-          setTimeout(function () {
-            share.textContent = "Copy link";
-          }, 1800);
-        },
-        function () {}
-      );
+    buttons.forEach(function (node) {
+      tools.appendChild(node);
     });
-    tools.appendChild(share);
     head.appendChild(tools);
     body.appendChild(head);
+    page.appendChild(body);
+
+    // everything below is only looked at while editing
+    var rest = el("div", "usr-rest");
+    rest.inert = !!draft;
+    body.appendChild(rest);
 
     if (user.artists.length) {
       var grid = el("div", "usr-grid");
       user.artists.forEach(function (artist) {
         grid.appendChild(artistCard(artist, mine));
       });
-      body.appendChild(el("h2", "", "Artists"));
-      body.appendChild(grid);
-    } else if (!user.events.length) body.appendChild(el("p", "usr-none", "No artists yet."));
+      rest.appendChild(el("h2", "", "Artists"));
+      rest.appendChild(grid);
+    } else if (!user.events.length) rest.appendChild(el("p", "usr-none", "No artists yet."));
 
     var shows = el("div");
-    body.appendChild(shows);
-    page.appendChild(body);
+    rest.appendChild(shows);
     events(
       user.artists.map(function (artist) {
         return artist.name;

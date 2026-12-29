@@ -1079,15 +1079,19 @@
 
   // same link button as on the artist cards
   function copyButton(event, heading) {
+    window.__copyLink(heading, location.origin + home() + event.num, event.title);
+  }
+
+  // the link icon next to a title, also on profiles (account.js)
+  window.__copyLink = function (heading, url, title) {
     var button = el("button", "", heading);
-    var label = "Copy link to " + event.title;
+    var label = "Copy link to " + title;
     button.type = "button";
     button.className = "mx-share";
-    button.title = "Copy link to this event";
+    button.title = "Copy link";
     button.setAttribute("aria-label", label);
     button.innerHTML = ICON_LINK;
     button.onclick = function () {
-      var url = location.origin + home() + event.num;
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
         .then(function () {
           button.classList.add("mx-copied");
@@ -1101,7 +1105,7 @@
           window.prompt("Copy this link:", url);
         });
     };
-  }
+  };
 
   function releaseClock(when, box) {
     (function tick() {

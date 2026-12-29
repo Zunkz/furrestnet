@@ -5050,6 +5050,67 @@ button.mx-takedown {
   font-size: 26px;
   line-height: 1;
 }
+.usr-page h1 .mx-share {
+  width: 40px;
+  height: 40px;
+  margin: 0 0 0 8px;
+  vertical-align: middle;
+  opacity: 0.5;
+}
+.usr-page h1 .mx-share:is(:hover, :focus-visible, .mx-copied) {
+  opacity: 1;
+}
+.usr-page h1 .mx-share svg {
+  width: 26px;
+  height: 26px;
+}
+.usr-page h1 .mx-share .i-ok,
+.usr-page h1 .mx-share.mx-copied .i-link {
+  display: none;
+}
+.usr-page h1 .mx-share.mx-copied .i-ok {
+  display: block;
+}
+
+/* editing: dashed around what can be changed, the rest steps back */
+.usr-name {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 0 6px;
+  padding: 4px 10px 0;
+  border: 2px dashed rgba(var(--tc-hi), 0.7);
+  border-radius: 0;
+  background: rgba(var(--tc-night), 0.5);
+  color: #fff;
+  font:
+    400 clamp(30px, 4.6vw, 52px)/1.1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.usr-name:focus {
+  border-style: solid;
+  outline: none;
+}
+.usr-editing :is(.usr-cover, .usr-icon) {
+  cursor: pointer;
+}
+.usr-editing .usr-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px dashed rgba(255, 255, 255, 0.75);
+  pointer-events: none;
+}
+.usr-editing .usr-icon {
+  border-style: dashed;
+}
+.usr-editing .usr-rest {
+  opacity: 0.4;
+}
 .usr-at,
 .acct-at {
   color: rgb(var(--tc-cyan));
@@ -5132,8 +5193,8 @@ button.usr-badge:focus-visible {
   visibility: hidden;
 }
 .usr-tools {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto;
   gap: 10px;
 }
 .usr-page .qbtn {
@@ -5224,6 +5285,8 @@ button.usr-badge:focus-visible {
     margin-top: -56px;
   }
   .usr-tools {
+    display: flex;
+    flex-wrap: wrap;
     width: 100%;
   }
   .usr-tools .qbtn {
