@@ -472,7 +472,7 @@
     if (problem) message(box, problem);
   }
 
-  var KINDS = { listener: "Listener", artist: "Artist", label: "Label" };
+  var KINDS = { listener: "User", artist: "Artist", label: "Label" };
   // the admin gives this one, so it is never among the ones to pick
   var STAFF = "staff";
 
@@ -991,8 +991,9 @@
       var video = url.searchParams.get("v") || "";
       var list = url.searchParams.get("list") || "";
       var tube = "https://www.youtube-nocookie.com/embed/";
-      if (/^[\w-]{6,20}$/.test(video)) return [tube + video + "?autoplay=1", 0];
-      if (/^[\w-]{10,60}$/.test(list)) return [tube + "videoseries?autoplay=1&list=" + list, 0];
+      if (/^[\w-]{6,20}$/.test(video)) return [tube + video + "?autoplay=1&enablejsapi=1", 0];
+      if (/^[\w-]{10,60}$/.test(list))
+        return [tube + "videoseries?autoplay=1&enablejsapi=1&list=" + list, 0];
     }
     if (song.p === "SoundCloud" && url.hostname !== "on.soundcloud.com")
       return [
@@ -1066,6 +1067,35 @@
     return node;
   }
 
+  var LOUD = 15; // of 100
+
+  // Turns a player down before it starts. Only YouTube and SoundCloud can be told; Spotify,
+  // Apple Music, Tidal and Mixcloud have no way to do it.
+  function quiet(frame) {
+    var site = new URL(frame.src).origin;
+    function tell(what) {
+      if (frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(what), site);
+    }
+    function down() {
+      if (/soundcloud/.test(site)) tell({ method: "setVolume", value: LOUD });
+      else tell({ event: "command", func: "setVolume", args: [LOUD] });
+    }
+    if (!/soundcloud|youtube/.test(site)) return;
+    // YouTube only answers once it has been asked
+    frame.addEventListener("load", function () {
+      tell({ event: "listening", id: 1, channel: "widget" });
+      down();
+    });
+    window.addEventListener("message", function hear(e) {
+      if (!frame.isConnected) return window.removeEventListener("message", hear);
+      if (e.source !== frame.contentWindow || e.origin !== site) return;
+      if (!/"(ready|onReady)"/.test(typeof e.data === "string" ? e.data : "")) return;
+      down();
+      // from here on it is up to whoever listens
+      window.removeEventListener("message", hear);
+    });
+  }
+
   function songBox(song) {
     var box = el("div", "usr-song");
     var text = el("div", "usr-songt");
@@ -1087,6 +1117,7 @@
         if (from[1]) frame.style.height = from[1] + "px";
         else frame.classList.add("usr-video");
         play.remove();
+        quiet(frame);
         box.appendChild(frame);
         box.classList.add("usr-playing");
         frame.focus();
@@ -1478,9 +1509,7 @@
 
     artists: function (user, box, secret, shows) {
       var own = user.mine && user.kind !== "listener";
-      if (!user.mine && user.hidden.indexOf("artists") > -1) return;
-      var empty = !user.artists.length && (user.kind === "artist" || user.kind === "label");
-      if (!user.artists.length && !own && !(empty && !user.events.length)) return;
+      if (!user.artists.length) return;
       var buttons = [];
       if (own) {
         if (self.artists.length) buttons.push(button("Edit", false, editArtists));
@@ -1494,13 +1523,10 @@
           grid.appendChild(artistCard(artist));
         });
         box.appendChild(grid);
-        if (empty) box.appendChild(el("p", "usr-none", "No artists yet."));
         return;
       }
       if (own || secret)
         box.appendChild(heading("Artist profiles", user.artists.length, buttons, secret));
-      if (empty) box.appendChild(el("p", "usr-none", "No artists yet."));
-      if (!user.artists.length) return;
       shows.then(function (found) {
         box.appendChild(lineup(user, found.next));
       });
@@ -1510,7 +1536,7 @@
       var own = user.mine && user.kind !== "listener";
       var buttons = own ? [requestButton("/music/events/request", "event")] : [];
       shows.then(function (found) {
-        if (!found.rows.length && !own) return;
+        if (!found.rows.length) return;
         box.appendChild(heading("Upcoming events", found.rows.length, buttons, secret));
         var list = el("div", look(user) === "poster" ? "usr-events usr-tickets" : "usr-events");
         box.appendChild(list);
@@ -1554,12 +1580,14 @@
   // the open tab, so it stays open when the page is drawn again
   var tabbed = { user: "", name: "" };
 
-  // Everything below the pinned song, one tab each. Tabs with nothing in them are left out.
+  // Everything below the pinned song, one tab each. Tabs with nothing in them are left out, also
+  // on your own page: Settings has the same buttons.
   function tabsOf(user, rest, shows, draft) {
     var row = el("div", "usr-tabs");
     var boxes = {};
     var names = user.order.concat("genres").filter(function (name) {
-      return name !== "song";
+      // artists stand under the picture, where there is room for them
+      return name !== "song" && (name !== "artists" || look(user) === "poster");
     });
     if (tabbed.user !== user.name) tabbed = { user: user.name, name: "" };
     if (draft && user.favorites.length) tabbed.name = "favorites";
@@ -1924,8 +1952,8 @@
   function fans(user) {
     var box = el("span", "usr-fans");
     [
-      ["followers", user.followers || 0, user.followers === 1 ? " follower" : " followers"],
       ["following", user.following || 0, " following"],
+      ["followers", user.followers || 0, user.followers === 1 ? " follower" : " followers"],
     ].forEach(function (item) {
       if (!item[1]) return;
       var btn = el("button", "", item[1] + item[2]);
@@ -2007,6 +2035,12 @@
       frame.appendChild(face);
       if (user.verified || user.badges.length) frame.appendChild(badges(user));
       side.appendChild(frame);
+      var theirs = el("section", "usr-part usr-part-artists");
+      var alone = user.mine && user.hidden.indexOf("artists") > -1;
+      if (alone) theirs.classList.add("usr-hidden");
+      theirs.inert = !!draft;
+      PARTS.artists(user, theirs, alone);
+      if (theirs.firstChild) side.appendChild(theirs);
       body.appendChild(side);
     } else head.appendChild(face);
     head.appendChild(title);
@@ -2094,6 +2128,16 @@
       color = kept.color;
     }
 
+    // these have their own place on the page, so only the tabs can be moved
+    function fixed(name) {
+      return name === "song" || (name === "artists" && look(user) !== "poster");
+    }
+    order = order.filter(fixed).concat(
+      order.filter(function (name) {
+        return !fixed(name);
+      })
+    );
+
     function changed() {
       save.disabled = again.disabled = false;
       setting = { order: order, hidden: hidden, color: color };
@@ -2166,7 +2210,8 @@
           btn.type = "button";
           btn.appendChild(icon(item[0]));
           btn.setAttribute("aria-label", "Move " + SECTIONS[name] + " " + item[0]);
-          btn.disabled = !order[at + item[1]];
+          btn.disabled = !order[at + item[1]] || fixed(order[at + item[1]]);
+          if (fixed(name)) btn.style.visibility = "hidden";
           btn.addEventListener("click", function () {
             order[at] = order[at + item[1]];
             order[at + item[1]] = name;

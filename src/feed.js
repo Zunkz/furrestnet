@@ -445,13 +445,14 @@ async function timeline(env, request, url, me, admin) {
     const page = await env.ASSET_STORE.list({
       prefix,
       startAfter: after,
-      limit: wanted ? 1000 : PAGE + 5,
+      limit: wanted ? 1000 : prefix === ALL ? 200 : PAGE + 5,
       include: ["customMetadata"],
     });
     more = page.truncated;
     const lines = page.objects
       .map((obj) => ({ id: obj.key.slice(prefix.length), ...(obj.customMetadata || {}) }))
-      .filter((line) => !line.r && (!wanted || wanted.has(line.b)));
+      // reposts are for followers and the profile, not for Everyone
+      .filter((line) => !line.r && (wanted ? wanted.has(line.b) : !line.p || prefix !== ALL));
     if (page.objects.length) after = page.objects[page.objects.length - 1].key;
 
     const now = lines.slice(0, PAGE - posts.length);

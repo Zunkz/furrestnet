@@ -943,14 +943,14 @@ async function nameProblem(env, name) {
 }
 
 /* What someone is here, lowest first, and how many artists each can manage */
-const KINDS = ["listener", "artist", "label"];
+const KINDS = ["listener", "artist", "label"]; // people read "User" for listener
 // only the admin hands this one out
 const STAFF = "staff";
 const ALL_KINDS = [...KINDS, STAFF];
 const LIMITS = { listener: 0, artist: 2, label: 20, staff: 20 };
 const LABEL_SHOWS = 40; // its own artists included
 const TOO_MANY = {
-  listener: "A listener can't manage artists.",
+  listener: "A user can't manage artists.",
   artist: "An artist can manage up to 2 artists.",
   label: "A label can manage up to 20 artists.",
   staff: "Staff can manage up to 20 artists.",
@@ -1917,6 +1917,17 @@ export async function adminAccounts(route, request, env) {
     if (problem) return json({ error: problem }, 400);
   } else if (route === "accounts/unkind") {
     await dropKindAsk(env, user.id);
+  } else if (route === "accounts/rename") {
+    // without the 30 days and the reserved names; the old name keeps leading to the account
+    const res = await rename(request, env, user, body, async () => true);
+    if (!res.ok) return res;
+  } else if (route === "accounts/display") {
+    const text = cleanDisplay(body.display);
+    if ([...text].length > 30) return json({ error: "Use 30 characters or fewer." }, 400);
+    await changeUser(env, user, (data) => {
+      if (text && text !== data.name) data.display = text;
+      else delete data.display;
+    });
   } else if (route === "accounts/undisplay") {
     await changeUser(env, user, (data) => void delete data.display);
   } else if (route === "accounts/verify") {

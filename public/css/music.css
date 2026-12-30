@@ -5883,6 +5883,13 @@ input.usr-pron:focus {
   grid-column: 1;
   grid-row: 1 / span 6;
 }
+/* the artists they manage, under the picture */
+.usr-side .usr-hd {
+  flex-wrap: wrap;
+}
+.usr-side .usr-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
 .usr-card {
   box-sizing: border-box;
   padding: 18px 18px 20px;
@@ -5922,6 +5929,7 @@ input.usr-pron:focus {
 }
 /* what is shown below the pinned song */
 .usr-tabs {
+  position: relative; /* for the place of the open tab, account.js */
   display: flex;
   margin: 28px 0 18px;
   border-bottom: 3px solid rgba(var(--tc-edge), 0.6);
@@ -6570,9 +6578,21 @@ input.usr-pron:focus {
   .usr-page:is(.usr-fan, .usr-poster) {
     min-height: 2060px;
   }
+  /* picture, name, artists, then the rest */
   .usr-fan .usr-body {
-    display: block;
+    display: flex;
+    flex-direction: column;
     padding-top: 26px;
+  }
+  .usr-fan .usr-side {
+    display: contents;
+  }
+  .usr-fan .usr-card {
+    order: -2;
+    align-self: flex-start;
+  }
+  .usr-fan .usr-head {
+    order: -1;
   }
   .usr-card {
     width: 148px;
@@ -6582,7 +6602,7 @@ input.usr-pron:focus {
     display: grid;
     grid-template-columns: 124px 1fr;
     gap: 14px;
-    width: auto;
+    width: 100%;
   }
   .usr-card .usr-badges {
     align-self: start;

@@ -5356,6 +5356,19 @@ body:has(#vBar:not([hidden])) .vside {
 .accd .btn[aria-pressed="false"] .acc-ck {
   opacity: 0.45;
 }
+
+.accd-name {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 8px;
+}
+.accd-name label {
+  flex: 0 0 104px;
+}
+.accd .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 .acc-top {
   display: flex;
   flex-wrap: wrap;
@@ -5917,7 +5930,7 @@ summary.acc-h:focus-visible,
 <form class="acc-bform" id="accForm" hidden>
   <input class="field" id="accName" type="text" maxlength="21" placeholder="@username" aria-label="Username" autocomplete="off" autocapitalize="none" spellcheck="false" required />
   <select class="field" id="accKind" aria-label="Account type">
-    <option value="listener">Listener</option>
+    <option value="listener">User</option>
     <option value="artist">Artist</option>
     <option value="label">Label</option>
     <option value="staff">Staff</option>
@@ -5937,7 +5950,7 @@ summary.acc-h:focus-visible,
 <div class="acc-bar">
   <div class="tabs acc-tabs" id="accTabs" role="tablist" aria-label="Accounts">
     <button class="btn sm" type="button" role="tab" data-filter="all" aria-controls="accList" aria-selected="true">All <span class="acc-n"></span></button>
-    <button class="btn sm" type="button" role="tab" data-filter="listener" aria-controls="accList" aria-selected="false">Listeners <span class="acc-n"></span></button>
+    <button class="btn sm" type="button" role="tab" data-filter="listener" aria-controls="accList" aria-selected="false">Users <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="artist" aria-controls="accList" aria-selected="false">Artists <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="label" aria-controls="accList" aria-selected="false">Labels <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="staff" aria-controls="accList" aria-selected="false">Staff <span class="acc-n"></span></button>
@@ -18903,6 +18916,11 @@ summary.acc-h:focus-visible,
     return face;
   }
 
+  // "listener" is what it is called in the data
+  function accKindName(kind) {
+    return kind === "listener" ? "User" : kind.charAt(0).toUpperCase() + kind.slice(1);
+  }
+
   // the same check as on the site
   function accCheck() {
     var box = el("span", "acc-ck");
@@ -18929,7 +18947,7 @@ summary.acc-h:focus-visible,
     if (user.verified) name.appendChild(accCheck());
     line.appendChild(name);
     line.appendChild(el("span", "acc-at", at));
-    line.appendChild(el("span", "chip acc-type", user.kind));
+    line.appendChild(el("span", "chip acc-type", accKindName(user.kind)));
     if (more > 0) arts.title = user.artists.join(", ");
     line.appendChild(arts);
     if (user.banned) line.appendChild(el("span", "chip acc-ban", "Banned"));
@@ -18977,7 +18995,7 @@ summary.acc-h:focus-visible,
       .filter(function (user) {
         if (!accFits(user, accFilter)) return false;
         var text = lc(
-          [user.name, user.display, user.pronouns, user.kind, user.verified ? "verified" : ""].concat(user.artists, user.shows, user.badges.map(function (badge) {
+          [user.name, user.display, user.pronouns, accKindName(user.kind), user.verified ? "verified" : ""].concat(user.artists, user.shows, user.badges.map(function (badge) {
             return badge.text;
           })).join(" ")
         );
@@ -19251,10 +19269,10 @@ summary.acc-h:focus-visible,
     var tabs = el("div", "tabs accd-type");
     tabs.setAttribute("role", "group");
     tabs.setAttribute("aria-label", "Account type of @" + user.name);
-    ["Listener", "Artist", "Label", "Staff"].forEach(function (name) {
-      var kind = name.toLowerCase();
+    ["listener", "artist", "label", "staff"].forEach(function (kind) {
+      var name = accKindName(kind);
       var btn = accButton(name, "", function () {
-        if (kind !== user.kind) accDo(user, "/kind", { kind: kind }, "Changed to " + kind + ".");
+        if (kind !== user.kind) accDo(user, "/kind", { kind: kind }, "Changed to " + name.toLowerCase() + ".");
       });
       btn.setAttribute("aria-pressed", String(kind === user.kind));
       tabs.appendChild(accKeep(btn, id + " type " + kind));
@@ -19313,6 +19331,53 @@ summary.acc-h:focus-visible,
       box.appendChild(shows);
     }
 
+    /* names */
+    var names = accGroup("Names");
+    [
+      ["display", "Display name", user.display, 30, "Name changed."],
+      ["rename", "Username", user.name, 20, "Username changed."],
+    ].forEach(function (item) {
+      var key = id + " " + item[0];
+      var form = el("form", "accd-add accd-name");
+      var label = el("label", "accd-text", item[1]);
+      var input = el("input", "field");
+      var save = el("button", "btn sm", "Save");
+      function same() {
+        return input.value.trim() === item[2];
+      }
+      input.type = "text";
+      input.id = "accd-" + item[0] + "-" + id;
+      input.maxLength = item[3] + 1; // room for an @
+      input.autocomplete = "off";
+      input.autocapitalize = "none";
+      input.spellcheck = false;
+      if (item[0] === "display") input.placeholder = user.name;
+      input.value = key in accDraft ? accDraft[key] : item[2];
+      label.htmlFor = input.id;
+      save.type = "submit";
+      save.disabled = same();
+      input.addEventListener("input", function () {
+        accDraft[key] = input.value;
+        save.disabled = same();
+      });
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (same()) return;
+        var typed = input.value.trim();
+        var body = item[0] === "display" ? { display: typed } : { name: typed };
+        accDo(user, "/" + item[0], body, item[4]).then(function (data) {
+          if (!data) return;
+          delete accDraft[key];
+          renderAccounts();
+        });
+      });
+      form.appendChild(label);
+      form.appendChild(accKeep(input, key));
+      form.appendChild(save);
+      names.appendChild(form);
+    });
+    box.appendChild(names);
+
     /* badges: click to put one on, again to take it off */
     var badges = accGroup("Badges");
     var picks = el("div", "accd-tools acc-pick");
@@ -19364,7 +19429,6 @@ summary.acc-h:focus-visible,
     tools.appendChild(accKeep(verify, id + " verify"));
     if (user.pics) tool("Remove pictures", "/unpicture", "Pictures removed.");
     if (user.links) tool("Remove links", "/unlinks", "Links removed.");
-    if (user.display) tool("Reset name", "/undisplay", "Name reset.");
     if (user.pronouns) tool("Remove pronouns", "/unpronoun", "Pronouns removed.");
     profile.appendChild(pics);
     profile.appendChild(facts);
@@ -19532,7 +19596,7 @@ summary.acc-h:focus-visible,
     accData.kindAsks.forEach(function (ask) {
       asks.push({
         user: ask.user,
-        want: "Become " + (ask.kind === "artist" ? "an artist" : "a label") + " \u00b7 Now: " + ask.now,
+        want: "Become " + (ask.kind === "artist" ? "an artist" : "a label") + " \u00b7 Now: " + accKindName(ask.now),
         at: ask.at,
         key: "kind/" + ask.id,
         send: function (ok) {
@@ -19754,7 +19818,7 @@ summary.acc-h:focus-visible,
   var ACC_AUTO = [
     ["", "Give by hand"],
     ["all", "Default: everyone"],
-    ["listener", "Default: listeners"],
+    ["listener", "Default: users"],
     ["artist", "Default: artists"],
     ["label", "Default: labels"],
     ["staff", "Default: staff"],

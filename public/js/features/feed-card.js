@@ -83,8 +83,8 @@
     if (me.pronouns) line.appendChild(el("span", "", me.pronouns));
     node.appendChild(line);
     var numbers = el("p", "fc-count");
-    count(numbers, me, "followers", me.followers === 1 ? "follower" : "followers");
     count(numbers, me, "following", "following");
+    count(numbers, me, "followers", me.followers === 1 ? "follower" : "followers");
     node.appendChild(numbers);
   }
 
