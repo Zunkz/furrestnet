@@ -5406,27 +5406,10 @@ button.usr-badge:focus-visible {
 
 /* ---- Profile pages: the head ---- */
 
-.usr-plain .usr-cover {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), 0 100%);
-}
-.usr-plain .usr-cover::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: rgb(var(--tc-edge));
-  clip-path: polygon(0 calc(100% - 4px), 100% calc(100% - 26px), 100% 100%, 0 100%);
-  pointer-events: none;
-}
-.usr-plain .usr-head,
 .usr-setting .usr-head {
   align-items: center;
   min-height: 92px;
   padding-top: 10px;
-}
-.usr-plain .usr-icon {
-  align-self: flex-start;
-  margin-top: -58px;
 }
 .usr-drawn svg {
   display: block;
@@ -6121,12 +6104,6 @@ button.usr-stamp:is(:hover, :focus-visible) {
     background: none;
     clip-path: none;
   }
-  .usr-plain.usr-cropping .usr-cover::before {
-    clip-path: polygon(0 calc(100% - 3px), 100% calc(100% - 13px), 100% calc(100% - 10px), 0 100%);
-  }
-  .usr-plain.usr-cropping .ev-crop-stage {
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), 0 100%);
-  }
   .usr-cropping .ev-crop-bar {
     position: fixed;
     top: auto;
@@ -6438,25 +6415,6 @@ button.usr-stamp:is(:hover, :focus-visible) {
   }
 }
 @media (max-width: 640px) {
-  .usr-plain .usr-cover {
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), 0 100%);
-  }
-  .usr-plain .usr-cover::before {
-    clip-path: polygon(0 calc(100% - 3px), 100% calc(100% - 13px), 100% 100%, 0 100%);
-  }
-  .usr-plain .usr-head {
-    align-items: flex-start;
-    gap: 12px 10px;
-    min-height: 0;
-    padding-top: 0;
-  }
-  .usr-plain .usr-title {
-    order: 3;
-    flex-basis: 100%;
-  }
-  .usr-plain .usr-tools {
-    margin: 10px 0 0 auto;
-  }
   .usr-page h2 {
     font-size: 23px;
   }
@@ -6528,9 +6486,6 @@ button.usr-stamp:is(:hover, :focus-visible) {
   }
   .usr-line a + a::before {
     display: none;
-  }
-  .usr-plain .usr-icon {
-    margin-top: -48px;
   }
 }
 
@@ -6652,12 +6607,6 @@ button.usr-stamp:is(:hover, :focus-visible) {
   .usr-hd {
     flex-wrap: wrap;
   }
-  .usr-plain h1 {
-    font-size: 38px;
-  }
-  .usr-plain:not(.usr-editing) .usr-tools .qbtn {
-    padding-inline: 12px;
-  }
   .usr-page .usr-gear.usr-gear {
     width: 46px;
     padding: 0;
@@ -6672,12 +6621,6 @@ button.usr-stamp:is(:hover, :focus-visible) {
   }
   .usr-colors button {
     width: auto;
-  }
-}
-@media (max-width: 380px) {
-  .usr-plain .usr-icon {
-    width: 92px;
-    height: 92px;
   }
 }
 

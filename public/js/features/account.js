@@ -1372,7 +1372,7 @@
   }
 
   function look(user) {
-    return user.kind === "label" ? "poster" : user.kind === "artist" ? "plain" : "fan";
+    return user.kind === "label" ? "poster" : "fan";
   }
 
   // a heading with a count, and on your own page with buttons
