@@ -1,6 +1,7 @@
 // Link previews: the og: / twitter: tags Discord, Bluesky, X, Telegram and friends read.
 //   - an artist link (/artist/Name or /music/index/?artist=Name) shows that artist's banner
 //   - an event link (/music/events/<number>) shows the event's card or banner
+//   - a post link shows the post, on Discord with a layout of its own (post-embed.js)
 //   - everything else shows the site's own image (assets/icons/embed.png)
 // Tags already in the page are replaced. If anything goes wrong the page is served as it was.
 import { liveRows, loadArtists } from "./artists.js";
@@ -10,6 +11,7 @@ import { slugOf, artistPathOf, artistLink, slugCounts } from "./slug.js";
 import { eventPreview } from "./events.js";
 import { userNamed, shownName, picUrl } from "./accounts.js";
 import { postPreview } from "./feed.js";
+import { componentsOf, wordsOf, picturesOf } from "./post-embed.js";
 import { searchTags, pageInfo } from "./sitemap.js";
 
 const MUSIC = /^\/music\/index(?:\/(?:index\.html)?)?$/;
@@ -83,6 +85,21 @@ async function sha(text) {
     .join("");
 }
 
+function accentOf(html) {
+  const found = /<meta\s[^>]*name="embed-color"[^>]*>/i.exec(html);
+  return (found && (/content="(#[0-9a-f]{6})"/i.exec(found[0]) || [])[1]) || "";
+}
+
+/* The card drawn in the admin panel, else the uploaded banner, or "" */
+async function eventPicture(env, event) {
+  const drawn = await bannerStamp(env, "event:" + event.id);
+  if (drawn)
+    return BANNER_PATH + "?artist=" + encodeURIComponent("event:" + event.id) + "&v=" + drawn;
+  return event.v
+    ? "/api/events/banner?id=" + encodeURIComponent(event.pic || event.id) + "&v=" + event.v
+    : "";
+}
+
 function tag(kind, key, value) {
   return "<meta " + kind + '="' + key + '" content="' + esc(value) + '" />';
 }
@@ -96,6 +113,7 @@ export async function addEmbed(res, request, env, event) {
 
     const url = new URL(request.url);
     const origin = url.origin;
+    const agent = request.headers.get("user-agent") || "";
 
     // "Privacy | The Furrest": the site is the last part
     const siteName = squash(unesc((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || ""))
@@ -114,6 +132,8 @@ export async function addEmbed(res, request, env, event) {
     let alt = title;
     let card = "summary_large_image";
     let size = true;
+    let pics = []; // a post's pictures, instead of the one image
+    let layout = ""; // a post's own layout on Discord
     const search = pageInfo(url.pathname); // title and address for search engines
 
     if (isArtistLink(request)) {
@@ -166,20 +186,35 @@ export async function addEmbed(res, request, env, event) {
 
     const postLink = /^\/profile\/(?:[\w-]+\/)?status\/([1-9]\d{7,11})\/?$/.exec(url.pathname);
     const shared =
-      postLink && env.ASSET_STORE && (await postPreview(env, postLink[1]).catch(() => null));
-    if (shared) {
+      postLink &&
+      env.ASSET_STORE &&
+      (await postPreview(env, postLink[1], request, PREVIEW_BOT.test(agent)).catch(() => null));
+    if (shared && shared.post) {
+      const { post } = shared;
       title = search.name = shared.title;
-      desc = shared.text;
       link = origin + "/profile/" + shared.user.name + "/status/" + postLink[1];
       alt = title;
       card = "summary";
       size = false;
       const kind = shared.user.icon ? "icon" : "";
       image = kind ? origin + picUrl(shared.user, kind) : origin + DEFAULT_IMAGE;
-      if (shared.pic) {
-        image = new URL(shared.pic, origin).href; // a GIF's is elsewhere
+      const shown = post.event && (await eventPreview(env, post.event).catch(() => null));
+      desc = wordsOf(post, shown);
+      const banner = shown && (await eventPicture(env, shown));
+      pics = picturesOf(post, origin, agent, banner ? origin + banner : "");
+      if (pics.length) {
+        image = pics[0].src;
+        alt = pics[0].alt || title;
         card = "summary_large_image";
       }
+      if (/discordbot/i.test(agent))
+        layout = componentsOf(post, {
+          origin,
+          link,
+          event: shown,
+          pics,
+          color: accentOf(html),
+        });
       if (!desc) noDesc = true;
     }
 
@@ -218,25 +253,9 @@ export async function addEmbed(res, request, env, event) {
           noDesc = true; // like artist links: the card says it all
           link = origin + "/music/events/" + found.num;
           alt = found.title + " on The Furrest";
-          const drawn = await bannerStamp(env, "event:" + found.id);
-          if (drawn)
-            image =
-              origin +
-              BANNER_PATH +
-              "?artist=" +
-              encodeURIComponent("event:" + found.id) +
-              "&v=" +
-              drawn;
-          else if (found.v) {
-            // no card drawn yet: the uploaded banner
-            image =
-              origin +
-              "/api/events/banner?id=" +
-              encodeURIComponent(found.pic || found.id) +
-              "&v=" +
-              found.v;
-            size = false;
-          }
+          const pic = await eventPicture(env, found);
+          if (pic) image = origin + pic;
+          if (pic.startsWith("/api/events/")) size = false; // the uploaded one can have any
         }
       } catch (_) {}
     }
@@ -247,15 +266,25 @@ export async function addEmbed(res, request, env, event) {
       tag("property", "og:title", title),
       desc && tag("property", "og:description", desc),
       tag("property", "og:url", link),
-      tag("property", "og:image", image),
-      tag("property", "og:image:alt", alt),
-      size && tag("property", "og:image:width", "1200"),
-      size && tag("property", "og:image:height", "630"),
+      ...(pics.length
+        ? pics.flatMap((pic) => [
+            tag("property", "og:image", pic.src),
+            tag("property", "og:image:alt", pic.alt || title),
+            pic.w && tag("property", "og:image:width", pic.w),
+            pic.h && tag("property", "og:image:height", pic.h),
+          ])
+        : [
+            tag("property", "og:image", image),
+            tag("property", "og:image:alt", alt),
+            size && tag("property", "og:image:width", "1200"),
+            size && tag("property", "og:image:height", "630"),
+          ]),
       tag("name", "twitter:card", card),
       tag("name", "twitter:title", title),
       desc && tag("name", "twitter:description", desc),
       tag("name", "twitter:image", image),
       tag("name", "twitter:image:alt", alt),
+      layout,
     ]
       .filter(Boolean)
       .join("\n    ");
@@ -269,9 +298,8 @@ export async function addEmbed(res, request, env, event) {
     if (noDesc) cleaned = cleaned.replace(/<meta\s[^>]*name="description"[^>]*>\s*/i, "");
 
     // preview bots only: in a browser theme-color tints the address bar
-    const accentTag = /<meta\s[^>]*name="embed-color"[^>]*>/i.exec(cleaned);
-    const accent = accentTag && (/content="(#[0-9a-f]{6})"/i.exec(accentTag[0]) || [])[1];
-    const forBot = !!accent && PREVIEW_BOT.test(request.headers.get("user-agent") || "");
+    const accent = accentOf(cleaned);
+    const forBot = !!accent && PREVIEW_BOT.test(agent);
     if (forBot)
       cleaned = cleaned.replace(
         /<meta\s[^>]*name="theme-color"[^>]*>/i,

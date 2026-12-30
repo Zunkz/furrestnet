@@ -1049,7 +1049,7 @@ a.fd-quote:is(:hover, :focus-visible) {
   border-color: rgb(var(--tc-hi));
   outline: none;
 }
-.fd-shot img {
+.fd-shot :is(img, canvas) {
   display: block;
   width: 100%;
   height: 100%;

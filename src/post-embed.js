@@ -1,0 +1,234 @@
+// What a shared post looks like elsewhere, for embed.js. "post" is one as the Feed shows it.
+//   wordsOf       the text, with what is attached to it, for og:description
+//   picturesOf    its pictures, a GIF that moves where the app can show one
+//   componentsOf  the layout Discord draws instead of the usual card, in a <script> for the <head>:
+//                 docs.discord.com/developers/link-previews/component-embeds
+// A layout Discord doesn't like is ignored there, and the usual tags are used.
+
+import { artistPathOf } from "./slug.js";
+
+const MOST_BYTES = 3000; // Discord's limit for the whole layout
+const MOST_TEXT = 2000; // letters in it, above that it stays empty
+
+const cut = (text, most) => {
+  const letters = [...String(text || "")];
+  return letters.length > most
+    ? letters
+        .slice(0, most - 1)
+        .join("")
+        .trim() + "\u2026"
+    : letters.join("");
+};
+
+const songOf = (post) => post.song || (post.link && post.link.song);
+const many = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+// the song is shown below, so its address is left out, like on the page
+function textOf(post) {
+  const text = post.text || "";
+  if (!post.link || !post.link.song) return text;
+  return text
+    .replace(/https?:\/\/[^\s<>"]+/i, (address) => {
+      try {
+        return new URL(address).href === post.link.url ? "" : address;
+      } catch (_) {
+        return address;
+      }
+    })
+    .trim();
+}
+
+/* ---- For every app ---- */
+
+export function wordsOf(post, event) {
+  const song = songOf(post);
+  const more = [
+    song && [song.name, song.artist].filter(Boolean).join(" \u00b7 "),
+    !song && post.artist && post.artist.name,
+    event && event.title,
+    post.sound && post.sound.name,
+    post.poll && post.poll.answers.map((answer) => "\u2022 " + answer).join("\n"),
+    post.quote &&
+      !post.quote.gone &&
+      "\u201c" + cut(post.quote.text || post.quote.has, 150) + "\u201d @" + post.quote.by.name,
+  ].filter(Boolean);
+  return [textOf(post), ...more].filter(Boolean).join("\n\n");
+}
+
+/* Up to 4: { src, w, h, alt }. The post's own, else the event's banner, else the quoted post's. */
+export function picturesOf(post, origin, agent, banner) {
+  if (post.gif) {
+    const { url, still, share, w, h, alt } = post.gif;
+    // the rest show one picture, and the small still loads faster
+    const src = /discordbot/i.test(agent)
+      ? share || url
+      : (/telegrambot|slackbot/i.test(agent) && share) || still;
+    return [{ src, w, h, alt: alt || "GIF" }];
+  }
+  if (post.pics && post.pics.length)
+    return post.pics.slice(0, 4).map(({ src, w, h }) => ({ src: origin + src, w, h }));
+  if (banner) return [{ src: banner }];
+  const quoted = post.quote && post.quote.pic;
+  return quoted ? [{ src: new URL(quoted, origin).href }] : [];
+}
+
+/* ---- For Discord ---- */
+
+// so nothing in it turns into bold text, a list, a mention or a link
+const plain = (text) =>
+  String(text || "")
+    .replace(/[\\*_~`|[\]<>]/g, "\\$&")
+    .replace(/^(\s*)(#{1,3}\s|-#|[-+]\s)/gm, "$1\\$2")
+    .replace(/^(\s*\d+)([.)]\s)/gm, "$1\\$2");
+
+const linkTo = (name, address) =>
+  // Discord shows a link whose name looks like an address as it is typed
+  /\w\.\w|:\/\//.test(name)
+    ? plain(name)
+    : "[" + plain(name) + "](" + address.replace(/\(/g, "%28").replace(/\)/g, "%29") + ")";
+
+// addresses stay as they are, tagged people and artists lead to their page
+function written(post, origin, links) {
+  const artists = post.artists || {};
+  const tags = post.tags || {};
+  const known = new Map(Object.keys(artists).map((name) => [name.toLowerCase(), artists[name]]));
+  const names = Object.keys(artists)
+    .sort((a, b) => b.length - a.length)
+    .map((name) => name.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&"));
+  const parts = new RegExp(
+    '(https?://[^\\s<>"]+)|(?<![\\w@./])@(' +
+      [...names, "\\w{3,20}"].join("|") +
+      ")(?![\\p{L}\\p{M}\\p{N}_])",
+    "giu"
+  );
+  const text = textOf(post);
+  let out = "";
+  let at = 0;
+  for (const match of text.matchAll(parts)) {
+    const [all, address, name] = match;
+    const key = (name || "").toLowerCase();
+    const artist = known.get(key);
+    const user = Object.hasOwn(tags, key) && tags[key];
+    const path = artist ? "/artist/" + encodeURIComponent(artist) : user ? "/profile/" + user : "";
+    if (!address && !path) continue;
+    out += plain(text.slice(at, match.index));
+    out += address || (links ? linkTo(all, origin + path) : plain(all));
+    at = match.index + all.length;
+  }
+  return out + plain(text.slice(at));
+}
+
+// "Fox @star_fox", just "@star_fox" when that is all there is
+const nameOf = (by, address) =>
+  by.display === by.name
+    ? "**" + linkTo("@" + by.name, address) + "**"
+    : "**" + linkTo(by.display, address) + "** @" + plain(by.name);
+
+const say = (content) => ({ type: 10, content });
+const thumb = (url) => ({ type: 11, media: { url } });
+// text with a small picture on the right, if there is one
+const beside = (lines, pic) =>
+  pic
+    ? [{ type: 9, components: lines.slice(0, 3).map(say), accessory: thumb(pic) }]
+    : lines.map(say);
+
+function pollLines(poll) {
+  const lines = poll.answers.map((answer, at) =>
+    poll.counts && poll.total
+      ? "**" + Math.round((poll.counts[at] / poll.total) * 100) + "%** " + plain(answer)
+      : "\u25cb " + plain(answer)
+  );
+  const ends = Math.floor(poll.ends / 1000);
+  const when = Date.now() < poll.ends ? "ends <t:" + ends + ":R>" : "ended";
+  return [...lines, "-# " + many(poll.total, "vote") + " \u00b7 " + when].join("\n");
+}
+
+function quoteLines(quote, origin, most) {
+  if (quote.gone) return "";
+  const by = nameOf(quote.by, origin + "/profile/" + quote.by.name + "/status/" + quote.num);
+  const text = plain(cut(quote.text || quote.has, most));
+  return [by, ...text.split("\n")]
+    .filter(Boolean)
+    .map((line) => "> " + line)
+    .join("\n");
+}
+
+function build(post, { origin, link, event, pics, color }, { links, quote }) {
+  const full = (path) => (path ? new URL(path, origin).href : "");
+  const by = post.by;
+  const inside = [];
+  const head = [nameOf(by, origin + "/profile/" + by.name), written(post, origin, links)];
+  if (post.to) head[0] += "\n-# Replying to @" + plain(post.to.name);
+  inside.push(...beside(head.filter(Boolean), full(by.icon)));
+
+  const song = songOf(post);
+  if (song) {
+    const name = "\ud83c\udfb5 **" + linkTo(song.name, song.u || post.link?.url || link) + "**";
+    inside.push(say(song.artist ? name + "\n" + plain(song.artist) : name));
+  } else if (post.artist) {
+    const page = origin + "/" + artistPathOf(post.artist.name);
+    const lines = ["**" + linkTo(post.artist.name, page) + "**"];
+    if (post.artist.genres.length) lines[0] += "\n" + plain(post.artist.genres.join(", "));
+    inside.push(...beside(lines, full(post.artist.pic)));
+  }
+  if (post.sound) inside.push(say("\ud83d\udd0a **" + plain(post.sound.name) + "**"));
+  if (event) {
+    const name = linkTo(event.title, origin + "/music/events/" + event.num);
+    const when = event.start > 0 && "<t:" + Math.floor(event.start / 1000) + ":D>";
+    const where = [when, event.place && plain(event.place)].filter(Boolean).join(" \u00b7 ");
+    inside.push(say("\ud83d\udcc5 **" + name + "**" + (where && "\n" + where)));
+  }
+  if (post.link && !post.link.song && post.link.title)
+    inside.push(
+      say("**" + linkTo(post.link.title, post.link.url) + "**\n-# " + plain(post.link.site))
+    );
+  if (post.poll) inside.push(say(pollLines(post.poll)));
+
+  const gallery = pics.length && {
+    type: 12,
+    items: pics.map(({ src, alt }) => ({
+      media: { url: src },
+      ...(alt ? { description: cut(alt, 100) } : {}),
+    })),
+  };
+  // the picture of a quoted post goes under it
+  const theirs = !post.gif && !(post.pics && post.pics.length) && !event;
+  if (gallery && !theirs) inside.push(gallery);
+  const quoted = post.quote && quoteLines(post.quote, origin, quote);
+  if (quoted) inside.push(say(quoted));
+  if (gallery && theirs) inside.push(gallery);
+
+  const foot = [
+    post.likes && many(post.likes, "like"),
+    post.reposts && many(post.reposts, "repost"),
+    post.replies && (post.replies === 1 ? "1 reply" : post.replies + " replies"),
+    "<t:" + Math.floor(post.at / 1000) + ":f>",
+  ].filter(Boolean);
+  inside.push({ type: 14, divider: true, spacing: 1 }, say("-# " + foot.join(" \u00b7 ")));
+
+  const box = { type: 17, components: inside };
+  if (color) box.accent_color = parseInt(color.slice(1), 16);
+  return box;
+}
+
+const lettersIn = (parts) =>
+  parts.reduce((sum, one) => sum + (one.content || "").length + lettersIn(one.components || []), 0);
+
+/* "" when it can't be made small enough: then the usual tags do it */
+export function componentsOf(post, about) {
+  for (const size of [
+    { links: true, quote: 200 },
+    { links: true, quote: 80 },
+    { links: false, quote: 40 },
+  ]) {
+    const component = build(post, about, size);
+    const text = JSON.stringify({ component }).replace(
+      /[<>&\u2028\u2029]/g,
+      (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")
+    );
+    if (new TextEncoder().encode(text).length > MOST_BYTES) continue;
+    if (lettersIn(component.components) > MOST_TEXT) continue;
+    return '<script id="discord:component-embed" type="application/json">' + text + "</script>";
+  }
+  return "";
+}

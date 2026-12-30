@@ -30,7 +30,8 @@ const keyOf = (env) =>
     ["sign", "verify"]
   );
 const sign = async (key, text) => hex(await crypto.subtle.sign("HMAC", key, bytesOf(text)));
-const signed = (gif) => "gif|" + JSON.stringify([gif.url, gif.still, gif.w, gif.h, gif.alt]);
+const signed = (gif) =>
+  "gif|" + JSON.stringify([gif.url, gif.still, gif.w, gif.h, gif.alt, gif.share || ""]);
 
 /* ---- What KLIPY says ---- */
 
@@ -66,6 +67,7 @@ export function readGif(raw) {
   const moving = first(file, ["md", "hd", "sm", "xs"], ["webp", "gif"]);
   const still = first(file, ["md", "hd", "sm", "xs"], ["jpg"]);
   if (!moving || !still) return null;
+  const share = first(file, ["md", "sm", "xs"], ["gif"]); // for link previews
   const small = first(file, ["sm", "xs", "md"], ["webp", "gif"]) || moving;
   const quiet = first(file, ["sm", "xs", "md"], ["jpg"]) || still;
   return {
@@ -74,6 +76,7 @@ export function readGif(raw) {
     w: moving.w,
     h: moving.h,
     alt: plain(raw.title),
+    share: share ? share.url : "",
     small: small.url,
     quiet: quiet.url,
   };
@@ -140,11 +143,11 @@ export async function findGifs(request, env, url, me) {
 /* What a post keeps of the GIF it was sent with, or null when it isn't one of ours */
 export async function checkGif(env, raw) {
   if (!gifsOn(env) || !raw || typeof raw !== "object") return null;
-  const { url, still, w, h, alt, sig } = raw;
-  if (![url, still, alt, sig].every((s) => typeof s === "string")) return null;
-  const sound = [url, still].every((one) => media({ url: one, width: w, height: h }));
+  const { url, still, w, h, alt, sig, share = "" } = raw;
+  if (![url, still, alt, sig, share].every((s) => typeof s === "string")) return null;
+  const sound = [url, still, share || url].every((one) => media({ url: one, width: w, height: h }));
   if (!sound || !/^[0-9a-f]{64}$/.test(sig)) return null;
-  const gif = { url, still, w, h, alt };
+  const gif = { url, still, w, h, alt, ...(share ? { share } : {}) };
   const mark = Uint8Array.from(sig.match(/../g), (two) => parseInt(two, 16));
   const right = await crypto.subtle.verify("HMAC", await keyOf(env), mark, bytesOf(signed(gif)));
   return right ? gif : null;

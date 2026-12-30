@@ -598,18 +598,18 @@ async function thread(env, request, ref, me, admin) {
   });
 }
 
-/* A post for link previews: { name, username, text }, or null */
-export async function postPreview(env, num) {
+/* A post for link previews (post-embed.js): { user, title, post }, or null. "post" as a guest sees
+   it, only when a preview bot asks. */
+export async function postPreview(env, num, request, full) {
   const post = !(await isOff(env)) && (await loadPost(env, await idOf(env, num)));
   const user = post && (await loadUser(env, post.by));
-  return user && !user.banned
-    ? {
-        user,
-        title: shownName(user) + " (@" + user.name + ")",
-        text: post.text,
-        pic: post.gif ? post.gif.still : post.pics ? picOf(post.pics[0]).src : "",
-      }
-    : null;
+  if (!user || user.banned) return null;
+  const read = full && (await reader(env, request, null, false));
+  return {
+    user,
+    title: shownName(user) + " (@" + user.name + ")",
+    post: read ? await read.show(post) : { text: post.text },
+  };
 }
 
 /* ---- Link previews ---- */

@@ -55,6 +55,91 @@
     if (calm()) freeze(img);
   }
 
+  // Plays an animation picture by picture, so it can stop on any of them. "node" is a canvas.
+  // failed() when the browser can't do that (older Safari) or the file can't be read.
+  function player(src, began, failed) {
+    var node = document.createElement("canvas");
+    var brush = node.getContext("2d");
+    var decoder = null;
+    var asked = false;
+    var frames = 0;
+    var at = 0; // the next one
+    var due = 0; // when it is its turn
+    var timer = 0;
+    var busy = false;
+    var on = false;
+    var self = { node: node };
+
+    function draw(frame) {
+      if (!node.dataset.drawn) {
+        var scale = Math.min(1, 1040 / frame.displayWidth);
+        node.width = Math.max(1, Math.round(frame.displayWidth * scale));
+        node.height = Math.max(1, Math.round(frame.displayHeight * scale));
+        node.dataset.drawn = "1";
+        began();
+      }
+      brush.clearRect(0, 0, node.width, node.height);
+      brush.drawImage(frame, 0, 0, node.width, node.height);
+    }
+
+    // also when stopped, if there is nothing to see yet
+    function step() {
+      timer = 0;
+      if (!decoder || busy || (!on && node.dataset.drawn)) return;
+      busy = true;
+      decoder.decode({ frameIndex: at }).then(function (got) {
+        var wait = (got.image.duration || 0) / 1000;
+        busy = false;
+        if (on || !node.dataset.drawn) {
+          draw(got.image);
+          at = (at + 1) % frames;
+          due = Math.max(due, performance.now() - 50) + (wait > 10 ? wait : 100); // as browsers do
+        }
+        got.image.close();
+        if (on && frames > 1) timer = setTimeout(step, Math.max(0, due - performance.now()));
+      }, stop);
+    }
+
+    function stop() {
+      decoder = null;
+      busy = false;
+      failed();
+    }
+
+    self.load = function () {
+      if (asked) return;
+      asked = true;
+      if (!window.ImageDecoder) return stop();
+      fetch(src, { referrerPolicy: "no-referrer" })
+        .then(function (res) {
+          var type = (res.headers.get("content-type") || "").split(";")[0];
+          if (!res.ok || !type) throw 0;
+          return Promise.all([res.arrayBuffer(), type, window.ImageDecoder.isTypeSupported(type)]);
+        })
+        .then(function (got) {
+          if (!got[2]) throw 0;
+          var made = new window.ImageDecoder({ data: got[0], type: got[1] });
+          return Promise.all([made.completed, made.tracks.ready]).then(function () {
+            frames = made.tracks.selectedTrack.frameCount;
+            decoder = made;
+            step();
+          });
+        })
+        .catch(stop);
+    };
+
+    self.run = function (now) {
+      if (on === now) return;
+      on = now;
+      clearTimeout(timer);
+      timer = 0;
+      if (!on) return;
+      self.load();
+      step();
+    };
+    return self;
+  }
+
   // { url, still, w, h, alt } from KLIPY, or { src, w, h } for an uploaded one.
   // A click stops it and lets it go on.
   function box(gif) {
@@ -63,6 +148,24 @@
     var moving = gif.url || gif.src;
     var still = gif.still || "";
     var plays = !calm();
+    var seen = false;
+    var old = false; // without the player: the picture itself moves, and stops on its first frame
+    var film = player(
+      moving,
+      function () {
+        img.replaceWith(film.node);
+      },
+      function () {
+        old = true;
+        if (film.node.isConnected) film.node.replaceWith(img);
+        if (!still)
+          stillOf(img, function (first) {
+            still = first;
+            paint();
+          });
+        paint();
+      }
+    );
     var shape = Math.min(4, Math.max(0.5, gif.w / gif.h));
 
     function paint() {
@@ -71,8 +174,11 @@
         "aria-label",
         (plays ? "Pause" : "Play") + " GIF" + (gif.alt ? ": " + gif.alt : "")
       );
-      var src = plays || !still ? moving : still;
-      if (img.getAttribute("src") !== src) img.src = src;
+      // nothing of KLIPY's animation is loaded before it plays
+      if (seen && !still && !old) film.load();
+      film.run(plays && seen && !old);
+      var src = old && (plays || !still) ? moving : still;
+      if (src && img.getAttribute("src") !== src) img.src = src;
     }
 
     btn.type = "button";
@@ -86,11 +192,14 @@
     img.width = gif.w;
     img.height = gif.h;
     paint();
-    if (!still)
-      stillOf(img, function (first) {
-        still = first;
+    // out of sight it rests
+    new IntersectionObserver(
+      function (list) {
+        seen = list[list.length - 1].isIntersecting;
         paint();
-      });
+      },
+      { rootMargin: "200px" }
+    ).observe(btn);
     btn.appendChild(img);
     var corner = label();
     corner.insertBefore(A.icon("play"), corner.firstChild);
@@ -218,6 +327,7 @@
           w: gif.w,
           h: gif.h,
           alt: gif.alt,
+          share: gif.share,
           sig: gif.sig,
         });
       });
