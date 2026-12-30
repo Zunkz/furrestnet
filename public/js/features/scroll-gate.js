@@ -52,7 +52,7 @@
 
   function active() {
     if (mobile()) return false;
-    if (/^\/user\//.test(location.pathname)) return false; // a profile scrolls like any page
+    if (/^\/profile\//.test(location.pathname)) return false; // a profile scrolls like any page
     if (!radio.classList.contains("on") || !music.classList.contains("on")) return false;
     var overlay = document.getElementById("reqOv");
     var pill = document.getElementById("pill");

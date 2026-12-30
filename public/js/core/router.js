@@ -31,8 +31,8 @@ window.TA = function (key, fallback, values) {
 
   var onArtist = false;
 
-  // /artist/<name> and /user/<name> open over the Artist Index
-  if (parts.length > 2 && /^(artist|user)$/i.test(parts[parts.length - 2])) {
+  // /artist/<name> and /profile/<name> open over the Artist Index
+  if (parts.length > 2 && /^(artist|profile)$/i.test(parts[parts.length - 2])) {
     parts.pop();
     parts.pop();
     onArtist = true;
@@ -80,13 +80,9 @@ window.TA = function (key, fallback, values) {
     parts.splice(-2);
   }
 
-  // /feed/<post>
-  if (
-    parts.length > 2 &&
-    /^[0-9a-z]{13}$/.test(parts[parts.length - 1]) &&
-    parts[parts.length - 2].toLowerCase() === "feed"
-  ) {
-    parts.pop();
+  // /profile/status/<number>: a post
+  if (parts.length > 3 && /(^|\/)profile\/status\/[1-9]\d{7,11}$/.test(parts.join("/"))) {
+    parts.splice(-3);
   }
 
   if (
@@ -108,11 +104,11 @@ window.TA = function (key, fallback, values) {
       .replace(/(^|\/)[^\/]*\.html?$/i, "")
       .replace(/^\/+|\/+$/g, "")
       .toLowerCase();
-    if (/^(artist|user)\/[^\/]+$/i.test(path)) return "music";
+    if (/^(artist|profile)\/[^\/]+$/i.test(path)) return "music";
     if (path === "music" || path === "music/request") return "radio";
     if (path === "music/index" || path === "music/index/request") return "music";
     if (/^music\/events(\/(\d+|request))?$/.test(path)) return "events";
-    if (/^feed(\/[0-9a-z]{13})?$/.test(path)) return "feed";
+    if (/^(feed|profile\/status\/[1-9]\d{7,11})$/.test(path)) return "feed";
     return path === "rules" ? path : "home";
   }
 

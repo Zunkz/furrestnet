@@ -1853,7 +1853,7 @@
       function fill(data) {
         var url = data && (data.pic || data.img);
         if (data && data.by) {
-          pUser.href = "/user/" + data.by;
+          pUser.href = "/profile/" + data.by;
           pUser.title = "@" + data.by;
           pUser.setAttribute("aria-label", "Profile of @" + data.by);
           pUser.hidden = false;

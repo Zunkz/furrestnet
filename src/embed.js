@@ -14,7 +14,7 @@ import { searchTags, pageInfo } from "./sitemap.js";
 
 const MUSIC = /^\/music\/index(?:\/(?:index\.html)?)?$/;
 const ARTIST_PATH = /^\/artist\/([^/]+)\/?$/i;
-const USER_PATH = /^\/user\/([\w-]{3,20})\/?$/;
+const USER_PATH = /^\/profile\/([\w-]{3,20})\/?$/;
 const EVENT_PATH = /^\/music\/events\/(\d+)\/?$/;
 const DEFAULT_IMAGE = "/assets/icons/embed.png"; // 1200 x 630
 
@@ -161,9 +161,9 @@ export async function addEmbed(res, request, env, event) {
       } catch (_) {}
     }
 
-    if (/^\/(login|feed)(\/|$)/.test(url.pathname)) search.missing = true;
+    if (/^\/(login|feed|profile\/status)(\/|$)/.test(url.pathname)) search.missing = true;
 
-    const postLink = /^\/feed\/([0-9a-z]{13})\/?$/.exec(url.pathname);
+    const postLink = /^\/profile\/status\/([1-9]\d{7,11})\/?$/.exec(url.pathname);
     const shared =
       postLink && env.ASSET_STORE && (await postPreview(env, postLink[1]).catch(() => null));
     if (shared) {
@@ -186,7 +186,7 @@ export async function addEmbed(res, request, env, event) {
         title = search.name = shownName(user) + " (@" + user.name + ")";
         desc = "";
         noDesc = true;
-        link = origin + "/user/" + user.name;
+        link = origin + "/profile/" + user.name;
         alt = title;
         const kind = user.banner ? "banner" : user.icon ? "icon" : "";
         if (kind) {

@@ -1,4 +1,4 @@
-// Signing in, your own account, and the profile pages (/user/<name>).
+// Signing in, your own account, and the profile pages (/profile/<name>).
 // The server puts data-login on the page for visitors who can use it; without it only the profiles work.
 (function () {
   var offered = document.documentElement.getAttribute("data-login");
@@ -356,7 +356,7 @@
                 ],
                 ["Decline", no],
               ],
-          "/user/" + one.label
+          "/profile/" + one.label
         )
       );
     });
@@ -536,7 +536,7 @@
       api("account/create", { name: name.value.trim(), kind: kind, old: old.checked }).then(
         function () {
           hint(true);
-          location.href = "/user/" + name.value.trim();
+          location.href = "/profile/" + name.value.trim();
         },
         function (err) {
           send.disabled = false;
@@ -653,7 +653,7 @@
         } else if (open) {
           if (!mayLeave()) return;
           hint(true);
-          var home = "/user/" + me.name;
+          var home = "/profile/" + me.name;
           // or Back would lead here again and again
           if (onLogin()) location.replace(home);
           else if (open === "settings") location.href = home + "?settings";
@@ -670,13 +670,13 @@
     );
   }
 
-  /* ---- Profile pages: /user/<name> ---- */
+  /* ---- Profile pages: /profile/<name> ---- */
 
   var music = document.getElementById("music");
   var page = null;
 
   function userName() {
-    var match = /^\/user\/([\w-]+)\/?$/.exec(location.pathname);
+    var match = /^\/profile\/([\w-]+)\/?$/.exec(location.pathname);
     return match ? match[1] : "";
   }
 
@@ -1754,7 +1754,7 @@
       var head = el("h1", "", user.display);
       head.style.setProperty("--len", Math.max([].concat(Array.from(user.display)).length, 6));
       title.appendChild(head);
-      window.__copyLink(head, location.origin + "/user/" + user.name, user.display);
+      window.__copyLink(head, location.origin + "/profile/" + user.name, user.display);
     }
     meta.appendChild(el("span", "usr-at", "@" + user.name));
     if (!draft) meta.appendChild(fans(user));
@@ -2149,7 +2149,7 @@
         asked = null;
         page.dataset.name = now.name;
         drawFace();
-        history.replaceState(history.state, "", "/user/" + now.name);
+        history.replaceState(history.state, "", "/profile/" + now.name);
         drawSettings("Saved.");
       }, failed);
     });
@@ -2159,7 +2159,7 @@
       if (!NAMES[p]) return;
       if (self.logins.indexOf(NAMES[p]) < 0) {
         var add = el("a", "btn qbtn", "Add");
-        add.href = "/login/" + p + "?add&to=" + encodeURIComponent("/user/" + user.name);
+        add.href = "/login/" + p + "?add&to=" + encodeURIComponent("/profile/" + user.name);
         add.setAttribute("aria-label", "Add " + NAMES[p]);
         ways.push(setRow(NAMES[p], [add]));
         return;
@@ -2262,7 +2262,7 @@
         page.removeAttribute("aria-busy");
         // an address from before they changed their username, or from the Settings button
         if (userName() && (userName() !== user.name || straight))
-          history.replaceState(history.state, "", "/user/" + user.name);
+          history.replaceState(history.state, "", "/profile/" + user.name);
         if (straight && user.mine) settings(user);
         else drawUser(user);
         window.__profileName = user.display;

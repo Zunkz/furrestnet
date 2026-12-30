@@ -1,14 +1,16 @@
 // The Feed: short posts by people with an account. Anyone can read it.
 //   GET  /api/feed?view=all|following&before=<cursor>   a page of posts, newest first
 //   GET  /api/feed?view=user&name=<username>&before=    what one person posted
-//   GET  /api/feed?post=<id>                            one post with what is above and below it
+//   GET  /api/feed?post=<number or id>                  one post with what is above and below it
 //   POST /api/feed/post     { text, to?, artist?, song?, event?, link? }
 //   POST /api/feed/like     { id, on }      POST /api/feed/repost { id, on }
 //   POST /api/feed/follow   { name, on }    POST /api/feed/delete { id }
 //   POST /api/feed/report   { id }          POST /api/feed/preview { url }
+//   POST /api/feed/people   { name }        who a name that is being typed after @ could be
 //
 // In R2, all under accounts/feed/ (left out of the Files tab):
 //   posts/<id>.json              the post itself, with who liked and reposted it
+//   nums/<number>.json           { p: <id> }, for the address /profile/status/<number>
 //   all/<id>                     one empty file for each line of the Feed: a post or a repost.
 //   by/<account>/<id>            the same for one person, their replies too
 //   threads/<first post>/<...>   the replies under a post, oldest first
@@ -23,6 +25,7 @@ import {
   json,
   kindOf,
   loadUser,
+  namesLike,
   picUrl,
   pinned,
   readJson,
@@ -38,6 +41,7 @@ import { loadProfiles, songKey } from "./profiles.js";
 
 const FEED = "accounts/feed/"; // under ACCOUNTS, which isn't ready yet when this file loads
 const POSTS = FEED + "posts/";
+const NUMS = FEED + "nums/";
 const ALL = FEED + "all/";
 const BY = FEED + "by/";
 const THREADS = FEED + "threads/";
@@ -86,6 +90,45 @@ const removeAll = async (env, keys) => {
   for (let at = 0; at < keys.length; at += 1000)
     await env.ASSET_STORE.delete(keys.slice(at, at + 1000));
 };
+
+/* ---- Addresses: /profile/status/<8 to 12 random digits> ---- */
+
+const NUM = /^[1-9]\d{7,11}$/;
+
+async function newNum(env, id) {
+  for (let tries = 0; tries < 8; tries++) {
+    const [first, more, ...rest] = crypto.getRandomValues(new Uint32Array(13));
+    const num = [1 + (first % 9), ...rest.slice(0, 7 + (more % 5)).map((n) => n % 10)].join("");
+    if (await change(env, NUMS + num + ".json", {}, (at) => (at.p ? false : void (at.p = id))))
+      return num;
+  }
+  throw new Error("busy");
+}
+
+// a post from before there were numbers gets one when it is first shown
+async function numOf(env, post) {
+  if (post.num) return post.num;
+  const made = await newNum(env, post.id);
+  let num = made;
+  await changePost(env, post.id, (one) => {
+    if (!one.num) return void (one.num = made);
+    num = one.num;
+    return false;
+  });
+  return (post.num = num);
+}
+
+const idOf = async (env, ref) => {
+  if (!NUM.test(ref)) return ID.test(ref) ? ref : "";
+  const at = await readJson(env, NUMS + ref + ".json");
+  return at ? at.data.p : "";
+};
+
+/* Where /feed/<id>, the address posts had at first, leads now, or "" */
+export async function newAddress(env, id) {
+  const post = await loadPost(env, id);
+  return post ? "/profile/status/" + (await numOf(env, post)) : "";
+}
 
 /* ---- On or off ---- */
 
@@ -158,14 +201,18 @@ async function reader(env, request, me, admin) {
     const user = post && (await person(post.by));
     if (!user || user.banned) return null;
     const to = post.to && (await person(post.to.by));
+    const above = to && !post.to.num && (await loadPost(env, post.to.id));
+    const toNum = to && (above ? await numOf(env, above) : post.to.num);
     const row = post.artist && rows.get(post.artist);
     const profile = (row && profiles[post.artist]) || {};
     return {
       id: post.id,
+      num: await numOf(env, post),
       at: timeOf(post.id),
       text: post.text,
+      tags: await tagsOf(post, person),
       by: who(user),
-      to: to ? { id: post.to.id, name: to.name } : undefined,
+      to: to ? { id: post.to.id, num: toNum, name: to.name } : undefined,
       artist: row
         ? {
             name: row[0],
@@ -194,6 +241,49 @@ async function reader(env, request, me, admin) {
     };
   }
   return { show, person, who };
+}
+
+/* ---- @names ---- */
+
+const TAGS = 10; // people in one post
+
+// { "<name as written, lower case>": <account> } for the names that exist
+async function findTags(env, text) {
+  const names = [...text.matchAll(/(?<![\w@./])@([a-z0-9_]{3,20})\b/gi)].map((m) => lower(m[1]));
+  const found = {};
+  await Promise.all(
+    [...new Set(names)].slice(0, TAGS).map(async (name) => {
+      const user = await userNamed(env, name);
+      if (user && !user.banned) found[name] = user.id;
+    })
+  );
+  return found;
+}
+
+// the same with what they are called now
+async function tagsOf(post, person) {
+  const now = {};
+  for (const [name, id] of Object.entries(post.tags || {})) {
+    const user = await person(id);
+    if (user && !user.banned) now[name] = user.name;
+  }
+  return now;
+}
+
+/* For the list under the text: who you follow first, then everyone whose name starts like that */
+async function people(env, me, body) {
+  const typed = lower(body.name || "");
+  if (!/^[a-z0-9_]{0,20}$/.test(typed)) return json({ people: [] });
+  const ids = (await followsOf(env, me.id)).slice(0, 100);
+  if (typed) ids.push(...(await namesLike(env, typed, 20)));
+  const users = await Promise.all([...new Set(ids)].map((id) => loadUser(env, id)));
+  return json({
+    people: users
+      .filter((user) => user && !user.banned && user.id !== me.id)
+      .filter((user) => [user.name, shownName(user)].some((s) => lower(s).startsWith(typed)))
+      .slice(0, 6)
+      .map((user) => ({ name: user.name, display: shownName(user), icon: picUrl(user, "icon") })),
+  });
 }
 
 const mineOf = (me) =>
@@ -257,7 +347,8 @@ async function timeline(env, request, url, me, admin) {
   return json({ posts, next: more && after ? after.slice(prefix.length) : "", me: mineOf(me) });
 }
 
-async function thread(env, request, id, me, admin) {
+async function thread(env, request, ref, me, admin) {
+  const id = await idOf(env, ref);
   const read = await reader(env, request, me, admin);
   const post = await loadPost(env, id);
   const shown = await read.show(post);
@@ -292,8 +383,8 @@ async function thread(env, request, id, me, admin) {
 }
 
 /* A post for link previews: { name, username, text }, or null */
-export async function postPreview(env, id) {
-  const post = !(await isOff(env)) && (await loadPost(env, id));
+export async function postPreview(env, num) {
+  const post = !(await isOff(env)) && (await loadPost(env, await idOf(env, num)));
   const user = post && (await loadUser(env, post.by));
   return user && !user.banned
     ? { user, title: shownName(user) + " (@" + user.name + ")", text: post.text }
@@ -423,11 +514,13 @@ async function post(env, request, me, body, admin) {
   }
   if (!text && !made.artist && !made.event) return json({ error: "Write something first." }, 400);
 
+  made.tags = await findTags(env, text);
+
   let parent = null;
   if (body.to) {
     parent = await loadPost(env, String(body.to));
     if (!parent) return json({ error: "That post is gone." }, 404);
-    made.to = { id: parent.id, by: parent.by };
+    made.to = { id: parent.id, by: parent.by, num: await numOf(env, parent) };
     made.root = parent.root || parent.id;
   }
 
@@ -441,6 +534,7 @@ async function post(env, request, me, body, admin) {
     if (link && text.includes(String(body.link).trim())) made.link = link;
   }
 
+  made.num = await newNum(env, id);
   await write(env, postKey(id), made);
   await mark(env, BY + me.id + "/" + id, { b: me.id, ...(parent ? { r: "1" } : {}) });
   if (parent) {
@@ -490,6 +584,7 @@ async function repost(env, me, body) {
 
 const linesOf = (one) => [
   postKey(one.id),
+  ...(one.num ? [NUMS + one.num + ".json"] : []),
   ALL + one.id,
   BY + one.by + "/" + one.id,
   ...(one.root ? [threadKey(one.root, one.id)] : []),
@@ -562,7 +657,15 @@ export async function forgetPosts(env, user) {
 
 /* ---- The site's side ---- */
 
-const LIMITS = { like: 600, repost: 100, follow: 200, delete: 200, report: 30, preview: 60 };
+const LIMITS = {
+  like: 600,
+  repost: 100,
+  follow: 200,
+  delete: 200,
+  report: 30,
+  preview: 60,
+  people: 600,
+};
 
 export async function onFeed(request, env, isAdmin) {
   const url = new URL(request.url);
@@ -601,6 +704,7 @@ export async function onFeed(request, env, isAdmin) {
   if (action === "like") return like(env, me, body);
   if (action === "repost") return repost(env, me, body);
   if (action === "follow") return follow(env, me, body);
+  if (action === "people") return people(env, me, body);
   if (action === "preview") return json({ link: await readLink(body.url) });
 
   const one = await loadPost(env, String(body.id || ""));

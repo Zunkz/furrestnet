@@ -86,7 +86,7 @@ const STATE = 600000; // to come back from Discord or Google
 const NAME = /^(?=.*[a-z0-9])[a-z0-9_]{3,20}$/i;
 const LOOKUP = /^[a-z0-9_-]{3,20}$/; // lower case; "-" was allowed for a while
 const RESERVED =
-  /^(admin|administrator|furrest|the-?furrest|furry-?radio|staff|mod|moderator|owner|official|support|system|discord|google|account|login|null|undefined)s?$/i;
+  /^(admin|administrator|furrest|the-?furrest|furry-?radio|staff|mod|moderator|owner|official|support|system|discord|google|account|login|status|null|undefined)s?$/i;
 
 const PROVIDERS = {
   discord: {
@@ -974,6 +974,13 @@ export async function userNamed(env, raw) {
   const name = lower(raw);
   const found = LOOKUP.test(name) ? await readJson(env, NAMES + name) : null;
   return found && loadUser(env, found.data.id);
+}
+
+/* The accounts whose name starts with this (or did, before they changed it) */
+export async function namesLike(env, start, limit) {
+  const page = await env.ASSET_STORE.list({ prefix: NAMES + start, limit });
+  const found = await Promise.all(page.objects.map((obj) => readJson(env, obj.key)));
+  return found.filter(Boolean).map((one) => one.data.id);
 }
 
 // from the Accounts tab; the name may be one that others can't pick

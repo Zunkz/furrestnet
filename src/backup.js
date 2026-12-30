@@ -40,7 +40,7 @@ const FILES = [
   { is: /^accounts\/names\/[a-z0-9_-]{3,20}$/, json: true, max: 200 },
   { is: /^accounts\/logins\/(discord|google)-\d{1,64}$/, json: true, max: 200 },
   {
-    is: /^accounts\/feed\/(posts\/[0-9a-z]{13}|follows\/[0-9a-f-]{36}|reports|settings)\.json$/,
+    is: /^accounts\/feed\/(posts\/[0-9a-z]{13}|nums\/\d{8,12}|follows\/[0-9a-f-]{36}|reports|settings)\.json$/,
     json: true,
     max: 2 * MB,
   },

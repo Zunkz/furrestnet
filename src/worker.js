@@ -15,7 +15,7 @@ import { embedRequest, addEmbed, isArtistLink } from "./embed.js";
 import { serveBanner, BANNER_PATH } from "./banners.js";
 import { serveSitemap, serveRobots } from "./sitemap.js";
 import { onLogin, onAccount, loginsFor, onlyLogins, isLoginPage, known } from "./accounts.js";
-import { onFeed } from "./feed.js";
+import { newAddress, onFeed } from "./feed.js";
 import { track, isPageView } from "./analytics.js";
 
 // Names for the Radio page buttons (data-l keys). Anything else is counted by the site it links to.
@@ -59,13 +59,19 @@ const handle = {
     }
 
     // only the first part: names and invite codes keep their capitals
-    const first = /^\/(login|join|user|artist)(?=\/|$)/i.exec(url.pathname);
+    const first = /^\/(login|join|user|profile|artist)(?=\/|$)/i.exec(url.pathname);
     if (
       (request.method === "GET" || request.method === "HEAD") &&
       first &&
       /[A-Z]/.test(first[0])
     ) {
       url.pathname = first[0].toLowerCase() + url.pathname.slice(first[0].length);
+      return Response.redirect(url.toString(), 301);
+    }
+
+    // where profiles were at first
+    if (url.pathname.startsWith("/user/") && request.method === "GET") {
+      url.pathname = "/profile/" + url.pathname.slice(6);
       return Response.redirect(url.toString(), 301);
     }
 
@@ -123,11 +129,16 @@ const handle = {
     // the Events page with its request form open
     const askPath = /^\/music\/events\/request\/?$/.test(url.pathname);
     // the Artist Index with someone's profile open (accounts.js)
-    const userPath = /^\/user\/[\w-]+\/?$/.test(url.pathname);
+    const userPath = /^\/profile\/[\w-]+\/?$/.test(url.pathname);
     // the home page with the login window open
     const loginPath = isLoginPage(url);
     // the Feed with one post open
-    const postPath = /^\/feed\/[0-9a-z]{13}\/?$/.test(url.pathname);
+    const postPath = /^\/profile\/status\/[1-9]\d{7,11}\/?$/.test(url.pathname);
+    const oldPost = /^\/feed\/([0-9a-z]{13})\/?$/.exec(url.pathname);
+    if (oldPost && request.method === "GET" && env.ASSET_STORE) {
+      const now = await newAddress(env, oldPost[1]).catch(() => "");
+      if (now) return Response.redirect(url.origin + now, 301);
+    }
     const deepPath = artistPath || userPath || eventPath || askPath || loginPath || postPath;
     let assetReq = embedRequest(request);
     if (deepPath && (request.method === "GET" || request.method === "HEAD")) {

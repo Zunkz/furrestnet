@@ -18582,7 +18582,7 @@ body:has(#vBar:not([hidden])) .vside {
     );
     tools.appendChild(
       accButton("View", "", function () {
-        window.open("/user/" + user.name, "_blank", "noopener");
+        window.open("/profile/" + user.name, "_blank", "noopener");
       })
     );
     tools.appendChild(
@@ -18874,7 +18874,7 @@ body:has(#vBar:not([hidden])) .vside {
         .join("\n");
       var buttons = [
         accButton("View", "", function () {
-          window.open("/feed/" + post.id, "_blank", "noopener");
+          window.open("/profile/status/" + post.num, "_blank", "noopener");
         }),
       ];
       if (post.reported)

@@ -78,8 +78,8 @@ export async function track(request, env, kind, status, extra) {
         (extra || url.pathname)
           .replace(/\/index\.html$/, "/")
           .replace(/(.)\/+$/, "$1")
-          .replace(/^\/user\/.*/, "/user") // nobody's name
-          .replace(/^\/feed\/.*/, "/feed")
+          .replace(/^\/profile\/status\/.*/, "/feed")
+          .replace(/^\/profile\/.*/, "/profile") // nobody's name
           .replace(/^\/music\/request$/, "/music") || "/";
 
       bump(rec.paths, clip(path, 60));
