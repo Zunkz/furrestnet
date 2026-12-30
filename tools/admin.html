@@ -5011,6 +5011,475 @@ body:has(#vBar:not([hidden])) .vside {
   overflow-wrap: anywhere;
   white-space: normal;
 }
+/* ---- Accounts: the list ---- */
+
+.acc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.acc-bar .acc-tabs {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 5px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.acc-tabs::-webkit-scrollbar {
+  display: none;
+}
+.acc-tabs .btn {
+  flex: none;
+  white-space: nowrap;
+}
+.acc-n {
+  margin-left: 5px;
+  color: rgb(var(--tc-cyan));
+}
+.acc-bar .field {
+  margin: 0;
+}
+.acc-bar #accSearch {
+  flex: 1 1 200px;
+  width: auto;
+  min-width: 0;
+}
+.acc-bar #accSort {
+  flex: 0 0 150px;
+  width: 150px;
+}
+#accMore {
+  display: block;
+  margin: 14px auto 0;
+}
+#accMore[hidden] {
+  display: none;
+}
+
+.acc-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  clip-path: polygon(4% 0, 100% 5%, 96% 100%, 0 95%);
+  background: rgba(var(--tc-accent), 0.4);
+  color: #fff;
+  font: 400 20px/1 var(--disp);
+  text-transform: uppercase;
+}
+.acc-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#accList > .acc-item {
+  display: block;
+  padding: 0;
+}
+.acc-line {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1.2fr) minmax(0, 1.1fr) 76px minmax(0, 1.5fr) 72px 84px 14px;
+  grid-template-areas: "face name at kind arts ban date arrow";
+  gap: 0 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 60px;
+  margin: 0;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.acc-line:hover,
+.acc-line[aria-expanded="true"] {
+  background: rgba(var(--tc-edge), 0.12);
+}
+.acc-line:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -5px;
+}
+.acc-line > .acc-face {
+  grid-area: face;
+}
+.acc-line > .an {
+  grid-area: name;
+}
+.acc-at {
+  grid-area: at;
+}
+.acc-arts {
+  grid-area: arts;
+}
+.acc-date {
+  grid-area: date;
+  text-align: right;
+}
+.acc-line > .an,
+.acc-at,
+.acc-arts,
+.acc-date {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acc-at,
+.acc-arts,
+.acc-date {
+  color: rgb(var(--tc-soft));
+  font-size: 13.5px;
+}
+.acc-line > .chip {
+  justify-self: start;
+}
+.acc-type {
+  grid-area: kind;
+}
+.acc-line > .acc-ban {
+  grid-area: ban;
+  background: var(--bad);
+  color: #0b0a22;
+}
+.acc-arrow {
+  grid-area: arrow;
+  width: 9px;
+  height: 9px;
+  border: solid rgb(var(--tc-soft));
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.acc-line[aria-expanded="true"] .acc-arrow {
+  transform: translateY(2px) rotate(225deg);
+}
+.acc-item.banned .acc-line > :not(.acc-ban, .acc-arrow) {
+  opacity: 0.55;
+}
+
+@media (max-width: 1100px) {
+  .acc-line {
+    grid-template-columns: 44px minmax(0, 1fr) auto 12px;
+    grid-template-areas:
+      "face name kind arrow"
+      "face at ban arrow"
+      "face arts date arrow";
+    gap: 2px 12px;
+    padding: 10px 16px;
+  }
+  .acc-line > .chip {
+    justify-self: end;
+  }
+}
+@media (max-width: 900px) {
+  .acc-bar .acc-tabs {
+    flex: 1 1 100%;
+  }
+  .acc-bar .acc-tabs .btn,
+  .acc-bar .field,
+  #accMore {
+    min-height: 44px;
+  }
+  .acc-bar #accSearch {
+    flex-basis: 120px;
+  }
+  .acc-bar #accSort {
+    flex-basis: 136px;
+    width: 136px;
+  }
+}
+.accd {
+  box-sizing: border-box;
+  columns: 2;
+  column-gap: 32px;
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  padding: 18px 20px;
+  border-top: 2px solid rgba(var(--tc-edge), 0.25);
+}
+.accd-group {
+  break-inside: avoid;
+  padding-bottom: 20px;
+}
+.accd-h {
+  margin: 0 0 8px;
+  color: rgb(var(--tc-soft));
+  font: 400 15px/1.2 var(--disp);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.accd .btn.sm {
+  min-height: 44px;
+}
+.accd .accd-type {
+  margin: 0;
+}
+.accd-type .btn[aria-pressed="true"] {
+  --frame: rgb(var(--tc-cyan));
+  --fl: color-mix(in srgb, rgb(var(--tc-cyan)) 20%, rgb(var(--tc-panel)));
+  color: #fff;
+}
+.accd-chips,
+.accd-tools,
+.accd-pics,
+.accd-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.accd-chips,
+.accd-pics:not(:empty),
+.accd-facts:not(:empty) {
+  margin-bottom: 10px;
+}
+.accd-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding-left: 12px;
+  background: rgba(var(--tc-edge), 0.16);
+  color: #fff;
+  font-size: 15px;
+}
+.accd-chip > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.accd-x {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: rgb(var(--tc-soft));
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.accd-x:hover {
+  background: rgba(var(--tc-edge), 0.3);
+  color: #fff;
+}
+.accd-x:focus-visible {
+  outline: 2px solid rgb(var(--tc-cyan));
+  outline-offset: -3px;
+}
+.accd .btn:focus-visible {
+  outline: 2px solid rgb(var(--tc-cyan));
+  outline-offset: 2px;
+}
+.accd-add {
+  display: flex;
+  gap: 8px;
+  max-width: 440px;
+}
+.accd-add .field {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  font-size: 16px;
+}
+.accd-add .btn {
+  flex: none;
+}
+.accd-pics img {
+  height: 64px;
+  object-fit: cover;
+}
+.accd-icon {
+  width: 64px;
+}
+.accd-banner {
+  width: 192px;
+  max-width: calc(100% - 72px);
+}
+.accd-text {
+  color: rgb(var(--tc-soft));
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.accd-text + .accd-tools {
+  margin-top: 10px;
+}
+.accd-end {
+  column-span: all;
+  justify-content: flex-end;
+  padding-top: 14px;
+  border-top: 2px solid rgba(var(--tc-edge), 0.25);
+}
+@media (max-width: 760px) {
+  .accd {
+    columns: 1;
+    padding: 16px;
+  }
+}
+.acc-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.acc-lab {
+  display: block;
+  margin-bottom: 6px;
+  color: rgb(var(--tc-soft));
+  font-size: 13px;
+}
+.acc-top .tabs {
+  margin: 0;
+}
+.acc-make {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#accReady {
+  margin-bottom: 14px;
+}
+#accFresh {
+  margin-bottom: 20px;
+  padding: 16px 18px;
+}
+#accFresh .an {
+  font: 400 18px/1.15 var(--disp);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.acc-code {
+  display: block;
+  margin: 10px 0 14px;
+  color: #fff;
+  font: 700 clamp(20px, 5.4vw, 30px)/1.35 ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.acc-sec {
+  margin-bottom: 22px;
+}
+.acc-h {
+  margin: 0 0 10px;
+  color: #fff;
+  font: 400 20px/1.2 var(--disp);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.acc-h .chip {
+  display: inline-block;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+summary.acc-h {
+  width: fit-content;
+  padding: 10px 8px 10px 0;
+  cursor: pointer;
+}
+summary.acc-h:focus-visible,
+.acc-from:focus-visible {
+  outline: 2px solid rgb(var(--tc-cyan));
+  outline-offset: 3px;
+}
+.acc-ask {
+  flex-wrap: nowrap;
+  padding: 10px 14px;
+}
+.acc-ask .acc-face {
+  flex: none;
+}
+.acc-ask .ai {
+  flex: 1 1 auto;
+}
+.acc-ask .ab {
+  flex: none;
+}
+.acc-from {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+.acc-from:hover {
+  color: rgb(var(--tc-cyan));
+}
+.acc-want {
+  color: rgb(var(--tc-soft));
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.acc-ask .acc-shot {
+  flex: none;
+  max-width: 220px;
+  height: 72px;
+  margin: 0;
+}
+.btn.acc-yes {
+  --frame: rgb(var(--tc-cyan));
+}
+#accInvites .an.acc-link {
+  font: 14px/1.4 ui-monospace, monospace;
+  letter-spacing: 0;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .acc-who,
+  .acc-make {
+    width: 100%;
+  }
+  .acc-top .btn,
+  #accForm .btn,
+  #accForm .field,
+  #accFresh .btn,
+  .acc-ask .btn,
+  #accInvites .btn {
+    min-height: 44px;
+  }
+  .acc-top .btn {
+    flex: 1 1 0;
+  }
+  .acc-ask {
+    flex-wrap: wrap;
+  }
+  .acc-ask .ai {
+    flex: 1 1 0;
+  }
+  .acc-from {
+    min-height: 44px;
+  }
+  .acc-ask .acc-shot {
+    max-width: 100%;
+    height: 110px;
+  }
+  .acc-ask .ab {
+    width: 100%;
+  }
+  .acc-ask .ab .btn {
+    flex: 1 1 0;
+  }
+}
 </style>
 </head>
 <body>
@@ -5354,28 +5823,57 @@ body:has(#vBar:not([hidden])) .vside {
       <div class="fcap"><div><div class="an" id="fLbName"></div><div class="ag" id="fLbMeta"></div></div><div class="ab" id="fLbAct"></div></div>
     </div>
     <section id="accountsPane" hidden>
-      <div class="evbar">
-        <div class="tabs" role="tablist" aria-label="Who can log in">
-          <button class="btn sm" id="accOnly" type="button" role="tab" aria-selected="true">Only me</button>
-          <button class="btn sm" id="accAll" type="button" role="tab" aria-selected="false">Everyone</button>
-        </div>
-        <input class="field" id="accSearch" type="search" placeholder="Search name or artist" aria-label="Search accounts" />
-        <button class="btn sm" id="accNew" type="button" aria-expanded="false">Create account</button>
-        <button class="btn sm" id="accInvite" type="button">Create invite link</button>
-      </div>
-      <form class="acc-bform" id="accForm" hidden>
-        <input class="field" id="accName" type="text" maxlength="21" placeholder="@username" aria-label="Username" autocomplete="off" autocapitalize="none" spellcheck="false" required />
-        <select class="field" id="accKind" aria-label="Account type">
-          <option value="listener">Listener</option>
-          <option value="artist">Artist</option>
-          <option value="label">Label</option>
-          <option value="staff">Staff</option>
-        </select>
-        <button class="btn sm pri" type="submit">Create</button>
-      </form>
-      <div class="alist rows" id="accAsks"></div>
-      <div class="meta" id="accReady"></div>
-      <div class="alist rows" id="accList"></div>
+<div class="acc-top">
+  <div class="acc-who">
+    <div class="tabs" role="tablist" aria-label="Who can log in">
+      <button class="btn sm" id="accOnly" type="button" role="tab" aria-selected="true">Only me</button>
+      <button class="btn sm" id="accAll" type="button" role="tab" aria-selected="false">Everyone</button>
+    </div>
+  </div>
+  <div class="acc-make">
+    <button class="btn sm" id="accNew" type="button" aria-expanded="false" aria-controls="accForm">Create account</button>
+    <button class="btn sm" id="accInvite" type="button">Create invite link</button>
+  </div>
+</div>
+<form class="acc-bform" id="accForm" hidden>
+  <input class="field" id="accName" type="text" maxlength="21" placeholder="@username" aria-label="Username" autocomplete="off" autocapitalize="none" spellcheck="false" required />
+  <select class="field" id="accKind" aria-label="Account type">
+    <option value="listener">Listener</option>
+    <option value="artist">Artist</option>
+    <option value="label">Label</option>
+    <option value="staff">Staff</option>
+  </select>
+  <button class="btn sm pri" type="submit">Create</button>
+</form>
+<div class="meta" id="accReady" hidden></div>
+<div id="accFresh" role="group" aria-label="Recovery code" tabindex="-1" hidden></div>
+<section class="acc-sec" id="accAsksSec" aria-labelledby="accAsksH" hidden>
+  <h3 class="acc-h" id="accAsksH" tabindex="-1">Requests <span class="chip on" id="accAsksN"></span></h3>
+  <div class="alist rows" id="accAsks"></div>
+</section>
+<details class="acc-sec" id="accInvitesSec" hidden>
+  <summary class="acc-h" id="accInvitesH">Invite links <span class="chip" id="accInvitesN"></span></summary>
+  <div class="alist rows" id="accInvites"></div>
+</details>
+<div class="acc-bar">
+  <div class="tabs acc-tabs" id="accTabs" role="tablist" aria-label="Accounts">
+    <button class="btn sm" type="button" role="tab" data-filter="all" aria-controls="accList" aria-selected="true">All <span class="acc-n"></span></button>
+    <button class="btn sm" type="button" role="tab" data-filter="listener" aria-controls="accList" aria-selected="false">Listeners <span class="acc-n"></span></button>
+    <button class="btn sm" type="button" role="tab" data-filter="artist" aria-controls="accList" aria-selected="false">Artists <span class="acc-n"></span></button>
+    <button class="btn sm" type="button" role="tab" data-filter="label" aria-controls="accList" aria-selected="false">Labels <span class="acc-n"></span></button>
+    <button class="btn sm" type="button" role="tab" data-filter="staff" aria-controls="accList" aria-selected="false">Staff <span class="acc-n"></span></button>
+    <button class="btn sm" type="button" role="tab" data-filter="banned" aria-controls="accList" aria-selected="false">Banned <span class="acc-n"></span></button>
+  </div>
+  <input class="field" id="accSearch" type="search" placeholder="Search" aria-label="Search accounts" autocomplete="off" autocapitalize="none" spellcheck="false" />
+  <select class="field" id="accSort" aria-label="Sort accounts">
+    <option value="new">Newest</option>
+    <option value="old">Oldest</option>
+    <option value="name">Name</option>
+    <option value="artists">Most artists</option>
+  </select>
+</div>
+<div class="alist rows" id="accList"></div>
+<button class="btn sm" id="accMore" type="button" hidden>Show more</button>
     </section>
     <section id="feedPane" hidden>
       <div class="evbar">
@@ -18300,143 +18798,519 @@ body:has(#vBar:not([hidden])) .vside {
     return btn;
   }
 
-  function accRow(user) {
-    var row = el("div", "fsec arow");
-    var info = el("div", "ai");
-    var tools = el("div", "ab");
-    var chips = el("div", "ap");
+  /* ---------- accounts: the list ---------- */
+  var accShown = ""; // id of the open account
+  var accFilter = "all";
+  var accSort = "new";
+  var accLimit = 50;
 
-    info.appendChild(el("div", "an", (user.display ? user.display + " \u00b7 " : "") + "@" + user.name + (user.pronouns ? " \u00b7 " + user.pronouns : "")));
-    info.appendChild(
-      el("div", "ag", user.logins +
-          " \u00b7 " +
-          new Date(user.created).toLocaleDateString() +
-          (user.invited ? " \u00b7 Invited" : "")
+  function accFace(user) {
+    var face = el("span", "acc-face");
+    var letter = (user.display || user.name || "?").trim().charAt(0);
+    face.setAttribute("aria-hidden", "true");
+    if (!user.icon) {
+      face.textContent = letter;
+      return face;
+    }
+    var img = el("img");
+    img.alt = "";
+    img.decoding = "async";
+    img.addEventListener("error", function () {
+      face.textContent = letter;
+    });
+    img.src = user.icon;
+    face.appendChild(img);
+    return face;
+  }
+
+  function accRow(user) {
+    var open = accShown === user.id;
+    var row = el("div", "fsec arow acc-item" + (user.banned ? " banned" : "") + (open ? " open" : ""));
+    var line = el("button", "acc-line");
+    var at = (user.display ? ["@" + user.name] : []).concat(user.pronouns || []).join(" \u00b7 ");
+    var more = user.artists.length - 2;
+    var arts = el("span", "acc-arts", user.artists.slice(0, 2).join(", ") + (more > 0 ? " +" + more : ""));
+
+    row.setAttribute("data-id", user.id);
+    line.type = "button";
+    line.setAttribute("aria-expanded", String(open));
+    line.appendChild(accFace(user));
+    line.appendChild(el("span", "an", user.display || "@" + user.name));
+    line.appendChild(el("span", "acc-at", at));
+    line.appendChild(el("span", "chip acc-type", user.kind));
+    if (more > 0) arts.title = user.artists.join(", ");
+    line.appendChild(arts);
+    if (user.banned) line.appendChild(el("span", "chip acc-ban", "Banned"));
+    line.appendChild(el("span", "acc-date", new Date(user.created).toLocaleDateString()));
+    line.appendChild(el("span", "acc-arrow"));
+    line.addEventListener("click", function () {
+      accToggle(user.id);
+    });
+    row.appendChild(line);
+    if (open) row.appendChild(accDetails(user));
+    return row;
+  }
+
+  function accItem(id) {
+    return Array.prototype.filter.call($("#accList").children, function (row) {
+      return row.getAttribute("data-id") === String(id);
+    })[0];
+  }
+
+  // opens or closes one account; the row stays where it is on the screen
+  function accToggle(id) {
+    var before = accItem(id);
+    var top = before ? before.getBoundingClientRect().top : 0;
+    accShown = accShown === id ? "" : id;
+    renderAccList();
+    var after = accItem(id);
+    if (!after) return;
+    after.firstChild.focus({ preventScroll: true });
+    if (before) window.scrollBy(0, after.getBoundingClientRect().top - top);
+  }
+
+  function accFits(user, filter) {
+    if (filter === "all") return true;
+    return filter === "banned" ? !!user.banned : user.kind === filter;
+  }
+
+  function accFound() {
+    var words = lc($("#accSearch").value.trim()).split(/\s+/).map(function (word) {
+      return word.replace(/^@/, "");
+    });
+    function byName(a, b) {
+      return lc(a.display || a.name).localeCompare(lc(b.display || b.name));
+    }
+    return accData.users
+      .filter(function (user) {
+        if (!accFits(user, accFilter)) return false;
+        var text = lc(
+          [user.name, user.display, user.pronouns, user.kind].concat(user.artists, user.shows).join(" ")
+        );
+        return words.every(function (word) {
+          return text.indexOf(word) > -1;
+        });
+      })
+      .sort(function (a, b) {
+        if (accSort === "old") return a.created - b.created;
+        if (accSort === "name") return byName(a, b);
+        if (accSort === "artists") return b.artists.length - a.artists.length || byName(a, b);
+        return b.created - a.created;
+      });
+  }
+
+  function accNodeKey(node) {
+    return node.getAttribute("data-acckey") || node.getAttribute("aria-label") || node.textContent;
+  }
+
+  // what the focused control is, to find it again after a redraw
+  function accFocusMark() {
+    var node = document.activeElement;
+    var row = node && node.closest && node.closest("#accList > .acc-item");
+    if (!row) return null;
+    var all = Array.prototype.slice.call(row.querySelectorAll("button, input, select, textarea, a, summary"));
+    var mark = {
+      id: row.getAttribute("data-id"),
+      at: all.indexOf(node),
+      tag: node.tagName,
+      name: accNodeKey(node),
+      from: null,
+      to: null,
+    };
+    try {
+      mark.from = node.selectionStart;
+      mark.to = node.selectionEnd;
+    } catch (e) {}
+    return mark;
+  }
+
+  function accFocusBack(mark) {
+    var row = mark && accItem(mark.id);
+    // details.js may have put the focus back itself
+    if (!row || row.contains(document.activeElement)) return;
+    var all = Array.prototype.slice.call(row.querySelectorAll("button, input, select, textarea, a, summary"));
+    function same(node) {
+      return (
+        node && node.tagName === mark.tag && accNodeKey(node) === mark.name
+      );
+    }
+    var node = same(all[mark.at]) ? all[mark.at] : all.filter(same)[0] || row.firstChild;
+    node.focus({ preventScroll: true });
+    if (mark.from != null && node.tagName === mark.tag && node.setSelectionRange) {
+      try {
+        node.setSelectionRange(mark.from, mark.to);
+      } catch (e) {}
+    }
+  }
+
+  function renderAccList() {
+    if (!accData) return;
+    var list = $("#accList");
+    var mark = accFocusMark();
+    var found = accFound();
+    var rows = document.createDocumentFragment();
+
+    Array.prototype.forEach.call($("#accTabs").children, function (tab) {
+      var filter = tab.getAttribute("data-filter");
+      tab.setAttribute("aria-selected", String(filter === accFilter));
+      tab.querySelector(".acc-n").textContent = accData.users.filter(function (user) {
+        return accFits(user, filter);
+      }).length;
+    });
+
+    found.forEach(function (user, i) {
+      if (user.id === accShown && i >= accLimit) accLimit = i + 1;
+    });
+    found.slice(0, accLimit).forEach(function (user) {
+      rows.appendChild(accRow(user));
+    });
+    if (!found.length) rows.appendChild(el("div", "meta", "No accounts."));
+    list.textContent = "";
+    list.appendChild(rows);
+    $("#accMore").hidden = found.length <= accLimit;
+    accFocusBack(mark);
+  }
+
+  function renderAccounts() {
+    if (!accData) return;
+    renderAsks();
+    renderTop();
+    renderAccList();
+  }
+
+  $("#accTabs").addEventListener("click", function (event) {
+    var tab = event.target.closest("[data-filter]");
+    if (!tab) return;
+    accFilter = tab.getAttribute("data-filter");
+    accLimit = 50;
+    renderAccList();
+    tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+  $("#accSearch").addEventListener("input", function () {
+    accLimit = 50;
+    renderAccList();
+  });
+  $("#accSort").addEventListener("change", function () {
+    accSort = this.value;
+    accLimit = 50;
+    renderAccList();
+  });
+  $("#accMore").addEventListener("click", function () {
+    var from = $("#accList").children.length;
+    accLimit = from + 50;
+    renderAccList();
+    var next = $("#accList").children[from];
+    if (next) next.firstChild.focus({ preventScroll: true });
+  });
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape" || event.defaultPrevented || !accShown || $("#accountsPane").hidden) return;
+    if (event.target.id === "accSearch" && event.target.value) return;
+    if (accItem(accShown)) accToggle(accShown);
+    else accShown = "";
+  });
+
+  /* ---------- the opened account ---------- */
+  var accDraft = {}; // what is typed in the artist fields: "<id> link" or "<id> show" -> text
+  var accBusy = {}; // accounts with a change on its way
+  var accMore = {}; // id -> { from: the accData it belongs to, data }
+
+  // one change at a time per account
+  function accDo(user, path, body, said) {
+    if (accBusy[user.id]) return Promise.resolve();
+    accBusy[user.id] = true;
+    body.id = user.id;
+    return accSend(path, body, said).then(
+      function (data) {
+        delete accBusy[user.id];
+        return data;
+      },
+      function (err) {
+        delete accBusy[user.id];
+        throw err;
+      }
+    );
+  }
+
+  // a name for a control, to find it again after a redraw (list.js gives the focus back)
+  function accKeep(node, key) {
+    node.setAttribute("data-acckey", key);
+    return node;
+  }
+
+  // artist names of the index, once the Artists tab has loaded it
+  function accNames(text) {
+    var starts = [];
+    var has = [];
+    var want = lc(text.trim());
+    if (!want || !adata) return starts;
+    (aBase || [])
+      .filter(function (artist) {
+        return !aRemoved[lc(artist[0])];
+      })
+      .concat(aAdded || [])
+      .forEach(function (artist) {
+        var at = lc(artist[0]).indexOf(want);
+        if (at === 0) starts.push(artist[0]);
+        else if (at > 0) has.push(artist[0]);
+      });
+    return starts.concat(has).slice(0, 8);
+  }
+
+  function accGroup(title, cls) {
+    var group = el("section", "accd-group" + (cls ? " " + cls : ""));
+    group.setAttribute("aria-label", title);
+    group.appendChild(el("h4", "accd-h", title));
+    return group;
+  }
+
+  function accNameChips(names, label, remove) {
+    var box = el("div", "accd-chips");
+    names.forEach(function (name) {
+      var chip = el("span", "accd-chip");
+      var x = el("button", "accd-x", "\u00d7");
+      x.type = "button";
+      x.setAttribute("aria-label", label + " " + name);
+      x.title = label;
+      x.addEventListener("click", function () {
+        remove(name);
+      });
+      chip.appendChild(el("span", "", name));
+      chip.appendChild(x);
+      box.appendChild(chip);
+    });
+    return box;
+  }
+
+  // run(name) gives a promise with the new data, or nothing when it was cancelled
+  function accNameForm(user, what, button, label, run) {
+    var key = user.id + " " + what;
+    var form = el("form", "accd-add");
+    var input = el("input", "field");
+    var list = el("datalist");
+    var send = el("button", "btn sm", button);
+
+    function suggest() {
+      list.textContent = "";
+      accNames(input.value).forEach(function (name) {
+        var option = el("option");
+        option.value = name;
+        list.appendChild(option);
+      });
+    }
+
+    list.id = "accd-" + what + "-" + user.id;
+    input.type = "text";
+    input.autocomplete = "off";
+    input.placeholder = "Artist";
+    input.setAttribute("aria-label", label);
+    input.setAttribute("list", list.id);
+    input.value = accDraft[key] || "";
+    input.addEventListener("input", function () {
+      accDraft[key] = input.value;
+      suggest();
+    });
+    suggest();
+    accKeep(input, key);
+    send.type = "submit";
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var typed = input.value;
+      var sent = typed.trim() && run(typed.trim());
+      if (!sent) return;
+      sent.then(function (data) {
+        if (!data || (accDraft[key] || "") !== typed) return;
+        delete accDraft[key];
+        Array.prototype.forEach.call(document.querySelectorAll("[data-acckey]"), function (node) {
+          if (node.getAttribute("data-acckey") === key) node.value = "";
+        });
+      });
+    });
+    form.appendChild(input);
+    form.appendChild(list);
+    form.appendChild(send);
+    return form;
+  }
+
+  // the rest of the account; asked again after every change
+  function accLoadMore(user, draw) {
+    var from = accData;
+    var had = accMore[user.id];
+    if (had) draw(had.data);
+    if (had && had.from === from) return;
+    api("/api/admin/accounts/user?id=" + encodeURIComponent(user.id)).then(
+      function (data) {
+        if (!data || accData !== from) return;
+        accMore[user.id] = { from: from, data: data };
+        draw(data);
+      },
+      function () {}
+    );
+  }
+
+  function accDetails(user) {
+    var box = el("div", "accd");
+    var id = user.id;
+
+    /* type */
+    var type = accGroup("Type");
+    var tabs = el("div", "tabs accd-type");
+    tabs.setAttribute("role", "group");
+    tabs.setAttribute("aria-label", "Account type of @" + user.name);
+    ["Listener", "Artist", "Label", "Staff"].forEach(function (name) {
+      var kind = name.toLowerCase();
+      var btn = accButton(name, "", function () {
+        if (kind !== user.kind) accDo(user, "/kind", { kind: kind }, "Changed to " + kind + ".");
+      });
+      btn.setAttribute("aria-pressed", String(kind === user.kind));
+      tabs.appendChild(accKeep(btn, id + " type " + kind));
+    });
+    type.appendChild(tabs);
+    box.appendChild(type);
+
+    /* artists */
+    var canLink = !user.banned && user.kind !== "listener"; // the server refuses those
+    if (user.artists.length || canLink) {
+      var artists = accGroup("Artists");
+      if (user.artists.length) {
+        artists.appendChild(
+          accNameChips(user.artists, "Unlink", function (artist) {
+            if (!confirm("Unlink " + artist + " from " + user.name + "?")) return;
+            accDo(user, "/unlink", { artist: artist }, "Unlinked.");
+          })
+        );
+      }
+      if (canLink) {
+        artists.appendChild(
+          accNameForm(user, "link", "Link", "Artist to link to @" + user.name, function (artist) {
+            var owner = accData.users.filter(function (other) {
+              return (
+                other.id !== id &&
+                other.artists.some(function (name) {
+                  return lc(name) === lc(artist);
+                })
+              );
+            })[0];
+            if (owner && !confirm("@" + owner.name + " manages " + artist + ". Move it?")) return;
+            return accDo(user, "/link", { artist: artist }, "Linked.");
+          })
+        );
+      }
+      box.appendChild(artists);
+    }
+
+    if (user.kind === "label" && (user.shows.length || !user.banned)) {
+      var shows = accGroup("On their page");
+      if (user.shows.length) {
+        shows.appendChild(
+          accNameChips(user.shows, "Remove", function (artist) {
+            if (!confirm("Take " + artist + " off the page of " + user.name + "?")) return;
+            accDo(user, "/show", { artist: artist, on: false }, "Removed.");
+          })
+        );
+      }
+      if (!user.banned) {
+        shows.appendChild(
+          accNameForm(user, "show", "Add", "Artist to show on the page of @" + user.name, function (artist) {
+            return accDo(user, "/show", { artist: artist, on: true }, "Added.");
+          })
+        );
+      }
+      box.appendChild(shows);
+    }
+
+    /* profile */
+    var profile = accGroup("Profile");
+    var pics = el("div", "accd-pics");
+    var facts = el("div", "accd-facts");
+    var tools = el("div", "accd-tools");
+    function tool(text, path, said) {
+      tools.appendChild(
+        accKeep(
+          accButton(text, "", function () {
+            accDo(user, path, {}, said);
+          }),
+          id + " " + path
+        )
+      );
+    }
+    tools.appendChild(
+      accButton("View profile", "", function () {
+        window.open("/profile/" + encodeURIComponent(user.name), "_blank", "noopener");
+      })
+    );
+    if (user.pics) tool("Remove pictures", "/unpicture", "Pictures removed.");
+    if (user.links) tool("Remove links", "/unlinks", "Links removed.");
+    if (user.display) tool("Reset name", "/undisplay", "Name reset.");
+    if (user.pronouns) tool("Remove pronouns", "/unpronoun", "Pronouns removed.");
+    profile.appendChild(pics);
+    profile.appendChild(facts);
+    profile.appendChild(tools);
+    box.appendChild(profile);
+
+    /* login */
+    var login = accGroup("Login");
+    var methods = el("div", "accd-text", user.logins);
+    var codeBox = el("div", "accd-tools");
+    codeBox.appendChild(
+      accKeep(
+        accButton("New recovery code", "", function () {
+          if (!confirm("Give @" + user.name + " a new recovery code? The old one stops working and they get logged out."))
+            return;
+          accDo(user, "/code", {}, "New code made.").then(accShowFresh);
+        }),
+        id + " code"
       )
     );
-    if (user.banned) chips.appendChild(el("span", "chip", "Banned"));
-    user.artists.forEach(function (artist) {
-      var chip = accButton(artist + " \u00d7", "", function () {
-        if (!confirm("Unlink " + artist + " from " + user.name + "?")) return;
-        accSend("/unlink", { id: user.id, artist: artist }, "Unlinked.");
-      });
-      chip.title = "Unlink";
-      chips.appendChild(chip);
-    });
-    (user.kind === "label" ? user.shows : []).forEach(function (artist) {
-      var chip = accButton("Shows " + artist + " \u00d7", "", function () {
-        if (!confirm("Take " + artist + " off the page of " + user.name + "?")) return;
-        accSend("/show", { id: user.id, artist: artist, on: false }, "Removed.");
-      });
-      chip.title = "Remove from their page";
-      chips.appendChild(chip);
-    });
-    var kind = el("select", "field acc-kind");
-    kind.setAttribute("aria-label", "Account type of @" + user.name);
-    ["Listener", "Artist", "Label", "Staff"].forEach(function (name) {
-      var option = el("option", "", name);
-      option.value = name.toLowerCase();
-      kind.appendChild(option);
-    });
-    kind.value = user.kind;
-    kind.addEventListener("change", function () {
-      accSend("/kind", { id: user.id, kind: kind.value }, "Changed to " + kind.value + ".").then(
-        function (data) {
-          if (!data) kind.value = user.kind;
-        }
-      );
-    });
-    tools.appendChild(kind);
+    login.appendChild(methods);
+    login.appendChild(codeBox);
+    box.appendChild(login);
 
-    info.appendChild(chips);
-
-    tools.appendChild(
-      accButton("View", "", function () {
-        window.open("/profile/" + user.name, "_blank", "noopener");
-      })
+    /* ban and delete */
+    var end = el("div", "accd-end");
+    end.appendChild(
+      accKeep(
+        accButton(user.banned ? "Unban" : "Ban", user.banned ? "" : " danger", function () {
+          if (!user.banned && !confirm("Ban @" + user.name + "?")) return;
+          accDo(user, "/ban", { banned: !user.banned }, user.banned ? "Unbanned." : "Banned.");
+        }),
+        id + " ban"
+      )
     );
-    tools.appendChild(
-      accButton("New recovery code", "", function () {
-        if (!confirm("Give @" + user.name + " a new recovery code? The old one stops working and they get logged out."))
-          return;
-        accSend("/code", { id: user.id }, "New code made.").then(accShowFresh);
-      })
-    );
-    if (user.pics) {
-      tools.appendChild(
-        accButton("Remove pictures", "", function () {
-          accSend("/unpicture", { id: user.id }, "Pictures removed.");
-        })
-      );
-    }
-    if (user.links) {
-      tools.appendChild(
-        accButton("Remove links", "", function () {
-          accSend("/unlinks", { id: user.id }, "Links removed.");
-        })
-      );
-    }
-    if (user.display) {
-      tools.appendChild(
-        accButton("Reset name", "", function () {
-          accSend("/undisplay", { id: user.id }, "Name reset.");
-        })
-      );
-    }
-    if (user.pronouns) {
-      tools.appendChild(
-        accButton("Remove pronouns", "", function () {
-          accSend("/unpronoun", { id: user.id }, "Pronouns removed.");
-        })
-      );
-    }
-    if (!user.banned) {
-      tools.appendChild(
-        accButton("Link artist", "", function () {
-          var artist = prompt("Which artist should " + user.name + " manage?");
-          artist = (artist || "").trim();
-          if (!artist) return;
-          var owner = accData.users.filter(function (other) {
-            return (
-              other.id !== user.id &&
-              other.artists.some(function (name) {
-                return lc(name) === lc(artist);
-              })
-            );
-          })[0];
-          if (owner && !confirm("@" + owner.name + " manages " + artist + ". Move it?")) return;
-          accSend("/link", { id: user.id, artist: artist }, "Linked.");
-        })
-      );
-    }
-    if (!user.banned && user.kind === "label") {
-      tools.appendChild(
-        accButton("Show artist", "", function () {
-          var artist = prompt("Which artist should be on the page of " + user.name + "?");
-          if (artist && artist.trim())
-            accSend("/show", { id: user.id, artist: artist.trim(), on: true }, "Added.");
-        })
-      );
-    }
-    tools.appendChild(
-      accButton(user.banned ? "Unban" : "Ban", user.banned ? "" : " danger", function () {
-        accSend(
-          "/ban",
-          { id: user.id, banned: !user.banned },
-          user.banned ? "Unbanned." : "Banned."
-        );
-      })
-    );
-    tools.appendChild(
+    end.appendChild(
       accButton("Delete", " danger", function () {
         if (!confirm("Delete the account " + user.name + "? This can't be undone.")) return;
-        accSend("/delete", { id: user.id }, "Account deleted.");
+        accDo(user, "/delete", {}, "Account deleted.");
       })
     );
-    row.appendChild(info);
-    row.appendChild(tools);
+    box.appendChild(end);
 
-    return row;
+    accLoadMore(user, function (more) {
+      pics.textContent = "";
+      facts.textContent = "";
+      if (user.pics) {
+        ["banner", "icon"].forEach(function (which) {
+          if (!more[which]) return;
+          var img = el("img", "accd-" + which);
+          img.alt = which === "icon" ? "Profile picture" : "Banner";
+          img.addEventListener("error", function () {
+            img.remove();
+          });
+          img.src = more[which];
+          pics.appendChild(img);
+        });
+      }
+      if (user.links) {
+        (more.links || []).forEach(function (link) {
+          facts.appendChild(el("div", "accd-text", link.url));
+        });
+      }
+      if (more.was && more.was.length) {
+        facts.appendChild(el("div", "accd-text", "Was @" + more.was.join(", @")));
+      }
+      if (more.logins && more.logins.length) methods.textContent = more.logins.join(", ");
+    });
+
+    return box;
   }
 
   function accLine(name, sub, buttons) {
@@ -18457,164 +19331,298 @@ body:has(#vBar:not([hidden])) .vside {
 
   var accFresh = null; // { name, code } just made, to copy the code once
 
+  function accCopy(text) {
+    function failed() {
+      toast("Couldn't copy.", true);
+    }
+    if (!navigator.clipboard) return failed();
+    navigator.clipboard.writeText(text).then(function () {
+      toast("Copied.");
+    }, failed);
+  }
+
   function accShowFresh(data) {
     if (!data) return;
     accFresh = data.fresh;
     renderAccounts();
-    if (accFresh) $("#accAsks").firstChild.scrollIntoView({ block: "center" });
+    if (!accFresh) return;
+    $("#accFresh").scrollIntoView({ block: "center" });
+    $("#accFresh").focus({ preventScroll: true });
+  }
+
+  // empties and refills a box; the focus stays on the same button, or goes to `back` when it is gone
+  function accRefill(box, back, fill) {
+    var had = box.contains(document.activeElement);
+    var key = had && document.activeElement.getAttribute("data-key");
+    box.textContent = "";
+    fill();
+    if (!had) return;
+    var same = Array.prototype.filter.call(box.querySelectorAll("[data-key]"), function (node) {
+      return node.getAttribute("data-key") === key;
+    })[0];
+    if (same) same.focus({ preventScroll: true });
+    else if (back.getClientRects().length) back.focus({ preventScroll: true });
+    else $("#accNew").focus({ preventScroll: true });
+  }
+
+  function accKey(btn, key) {
+    btn.setAttribute("data-key", key);
+    return btn;
+  }
+
+  function accOpenUser(user) {
+    accShown = user.id;
+    $("#accSearch").value = "";
+    accFilter = "all";
+    renderAccounts();
+    var row = $('#accList [data-id="' + CSS.escape(String(user.id)) + '"]') || $('#accList [aria-expanded="true"]');
+    if (row) row.scrollIntoView({ block: "center" });
+  }
+
+  // every open request in one shape: { user, want, at, pic, key, send(ok) }
+  function accAskList() {
+    var asks = [];
+    accData.showAsks.forEach(function (ask) {
+      asks.push({
+        user: ask.user,
+        want: "Show " + ask.artist + " on their page",
+        at: ask.at,
+        key: "show/" + ask.id + "/" + ask.artist,
+        send: function (ok) {
+          return accSend("/show", { id: ask.id, artist: ask.artist, on: ok }, ok ? "Approved." : "Declined.");
+        },
+      });
+    });
+    accData.picAsks.forEach(function (ask) {
+      asks.push({
+        user: ask.user,
+        want: ask.kind === "icon" ? "New profile picture" : "New banner",
+        at: ask.at,
+        pic: ask.url,
+        key: "pic/" + ask.id + "/" + ask.kind,
+        send: function (ok) {
+          return accSend("/picture", { id: ask.id, kind: ask.kind, v: ask.v, ok: ok }, ok ? "Approved." : "Declined.");
+        },
+      });
+    });
+    accData.kindAsks.forEach(function (ask) {
+      asks.push({
+        user: ask.user,
+        want: "Become " + (ask.kind === "artist" ? "an artist" : "a label") + " \u00b7 Now: " + ask.now,
+        at: ask.at,
+        key: "kind/" + ask.id,
+        send: function (ok) {
+          return ok
+            ? accSend("/kind", { id: ask.id, kind: ask.kind }, "Approved.")
+            : accSend("/unkind", { id: ask.id }, "Declined.");
+        },
+      });
+    });
+    accData.claims.forEach(function (ask) {
+      asks.push({
+        user: ask.user,
+        want: ask.now ? "Take over " + ask.artist + " from @" + ask.now : "Manage " + ask.artist,
+        at: ask.at,
+        key: "claim/" + ask.key,
+        send: function (ok) {
+          return accSend("/claim", { key: ask.key, ok: ok }, ok ? "Approved." : "Declined.");
+        },
+      });
+    });
+    // the oldest first; those without a date come last
+    return asks
+      .map(function (ask, at) {
+        return { ask: ask, at: at, time: ask.at ? new Date(ask.at).getTime() : Infinity };
+      })
+      .sort(function (a, b) {
+        return a.time === b.time ? a.at - b.at : a.time - b.time;
+      })
+      .map(function (item) {
+        return item.ask;
+      });
+  }
+
+  function accAskRow(ask) {
+    var user = accData.users.filter(function (one) {
+      return lc(one.name) === lc(ask.user);
+    })[0];
+    var row = el("div", "fsec arow acc-ask");
+    var info = el("div", "ai");
+    var tools = el("div", "ab");
+    var name;
+
+    row.appendChild(accFace(user || { id: "", name: ask.user, display: "", icon: "" }));
+    if (user) {
+      name = accKey(el("button", "an acc-from", "@" + ask.user), ask.key + "/who");
+      name.type = "button";
+      name.addEventListener("click", function () {
+        accOpenUser(user);
+      });
+    } else name = el("div", "an", "@" + ask.user);
+    info.appendChild(name);
+    info.appendChild(el("div", "acc-want", ask.want));
+    if (ask.at) info.appendChild(el("div", "ag", new Date(ask.at).toLocaleDateString()));
+    row.appendChild(info);
+
+    if (ask.pic) {
+      var img = new Image();
+      img.className = "acc-shot";
+      img.alt = ask.want + " of @" + ask.user;
+      img.src = ask.pic;
+      row.appendChild(img);
+    }
+
+    function answer(text, cls, ok) {
+      var btn = accButton(text, cls, function () {
+        if (row.getAttribute("aria-busy")) return;
+        row.setAttribute("aria-busy", "true");
+        ask.send(ok);
+      });
+      btn.setAttribute("aria-label", text + " @" + ask.user + ": " + ask.want);
+      tools.appendChild(accKey(btn, ask.key + "/" + text));
+    }
+    answer("Approve", " acc-yes", true);
+    answer("Decline", " danger", false);
+    row.appendChild(tools);
+    return row;
+  }
+
+  function accInviteRow(invite) {
+    var link = accLinks[invite.id];
+    var buttons = [
+      accKey(
+        accButton("Delete", " danger", function () {
+          accSend("/uninvite", { id: invite.id }, "Link deleted.");
+        }),
+        invite.id + "/delete"
+      ),
+    ];
+    if (link) {
+      buttons.unshift(
+        accKey(
+          accButton("Copy", " pri", function () {
+            accCopy(link);
+          }),
+          invite.id + "/copy"
+        )
+      );
+    }
+    var line = accLine(
+      link || "Unused invite link",
+      "One account \u00b7 until " + new Date(invite.until).toLocaleDateString(),
+      buttons
+    );
+    if (link) line.querySelector(".an").classList.add("acc-link");
+    return line;
   }
 
   function renderAsks() {
+    var asks = accAskList();
     var box = $("#accAsks");
     var badge = $("#accBadge");
-    var claims = accData.claims;
-    var waiting = claims.length +
-      accData.kindAsks.length +
-      accData.picAsks.length +
-      accData.showAsks.length;
-    badge.textContent = waiting;
-    badge.hidden = !waiting;
-    box.innerHTML = "";
+    badge.textContent = asks.length;
+    badge.hidden = !asks.length;
+    $("#accAsksN").textContent = asks.length;
+    $("#accAsksSec").hidden = !asks.length;
+    accRefill(box, $("#accAsksH"), function () {
+      asks.forEach(function (ask) {
+        box.appendChild(accAskRow(ask));
+      });
+    });
+  }
 
-    if (accFresh) {
-      var fresh = accFresh;
-      box.appendChild(
-        accLine("@" + fresh.name, "Recovery code: " + fresh.code, [
+  function renderTop() {
+    $("#accOnly").setAttribute("aria-selected", String(!accData.open));
+    $("#accAll").setAttribute("aria-selected", String(accData.open));
+    $("#accReady").hidden = !!accData.ready.length;
+    $("#accReady").textContent = accData.ready.length ? "" : "Invite links need a Discord, Google or Fluxer key in Cloudflare";
+
+    var card = $("#accFresh");
+    var fresh = accFresh;
+    card.hidden = !fresh;
+    card.className = fresh ? "fsec" : "";
+    accRefill(card, card, function () {
+      if (!fresh) return;
+      var tools = el("div", "acc-make");
+      card.appendChild(el("div", "an", "Recovery code \u00b7 @" + fresh.name));
+      card.appendChild(el("code", "acc-code", fresh.code));
+      tools.appendChild(
+        accKey(
           accButton("Copy", " pri", function () {
-            navigator.clipboard
-              .writeText(
-                location.origin +
-                  "/login\nUsername: " +
-                  fresh.name +
-                  "\nRecovery code: " +
-                  fresh.code
-              )
-              .then(function () {
-                toast("Copied.");
-              });
+            accCopy(location.origin + "/login\nUsername: " + fresh.name + "\nRecovery code: " + fresh.code);
           }),
+          "copy"
+        )
+      );
+      tools.appendChild(
+        accKey(
           accButton("Done", "", function () {
             accFresh = null;
             renderAccounts();
           }),
-        ])
-      );
-    }
-    accData.showAsks.forEach(function (ask) {
-      function answer(on) {
-        return function () {
-          accSend(
-            "/show",
-            { id: ask.id, artist: ask.artist, on: on },
-            on ? "Approved." : "Declined."
-          );
-        };
-      }
-      box.appendChild(
-        accLine("@" + ask.user, "Wants to show " + ask.artist + " on their page", [
-          accButton("Approve", " pri", answer(true)),
-          accButton("Decline", "", answer(false)),
-        ])
-      );
-    });
-    accData.picAsks.forEach(function (ask) {
-      function answer(ok) {
-        return function () {
-          accSend("/picture", { id: ask.id, kind: ask.kind, v: ask.v, ok: ok }, ok ? "Approved." : "Declined.");
-        };
-      }
-      var line = accLine(
-        "@" + ask.user + " wants a new " + (ask.kind === "icon" ? "profile picture" : "banner"),
-        "",
-        [accButton("Approve", " pri", answer(true)), accButton("Decline", " danger", answer(false))]
-      );
-      var img = new Image();
-      img.className = "acc-shot";
-      img.alt = "";
-      img.src = ask.url;
-      line.querySelector(".ag").replaceWith(img);
-      box.appendChild(line);
-    });
-    accData.kindAsks.forEach(function (ask) {
-      box.appendChild(
-        accLine(
-          "@" + ask.user + " wants to be " + (ask.kind === "artist" ? "an artist" : "a label"),
-          new Date(ask.at).toLocaleDateString() + " \u00b7 Now: " + ask.now,
-          [
-            accButton("Approve", " pri", function () {
-              accSend("/kind", { id: ask.id, kind: ask.kind }, "Approved.");
-            }),
-            accButton("Decline", " danger", function () {
-              accSend("/unkind", { id: ask.id }, "Declined.");
-            }),
-          ]
+          "done"
         )
       );
+      card.appendChild(tools);
     });
-    claims.forEach(function (ask) {
-      function answer(ok) {
-        return function () {
-          accSend("/claim", { key: ask.key, ok: ok }, ok ? "Approved." : "Declined.");
-        };
-      }
-      box.appendChild(
-        accLine(
-          "@" + ask.user + (ask.now ? " wants to take over " : " wants to manage ") + ask.artist,
-          new Date(ask.at).toLocaleDateString() + (ask.now ? " \u00b7 Now managed by @" + ask.now + ", who loses it" : ""),
-          [accButton("Approve", " pri", answer(true)), accButton("Decline", " danger", answer(false))]
-        )
-      );
-    });
-    accData.invites.forEach(function (invite) {
-      var link = accLinks[invite.id];
-      var buttons = [
-        accButton("Delete", " danger", function () {
-          accSend("/uninvite", { id: invite.id }, "Link deleted.");
-        }),
-      ];
-      if (link) {
-        buttons.unshift(
-          accButton("Copy", " pri", function () {
-            navigator.clipboard.writeText(link).then(function () {
-              toast("Copied.");
-            });
-          })
-        );
-      }
-      var line = box.appendChild(
-        accLine(
-          link || "Unused invite link",
-          "One account \u00b7 until " + new Date(invite.until).toLocaleDateString(),
-          buttons
-        )
-      );
-      if (link) line.querySelector(".an").classList.add("acc-link");
-    });
-  }
 
-  function renderAccounts() {
-    if (!accData) return;
-    renderAsks();
-    var list = $("#accList");
-    var query = lc($("#accSearch").value.trim());
-    $("#accOnly").setAttribute("aria-selected", String(!accData.open));
-    $("#accAll").setAttribute("aria-selected", String(accData.open));
-    $("#accReady").textContent = accData.ready.length
-      ? ""
-      : "Invite links need the Discord, Google or Fluxer keys in Cloudflare.";
-
-    list.innerHTML = "";
-    var found = accData.users
-      .filter(function (user) {
-        return !query || lc("@" + user.name + " " + user.kind + " " + user.display + " " + user.artists.join(" ")).indexOf(query) > -1;
+    var box = $("#accInvites");
+    // the links that can still be copied come first
+    var invites = accData.invites
+      .filter(function (invite) {
+        return accLinks[invite.id];
+      })
+      .concat(
+        accData.invites.filter(function (invite) {
+          return !accLinks[invite.id];
+        })
+      );
+    $("#accInvitesN").textContent = invites.length;
+    $("#accInvitesSec").hidden = !invites.length;
+    accRefill(box, $("#accInvitesH"), function () {
+      invites.forEach(function (invite) {
+        box.appendChild(accInviteRow(invite));
       });
-    found.slice(0, 300).forEach(function (user) {
-      list.appendChild(accRow(user));
     });
-    if (found.length > 300)
-      list.appendChild(el("div", "meta", "300 of " + found.length + ". Search to find the rest."));
-    if (!list.firstChild) list.appendChild(el("div", "meta", "No accounts."));
   }
+
+  $("#accNew").addEventListener("click", function () {
+    var form = $("#accForm");
+    form.hidden = !form.hidden;
+    this.setAttribute("aria-expanded", String(!form.hidden));
+    if (form.hidden) return;
+    $("#accName").value = "";
+    $("#accName").focus();
+  });
+  $("#accForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var made = {
+      name: $("#accName").value.trim().replace(/^@/, ""),
+      kind: $("#accKind").value,
+    };
+    accSend("/create", made, "Account created.").then(function (data) {
+      if (!data) return;
+      $("#accForm").hidden = true;
+      $("#accNew").setAttribute("aria-expanded", "false");
+      accShowFresh(data);
+    });
+  });
+  $("#accInvite").addEventListener("click", function () {
+    accSend("/invite", {}, "Link created.").then(function (data) {
+      if (!data) return;
+      accLinks[data.made] = data.link;
+      $("#accInvitesSec").open = true;
+      renderAccounts();
+      $("#accInvitesSec").scrollIntoView({ block: "nearest" });
+    });
+  });
+  $("#accOnly").addEventListener("click", function () {
+    if (accData && accData.open) accSend("/open", { open: false }, "Only you can log in now.");
+  });
+  $("#accAll").addEventListener("click", function () {
+    if (!accData || accData.open || !confirm("Let everyone make an account?")) return;
+    accSend("/open", { open: true }, "Everyone can log in now.");
+  });
 
   function loadAccounts() {
     api("/api/admin/accounts").then(
@@ -18744,43 +19752,6 @@ body:has(#vBar:not([hidden])) .vside {
     setTab("accounts");
     loadAccounts();
   });
-  $("#accSearch").addEventListener("input", renderAccounts);
-  $("#accNew").addEventListener("click", function () {
-    var form = $("#accForm");
-    form.hidden = !form.hidden;
-    this.setAttribute("aria-expanded", String(!form.hidden));
-    if (form.hidden) return;
-    $("#accName").value = "";
-    $("#accName").focus();
-  });
-  $("#accForm").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var made = {
-      name: $("#accName").value.trim().replace(/^@/, ""),
-      kind: $("#accKind").value,
-    };
-    accSend("/create", made, "Account created.").then(function (data) {
-      if (!data) return;
-      $("#accForm").hidden = true;
-      $("#accNew").setAttribute("aria-expanded", "false");
-      accShowFresh(data);
-    });
-  });
-  $("#accInvite").addEventListener("click", function () {
-    accSend("/invite", {}, "Link created.").then(function (data) {
-      if (!data) return;
-      accLinks[data.made] = data.link;
-      renderAccounts();
-    });
-  });
-  $("#accOnly").addEventListener("click", function () {
-    if (accData && accData.open) accSend("/open", { open: false }, "Only you can log in now.");
-  });
-  $("#accAll").addEventListener("click", function () {
-    if (!accData || accData.open || !confirm("Let everyone make an account?")) return;
-    accSend("/open", { open: true }, "Everyone can log in now.");
-  });
-
   /* ---------- artist submissions ---------- */
   var sdata = null;
   var sKind = "artists"; // artists, music or takedown

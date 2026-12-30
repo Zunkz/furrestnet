@@ -1405,9 +1405,7 @@
       })
       .slice(0, 5);
     if (!names.length) return null;
-    var box = el("div", "usr-top");
     var bars = el("ul", "usr-bars");
-    box.appendChild(heading("Top genres"));
     names.forEach(function (name) {
       var bar = el("li");
       bar.style.setProperty("--part", count[name] / count[names[0]]);
@@ -1415,8 +1413,7 @@
       bar.appendChild(el("b", "", count[name]));
       bars.appendChild(bar);
     });
-    box.appendChild(bars);
-    return box;
+    return bars;
   }
 
   // each part of the page: fills "box", or leaves it empty when there is nothing to show
@@ -1489,26 +1486,97 @@
     },
 
     posts: function (user, box, secret, shows, draft) {
-      if (!window.__postsOf || draft) return;
+      if (!window.__postsOf || draft) return null;
       var write = button("New post", false, function () {
         location.href = "/feed";
       });
       var head = heading("Posts", 0, user.mine ? [write] : null, secret);
-      var wait = null;
       // your own always has this part, others only when there are posts
-      if (user.mine) {
-        wait = window.__feed.waiting(2);
-        box.appendChild(head);
-        box.appendChild(wait);
-      }
-      window.__postsOf(user.name).then(function (list) {
-        box.innerHTML = "";
+      return window.__postsOf(user.name).then(function (list) {
         if (!list || (!list.count && !user.mine)) return;
         box.appendChild(head);
         if (list.count) box.appendChild(list.node);
       });
     },
+
+    // of their favorites, so it is as public as those are
+    genres: function (user, box, secret) {
+      var bars = topGenres(user.favorites);
+      if (!bars) return;
+      box.appendChild(heading("Top genres", 0, null, secret));
+      box.appendChild(bars);
+    },
   };
+
+  // the open tab, so it stays open when the page is drawn again
+  var tabbed = { user: "", name: "" };
+
+  // Everything below the pinned song, one tab each. Tabs with nothing in them are left out.
+  function tabsOf(user, rest, shows, draft) {
+    var row = el("div", "usr-tabs");
+    var boxes = {};
+    var names = user.order.concat("genres").filter(function (name) {
+      return name !== "song";
+    });
+    if (tabbed.user !== user.name) tabbed = { user: user.name, name: "" };
+    if (draft && user.favorites.length) tabbed.name = "favorites";
+
+    function pick(name) {
+      names.forEach(function (one) {
+        boxes[one].hidden = one !== name;
+      });
+      row.querySelectorAll("button").forEach(function (btn) {
+        btn.setAttribute("aria-pressed", String(btn.dataset.tab === name));
+        // on a phone they don't all fit
+        if (btn.dataset.tab === name && row.scrollWidth > row.clientWidth)
+          row.scrollLeft = btn.offsetLeft - (row.clientWidth - btn.offsetWidth) / 2;
+      });
+    }
+
+    function fill() {
+      var some = names.filter(function (name) {
+        return boxes[name].firstChild;
+      });
+      row.innerHTML = "";
+      row.removeAttribute("aria-busy");
+      row.hidden = !some.length;
+      some.forEach(function (name) {
+        var btn = el("button", "", SECTIONS[name]);
+        var count = boxes[name].querySelector(".usr-hd b");
+        btn.type = "button";
+        btn.dataset.tab = name;
+        if (count) btn.appendChild(el("b", "", count.textContent));
+        btn.addEventListener("click", function () {
+          tabbed.name = name;
+          pick(name);
+        });
+        row.appendChild(btn);
+      });
+      pick(some.indexOf(tabbed.name) > -1 ? tabbed.name : some[0]);
+    }
+
+    var wait = window.__feed && window.__feed.waiting(3);
+    row.setAttribute("aria-busy", "true");
+    for (var i = 0; i < 3; i++) row.appendChild(el("i", "shine"));
+    rest.appendChild(row);
+    if (wait) rest.appendChild(wait);
+    var posts = names.map(function (name) {
+      var box = (boxes[name] = el("section", "usr-part usr-part-" + name));
+      var secret = user.mine && user.hidden.indexOf(name === "genres" ? "favorites" : name) > -1;
+      box.hidden = true;
+      if (secret) box.classList.add("usr-hidden");
+      rest.appendChild(box);
+      // the favorites can be moved while editing, the rest is only looked at
+      box.inert = !!draft && name !== "favorites";
+      return PARTS[name](user, box, secret, shows, draft);
+    });
+    function ready() {
+      if (wait) wait.remove();
+      fill();
+    }
+    Promise.all(posts.concat(shows)).then(ready, ready);
+    return fill;
+  }
 
   /* ---- The editor's own fields ---- */
 
@@ -1893,8 +1961,6 @@
       var frame = el("div", "usr-card");
       frame.appendChild(face);
       side.appendChild(frame);
-      var genres = topGenres(user.favorites);
-      if (genres) side.appendChild(genres);
       body.appendChild(side);
     } else head.appendChild(face);
     head.appendChild(title);
@@ -1915,16 +1981,14 @@
 
     body.appendChild(rest);
     var shows = loadShows(user);
-    user.order.forEach(function (name) {
-      if (draft && name === "song") return;
-      var box = el("section", "usr-part usr-part-" + name);
-      var secret = user.mine && user.hidden.indexOf(name) > -1;
-      if (secret) box.classList.add("usr-hidden");
-      rest.appendChild(box);
-      // the favorites can be moved while editing, the rest is only looked at
-      box.inert = !!draft && name !== "favorites";
-      PARTS[name](user, box, secret, shows, draft);
-    });
+    if (!draft) {
+      var song = el("section", "usr-part usr-part-song");
+      var secret = user.mine && user.hidden.indexOf("song") > -1;
+      if (secret) song.classList.add("usr-hidden");
+      rest.appendChild(song);
+      PARTS.song(user, song, secret);
+    }
+    page.fill = tabsOf(user, rest, shows, draft);
     // phones: the page is long, so once more at the end
     if (draft) body.appendChild(saving(el("div", "usr-last")));
   }
@@ -1937,6 +2001,7 @@
     events: "Upcoming events",
     favorites: "Favorite artists",
     posts: "Posts",
+    genres: "Top genres",
   };
   var COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"];
 
@@ -2235,16 +2300,12 @@
   // the shape of a profile until it has arrived
   function ghost() {
     var tiles = "";
-    var bars = "";
     for (var i = 0; i < 8; i++) tiles += '<div class="usr-tile shine"></div>';
-    for (var n = 0; n < 5; n++) bars += '<i class="shine"></i>';
     return (
       '<div class="usr-cover"></div><div class="usr-body" aria-hidden="true">' +
       '<div class="usr-side"><div class="usr-card"><div class="usr-icon shine"></div></div>' +
-      '<div class="usr-top"><i class="shine usr-gh"></i><div class="usr-bars">' +
-      bars +
-      '</div></div></div><div class="usr-head"><div class="usr-title"><i class="shine usr-gname"></i>' +
-      '<i class="shine usr-gat"></i></div></div><div class="usr-rest"><i class="shine usr-gh"></i>' +
+      '</div><div class="usr-head"><div class="usr-title"><i class="shine usr-gname"></i>' +
+      '<i class="shine usr-gat"></i></div></div><div class="usr-rest"><div class="usr-tabs"><i class="shine"></i><i class="shine"></i><i class="shine"></i></div>' +
       '<div class="usr-wall">' +
       tiles +
       "</div></div></div>"
@@ -2492,12 +2553,13 @@
         if (page !== shown || !box || editing || setting) return;
         Object.assign(shown.user, user);
         box.innerHTML = "";
-        PARTS.favorites(user, box, user.hidden.indexOf("favorites") > -1);
-        var side = shown.querySelector(".usr-side");
-        var old = side && side.querySelector(".usr-top");
-        var genres = side && topGenres(user.favorites);
-        if (old) old.remove();
-        if (genres) side.appendChild(genres);
+        var secret = user.hidden.indexOf("favorites") > -1;
+        var genres = shown.querySelector(".usr-part-genres");
+        PARTS.favorites(user, box, secret);
+        genres.innerHTML = "";
+        PARTS.genres(user, genres, secret);
+        // not while the first ones are still on their way
+        if (!shown.querySelector(".usr-tabs[aria-busy]")) shown.fill();
       },
       function () {}
     );

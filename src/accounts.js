@@ -1202,7 +1202,7 @@ const OWN_ACTIONS = {
 
 /* ---- What someone sets on their profile ---- */
 
-const SECTIONS = ["song", "artists", "events", "favorites", "posts"];
+const SECTIONS = ["song", "posts", "artists", "events", "favorites"];
 const COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"]; // names of theme colors
 
 // site -> address before the name
@@ -1580,6 +1580,7 @@ const listing = (user) => ({
   banned: user.banned ? "1" : "",
   invited: user.invited ? "1" : "",
   pics: user.icon || user.banner ? "1" : "",
+  icon: user.icon || "-", // its v; files from before this don't have the key
   links: user.links && user.links.length ? "1" : "",
   waiting: PICS.map((kind) => (user.waiting || {})[kind] || "").join(","),
   kind: user.kind || "",
@@ -1599,6 +1600,31 @@ async function listInvites(env) {
     .sort((a, b) => b.until - a.until);
 }
 
+const OLD_ICONS = 40; // files opened for one list
+
+// the icon's v for accounts saved before the list kept it
+async function findIcons(env, users) {
+  const old = users.filter((user) => user.pics && !user.banned && user.icon === undefined);
+  await Promise.all(
+    old.slice(0, OLD_ICONS).map(async (user) => {
+      const data = await loadUser(env, user.id).catch(() => null);
+      if (data) user.icon = data.icon;
+    })
+  );
+}
+
+// what an open account shows on top of the list. Only what is named here leaves the file.
+// A banned account's pictures aren't served, so there is no address for them.
+const details = (user) => ({
+  icon: user.banned ? "" : picUrl(user, "icon"),
+  banner: user.banned ? "" : picUrl(user, "banner"),
+  links: linksOf(user),
+  display: user.display || "",
+  pronouns: user.pronouns || "",
+  logins: listing(user).logins.split(", ").filter(Boolean),
+  was: user.was || [],
+});
+
 async function describe(env, url) {
   const [owners, open, claims, invites, kindAsks, shown, rows] = await Promise.all([
     loadOwners(env),
@@ -1609,6 +1635,11 @@ async function describe(env, url) {
     loadShown(env),
     liveRows(env, url),
   ]);
+  const artists = new Map(); // account: its artists
+  for (const { id, name } of Object.values(owners)) {
+    if (artists.has(id)) artists.get(id).push(name);
+    else artists.set(id, [name]);
+  }
   const users = [];
   let cursor;
   do {
@@ -1624,22 +1655,24 @@ async function describe(env, url) {
         banned: info.banned === "1",
         invited: info.invited === "1",
         pics: info.pics === "1",
+        icon: info.icon === "-" ? "" : info.icon,
         links: info.links === "1",
         shows: shownBy(shown, id, 1).map((artist) => (rows.get(artist) || [artist])[0]),
         waiting: (info.waiting || ",").split(","),
         kind: info.kind || "",
         display: decodeURIComponent(info.display || ""),
         pronouns: decodeURIComponent(info.pronouns || ""),
-        artists: Object.values(owners)
-          .filter((owner) => owner.id === id)
-          .map((owner) => owner.name)
-          .sort(),
+        artists: (artists.get(id) || []).sort(),
       });
     }
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor && users.length < 20000);
   users.sort((a, b) => b.created - a.created);
-  for (const user of users) user.kind = kindOf(user.kind, user.artists.length);
+  await findIcons(env, users);
+  for (const user of users) {
+    user.kind = kindOf(user.kind, user.artists.length);
+    user.icon = user.banned ? "" : picUrl(user, "icon");
+  }
   const nameOf = (id) => (users.find((user) => user.id === id) || {}).name || "";
   return {
     open,
@@ -1682,6 +1715,10 @@ async function describe(env, url) {
 export async function adminAccounts(route, request, env) {
   if (route === "accounts" && request.method === "GET")
     return json(await describe(env, request.url));
+  if (route === "accounts/user" && request.method === "GET") {
+    const user = await loadUser(env, new URL(request.url).searchParams.get("id"));
+    return user ? json(details(user)) : json({ error: "That account is gone." }, 404);
+  }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const body = (await request.json().catch(() => null)) || {};
 

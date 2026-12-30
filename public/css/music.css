@@ -5405,9 +5405,6 @@ button.mx-takedown {
   height: 22px;
   margin: 34px 0 18px;
 }
-.usr-loading .usr-bars i {
-  height: 37px;
-}
 .usr-loading .usr-tile {
   border-color: rgba(var(--tc-edge), 0.3);
 }
@@ -5853,6 +5850,76 @@ input.usr-pron:focus {
 .usr-fan .usr-type {
   display: none;
 }
+/* what is shown below the pinned song */
+.usr-tabs {
+  display: flex;
+  margin: 28px 0 18px;
+  border-bottom: 3px solid rgba(var(--tc-edge), 0.6);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.usr-tabs[hidden] {
+  display: none;
+}
+.usr-tabs button {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 52px;
+  padding: 3px 14px 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--tc-soft));
+  font:
+    400 20px/1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.usr-tabs b {
+  margin-left: 7px;
+  color: rgb(var(--tc-ice));
+  font-weight: 400;
+}
+.usr-tabs button:is(:hover, :focus-visible) {
+  background: rgba(var(--tc-hi), 0.08);
+  color: #fff;
+  outline: none;
+}
+.usr-tabs button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+}
+.usr-tabs button[aria-pressed="true"] {
+  color: #fff;
+}
+.usr-tabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 0;
+  height: 5px;
+  background: linear-gradient(90deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+}
+.usr-tabs i {
+  flex: 1;
+  height: 22px;
+  margin: 15px 14px;
+}
+/* the tab says what it is, so only the buttons are left */
+.usr-tabs ~ .usr-part :is(h2, .usr-hd b) {
+  display: none;
+}
+.usr-tabs ~ .usr-part .usr-hd {
+  min-height: 0;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+.usr-tabs ~ .usr-part .usr-hd:not(:has(.usr-hb, .usr-secret)) {
+  display: none;
+}
 .usr-bars {
   display: grid;
   gap: 10px;
@@ -5935,7 +6002,7 @@ input.usr-pron:focus {
   border-block: 3px solid rgba(var(--tc-edge), 0.6);
   text-align: center;
 }
-.usr-hd + .usr-lineup {
+.usr-tabs ~ .usr-part .usr-lineup {
   margin-top: 0;
   border-top: 0;
 }
@@ -6437,9 +6504,6 @@ input.usr-pron:focus {
   .usr-card {
     width: 148px;
     padding: 10px;
-  }
-  .usr-fan .usr-top {
-    display: none;
   }
   .usr-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
