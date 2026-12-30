@@ -1043,8 +1043,8 @@
       follow.setAttribute("aria-label", follow.textContent + " @" + post.by.name);
     };
     self.follow();
-    // a profile has its own button
-    if (!post.mine && !(opts.profile && !post.again)) corner.appendChild(follow);
+    // only on the post a page is about
+    if (!post.mine && opts.big) corner.appendChild(follow);
     corner.appendChild(
       window.__block.around(dots, function () {
         return stranger() ? null : dotsMenu(post, self, opts.big);

@@ -967,6 +967,17 @@ a.fd-quote:is(:hover, :focus-visible) {
   width: 68px;
   height: 68px;
 }
+.fc-top .qbtn {
+  min-height: 42px;
+  padding: 0 16px;
+  gap: 7px;
+  font-size: 17px;
+}
+.fc-top .qbtn .usr-i svg {
+  display: block;
+  width: 13px;
+  height: 13px;
+}
 .fc-name {
   display: block;
   margin-top: 12px;

@@ -1,4 +1,4 @@
-// The little card over a picture or name in the Feed: who it is.
+// The little card over a picture or name in the Feed: who it is, and Follow.
 // Works for everything with data-person. Mouse only, asked for once the pointer has rested.
 (function () {
   var A = window.__account;
@@ -49,6 +49,32 @@
     face.href = path;
     face.appendChild(A.picture("fd-pic", me.icon, A.cover(me.name)));
     top.appendChild(face);
+    if (!me.mine) {
+      var follow = A.button(me.followed ? "Following" : "Follow", !me.followed, function () {
+        if (!A.hinted()) {
+          close();
+          return A.show();
+        }
+        follow.disabled = true;
+        A.api("feed/follow", { name: me.name, on: !me.followed }).then(
+          function (now) {
+            forget();
+            me.followers += now.on ? 1 : -1;
+            me.followed = now.on;
+            window.dispatchEvent(
+              new CustomEvent("furrest-follow", { detail: { name: me.name, on: now.on } })
+            );
+            draw(node, me);
+          },
+          function (err) {
+            follow.disabled = false;
+            follow.title = err.message;
+          }
+        );
+      });
+      if (!me.followed) follow.insertBefore(A.icon("plus"), follow.firstChild);
+      top.appendChild(follow);
+    }
     node.appendChild(top);
 
     var name = A.check(el("a", "fc-name", me.display), me);
