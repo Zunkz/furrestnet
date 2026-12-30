@@ -2498,6 +2498,10 @@ html.lowfx .pill {
   --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
   --tilt: 0.7deg;
 }
+.navlink[data-v="feed"] {
+  --q: polygon(1% 5%, 98% 0, 100% 96%, 0 100%);
+  --tilt: 1.2deg;
+}
 .navlink[data-v="rules"] {
   --q: polygon(0 4%, 99% 0, 100% 88%, 2% 100%);
   --tilt: -1.9deg;
@@ -2571,6 +2575,9 @@ html.lowfx .pill {
 }
 .pill:has(.navlink[data-v="radio"].act) .bubble {
   clip-path: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
+}
+.pill:has(.navlink[data-v="feed"].act) .bubble {
+  clip-path: polygon(1% 5%, 98% 0, 100% 96%, 0 100%);
 }
 .pill:has(.navlink[data-v="rules"].act) .bubble {
   clip-path: polygon(0 4%, 99% 0, 100% 88%, 2% 100%);
@@ -2834,6 +2841,24 @@ html.no-audio #sfxBtn {
 @media (max-width: 640px) and (max-height: 700px) {
   html body #rules.view {
     padding-top: calc(96px + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* small tablets: the whole menu next to the logo */
+@media (min-width: 641px) and (max-width: 820px) {
+  .top .nav {
+    flex-wrap: nowrap;
+  }
+  .top #navLogo {
+    flex: none;
+    width: 150px;
+  }
+  .top .pill {
+    gap: 6px !important;
+    flex: none;
+  }
+  .top .navlink {
+    padding: 10px 12px 8px;
   }
 }
 

@@ -12,6 +12,10 @@
   Cache-Control: public, no-cache
 /privacy/*
   Cache-Control: public, no-cache
+/feed
+  Cache-Control: public, no-cache
+/feed/*
+  Cache-Control: public, no-cache
 /rules
   Cache-Control: public, no-cache
 /rules/*

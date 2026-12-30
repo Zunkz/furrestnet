@@ -67,6 +67,7 @@ import { findPictures } from "./picfind.js";
 import { listFiles, serveFile, deleteFiles } from "./files.js";
 import { take, clear, waitText } from "./guard.js";
 import { adminAccounts, renameArtist } from "./accounts.js";
+import { adminFeed } from "./feed.js";
 import { listBackup, readBackupFile, checkBackup, restoreFile, finishRestore } from "./backup.js";
 
 const COOKIE = "furrest_admin";
@@ -865,6 +866,8 @@ export async function handleAdmin(request, env) {
 
   if (route === "accounts" || route.startsWith("accounts/"))
     return adminAccounts(route, request, env);
+
+  if (route === "feed" || route.startsWith("feed/")) return adminFeed(route, request, env);
 
   // Takedown requests (Artists > Takedown Requests), see takedown.js.
   if (route === "takedowns" && request.method === "GET") {

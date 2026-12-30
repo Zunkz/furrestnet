@@ -1,0 +1,849 @@
+// The Feed (/feed and /feed/<post>): short posts, likes, replies, reposts. See src/feed.js.
+// Uses the parts account.js shares in window.__account.
+(function () {
+  var root = document.getElementById("feed");
+  var A = window.__account;
+  if (!root || !A) return;
+
+  var el = A.el;
+  var api = A.api;
+  var LETTERS = 300;
+  var home = document.getElementById("fdHome");
+  var single = document.getElementById("fdPost");
+  var me = null; // { name, display, icon } once the server said so
+
+  function postId() {
+    var match = /\/feed\/([0-9a-z]{13})\/?$/.exec(location.pathname);
+    return match ? match[1] : "";
+  }
+
+  function onFeed() {
+    return !!window.__route && window.__route() === "feed";
+  }
+
+  function visit(path) {
+    history.pushState(null, "", path);
+    window.dispatchEvent(new Event("hashchange"));
+  }
+
+  // a plain click stays on the page, anything else is the browser's
+  function plain(e) {
+    return !e.defaultPrevented && !e.button && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey;
+  }
+
+  function lettersOf(text) {
+    return Array.from(text).length;
+  }
+
+  /* ---- Pieces of a post ---- */
+
+  function when(at) {
+    var minutes = Math.floor((Date.now() - at) / 60000);
+    if (minutes < 1) return "now";
+    if (minutes < 60) return minutes + "m";
+    if (minutes < 1440) return Math.floor(minutes / 60) + "h";
+    if (minutes < 10080) return Math.floor(minutes / 1440) + "d";
+    var date = new Date(at);
+    var year = date.getFullYear() !== new Date().getFullYear();
+    return date.toLocaleDateString("en", {
+      month: "short",
+      day: "numeric",
+      year: year ? "numeric" : undefined,
+    });
+  }
+
+  var WEB = /https?:\/\/[^\s<>"]+/i;
+
+  // where an address in a text ends: not with the full stop or bracket after it
+  function trimmed(address) {
+    var end = address.replace(/[.,;:!?'"\u2019\u201D\]]+$/, "");
+    if (/\)$/.test(end) && end.indexOf("(") < 0) end = end.replace(/\)+$/, "");
+    return end;
+  }
+
+  function firstLink(text) {
+    var match = WEB.exec(text);
+    return match ? trimmed(match[0]) : "";
+  }
+
+  // the text with its addresses and @names as links
+  function written(text) {
+    var box = el("p", "fd-text");
+    var find = /https?:\/\/[^\s<>"]+|@[a-z0-9_]{3,20}\b/gi;
+    var from = 0;
+    var match;
+    while ((match = find.exec(text))) {
+      var word = match[0];
+      var link;
+      if (word[0] === "@") {
+        if (/[\w@.\/]/.test(text[match.index - 1] || "")) continue; // part of an address or mail
+        link = el("a", "", word);
+        link.href = "/user/" + word.slice(1);
+      } else {
+        word = trimmed(word);
+        var short = word.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
+        link = el("a", "", short.length > 38 ? short.slice(0, 37) + "\u2026" : short);
+        link.href = word;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer nofollow ugc";
+      }
+      box.appendChild(document.createTextNode(text.slice(from, match.index)));
+      box.appendChild(link);
+      from = match.index + word.length;
+      find.lastIndex = from;
+    }
+    box.appendChild(document.createTextNode(text.slice(from)));
+    return box;
+  }
+
+  function linkCard(link) {
+    var card = el("a", "fd-link");
+    card.href = link.url;
+    card.target = "_blank";
+    card.rel = "noopener noreferrer nofollow ugc";
+    card.appendChild(el("small", "", link.site));
+    if (link.title) card.appendChild(el("strong", "", link.title));
+    if (link.text) card.appendChild(el("span", "", link.text));
+    return card;
+  }
+
+  function eventCard(num) {
+    var box = el("div", "usr-events fd-event");
+    if (window.__numberedEvents)
+      window.__numberedEvents([num]).then(
+        function (rows) {
+          if (rows[0]) rows[0].row(box);
+          else box.remove();
+        },
+        function () {
+          box.remove();
+        }
+      );
+    return box;
+  }
+
+  function face(person) {
+    var link = el("a", "fd-face");
+    link.href = "/user/" + person.name;
+    link.setAttribute("aria-hidden", "true");
+    link.tabIndex = -1;
+    link.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
+    return link;
+  }
+
+  // every place a post is drawn in, to keep the counts the same everywhere
+  var drawn = {};
+
+  function tell(id, change) {
+    (drawn[id] = (drawn[id] || []).filter(function (one) {
+      return one.node.isConnected || home.contains(one.node);
+    })).forEach(function (one) {
+      change(one);
+    });
+  }
+
+  function act(name, count, label, run) {
+    var btn = el("button", "fd-act");
+    btn.type = "button";
+    btn.appendChild(A.icon(name));
+    btn.appendChild(el("span", "fd-count", count || ""));
+    btn.title = label;
+    btn.setAttribute("aria-label", label + (count ? ", " + count : ""));
+    btn.addEventListener("click", run);
+    return btn;
+  }
+
+  function say(node, text) {
+    var old = node.querySelector(":scope > .fd-say");
+    if (old) old.remove();
+    if (!text) return;
+    var line = el("p", "fd-say", text);
+    line.setAttribute("role", "alert");
+    node.appendChild(line);
+  }
+
+  // true for someone who isn't logged in; they get the login window
+  function stranger() {
+    if (A.hinted() && me) return false;
+    if (A.offered) A.show();
+    return true;
+  }
+
+  // like and repost: shown at once, put back when it didn't work
+  function toggle(post, key, counter, path) {
+    if (stranger()) return;
+    var on = !post[key];
+    function set(value, count) {
+      tell(post.id, function (one) {
+        one.post[key] = value;
+        one.post[counter] = count;
+        one.paint();
+      });
+    }
+    var before = post[counter];
+    set(on, before + (on ? 1 : -1));
+    api("feed/" + path, { id: post.id, on: on }).then(
+      function (now) {
+        set(now.on, now.count);
+      },
+      function (err) {
+        set(!on, before);
+        tell(post.id, function (one) {
+          say(one.main, err.message);
+        });
+      }
+    );
+  }
+
+  // "big": the one a page is about. "under": what is said in reply to it isn't repeated.
+  function postCard(post, opts) {
+    opts = opts || {};
+    var path = "/feed/" + post.id;
+    var card = el("article", "fd-post" + (opts.big ? " fd-big" : ""));
+    var main = el("div", "fd-main");
+    if (post.again) {
+      var again = el("a", "fd-again");
+      again.href = "/user/" + post.again.name;
+      again.appendChild(A.icon("repost"));
+      again.appendChild(el("span", "", post.again.display + " reposted"));
+      card.appendChild(again);
+    }
+    card.appendChild(face(post.by));
+
+    var head = el("div", "fd-head");
+    var name = el("a", "fd-name");
+    name.href = "/user/" + post.by.name;
+    name.appendChild(el("strong", "", post.by.display));
+    name.appendChild(el("span", "", "@" + post.by.name));
+    var time = el("a", "fd-time");
+    var stamp = el("time", "", when(post.at));
+    stamp.dateTime = new Date(post.at).toISOString();
+    stamp.title = new Date(post.at).toLocaleString("en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+    if (opts.big) stamp.textContent = stamp.title;
+    time.href = path;
+    time.appendChild(stamp);
+    head.appendChild(name);
+    head.appendChild(time);
+    main.appendChild(head);
+
+    if (post.to && opts.under !== post.to.id) {
+      var to = el("a", "fd-to", "Replying to @" + post.to.name);
+      to.href = "/feed/" + post.to.id;
+      main.appendChild(to);
+    }
+    if (post.text) main.appendChild(written(post.text));
+    if (post.song) main.appendChild(A.songBox(post.song));
+    else if (post.artist) main.appendChild(A.artistCard(post.artist));
+    if (post.event) main.appendChild(eventCard(post.event));
+    if (post.link) main.appendChild(linkCard(post.link));
+
+    var row = el("div", "fd-acts");
+    var self = { node: card, main: main, post: post };
+    self.paint = function () {
+      row.innerHTML = "";
+      row.appendChild(
+        act("reply", post.replies, "Reply", function () {
+          if (stranger()) return;
+          if (opts.big) return single.querySelector(".fd-new textarea").focus();
+          answer = true;
+          visit(path);
+        })
+      );
+      var again = act(
+        "repost",
+        post.reposts,
+        post.reposted ? "Undo repost" : "Repost",
+        function () {
+          toggle(post, "reposted", "reposts", "repost");
+        }
+      );
+      again.setAttribute("aria-pressed", String(post.reposted));
+      row.appendChild(again);
+      var like = act("like", post.likes, post.liked ? "Unlike" : "Like", function () {
+        toggle(post, "liked", "likes", "like");
+      });
+      like.classList.add("fd-like");
+      like.setAttribute("aria-pressed", String(post.liked));
+      row.appendChild(like);
+      var copy = act("link", 0, "Copy link", function () {
+        navigator.clipboard.writeText(location.origin + path).then(
+          function () {
+            copy.replaceChild(A.icon("ok"), copy.firstChild);
+            copy.title = "Copied";
+            setTimeout(self.paint, 1600);
+          },
+          function () {}
+        );
+      });
+      copy.classList.add("fd-last");
+      row.appendChild(copy);
+      if (!post.mine) {
+        var flag = act("flag", 0, post.flagged ? "Reported" : "Report", function () {
+          if (stranger()) return;
+          if (!confirm("Report this post?")) return;
+          api("feed/report", { id: post.id }).then(
+            function () {
+              post.flagged = true;
+              self.paint();
+            },
+            function (err) {
+              say(main, err.message);
+            }
+          );
+        });
+        flag.disabled = !!post.flagged;
+        row.appendChild(flag);
+      }
+      if (post.del) {
+        var drop = act("trash", 0, "Delete", function () {
+          if (!confirm("Delete this post?")) return;
+          api("feed/delete", { id: post.id }).then(
+            function () {
+              tell(post.id, function (one) {
+                one.node.remove();
+              });
+              if (opts.big) visit("/feed");
+            },
+            function (err) {
+              say(main, err.message);
+            }
+          );
+        });
+        drop.classList.add("fd-del");
+        row.appendChild(drop);
+      }
+    };
+    self.paint();
+    main.appendChild(row);
+    card.appendChild(main);
+
+    // anywhere else on it opens the post
+    if (!opts.big)
+      card.addEventListener("click", function (e) {
+        if (e.target.closest("a, button, iframe, input, textarea")) return;
+        if (String(window.getSelection())) return;
+        visit(path);
+      });
+    time.addEventListener("click", open(path));
+    if (to) to.addEventListener("click", open("/feed/" + post.to.id));
+    (drawn[post.id] = drawn[post.id] || []).push(self);
+    return card;
+  }
+
+  function open(path) {
+    return function (e) {
+      if (!plain(e)) return;
+      e.preventDefault();
+      visit(path);
+    };
+  }
+
+  /* ---- Writing ---- */
+
+  // the box to write in; "to" is the post it answers, "done" gets what was posted
+  function writer(to, done) {
+    var box = el("form", "fd-new");
+    var main = el("div", "fd-main");
+    var text = el("textarea");
+    var extra = el("div", "fd-extra");
+    var bar = el("div", "fd-bar");
+    var left = el("span", "fd-left");
+    var send = A.button(to ? "Reply" : "Post", true, function () {});
+    var added = null; // { artist, song? } or { event }
+    var link = ""; // the address the preview below is for
+    var refused = {};
+    var timer = 0;
+    var busy = false;
+
+    text.rows = to ? 1 : 2;
+    text.placeholder = to ? "Reply to @" + to.by.name : "What are you listening to?";
+    text.setAttribute("aria-label", to ? "Reply" : "Post");
+    send.type = "submit";
+
+    function room() {
+      var rest = LETTERS - lettersOf(text.value.trim());
+      left.textContent = rest;
+      left.classList.toggle("fd-over", rest < 0);
+      left.hidden = rest > 60;
+      send.disabled = busy || rest < 0 || (!text.value.trim() && !added);
+      text.style.height = "auto";
+      text.style.height = text.scrollHeight + 4 + "px";
+    }
+
+    // what is attached, with a way to take it off
+    function show(node, off) {
+      extra.innerHTML = "";
+      if (!node) return;
+      var row = el("div", "fd-added");
+      var drop = A.button("\u00d7", false, off);
+      drop.classList.add("usr-x", "usr-red");
+      drop.setAttribute("aria-label", "Remove");
+      row.appendChild(node);
+      row.appendChild(drop);
+      extra.appendChild(row);
+    }
+
+    function clear() {
+      added = null;
+      link = "";
+      extra.innerHTML = "";
+      look();
+      room();
+    }
+
+    // a preview for the first address in the text
+    function look() {
+      clearTimeout(timer);
+      var now = added ? "" : firstLink(text.value);
+      if (now === link) return;
+      if (link) {
+        link = "";
+        extra.innerHTML = "";
+      }
+      if (!now || refused[now]) return;
+      timer = setTimeout(function () {
+        api("feed/preview", { url: now }).then(
+          function (got) {
+            if (!got.link || added || firstLink(text.value) !== now) return;
+            link = now;
+            show(linkCard(got.link), function () {
+              refused[now] = true;
+              link = "";
+              extra.innerHTML = "";
+            });
+          },
+          function () {}
+        );
+      }, 700);
+    }
+
+    function pickArtist() {
+      extra.innerHTML = "";
+      link = "";
+      added = null;
+      var pick = el("div", "fd-pick usr-pin");
+      var songs = el("div");
+      var last = "";
+      var field = A.artistField(function (name) {
+        if (name === last) return;
+        last = name;
+        songs.innerHTML = "";
+        added = name ? { artist: name } : null;
+        room();
+        if (name)
+          songs.appendChild(
+            A.songList(name, function (song, label) {
+              added = { artist: song.artist, song: song.song };
+              show(tag("note", label), clear);
+              room();
+            })
+          );
+      });
+      [field.input, field.list, songs].forEach(function (node) {
+        pick.appendChild(node);
+      });
+      show(pick, clear);
+      field.input.focus();
+      room();
+    }
+
+    function tag(icon, label) {
+      var node = el("div", "usr-pinned");
+      node.appendChild(A.icon(icon));
+      node.appendChild(el("span", "", label));
+      return node;
+    }
+
+    function pickEvent() {
+      extra.innerHTML = "";
+      link = "";
+      added = null;
+      var pick = el("div", "fd-pick usr-pin");
+      var input = el("input");
+      var list = el("div", "acct-sug");
+      input.type = "text";
+      input.autocomplete = "off";
+      input.placeholder = "Event";
+      input.setAttribute("aria-label", "Event");
+      pick.appendChild(input);
+      pick.appendChild(list);
+      show(pick, clear);
+      input.focus();
+      room();
+      window.__comingEvents().then(function (events) {
+        function draw() {
+          var typed = input.value.trim().toLowerCase();
+          list.innerHTML = "";
+          var found = events.filter(function (event) {
+            return event.title.toLowerCase().indexOf(typed) > -1;
+          });
+          if (!found.length) list.appendChild(el("p", "usr-none", "No events."));
+          found.slice(0, 6).forEach(function (event) {
+            var btn = el("button", "", event.title);
+            btn.type = "button";
+            btn.addEventListener("click", function () {
+              added = { event: event.num };
+              show(eventCard(event.num), clear);
+              room();
+            });
+            list.appendChild(btn);
+          });
+        }
+        input.addEventListener("input", draw);
+        draw();
+      });
+    }
+
+    text.addEventListener("input", function () {
+      say(main, "");
+      room();
+      look();
+    });
+    text.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !send.disabled) {
+        e.preventDefault();
+        post();
+      }
+    });
+    box.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!send.disabled) post();
+    });
+    // Enter in the pickers must not send the post
+    extra.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && e.target.tagName === "INPUT") e.preventDefault();
+    });
+
+    function post() {
+      busy = true;
+      box.inert = true;
+      room();
+      say(main, "");
+      var body = Object.assign({ text: text.value }, added);
+      if (link) body.link = link;
+      if (to) body.to = to.id;
+      api("feed/post", body)
+        .then(
+          function (got) {
+            text.value = "";
+            clear();
+            done(got.post);
+          },
+          function (err) {
+            if (err.status === 401) A.show();
+            say(main, err.message);
+          }
+        )
+        .then(function () {
+          busy = false;
+          box.inert = false;
+          room();
+        });
+    }
+
+    [
+      ["Artist", pickArtist],
+      ["Event", pickEvent],
+    ].forEach(function (item) {
+      var btn = A.button(item[0], false, item[1]);
+      btn.insertBefore(A.icon("plus"), btn.firstChild);
+      btn.setAttribute("aria-label", "Add " + item[0].toLowerCase());
+      bar.appendChild(btn);
+    });
+    bar.appendChild(left);
+    bar.appendChild(send);
+    [text, extra, bar].forEach(function (node) {
+      main.appendChild(node);
+    });
+    box.appendChild(face(me));
+    box.appendChild(main);
+    requestAnimationFrame(room);
+    return box;
+  }
+
+  /* ---- The Feed ---- */
+
+  var view = "all";
+  var feed = null; // { list, next, busy, at }
+  var answer = false; // the Reply button was pressed: start writing right away
+  var spot = 0; // where the Feed was scrolled to when a post was opened
+  var last = ""; // the post that was open
+
+  function none(text) {
+    return el("p", "fd-none", text);
+  }
+
+  function drawHome() {
+    home.innerHTML = "";
+    var list = el("div", "fd-list");
+    var mine = { list: list, next: "", busy: false, at: 0 };
+    var top = el("div", "fd-top");
+    feed = mine;
+    home.appendChild(top);
+    home.appendChild(list);
+
+    var more = A.button("More", false, function () {
+      load();
+    });
+    more.classList.add("fd-more");
+    more.hidden = true;
+    home.appendChild(more);
+    if (window.IntersectionObserver)
+      new IntersectionObserver(
+        function (seen) {
+          if (seen[0].isIntersecting && !more.hidden) load();
+        },
+        { rootMargin: "600px" }
+      ).observe(more);
+
+    function tops() {
+      top.innerHTML = "";
+      if (!me) {
+        if (A.offered)
+          top.appendChild(
+            A.button("Log in to post", true, function () {
+              A.show();
+            })
+          );
+        return;
+      }
+      top.appendChild(
+        writer(null, function (post) {
+          var empty = list.querySelector(".fd-none");
+          if (empty) empty.remove();
+          if (post) list.insertBefore(postCard(post), list.firstChild);
+        })
+      );
+      var tabs = el("div", "fd-tabs");
+      tabs.setAttribute("role", "group");
+      tabs.setAttribute("aria-label", "Show posts by");
+      [
+        ["all", "Everyone"],
+        ["following", "Following"],
+      ].forEach(function (item) {
+        var btn = el("button", "", item[1]);
+        btn.type = "button";
+        btn.setAttribute("aria-pressed", String(view === item[0]));
+        btn.addEventListener("click", function () {
+          if (view === item[0]) return;
+          view = item[0];
+          [].forEach.call(tabs.children, function (other) {
+            other.setAttribute("aria-pressed", String(other === btn));
+          });
+          again();
+        });
+        tabs.appendChild(btn);
+      });
+      top.appendChild(tabs);
+    }
+
+    function again() {
+      list.innerHTML = "";
+      mine.next = "";
+      mine.at = 0;
+      more.hidden = true;
+      load();
+    }
+
+    function load() {
+      if (mine.busy) return;
+      mine.busy = true;
+      var asked = view;
+      list.setAttribute("aria-busy", "true");
+      api("feed?view=" + view + (mine.next ? "&before=" + mine.next : ""))
+        .then(
+          function (got) {
+            if (feed !== mine) return;
+            if (asked !== view) return;
+            if (got.off) {
+              top.innerHTML = "";
+              list.innerHTML = "";
+              list.appendChild(none(got.error));
+              return;
+            }
+            var first = !mine.at;
+            mine.at = Date.now();
+            if (first && !top.firstChild) {
+              me = got.me;
+              tops();
+            }
+            got.posts.forEach(function (post) {
+              list.appendChild(postCard(post));
+            });
+            mine.next = got.next;
+            more.hidden = !got.next;
+            if (!list.firstChild && !got.next)
+              list.appendChild(
+                none(view === "following" ? "Nobody you follow has posted yet." : "No posts yet.")
+              );
+          },
+          function (err) {
+            if (feed !== mine) return;
+            more.hidden = false;
+            say(home, err.message);
+          }
+        )
+        .then(function () {
+          mine.busy = false;
+          list.removeAttribute("aria-busy");
+          fit();
+          if (feed === mine && asked !== view) load();
+        });
+    }
+    load();
+  }
+
+  function drawPost(id) {
+    single.innerHTML = "";
+    var back = A.button("Feed", false, function () {
+      visit("/feed");
+    });
+    back.insertBefore(el("span", "arw arw-l"), back.firstChild);
+    back.classList.add("fd-back");
+    single.appendChild(back);
+    var list = el("div", "fd-list");
+    single.appendChild(list);
+    var focus = answer;
+    answer = false;
+
+    api("feed?post=" + id).then(
+      function (got) {
+        if (postId() !== id) return;
+        if (got.off) return list.appendChild(none(got.error));
+        me = got.me;
+        got.above.forEach(function (post, at) {
+          var card = postCard(post, { under: at ? got.above[at - 1].id : "" });
+          card.classList.add("fd-above");
+          list.appendChild(card);
+        });
+        var above = got.above[got.above.length - 1];
+        var big = postCard(got.post, { big: true, under: above && above.id });
+        list.appendChild(big);
+        if (window.__pageTitle) window.__pageTitle(got.post.by.display);
+
+        var replies = el("div", "fd-list fd-replies");
+        if (me)
+          list.appendChild(
+            writer(got.post, function (post) {
+              if (!post) return;
+              replies.appendChild(postCard(post, { under: id }));
+              tell(id, function (one) {
+                one.post.replies++;
+                one.paint();
+              });
+            })
+          );
+        list.appendChild(replies);
+        got.replies.forEach(function (post) {
+          replies.appendChild(postCard(post, { under: id }));
+        });
+        fit();
+        if (got.above.length) window.scrollTo(0, Math.max(0, topOf(big) - 130));
+        if (focus && me) list.querySelector(".fd-new textarea").focus();
+      },
+      function (err) {
+        if (postId() !== id) return;
+        list.appendChild(none(err.status === 404 ? "This post doesn't exist." : err.message));
+        fit();
+      }
+    );
+  }
+
+  function topOf(node) {
+    return node.getBoundingClientRect().top + window.pageYOffset;
+  }
+
+  function fit() {
+    if (window.__scrollFit) requestAnimationFrame(window.__scrollFit);
+  }
+
+  function draw() {
+    if (!onFeed()) {
+      last = "";
+      return;
+    }
+    var id = postId();
+    single.hidden = !id;
+    home.hidden = !!id;
+    root.classList.toggle("fd-one", !!id);
+    if (id) {
+      if (last === id) return;
+      if (!last) spot = feed ? window.pageYOffset : 0;
+      last = id;
+      window.scrollTo(0, 0);
+      return drawPost(id);
+    }
+    single.innerHTML = "";
+    // back from a post: right where it was
+    if (last && feed) {
+      last = "";
+      window.scrollTo(0, spot);
+      return fit();
+    }
+    last = "";
+    if (!feed || Date.now() - feed.at > 60000) drawHome();
+  }
+
+  window.addEventListener("hashchange", draw);
+  // logged in or out, or someone was followed: other posts, other buttons
+  window.addEventListener("furrest-account", function () {
+    me = null;
+    feed = null;
+    last = "";
+    view = "all";
+    draw();
+  });
+  window.addEventListener("furrest-follow", function () {
+    if (view === "following") feed = null;
+  });
+
+  /* ---- On a profile ---- */
+
+  // { count, node }: someone's latest posts, or null while the Feed is closed
+  window.__postsOf = function (name) {
+    var path = "feed?view=user&name=" + encodeURIComponent(name);
+    var list = el("div", "fd-list");
+    var wait = [];
+    var next = "";
+    var more = A.button("More", false, function () {
+      if (wait.length || !next) return add(wait.splice(0, 20));
+      more.disabled = true;
+      api(path + "&before=" + next).then(take, function () {
+        more.disabled = false;
+      });
+    });
+    more.classList.add("fd-more");
+
+    function add(posts) {
+      posts.forEach(function (post) {
+        list.insertBefore(postCard(post), more);
+      });
+      more.hidden = !wait.length && !next;
+      more.disabled = false;
+    }
+    function take(got) {
+      next = got.next;
+      add(got.posts);
+    }
+
+    return api(path).then(
+      function (got) {
+        if (got.off) return null;
+        me = got.me;
+        list.appendChild(more);
+        wait = got.posts.slice(3);
+        next = got.next;
+        add(got.posts.slice(0, 3));
+        return { count: got.posts.length, node: list };
+      },
+      function () {
+        return null;
+      }
+    );
+  };
+
+  draw();
+})();

@@ -47,6 +47,14 @@
     "Whole site",
     "Menu: Radio"
   ],
+  "nav.feed": [
+    "Whole site",
+    "Menu: Feed"
+  ],
+  "feed.title": [
+    "Feed page",
+    "Title"
+  ],
   "nav.rules": [
     "Whole site",
     "Menu: Rules"

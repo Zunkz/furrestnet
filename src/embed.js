@@ -9,6 +9,7 @@ import { bannerStamp, BANNER_PATH } from "./banners.js";
 import { slugOf, artistPathOf, artistLink, slugCounts } from "./slug.js";
 import { eventPreview } from "./events.js";
 import { userNamed, shownName, picUrl } from "./accounts.js";
+import { postPreview } from "./feed.js";
 import { searchTags, pageInfo } from "./sitemap.js";
 
 const MUSIC = /^\/music\/index(?:\/(?:index\.html)?)?$/;
@@ -160,7 +161,21 @@ export async function addEmbed(res, request, env, event) {
       } catch (_) {}
     }
 
-    if (/^\/login\/?$/.test(url.pathname)) search.missing = true;
+    if (/^\/(login|feed)(\/|$)/.test(url.pathname)) search.missing = true;
+
+    const postLink = /^\/feed\/([0-9a-z]{13})\/?$/.exec(url.pathname);
+    const shared =
+      postLink && env.ASSET_STORE && (await postPreview(env, postLink[1]).catch(() => null));
+    if (shared) {
+      title = search.name = shared.title;
+      desc = shared.text;
+      link = origin + url.pathname;
+      alt = title;
+      card = "summary";
+      size = false;
+      const kind = shared.user.icon ? "icon" : "";
+      image = kind ? origin + picUrl(shared.user, kind) : origin + DEFAULT_IMAGE;
+    }
 
     // people's profiles stay out of search engines, but a shared link shows whose it is
     const profileLink = USER_PATH.exec(url.pathname);

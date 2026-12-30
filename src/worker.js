@@ -15,6 +15,7 @@ import { embedRequest, addEmbed, isArtistLink } from "./embed.js";
 import { serveBanner, BANNER_PATH } from "./banners.js";
 import { serveSitemap, serveRobots } from "./sitemap.js";
 import { onLogin, onAccount, loginsFor, onlyLogins, isLoginPage, known } from "./accounts.js";
+import { onFeed } from "./feed.js";
 import { track, isPageView } from "./analytics.js";
 
 // Names for the Radio page buttons (data-l keys). Anything else is counted by the site it links to.
@@ -50,7 +51,7 @@ const handle = {
     // /Music/Index -> /music/index: the files are all lower case
     if (
       (request.method === "GET" || request.method === "HEAD") &&
-      /^\/(music|rules|home|events|admin|index\.html)(\/|$)/i.test(url.pathname) &&
+      /^\/(music|feed|rules|home|events|admin|index\.html)(\/|$)/i.test(url.pathname) &&
       /[A-Z]/.test(url.pathname)
     ) {
       url.pathname = url.pathname.toLowerCase();
@@ -92,6 +93,7 @@ const handle = {
     }
     if (/^\/api\/(account(\/[a-z]+)?|user(\/(icon|banner))?)$/.test(url.pathname))
       return onAccount(request, env, isAdmin);
+    if (/^\/api\/feed(\/[a-z]+)?$/.test(url.pathname)) return onFeed(request, env, isAdmin);
     if (url.pathname === "/api/takedown") {
       return request.method === "POST"
         ? onTakedownPost({ request, env, isAdmin })
@@ -124,7 +126,9 @@ const handle = {
     const userPath = /^\/user\/[\w-]+\/?$/.test(url.pathname);
     // the home page with the login window open
     const loginPath = isLoginPage(url);
-    const deepPath = artistPath || userPath || eventPath || askPath || loginPath;
+    // the Feed with one post open
+    const postPath = /^\/feed\/[0-9a-z]{13}\/?$/.test(url.pathname);
+    const deepPath = artistPath || userPath || eventPath || askPath || loginPath || postPath;
     let assetReq = embedRequest(request);
     if (deepPath && (request.method === "GET" || request.method === "HEAD")) {
       const page = new URL(request.url);
@@ -132,7 +136,9 @@ const handle = {
         ? "/home/"
         : artistPath || userPath
           ? "/music/index/"
-          : "/music/events/";
+          : postPath
+            ? "/feed/"
+            : "/music/events/";
       page.search = "";
       const headers = new Headers(request.headers);
       headers.delete("if-none-match");
@@ -248,6 +254,7 @@ export default {
         home: "/",
         radio: "/music",
         rules: "/rules",
+        feed: "/feed",
         music: "/music/index",
         events: "/music/events",
       };

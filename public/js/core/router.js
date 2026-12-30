@@ -21,7 +21,7 @@ window.TA = function (key, fallback, values) {
 };
 
 (function () {
-  var views = ["home", "radio", "rules", "events", "music"];
+  var views = ["home", "radio", "feed", "rules", "events", "music"];
   var fileMode = location.protocol === "file:";
   // strip the page's own part of the address to find the folder the site lives in
   var parts = location.pathname
@@ -80,7 +80,18 @@ window.TA = function (key, fallback, values) {
     parts.splice(-2);
   }
 
-  if (["home", "music", "rules", "login"].indexOf(parts[parts.length - 1].toLowerCase()) > -1)
+  // /feed/<post>
+  if (
+    parts.length > 2 &&
+    /^[0-9a-z]{13}$/.test(parts[parts.length - 1]) &&
+    parts[parts.length - 2].toLowerCase() === "feed"
+  ) {
+    parts.pop();
+  }
+
+  if (
+    ["home", "music", "feed", "rules", "login"].indexOf(parts[parts.length - 1].toLowerCase()) > -1
+  )
     parts.pop();
   var base = parts.join("/") + "/";
 
@@ -101,6 +112,7 @@ window.TA = function (key, fallback, values) {
     if (path === "music" || path === "music/request") return "radio";
     if (path === "music/index" || path === "music/index/request") return "music";
     if (/^music\/events(\/(\d+|request))?$/.test(path)) return "events";
+    if (/^feed(\/[0-9a-z]{13})?$/.test(path)) return "feed";
     return path === "rules" ? path : "home";
   }
 
@@ -142,6 +154,7 @@ window.TA = function (key, fallback, values) {
     var pages = {
       home: ["", ""],
       radio: ["Furry Radio", "music/"],
+      feed: ["Feed", "feed/"],
       rules: ["Community Rules", "rules/"],
       events: ["Furry Music Events", "music/events/"],
       music: ["Furry Artist Index", "music/index/"],
@@ -463,7 +476,7 @@ window.TA = function (key, fallback, values) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var link = e.target.closest && e.target.closest("a[href]");
     if (!link) return;
-    var match = /^(home|music|rules|music\/events|music\/index)\/?$/.exec(
+    var match = /^(home|music|feed|rules|music\/events|music\/index)\/?$/.exec(
       link.getAttribute("href")
     );
     if (!match) return;

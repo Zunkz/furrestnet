@@ -11,9 +11,9 @@
     <link rel="icon" type="image/png" href="/assets/icons/favicon.png" />
     <!-- Same fonts and stylesheets as the rest of the site, so design and theme changes carry over -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="/css/themes.css?v=4521a98e" />
-    <link rel="stylesheet" href="/css/main.css?v=4521a98e" />
-    <link rel="stylesheet" href="/css/mobile-menu.css?v=4521a98e" />
+    <link rel="stylesheet" href="/css/themes.css?v=5aea8508" />
+    <link rel="stylesheet" href="/css/main.css?v=5aea8508" />
+    <link rel="stylesheet" href="/css/mobile-menu.css?v=5aea8508" />
     <style>
       .pv {
         box-sizing: border-box;
@@ -58,7 +58,7 @@
         <!-- Shown on phones only (styled by mobile-menu.css) -->
         <button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="pill"><span class="mb" aria-hidden="true"></span></button>
         <nav class="pill" id="pill" aria-label="Main">
-          <a class="navlink" href="/home" data-v="home" data-t="nav.home">Home</a><a class="navlink" href="/music" data-v="radio" data-t="nav.radio">Radio</a><a class="navlink" href="/rules" data-v="rules" data-t="nav.rules">Rules</a>
+          <a class="navlink" href="/home" data-v="home" data-t="nav.home">Home</a><a class="navlink" href="/music" data-v="radio" data-t="nav.radio">Radio</a><a class="navlink" href="/feed" data-v="feed" data-t="nav.feed">Feed</a><a class="navlink" href="/rules" data-v="rules" data-t="nav.rules">Rules</a>
         </nav>
       </div>
     </header>
@@ -76,6 +76,7 @@
           <li>Current and old usernames, display name</li>
           <li>Pictures, links, pinned song, page settings</li>
           <li>Favorites, artists and events you manage, requests</li>
+          <li>Posts, replies, likes, reposts, reports, who you follow</li>
           <li>Account type, badges, stamps</li>
           <li>Join date, last username change, invite use, ban status</li>
           <li>Recovery code, encrypted</li>
@@ -85,6 +86,7 @@
         <h2>Who can see it</h2>
         <ul>
           <li>Everyone: your profile page. Links with an old username and the cards of artists you manage lead to it</li>
+          <li>Everyone: your posts, replies and reposts, and how many people like a post or follow you. Who they are is not shown</li>
           <li>Only you and admins: sections set to Only me</li>
           <li>Staff: stamps, unless they are turned on for everyone</li>
           <li>Admins: everything saved with your account, and what you send in request forms</li>
@@ -104,16 +106,16 @@
 
         <h2>Third parties</h2>
         <p>Cloudflare, Google Fonts and sites that host artist pictures, like Spotify, can see your IP address.</p>
-        <p>Pressing Play on a pinned song loads a player from the site the song is on, like Spotify or YouTube. That site can then see your IP address and set its own cookies. Nothing loads from it before you press Play.</p>
+        <p>Pressing Play on a song loads a player from the site the song is on, like Spotify or YouTube. That site can then see your IP address and set its own cookies. Nothing loads from it before you press Play.</p>
 
         <h2>Deleting your account</h2>
-        <p>Account, Settings, Delete account. It is removed immediately.</p>
+        <p>Account, Settings, Delete account. It is removed immediately, with your posts and everything said under them. Your likes stay as a number.</p>
         <p>Artists and events stay on the site without your name. Older backups may still contain your account.</p>
       </div>
     </main>
 
     <!-- Shared logo data and the site's starfield -->
-    <script src="/js/data/logo.js?v=4521a98e"></script>
+    <script src="/js/data/logo.js?v=5aea8508"></script>
     <script>document.getElementById("pvLogo").src = window.FURREST_LOGO;</script>
     <script>
       document.getElementById("menuBtn").addEventListener("click", function () {
@@ -121,6 +123,6 @@
         this.setAttribute("aria-expanded", open);
       });
     </script>
-    <script src="/js/features/stars.js?v=4521a98e"></script>
+    <script src="/js/features/stars.js?v=5aea8508"></script>
   </body>
 </html>

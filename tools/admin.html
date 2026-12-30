@@ -5016,6 +5016,16 @@ body:has(#vBar:not([hidden])) .vside {
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
+.feed-text {
+  max-width: 70ch;
+  margin-top: 8px;
+  color: #fff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#feedPane h3 {
+  margin: 22px 0 10px;
+}
 #accBadges {
   margin-bottom: 18px;
 }
@@ -5054,6 +5064,7 @@ body:has(#vBar:not([hidden])) .vside {
       <button class="nav" id="tabEvents" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Events</span></button>
       <button class="nav" id="tabSpotlight" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1L6.4 20l1.2-6.2L3 9.5l6.3-.8z"/></svg><span>Spotlight</span></button>
       <button class="nav" id="tabAccounts" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c.8-4.2 4-6 8-6s7.2 1.800 8 6"/></svg><span>Accounts</span><span class="badge" id="accBadge" hidden></span></button>
+      <button class="nav" id="tabFeed" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-4.5 4v-4H4zM8 9h8M8 12.5h5"/></svg><span>Feed</span><span class="badge" id="feedBadge" hidden></span></button>
       <div class="navh" role="presentation">Site</div>
       <button class="nav" id="tabText" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/></svg><span>Text</span></button>
       <button class="nav" id="tabImages" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/></svg><span>Images &amp; fonts</span></button>
@@ -5419,6 +5430,18 @@ body:has(#vBar:not([hidden])) .vside {
       <div class="meta" id="accReady"></div>
       <div class="alist rows" id="accList"></div>
       </div>
+    </section>
+    <section id="feedPane" hidden>
+      <div class="evbar">
+        <div class="tabs" role="tablist" aria-label="Feed">
+          <button class="btn sm" id="feedOpen" type="button" role="tab" aria-selected="true">Open</button>
+          <button class="btn sm" id="feedShut" type="button" role="tab" aria-selected="false">Closed</button>
+        </div>
+      </div>
+      <h3 id="feedAsksTitle" hidden>Reported</h3>
+      <div class="alist rows" id="feedAsks"></div>
+      <h3>Latest posts</h3>
+      <div class="alist rows" id="feedList"></div>
     </section>
     <section id="filesPane" hidden>
       <div class="atools">
@@ -5868,6 +5891,7 @@ body:has(#vBar:not([hidden])) .vside {
     events: ["Events", "The events calendar and event requests"],
     spotlight: ["Spotlight", "Choose who is featured on the Radio page, and when"],
     accounts: ["Accounts", "Who can log in, and the artists they manage"],
+    feed: ["Feed", ""],
     text: ["Text", "Wording and button links on every page"],
     images: ["Images & fonts", "Swap logos, icons, fonts and cover sheets"],
     menus: ["Radio menus", "Platform buttons and playlists on the Radio page"],
@@ -6017,6 +6041,7 @@ body:has(#vBar:not([hidden])) .vside {
     if (!adata || !artDirty()) loadArtists();
     loadSubs();
     loadAccounts();
+    loadFeed();
     loadTheme();
     if (!mdata || !menuDirtyIds().length) loadMenus();
     loadSpot();
@@ -6035,6 +6060,7 @@ body:has(#vBar:not([hidden])) .vside {
           "menus",
           "spotlight",
           "accounts",
+          "feed",
           "theme",
           "history",
           "analytics",
@@ -6045,6 +6071,7 @@ body:has(#vBar:not([hidden])) .vside {
         if (tab === "submissions") artView("artreq");
         if (tab === "history") loadHistory();
         if (tab === "accounts") loadAccounts();
+        if (tab === "feed") loadFeed();
         if (tab === "events") loadEvents();
         if (tab === "analytics") loadAnalytics();
         if (tab === "files") loadFiles();
@@ -7217,6 +7244,7 @@ body:has(#vBar:not([hidden])) .vside {
       "menus",
       "spotlight",
       "accounts",
+      "feed",
       "theme",
       "history",
       "analytics",
@@ -8626,6 +8654,7 @@ body:has(#vBar:not([hidden])) .vside {
   var VPAGES = [
     ["home", "Home", "/home", ["Whole site", "Home page"]],
     ["radio", "Radio", "/music", ["Whole site", "Radio page", "Music player"]],
+    ["feed", "Feed", "/feed", ["Whole site", "Feed page"]],
     ["rules", "Rules", "/rules", ["Whole site", "Rules page"]],
     ["events", "Events", "/music/events/", ["Whole site"]],
     ["music", "Artist Index", "/music/index/", ["Whole site", "Artist Index page", "Music player"]],
@@ -18825,6 +18854,101 @@ body:has(#vBar:not([hidden])) .vside {
       }
     );
   }
+
+  /* ---------- feed (src/feed.js) ---------- */
+  function renderFeed(data) {
+    $("#feedOpen").setAttribute("aria-selected", String(!data.off));
+    $("#feedShut").setAttribute("aria-selected", String(data.off));
+    $("#feedBadge").textContent = data.reports.length;
+    $("#feedBadge").hidden = !data.reports.length;
+    $("#feedAsksTitle").hidden = !data.reports.length;
+
+    function row(post) {
+      var what = [
+        post.text,
+        post.song ? post.song.name + " \u00b7 " + post.song.artist : post.artist && post.artist.name,
+        post.event && "Event " + post.event,
+        post.link && post.link.url,
+      ]
+        .filter(Boolean)
+        .join("\n");
+      var buttons = [
+        accButton("View", "", function () {
+          window.open("/feed/" + post.id, "_blank", "noopener");
+        }),
+      ];
+      if (post.reported)
+        buttons.push(
+          accButton("Keep", "", function () {
+            feedSend("/keep", { id: post.id }, "Kept.");
+          })
+        );
+      buttons.push(
+        accButton("Delete", " danger", function () {
+          if (confirm("Delete this post by @" + post.by.name + "?"))
+            feedSend("/delete", { id: post.id }, "Post deleted.");
+        })
+      );
+      buttons.push(
+        accButton("Ban", " danger", function () {
+          if (!confirm("Ban @" + post.by.name + "? Their posts won't show any more.")) return;
+          accSend("/ban", { id: post.account, banned: true }, "Banned.").then(loadFeed);
+        })
+      );
+      var line = accLine(
+        "@" + post.by.name,
+        new Date(post.at).toLocaleString() +
+          (post.reported
+            ? " \u00b7 " + post.reported + (post.reported === 1 ? " report" : " reports")
+            : ""),
+        buttons
+      );
+      line.querySelector(".ai").appendChild(el("div", "feed-text", what));
+      return line;
+    }
+    [
+      ["#feedAsks", data.reports],
+      ["#feedList", data.posts],
+    ].forEach(function (part) {
+      var box = $(part[0]);
+      box.innerHTML = "";
+      part[1].forEach(function (post) {
+        box.appendChild(row(post));
+      });
+    });
+    if (!data.posts.length) $("#feedList").appendChild(el("div", "meta", "No posts yet."));
+  }
+
+  function feedFailed(err) {
+    if (err.status === 401) show("login");
+    else toast(err.message, true);
+  }
+
+  function feedSend(path, body, said) {
+    return api("/api/admin/feed" + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(function (data) {
+      renderFeed(data);
+      toast(said);
+    }, feedFailed);
+  }
+
+  function loadFeed() {
+    return api("/api/admin/feed").then(renderFeed, feedFailed);
+  }
+
+  $("#tabFeed").addEventListener("click", function () {
+    setTab("feed");
+    loadFeed();
+  });
+  $("#feedOpen").addEventListener("click", function () {
+    feedSend("/open", { open: true }, "The Feed is open.");
+  });
+  $("#feedShut").addEventListener("click", function () {
+    feedSend("/open", { open: false }, "The Feed is closed.");
+  });
 
   $("#tabAccounts").addEventListener("click", function () {
     setTab("accounts");

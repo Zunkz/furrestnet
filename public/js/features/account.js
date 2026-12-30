@@ -619,6 +619,7 @@
     api(path, body).then(function () {
       hint(false);
       close();
+      window.dispatchEvent(new Event("furrest-account"));
       if (page) reload();
     }, failed);
   }
@@ -631,6 +632,7 @@
     if (window.__markMine) window.__markMine();
     var fav = document.querySelector(".mx-fav[data-for]");
     if (fav && window.__heart) window.__heart(fav.dataset.for, fav);
+    window.dispatchEvent(new Event("furrest-account"));
     if (!page) return;
     if (!unsaved()) return void reload();
     // the session had run out while editing: go on, unless it is another account now
@@ -1000,6 +1002,16 @@
       '<g fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></g>',
     grip: '<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke="currentColor" stroke-width="4" stroke-linecap="square"/>',
     plus: '<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="4"/>',
+    reply:
+      '<path d="M4 4.5h16v11.5h-9l-5 4.5V16H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+    repost:
+      '<path d="M4 12V7h13M14 3.5 17.5 7 14 10.5M20 12v5H7M10 13.5 6.5 17 10 20.5" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+    like: '<path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+    link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1-1" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+    flag: '<path d="M6 21V4h12l-2.5 4L18 12H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+    trash:
+      '<path d="M4 6.5h16M9 6V3.5h6V6M6 6.5 7 20.5h10l1-14M10 10.5v6M14 10.5v6" fill="none" stroke="currentColor" stroke-width="2"/>',
+    ok: '<path d="m4.5 12.5 5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.8"/>',
     up: '<path d="m5 15 7-7 7 7" fill="none" stroke="currentColor" stroke-width="3"/>',
     down: '<path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="3"/>',
   };
@@ -1513,6 +1525,18 @@
       box.appendChild(favoriteTiles(user.favorites, look(user) === "fan", moved));
     },
 
+    posts: function (user, box, secret, shows, draft) {
+      if (!window.__postsOf || draft) return;
+      window.__postsOf(user.name).then(function (list) {
+        if (!list || (!list.count && !user.mine)) return;
+        var write = button("New post", false, function () {
+          location.href = "/feed";
+        });
+        box.appendChild(heading("Posts", 0, user.mine ? [write] : null, secret));
+        box.appendChild(list.node);
+      });
+    },
+
     stamps: function (user, box, secret) {
       if (!user.stamps.length && !user.stamping) return;
       box.appendChild(heading("Stamps", user.stamps.length, null, secret));
@@ -1733,6 +1757,7 @@
       window.__copyLink(head, location.origin + "/user/" + user.name, user.display);
     }
     meta.appendChild(el("span", "usr-at", "@" + user.name));
+    if (!draft) meta.appendChild(fans(user));
     if (!draft || user.kind === STAFF) {
       meta.appendChild(
         el(
@@ -1762,6 +1787,45 @@
       })
     );
     return box;
+  }
+
+  function followButton(user) {
+    var btn = button("", false, function () {
+      if (!hinted()) return show();
+      btn.disabled = true;
+      api("feed/follow", { name: user.name, on: !user.followed })
+        .then(
+          function (now) {
+            user.followers += now.on === user.followed ? 0 : now.on ? 1 : -1;
+            user.followed = now.on;
+            paint();
+            var count = page && page.querySelector(".usr-fans");
+            if (count) count.replaceWith(fans(user));
+            window.dispatchEvent(new Event("furrest-follow"));
+          },
+          function (err) {
+            say(err.message);
+          }
+        )
+        .then(function () {
+          btn.disabled = false;
+        });
+    });
+    function paint() {
+      btn.textContent = user.followed ? "Following" : "Follow";
+      btn.classList.toggle("btn-primary", !user.followed);
+      btn.classList.toggle("qbtn-lit", !user.followed);
+      btn.setAttribute("aria-pressed", String(!!user.followed));
+    }
+    paint();
+    return btn;
+  }
+
+  function fans(user) {
+    var count = user.followers || 0;
+    var node = el("span", "usr-fans", count + (count === 1 ? " follower" : " followers"));
+    node.hidden = !count;
+    return node;
   }
 
   function setColor(name) {
@@ -1822,7 +1886,7 @@
       gear.title = "Settings";
       gear.appendChild(icon("settings"));
       tools.appendChild(gear);
-    }
+    } else if (offered) tools.appendChild(followButton(user));
 
     var title = titleOf(user, draft);
     if (style === "fan") {
@@ -1875,6 +1939,7 @@
     artists: "Artist profiles",
     events: "Upcoming events",
     favorites: "Favorite artists",
+    posts: "Posts",
     stamps: "Stamps",
   };
   var COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"];
@@ -2230,6 +2295,23 @@
   }
   window.addEventListener("hashchange", follow);
   window.addEventListener("popstate", follow);
+
+  // for the Feed (feed.js)
+  window.__account = {
+    api: api,
+    artistCard: artistCard,
+    artistField: artistField,
+    button: button,
+    cover: cover,
+    el: el,
+    hinted: hinted,
+    icon: icon,
+    offered: !!offered,
+    picture: picture,
+    show: show,
+    songBox: songBox,
+    songList: songList,
+  };
 
   /* ---- The menu ---- */
 

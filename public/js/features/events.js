@@ -2600,6 +2600,7 @@
 
     return {
       num: event.num,
+      title: event.title,
       start: event.start,
       day: venueDate(event.start, zone),
       row: function (parent) {
@@ -2639,6 +2640,22 @@
       },
     };
   }
+
+  // everything that is still to come, soonest first
+  window.__comingEvents = function () {
+    return fetchEvents().then(function () {
+      return events
+        .filter(function (event) {
+          return !event.cancelled && !over(event);
+        })
+        .sort(function (a, b) {
+          return a.start - b.start;
+        })
+        .map(function (event) {
+          return eventRow(event);
+        });
+    });
+  };
 
   window.__artistEvents = function (name) {
     var wanted = String(name).trim().toLowerCase();

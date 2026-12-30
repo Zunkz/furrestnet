@@ -27,6 +27,7 @@ const PAGES = {
   "music/index/request": ["Furry Artist Index", "/music/index/"],
   "music/events": ["Furry Music Events", "/music/events/"],
   "music/events/request": ["Request an event", "/music/events/"],
+  feed: ["Feed", "/feed/"],
   rules: ["Community Rules", "/rules/"],
   privacy: ["Privacy", "/privacy/"],
   login: ["Log in", "/login"],
@@ -37,7 +38,8 @@ export function pageInfo(pathname) {
   const page =
     PAGES[key] ||
     (key.startsWith("artist/") && PAGES["music/index"]) ||
-    (key.startsWith("music/events/") && PAGES["music/events"]);
+    (key.startsWith("music/events/") && PAGES["music/events"]) ||
+    (key.startsWith("feed/") && PAGES.feed);
   return page ? { name: page[0], path: page[1] } : { name: "", path: pathname };
 }
 
@@ -162,7 +164,8 @@ export async function serveSitemap(request, env) {
   }
 
   const urls = new Map(); // address -> last change, "" if not known
-  for (const [, path] of Object.values(PAGES)) urls.set(path, "");
+  for (const [, path] of Object.values(PAGES))
+    if (!/^\/(login|feed)/.test(path)) urls.set(path, ""); // these stay out of search
   for (const event of events.published) {
     if (over(event)) continue;
     if (event.tourNum) urls.set("/music/events/" + event.tourNum, "");

@@ -39,6 +39,16 @@ const FILES = [
   },
   { is: /^accounts\/names\/[a-z0-9_-]{3,20}$/, json: true, max: 200 },
   { is: /^accounts\/logins\/(discord|google)-\d{1,64}$/, json: true, max: 200 },
+  {
+    is: /^accounts\/feed\/(posts\/[0-9a-z]{13}|follows\/[0-9a-f-]{36}|reports|settings)\.json$/,
+    json: true,
+    max: 2 * MB,
+  },
+  {
+    is: /^accounts\/feed\/(all|by\/[0-9a-f-]{36}|threads\/[0-9a-z]{13}|fans\/[0-9a-f-]{36})\/[0-9a-z-]{13,36}$/,
+    json: true,
+    max: 10,
+  },
   { is: /^banners\/[0-9a-f]{20}\.jpg$/, kinds: ["jpg"], max: 2 * MB },
   { is: /^event-(banner|icon)s\/[0-9a-f-]{36}$/, kinds: PICTURE, max: 2 * MB, clean: true },
   {
@@ -70,6 +80,9 @@ const META = [
   "waiting",
   "kind",
   "display",
+  "b",
+  "p",
+  "r",
 ]; // the details the site keeps with a file
 const META_MAX = 1000;
 

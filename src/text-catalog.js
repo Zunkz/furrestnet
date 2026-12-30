@@ -61,6 +61,13 @@ export const TEXTS = [
     "default": "Radio"
   },
   {
+    "key": "nav.feed",
+    "kind": "text",
+    "group": "Whole site",
+    "label": "Menu: Feed",
+    "default": "Feed"
+  },
+  {
     "key": "nav.rules",
     "kind": "text",
     "group": "Whole site",
@@ -1337,5 +1344,12 @@ export const TEXTS = [
     "label": "Message",
     "default": "That page doesn’t exist, or it may have moved. Check the address and try again.",
     "long": true
+  },
+  {
+    "key": "feed.title",
+    "kind": "text",
+    "group": "Feed page",
+    "label": "Title",
+    "default": "Feed"
   }
 ];

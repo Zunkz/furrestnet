@@ -54,6 +54,7 @@ import { sanitizeImage } from "./sanitize.js";
 import { loadProfiles, songKey } from "./profiles.js";
 import { forgetSender } from "./submissions.js";
 import { eventsOf, forgetOwner, renameOwner } from "./events.js";
+import { fansOf, forgetPosts } from "./feed.js";
 
 export const ACCOUNTS = "accounts/";
 const USERS = ACCOUNTS + "users/";
@@ -1107,6 +1108,7 @@ async function servePicture(env, url) {
 const removeAll = (env, keys) => (keys.length ? env.ASSET_STORE.delete(keys) : null);
 
 async function deleteUser(env, user) {
+  await forgetPosts(env, user);
   await forgetSender(env, user.id);
   await dropBadge(env, user.id);
   await dropKindAsk(env, user.id);
@@ -1284,7 +1286,7 @@ const OWN_ACTIONS = {
 
 /* ---- What someone sets on their profile ---- */
 
-const SECTIONS = ["song", "artists", "events", "favorites", "stamps"];
+const SECTIONS = ["song", "artists", "events", "favorites", "posts", "stamps"];
 const COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"]; // names of theme colors
 export const STAMPS = ["paw", "star", "heart", "note", "moon", "bolt"];
 
@@ -1600,7 +1602,7 @@ async function publicProfile(request, env, url, isAdmin) {
   const user = found && (await loadUser(env, found.data.id));
   if (!user || user.banned) return json({ error: "Not found" }, 404);
 
-  const [own, rows, profiles, badges, events, favs, shown] = await Promise.all([
+  const [own, rows, profiles, badges, events, favs, shown, fans] = await Promise.all([
     artistsOf(env, url.href, user.id),
     liveRows(env, url.href),
     loadProfiles(env).catch(() => ({})),
@@ -1608,6 +1610,7 @@ async function publicProfile(request, env, url, isAdmin) {
     eventsOf(env, user.id),
     loadFavs(env, user.id),
     user.kind === "label" ? loadShown(env) : {},
+    fansOf(env, user.id, viewer),
   ]);
   const names = [
     ...own,
@@ -1642,8 +1645,9 @@ async function publicProfile(request, env, url, isAdmin) {
     display: shownName(user),
     kind: kindOf(user.kind, own.length),
     order,
-    // visitors only hear about these two, so the page doesn't say there is nothing
-    hidden: mine ? hidden : hidden.filter((one) => one === "events" || one === "artists"),
+    // visitors only hear about these, so the page doesn't say there is nothing
+    hidden: mine ? hidden : hidden.filter((one) => ["events", "artists", "posts"].includes(one)),
+    ...fans,
     color: user.color || COLORS[0],
     links: linksOf(user),
     song: see("song") ? pinned(user, rows, profiles) : null,
@@ -1904,3 +1908,6 @@ export async function adminAccounts(route, request, env) {
   } else return json({ error: "Not found" }, 404);
   return json({ ...(await describe(env, request.url)), name: user.name });
 }
+
+// the Feed keeps its files the same way
+export { change, json, kindOf, loadUser, pinned, readJson, write };
