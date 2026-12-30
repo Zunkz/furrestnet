@@ -186,12 +186,6 @@ a {
   aspect-ratio: 1400/613;
 }
 
-#heroLogo {
-  width: min(520px, 100%);
-  aspect-ratio: 1400/613;
-  align-self: flex-start;
-}
-
 #logo {
   position: fixed;
   left: 0;
@@ -399,14 +393,6 @@ a {
   gap: 12px;
 }
 
-.socials {
-  flex: 1 1 320px;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
 .card {
   position: relative;
   background: var(--card);
@@ -418,35 +404,6 @@ a {
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: 0.3s;
 }
-a.card {
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 170px;
-  gap: 22px;
-  text-decoration: none;
-  overflow: hidden;
-}
-a.card::after {
-  content: "";
-  position: absolute;
-  inset: auto -30% -60% auto;
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(var(--tc-cyan), 0.28), transparent 70%);
-  transition: 0.3s;
-}
-a.card:hover {
-  transform: translateY(-6px);
-  border-color: rgba(var(--tc-cyan), 0.55);
-  background: rgba(var(--tc-c04), 0.5);
-}
-a.card:hover::after {
-  transform: scale(1.6);
-}
 
 .ico {
   width: 56px;
@@ -457,20 +414,6 @@ a.card:hover::after {
   align-items: center;
   justify-content: center;
   box-shadow: 0 10px 24px -8px rgba(var(--tc-accent), 0.6);
-}
-
-.sico {
-  height: 72px;
-  max-width: 80%;
-  width: auto;
-  object-fit: contain;
-  position: relative;
-  z-index: 1;
-  transition: 0.3s;
-}
-
-a.card:hover .sico {
-  transform: scale(1.08);
 }
 
 .cname {
@@ -703,45 +646,7 @@ a.card:hover .sico {
   box-shadow: 0 0 0 4px rgba(var(--tc-cyan), 0.22);
 }
 
-/* ---- Home and Radio layout ---- */
-
-#home .hero {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  justify-content: center;
-  align-items: center;
-  gap: 40px;
-  min-height: calc(100vh - 82px);
-  padding-top: 24px;
-  padding-bottom: 56px;
-}
-
-#home .col {
-  flex: none;
-  width: min(520px, 100%);
-  align-items: center;
-}
-
-#heroLogo {
-  align-self: center;
-}
-
-#home .socials {
-  flex: none;
-  width: min(720px, 100%);
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-#home a.card {
-  min-height: 140px;
-  padding: 20px;
-}
-
-@media (max-width: 560px) {
-  #home .socials {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+/* ---- Radio layout ---- */
 
 #radio .hero {
   flex-direction: column;
@@ -834,12 +739,6 @@ a.card:hover .sico {
     0 24px 54px -26px rgba(0, 0, 0, 0.7),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
-a.card:hover {
-  background: linear-gradient(160deg, rgba(var(--tc-c09), 0.55), rgba(var(--tc-c10), 0.6));
-  box-shadow:
-    0 28px 60px -24px rgba(var(--tc-cyan), 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
 
 @keyframes rise {
   from {
@@ -850,50 +749,6 @@ a.card:hover {
     opacity: 1;
     transform: none;
   }
-}
-
-#home.on .socials .card {
-  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-}
-#home.on .socials .card:nth-child(1) {
-  animation-delay: 0.25s;
-}
-#home.on .socials .card:nth-child(2) {
-  animation-delay: 0.35s;
-}
-#home.on .socials .card:nth-child(3) {
-  animation-delay: 0.45s;
-}
-#home.on .socials .card:nth-child(4) {
-  animation-delay: 0.55s;
-}
-
-#home .hero {
-  position: relative;
-  min-height: calc(100vh - 82px - 100px);
-}
-#home .hero::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 38%;
-  width: min(760px, 120vw);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(var(--tc-accent), 0.38),
-    rgba(var(--tc-accent2-alt), 0.16) 45%,
-    transparent 70%
-  );
-  pointer-events: none;
-  z-index: -1;
-}
-
-#home .col,
-#home .socials {
-  position: relative;
 }
 
 .mosaic {
@@ -1010,60 +865,6 @@ a.card:hover {
   }
 }
 
-/* ---- Social cards ---- */
-
-#socials a.card,
-#socials a.card:hover {
-  border: 0;
-  box-shadow: 0 24px 54px -26px rgba(0, 0, 0, 0.7);
-}
-#socials a.card:hover {
-  box-shadow: 0 28px 60px -24px rgba(var(--tc-cyan), 0.35);
-}
-#socials a.card,
-#socials a.card:hover {
-  background: none;
-  border: 0;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  transform: none;
-  overflow: visible;
-}
-#socials a.card::after {
-  display: none;
-}
-#socials .sico {
-  transition:
-    transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1),
-    filter 0.3s;
-}
-#socials a.card:hover .sico,
-#socials a.card:focus-visible .sico {
-  transform: scale(1.28);
-  filter: drop-shadow(0 0 12px rgba(201, 246, 254, 0.8))
-    drop-shadow(0 0 30px rgba(var(--tc-accent), 0.75));
-}
-
-#home .socials {
-  width: min(480px, 100%);
-  gap: 4px;
-}
-
-#socials a.card {
-  min-height: 0;
-  width: min(110px, 100%);
-  aspect-ratio: 1;
-  justify-self: center;
-  padding: 0;
-  border-radius: 50%;
-}
-#socials .sico {
-  transition:
-    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
-    filter 0.8s ease;
-}
-
 /* ---- Twinkling stars ---- */
 
 #stars {
@@ -1104,23 +905,6 @@ a.card:hover {
   #logo img {
     transition: filter 0.2s !important;
   }
-}
-
-#socials a.card:nth-child(1) {
-  --g: 70, 65, 220;
-}
-#socials a.card:nth-child(2) {
-  --g: 17, 133, 254;
-}
-#socials a.card:nth-child(3) {
-  --g: 255, 255, 255;
-}
-#socials a.card:nth-child(4) {
-  --g: 29, 155, 240;
-}
-#socials a.card:hover .sico,
-#socials a.card:focus-visible .sico {
-  filter: drop-shadow(0 0 7px rgba(var(--g), 0.5)) drop-shadow(0 0 16px rgba(var(--g), 0.28));
 }
 
 .pill {
@@ -1187,17 +971,10 @@ a.card:hover {
   }
 }
 
-#home .hero {
-  min-height: calc(100vh - 82px);
-}
-
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   .view {
     padding-bottom: 110px;
-  }
-  #home .hero {
-    min-height: calc(100vh - 82px - 110px);
   }
 }
 
@@ -1629,22 +1406,6 @@ html::-webkit-scrollbar {
 }
 
 .view > .wrap {
-  width: 100%;
-}
-
-#home .hero {
-  min-height: 0;
-  flex: 1;
-  padding-top: 16px;
-  padding-bottom: 40px;
-  gap: clamp(16px, 4vh, 40px);
-}
-
-#home .col {
-  width: min(520px, 100%, max(200px, calc((100dvh - 320px) * 2.284)));
-}
-
-#heroLogo {
   width: 100%;
 }
 
@@ -2146,8 +1907,6 @@ html::-webkit-scrollbar {
 
 /* ---- Things you can grab and throw ---- */
 
-#home,
-#home *,
 #logo,
 #logo * {
   -webkit-user-select: none;
@@ -2155,7 +1914,6 @@ html::-webkit-scrollbar {
   -webkit-touch-callout: none;
 }
 
-#home .sico,
 #logo img {
   -webkit-user-drag: none;
   user-drag: none;
@@ -2340,13 +2098,8 @@ html.lowfx #stars i {
   opacity: 0.6;
 }
 html.lowfx .view.on,
-html.lowfx #home.on .socials .card,
 html.lowfx .eq i {
   animation: none;
-}
-html.lowfx #socials a.card:hover .sico,
-html.lowfx #socials a.card:focus-visible .sico {
-  filter: none;
 }
 html.lowfx .mosaic .mtile .mc {
   transform: none;
@@ -2358,9 +2111,6 @@ html.lowfx *:not(:focus):not(:focus-visible) {
 html.lowfx #logo img,
 html.lowfx #logo.held img {
   filter: none !important;
-}
-html.lowfx #home .hero::before {
-  display: none;
 }
 html.lowfx #stars i:nth-child(n + 25) {
   display: none;
@@ -2382,40 +2132,6 @@ html.lowfx #logo.nt0,
 html.lowfx #logo:not(.nt0),
 html.lowfx #logo img {
   transition: none !important;
-}
-
-@media (max-width: 560px) {
-  #home .socials {
-    width: min(264px, 78vw);
-    gap: 14px 18px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  #home #socials a.card {
-    width: 100%;
-    max-width: 120px;
-    aspect-ratio: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    -webkit-tap-highlight-color: transparent;
-  }
-  #home #socials .sico {
-    width: 60%;
-    height: 60%;
-    max-width: none;
-    object-fit: contain;
-    filter: drop-shadow(0 6px 14px rgba(var(--g), 0.38));
-  }
-  #home #socials a.card:active .sico {
-    transform: scale(0.92);
-    transition-duration: 0.12s;
-  }
-
-  html.lowfx #home #socials .sico {
-    filter: none;
-  }
 }
 
 #request textarea.field {
@@ -2518,10 +2234,6 @@ html.lowfx .pill {
     color 0.2s,
     transform 0.2s;
 }
-.navlink[data-v="home"] {
-  --q: polygon(7% 0, 100% 10%, 96% 100%, 0 90%);
-  --tilt: 2.5deg;
-}
 .navlink[data-v="radio"] {
   --q: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
   --tilt: 0.7deg;
@@ -2593,9 +2305,6 @@ html.lowfx .pill {
 .pill.drag {
   cursor: auto;
   touch-action: manipulation;
-}
-.pill:has(.navlink[data-v="home"].act) .bubble {
-  clip-path: polygon(7% 0, 100% 10%, 96% 100%, 0 90%);
 }
 .pill:has(.navlink[data-v="radio"].act) .bubble {
   clip-path: polygon(0 0, 100% 3%, 99% 100%, 1% 97%);
@@ -2893,17 +2602,12 @@ html.no-audio #sfxBtn {
 
 /* low effects on a computer: no gliding on resize, so the logo lands in the right place */
 @media (min-width: 821px) {
-  html.lowfx body:not(.bubble),
-  html.lowfx #home.view,
-  html.lowfx #home .hero,
-  html.lowfx #home .col,
-  html.lowfx #home #heroLogo,
-  html.lowfx #home .socials {
+  html.lowfx body:not(.bubble) {
     transition: none !important;
   }
 }
 
-/* ---- Pine forest at the foot of Home and Rules (Trees in the Theme tab) ---- */
+/* ---- Pine forest at the foot of the Feed and Rules (Trees in the Theme tab) ---- */
 
 #pines {
   display: none;
@@ -2915,12 +2619,12 @@ html.no-audio #sfxBtn {
   z-index: -1;
   pointer-events: none;
 }
-html[data-trees] body:has(#home.on) #pines,
+html[data-trees] body:has(#feed.on) #pines,
 html[data-trees] body:has(#rules.on) #pines {
   display: block;
 }
 /* the small background stars stop above the trees */
-html[data-trees] body:has(#home.on)::before,
+html[data-trees] body:has(#feed.on)::before,
 html[data-trees] body:has(#rules.on)::before {
   -webkit-mask: linear-gradient(#000 68%, transparent 82%);
   mask: linear-gradient(#000 68%, transparent 82%);

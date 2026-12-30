@@ -2644,30 +2644,6 @@ html:has(.mx-prof[open]) {
   html #rules.view {
     padding-top: calc(clamp(72px, 13.5dvh, 120px) + env(safe-area-inset-top, 0px));
   }
-
-  html #home.view {
-    padding-top: calc(clamp(64px, 11dvh, 70px) + env(safe-area-inset-top, 0px));
-    padding-bottom: var(--navclear);
-  }
-
-  html #home .hero {
-    padding-top: 8px;
-    padding-bottom: 12px;
-    gap: clamp(10px, 3dvh, 24px);
-  }
-
-  html #home .socials {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    width: min(320px, 90vw);
-    gap: 6px 8px;
-  }
-
-  html #home #socials a.card {
-    width: calc((100% - 16px) / 3);
-    max-width: 96px;
-  }
 }
 
 @media (max-width: 640px) and (max-height: 560px),
@@ -2733,10 +2709,6 @@ html:has(.mx-prof[open]) {
   }
   html #radio #request .sub {
     min-height: 38px;
-  }
-
-  html #home #socials a.card {
-    max-width: 78px;
   }
 }
 

@@ -27,7 +27,7 @@ const PAGES = {
   "music/index/request": ["Furry Artist Index", "/music/index/"],
   "music/events": ["Furry Music Events", "/music/events/"],
   "music/events/request": ["Request an event", "/music/events/"],
-  feed: ["Feed", "/feed/"],
+  feed: ["", "/"],
   notifications: ["Notifications", "/notifications"],
   search: ["Search", "/search"],
   rules: ["Community Rules", "/rules/"],

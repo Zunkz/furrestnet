@@ -609,35 +609,22 @@
     }
   }
 
-  function circlePoints(radius) {
-    var points = [];
-    var i;
-    for (i = 0; i < 32; i++) {
-      points.push([radius * Math.cos((i * Math.PI) / 16), radius * Math.sin((i * Math.PI) / 16)]);
-    }
-    return points;
-  }
-
   function restingBody(el) {
-    var icon = el.querySelector(".sico");
-    var img = icon || el;
-    var w = img.offsetWidth;
-    var h = img.offsetHeight;
+    var w = el.offsetWidth;
+    var h = el.offsetHeight;
     if (!w || !h) return null;
-    var box = img.getBoundingClientRect();
+    var box = el.getBoundingClientRect();
     return {
       cx: box.left + box.width / 2,
       cy: box.top + box.height / 2,
       w: w,
       h: h,
-      hp: icon
-        ? circlePoints(Math.max(w, h) / 2)
-        : [
-            [-w / 2, -h / 2],
-            [w / 2, -h / 2],
-            [w / 2, h / 2],
-            [-w / 2, h / 2],
-          ],
+      hp: [
+        [-w / 2, -h / 2],
+        [w / 2, -h / 2],
+        [w / 2, h / 2],
+        [-w / 2, h / 2],
+      ],
       th: 0,
       om: 0,
       vx: 0,
@@ -890,7 +877,7 @@
     var out = [];
     var i, j, els;
     var range = document.createRange();
-    var skip = ".rule,.chips,#socials,.mosaic,.veil,#logo,.form";
+    var skip = ".rule,.chips,.mosaic,.veil,#logo,.form";
 
     // the logo never leaves the screen
     function offScreen(box) {
@@ -942,14 +929,7 @@
       var resting = restingBody(targets[i]);
       if (resting) {
         resting.held = true;
-        if (!targets[i].querySelector(".sico")) {
-          resting.hp = roundedRect(
-            resting.w,
-            resting.h,
-            radiusOf(targets[i], resting.w, resting.h)
-          );
-        }
-
+        resting.hp = roundedRect(resting.w, resting.h, radiusOf(targets[i], resting.w, resting.h));
         out.push(resting);
       }
     }
@@ -999,7 +979,6 @@
       }
 
       logoHits();
-      if (logo && logo.mode === "hero") wakeHits(logo);
       if (solids) {
         for (var s = 0; s < solids.length; s++) collideStatic(logo, solids[s]);
       }
@@ -1043,11 +1022,10 @@
   }
 
   function measure(el) {
-    var img = el.querySelector(".sico") || el;
-    var w = img.offsetWidth;
-    var h = img.offsetHeight;
-    var originX = img === el ? w / 2 : img.offsetLeft + w / 2;
-    var originY = img === el ? h / 2 : img.offsetTop + h / 2;
+    var w = el.offsetWidth;
+    var h = el.offsetHeight;
+    var originX = w / 2;
+    var originY = h / 2;
 
     el.style.transition = "none";
     el.style.transform = "none";
@@ -1060,20 +1038,8 @@
       hy: box.top + originY,
       ox: originX,
       oy: originY,
-      hp: el.querySelector(".sico")
-        ? (function (radius) {
-            var points = [];
-            var i;
-            for (i = 0; i < 32; i++) {
-              points.push([
-                radius * Math.cos((i * Math.PI) / 16),
-                radius * Math.sin((i * Math.PI) / 16),
-              ]);
-            }
-
-            return points;
-          })(Math.max(w, h) / 2)
-        : el.classList.contains("nt") || el.classList.contains("rule")
+      hp:
+        el.classList.contains("nt") || el.classList.contains("rule")
           ? roundedRect(w, h, radiusOf(el, w, h))
           : [
               [-w / 2, -h / 2],
@@ -1356,7 +1322,7 @@
     });
   });
 
-  document.querySelectorAll("#socials a.card,.rule,.chips .nt").forEach(function (el) {
+  document.querySelectorAll(".rule,.chips .nt").forEach(function (el) {
     if (
       el.classList.contains("rule") &&
       matchMedia("(hover: none) and (pointer: coarse)").matches

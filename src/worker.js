@@ -39,6 +39,12 @@ const handle = {
   async fetch(request, env) {
     const url = new URL(request.url);
     const isAdmin = () => authed(request, env);
+    // furryradio.com leads to the Radio page, any other address there to the same one here
+    if (/^(www\.)?furryradio\.com$/i.test(url.hostname)) {
+      const path = url.pathname === "/" ? "/music" : url.pathname;
+      return Response.redirect("https://furrest.net" + path + url.search, 302);
+    }
+
     // /radio moved to /music. Old links are out there (shared artists, request forms), so this
     // redirect has to stay.
     const old = /^\/radio(\/.*)?$/i.exec(url.pathname);
@@ -135,7 +141,7 @@ const handle = {
     const askPath = /^\/music\/events\/request\/?$/.test(url.pathname);
     // the Artist Index with someone's profile open (accounts.js)
     const userPath = /^\/profile\/[\w-]+\/?$/.test(url.pathname);
-    // the home page with the login window open
+    // the Feed with the login window open
     const loginPath = isLoginPage(url);
     // the Feed with one post open
     const feedPath = /^\/(notifications|search)\/?$/.test(url.pathname);
@@ -152,11 +158,10 @@ const handle = {
     let assetReq = embedRequest(request);
     if (deepPath && (request.method === "GET" || request.method === "HEAD")) {
       const page = new URL(request.url);
-      page.pathname = loginPath
-        ? "/home/"
-        : artistPath || userPath
+      page.pathname =
+        artistPath || userPath
           ? "/music/index/"
-          : postPath || feedPath
+          : loginPath || postPath || feedPath
             ? "/feed/"
             : "/music/events/";
       page.search = "";
@@ -271,7 +276,6 @@ export default {
         return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 
       const VIEWS = {
-        home: "/",
         radio: "/music",
         rules: "/rules",
         feed: "/feed",

@@ -9236,9 +9236,8 @@ summary.acc-h:focus-visible,
 
   /* ---------- visual editor: the live site, edited by clicking on it ---------- */
   var VPAGES = [
-    ["home", "Home", "/home", ["Whole site", "Home page"]],
+    ["feed", "Feed", "/", ["Whole site", "Feed page", "Social buttons"]],
     ["radio", "Radio", "/music", ["Whole site", "Radio page", "Music player"]],
-    ["feed", "Feed", "/feed", ["Whole site", "Feed page"]],
     ["rules", "Rules", "/rules", ["Whole site", "Rules page"]],
     ["events", "Events", "/music/events/", ["Whole site"]],
     ["music", "Artist Index", "/music/index/", ["Whole site", "Artist Index page", "Music player"]],
@@ -9257,7 +9256,7 @@ summary.acc-h:focus-visible,
   ];
 
   var V = null;
-  var vPage = "home";
+  var vPage = "feed";
   var vPhone = false;
   var vSel = null;
   var vTargets = [];
@@ -9473,7 +9472,7 @@ summary.acc-h:focus-visible,
         endEdit();
         vInit(theme, copy);
         vSel = null;
-        vPage = "home";
+        vPage = "feed";
         $("#themePane").classList.add("editing");
         $("#visualPane").hidden = false;
         vToolbar();

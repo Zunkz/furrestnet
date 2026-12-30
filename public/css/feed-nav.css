@@ -104,9 +104,71 @@
 .fn-new .fn-word {
   padding-top: 2px;
 }
+/* social media, in the phone menu too */
+.soc {
+  display: none;
+}
+.fn .soc {
+  display: flex;
+  gap: 13px;
+  margin: 24px 0 0 12px;
+}
+.soc a {
+  display: block;
+  transition: transform 0.2s;
+}
+.soc a:is(:hover, :focus-visible) {
+  transform: translateY(-2px) rotate(-3deg);
+}
+.soc a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.soc img {
+  display: block;
+  width: 27px;
+  height: 27px;
+  object-fit: contain;
+}
+/* on the Feed they have the menu's colors */
+body:has(#feed.on) .soc img {
+  background: rgb(var(--tc-soft));
+  object-position: -99px 0;
+  -webkit-mask: var(--mark) center / contain no-repeat;
+  mask: var(--mark) center / contain no-repeat;
+  transition: background 0.2s;
+}
+body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
+  background: #fff;
+}
+.soc a[data-l$="fluxer"] {
+  --mark: url("../assets/icons/mark-fluxer.png");
+}
+.soc a[data-l$="bluesky"] {
+  --mark: url("../assets/icons/social-bluesky.png");
+}
+.soc a[data-l$="vrchat"] {
+  --mark: url("../assets/icons/mark-vrchat.png");
+}
+.soc a[data-l$="twitter"] {
+  --mark: url("../assets/icons/social-twitter.png");
+}
+.soc a[data-l$="discord"] {
+  --mark: url("../assets/icons/social-discord.svg");
+}
 
 /* only the icons when there is no room for the words */
 @media (max-width: 1119px) {
+  .fn .soc {
+    display: grid;
+    grid-template-columns: 24px 24px;
+    gap: 10px 8px;
+    margin: 18px 0 0;
+  }
+  .soc img {
+    width: 24px;
+    height: 24px;
+  }
   .fn {
     left: max(12px, calc(50% - 388px));
     justify-items: center;
@@ -153,6 +215,9 @@
     min-height: 42px;
     margin-top: 4px;
   }
+  .fn .soc {
+    display: none;
+  }
 }
 
 /* ---- Phones: at the bottom ---- */
@@ -173,6 +238,20 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
     border-top: 2px solid rgba(var(--tc-edge), 0.6);
     background: rgb(var(--tc-night));
+  }
+  .fn .soc {
+    display: none;
+  }
+  .pill .soc {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    order: 1;
+    padding: 14px 0 6px;
+  }
+  .soc img {
+    width: 32px;
+    height: 32px;
   }
   .fn-to {
     width: auto;

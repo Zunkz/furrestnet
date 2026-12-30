@@ -37,6 +37,8 @@
 
   var bar = root.appendChild(el("nav", "fn"));
   var write = null;
+  // the same links as in the phone menu
+  var social = document.querySelector("#pill .soc").cloneNode(true);
   var unread = 0;
   bar.setAttribute("aria-label", "Feed");
 
@@ -70,16 +72,16 @@
   function draw(page) {
     var member = A.hinted() && A.offered;
     bar.innerHTML = "";
-    entry("home", "Home", "/feed", page === "home", function () {
+    entry("home", "Home", "/", page === "home", function () {
       if (page === "home") window.__feed.refresh();
-      else window.__feed.visit("/feed");
+      else window.__feed.visit("/");
     });
     entry("search", "Search", "/search", page === "search", function () {
       if (page === "search") window.__search.focus();
       else window.__feed.visit("/search");
     });
     root.classList.toggle("fn-guest", !member);
-    if (!member) return;
+    if (!member) return void bar.appendChild(social);
 
     var notes = entry("notes", "Notifications", "/notifications", page === "notes", function () {
       if (page === "notes") window.__feed.renew();
@@ -112,6 +114,7 @@
     write.appendChild(icon("write"));
     write.appendChild(el("span", "fn-word", "New post"));
     bar.appendChild(write);
+    bar.appendChild(social);
   }
 
   window.addEventListener("load", function () {

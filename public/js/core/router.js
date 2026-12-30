@@ -21,7 +21,7 @@ window.TA = function (key, fallback, values) {
 };
 
 (function () {
-  var views = ["home", "radio", "feed", "rules", "events", "music"];
+  var views = ["radio", "feed", "rules", "events", "music"];
   var fileMode = location.protocol === "file:";
   // strip the page's own part of the address to find the folder the site lives in
   var parts = location.pathname
@@ -113,12 +113,11 @@ window.TA = function (key, fallback, values) {
     if (path === "music" || path === "music/request") return "radio";
     if (path === "music/index" || path === "music/index/request") return "music";
     if (/^music\/events(\/(\d+|request))?$/.test(path)) return "events";
-    if (/^(feed|notifications|search)$/.test(path)) return "feed";
-    if (/^profile\/([\w-]+\/)?status\/[1-9]\d{7,11}$/.test(path)) return "feed";
-    return path === "rules" ? path : "home";
+    return path === "rules" ? path : "feed"; // the Feed is the first page
   }
 
   function pathOf(view) {
+    if (view === "feed") return "";
     if (view === "music") return "music/index/";
     if (view === "radio") return "music";
     if (view === "events") return "music/events";
@@ -130,9 +129,15 @@ window.TA = function (key, fallback, values) {
   }
 
   function go(view) {
-    if (views.indexOf(view) < 0) view = "home";
+    if (views.indexOf(view) < 0) view = "feed";
     if (fileMode) {
-      if (route() !== view) location.href = base + pathOf(view) + "/index.html";
+      if (route() !== view)
+        location.href = base + (pathOf(view) + "/index.html").replace(/^\/+/, "");
+      return;
+    }
+    // already there: like Home in the menu beside it
+    if (view === "feed" && location.pathname === base && window.__feed) {
+      window.__feed.refresh();
       return;
     }
     dropLayers();
@@ -156,9 +161,8 @@ window.TA = function (key, fallback, values) {
   window.__pageTitle = function (name) {
     var view = route();
     var pages = {
-      home: ["", ""],
       radio: ["Furry Radio", "music/"],
-      feed: ["Feed", "feed/"],
+      feed: ["", ""],
       rules: ["Community Rules", "rules/"],
       events: ["Furry Music Events", "music/events/"],
       music: ["Furry Artist Index", "music/index/"],
@@ -333,6 +337,13 @@ window.TA = function (key, fallback, values) {
     } catch (_) {}
   }
 
+  // where the first page was before
+  if (!fileMode && /^(home|feed)\/?$/i.test(location.pathname.slice(base.length))) {
+    try {
+      history.replaceState(null, "", base + location.search + location.hash);
+    } catch (_) {}
+  }
+
   if (!fileMode && !onArtist && route() === "music" && !/(\/|\.html?)$/i.test(location.pathname)) {
     try {
       history.replaceState(null, "", location.pathname + "/" + location.search + location.hash);
@@ -343,9 +354,13 @@ window.TA = function (key, fallback, values) {
   window.__go = go;
   var oldHash = (location.hash || "").slice(1);
 
-  if (!fileMode && views.indexOf(oldHash) > -1) {
+  if (!fileMode && (oldHash === "home" || views.indexOf(oldHash) > -1)) {
     try {
-      history.replaceState(null, "", base + pathOf(oldHash) + location.search);
+      history.replaceState(
+        null,
+        "",
+        base + pathOf(oldHash === "home" ? "feed" : oldHash) + location.search
+      );
     } catch (_) {}
   }
 
@@ -480,7 +495,7 @@ window.TA = function (key, fallback, values) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var link = e.target.closest && e.target.closest("a[href]");
     if (!link) return;
-    var match = /^(home|music|feed|rules|music\/events|music\/index)\/?$/.exec(
+    var match = /^(feed|music|rules|music\/events|music\/index)\/?$/.exec(
       link.getAttribute("href")
     );
     if (!match) return;

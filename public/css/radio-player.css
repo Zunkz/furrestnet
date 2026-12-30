@@ -187,29 +187,6 @@ html.lowfx .stage * {
   }
 }
 
-@media (min-width: 561px) {
-  #home .socials {
-    width: min(600px, 100%);
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-#socials a.card:nth-child(5) {
-  --g: 88, 101, 242;
-}
-
-#home.on .socials .card:nth-child(5) {
-  animation-delay: 0.65s;
-}
-
-@media (max-width: 560px) {
-  #home #socials a.card:nth-child(5) {
-    grid-column: 1/-1;
-    justify-self: center;
-    width: calc(50% - 9px);
-  }
-}
-
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #sfxBtn {

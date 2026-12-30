@@ -10,9 +10,9 @@
     <link rel="icon" type="image/png" href="/assets/icons/favicon.png" />
     <!-- Same fonts and stylesheets as the rest of the site, so design and theme changes carry over -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="/css/themes.css?v=6248fde2" />
-    <link rel="stylesheet" href="/css/main.css?v=6248fde2" />
-    <link rel="stylesheet" href="/css/mobile-menu.css?v=6248fde2" />
+    <link rel="stylesheet" href="/css/themes.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="/css/main.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="/css/mobile-menu.css?v=36b8dc5f" />
     <style>
       /* Only what is unique to this page; everything else comes from the site CSS */
       .nf {
@@ -53,11 +53,11 @@
     <!-- Site navigation; no tab is marked active because this isn't one of them -->
     <header class="top">
       <div class="wrap nav">
-        <a id="navLogo" class="nf-logo" href="/home"><img id="nfLogo" data-logo alt="The Furrest" /></a>
+        <a id="navLogo" class="nf-logo" href="/"><img id="nfLogo" data-logo alt="The Furrest" /></a>
         <!-- Shown on phones only (styled by mobile-menu.css) -->
         <button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="pill"><span class="mb" aria-hidden="true"></span></button>
         <nav class="pill" id="pill" aria-label="Main">
-          <a class="navlink" href="/home" data-v="home" data-t="nav.home">Home</a><a class="navlink" href="/music" data-v="radio" data-t="nav.radio">Radio</a><a class="navlink" href="/feed" data-v="feed" data-t="nav.feed">Feed</a>
+          <a class="navlink" href="/music" data-v="radio" data-t="nav.radio">Radio</a><a class="navlink" href="/" data-v="feed" data-t="nav.feed">Feed</a>
         </nav>
       </div>
     </header>
@@ -69,7 +69,7 @@
     </main>
 
     <!-- Shared logo data and the site's starfield -->
-    <script src="/js/data/logo.js?v=6248fde2"></script>
+    <script src="/js/data/logo.js?v=36b8dc5f"></script>
     <script>document.getElementById("nfLogo").src = window.FURREST_LOGO;</script>
     <script>
       document.getElementById("menuBtn").addEventListener("click", function () {
@@ -77,6 +77,6 @@
         this.setAttribute("aria-expanded", open);
       });
     </script>
-    <script src="/js/features/stars.js?v=6248fde2"></script>
+    <script src="/js/features/stars.js?v=36b8dc5f"></script>
   </body>
 </html>

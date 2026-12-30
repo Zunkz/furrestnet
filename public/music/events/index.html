@@ -37,9 +37,9 @@
 })();
 </script>
     <base href="../../" />
-    <script src="js/core/router.js?v=6248fde2"></script>
-    <script src="js/core/low-effects-mode.js?v=6248fde2"></script>
-    <script defer src="js/core/debug-downloads.js?v=6248fde2"></script>
+    <script src="js/core/router.js?v=36b8dc5f"></script>
+    <script src="js/core/low-effects-mode.js?v=36b8dc5f"></script>
+    <script defer src="js/core/debug-downloads.js?v=36b8dc5f"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -74,23 +74,23 @@
         rel="stylesheet"
     /></noscript>
     <link rel="preload" href="assets/fonts/Digitalt.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="css/themes.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/main.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/radio-player.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/music.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/events.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/feed.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/artist-tags.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/sounds.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/videos.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/gifs.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/notices.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/block.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/feed-nav.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/feed-search.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/feed-poll.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/mobile-menu.css?v=6248fde2" />
-    <link rel="stylesheet" href="css/install.css?v=6248fde2" />
+    <link rel="stylesheet" href="css/themes.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/main.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/radio-player.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/music.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/events.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/feed.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/artist-tags.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/sounds.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/videos.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/gifs.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/notices.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/block.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/feed-nav.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/feed-search.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/feed-poll.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/mobile-menu.css?v=36b8dc5f" />
+    <link rel="stylesheet" href="css/install.css?v=36b8dc5f" />
   </head>
   <body>
     <div id="pines" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -100,66 +100,22 @@
         <button class="menubtn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="pill"><span class="mb" aria-hidden="true"></span></button>
         <nav class="pill" id="pill" aria-label="Main">
           <span class="bubble nt0" id="bubble" aria-hidden="true"></span
-          ><a class="navlink" href="home" data-v="home" data-t="nav.home">Home</a
           ><a class="navlink" href="music" data-v="radio" data-t="nav.radio">Radio</a
           ><a class="navlink" href="feed" data-v="feed" data-t="nav.feed">Feed</a
           >
+          <div class="soc" role="group" aria-label="Social media">
+            <a href="https://fluxer.gg/Furry" data-l="home.social.fluxer" target="_blank" rel="noopener noreferrer" aria-label="Fluxer"><img decoding="async" src="assets/icons/social-fluxer.png" alt="" /></a>
+            <a href="https://bsky.app/profile/did:plc:2rmltcv7tsflhhf4usre77tf" data-l="home.social.bluesky" target="_blank" rel="noopener noreferrer" aria-label="Bluesky"><img decoding="async" src="assets/icons/social-bluesky.png" alt="" /></a>
+            <a href="https://vrchat.com/home/group/grp_eab8f35d-932d-4420-8559-0e5610336d4e" data-l="home.social.vrchat" target="_blank" rel="noopener noreferrer" aria-label="VRChat"><img decoding="async" src="assets/icons/social-vrchat.png" alt="" /></a>
+            <a href="https://x.com/FurrestNet" data-l="home.social.twitter" target="_blank" rel="noopener noreferrer" aria-label="Twitter"><img decoding="async" src="assets/icons/social-twitter.png" alt="" /></a>
+            <a href="https://discord.gg/YJfU7mBxf9" data-l="home.social.discord" target="_blank" rel="noopener noreferrer" aria-label="Discord"><img decoding="async" src="assets/icons/social-discord.svg" alt="" /></a>
+          </div>
         </nav>
       </div>
     </header>
-    <a id="logo" class="nt0" href="home" aria-label="The Furrest"
+    <a id="logo" class="nt0" href="feed" aria-label="The Furrest"
       ><img data-logo alt=""
     /></a>
-
-    <main id="home" class="view">
-      <div class="wrap hero">
-        <div class="col">
-          <div id="heroLogo" aria-hidden="true"></div>
-        </div>
-        <div id="socials" class="socials">
-          <a
-            class="card"
-            href="https://fluxer.gg/Furry" data-l="home.social.fluxer"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Fluxer"
-            ><img decoding="async" class="sico" src="assets/icons/social-fluxer.png" alt=""
-          /></a>
-          <a
-            class="card"
-            href="https://bsky.app/profile/did:plc:2rmltcv7tsflhhf4usre77tf" data-l="home.social.bluesky"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Bluesky"
-            ><img decoding="async" class="sico" src="assets/icons/social-bluesky.png" alt=""
-          /></a>
-          <a
-            class="card"
-            href="https://vrchat.com/home/group/grp_eab8f35d-932d-4420-8559-0e5610336d4e" data-l="home.social.vrchat"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="VRChat"
-            ><img decoding="async" class="sico" src="assets/icons/social-vrchat.png" alt=""
-          /></a>
-          <a
-            class="card"
-            href="https://x.com/FurrestNet" data-l="home.social.twitter"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Twitter"
-            ><img decoding="async" class="sico" src="assets/icons/social-twitter.png" alt=""
-          /></a>
-          <a
-            class="card"
-            href="https://discord.gg/YJfU7mBxf9" data-l="home.social.discord"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Discord"
-            ><img decoding="async" class="sico" src="assets/icons/social-discord.svg" alt=""
-          /></a>
-        </div>
-      </div>
-    </main>
 
     <main id="radio" class="view">
       <div class="mosaic" id="mosaic" aria-hidden="true"></div>
@@ -484,19 +440,19 @@
 
     <button id="mxTop" class="mx-top" type="button" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
-    <script src="js/data/logo.js?v=6248fde2"></script>
-    <script src="js/data/covers.js?v=6248fde2"></script>
-    <script src="js/core/page-core.js?v=6248fde2"></script>
-    <script src="js/features/near.js?v=6248fde2"></script>
-    <script src="js/features/events.js?v=6248fde2"></script>
-    <script src="js/core/scroll-fit.js?v=6248fde2"></script>
-    <script src="js/features/scroll-gate.js?v=6248fde2"></script>
-    <script src="js/features/throw-physics.js?v=6248fde2"></script>
-    <script src="js/features/stars.js?v=6248fde2"></script>
-    <script src="js/features/snow.js?v=6248fde2"></script>
-    <script src="js/features/fireworks.js?v=6248fde2"></script>
-    <script src="js/features/cover-mosaic.js?v=6248fde2"></script>
-    <script src="js/features/music.js?v=6248fde2"></script>
+    <script src="js/data/logo.js?v=36b8dc5f"></script>
+    <script src="js/data/covers.js?v=36b8dc5f"></script>
+    <script src="js/core/page-core.js?v=36b8dc5f"></script>
+    <script src="js/features/near.js?v=36b8dc5f"></script>
+    <script src="js/features/events.js?v=36b8dc5f"></script>
+    <script src="js/core/scroll-fit.js?v=36b8dc5f"></script>
+    <script src="js/features/scroll-gate.js?v=36b8dc5f"></script>
+    <script src="js/features/throw-physics.js?v=36b8dc5f"></script>
+    <script src="js/features/stars.js?v=36b8dc5f"></script>
+    <script src="js/features/snow.js?v=36b8dc5f"></script>
+    <script src="js/features/fireworks.js?v=36b8dc5f"></script>
+    <script src="js/features/cover-mosaic.js?v=36b8dc5f"></script>
+    <script src="js/features/music.js?v=36b8dc5f"></script>
     <button
       id="sfxBtn"
       type="button"
@@ -531,25 +487,25 @@
         <path d="M16 9l5 6M21 9l-5 6" />
       </svg>
     </button>
-    <script src="js/features/sounds-and-music.js?v=6248fde2"></script>
-    <script src="js/features/spotlight-theme.js?v=6248fde2"></script>
-    <script src="js/features/radio-menus.js?v=6248fde2"></script>
-    <script src="js/features/request-form.js?v=6248fde2"></script>
-    <script src="js/features/request-overlay.js?v=6248fde2"></script>
-    <script src="js/features/takedown.js?v=6248fde2"></script>
-    <script src="js/features/artist-submit.js?v=6248fde2"></script>
-    <script src="js/features/block.js?v=6248fde2"></script>
-    <script src="js/features/account.js?v=6248fde2"></script>
-    <script src="js/features/install.js?v=6248fde2"></script>
-    <script src="js/features/notices.js?v=6248fde2"></script>
-    <script src="js/features/feed-nav.js?v=6248fde2"></script>
-    <script src="js/features/feed-search.js?v=6248fde2"></script>
-    <script src="js/features/artist-tags.js?v=6248fde2"></script>
-    <script src="js/features/feed-poll.js?v=6248fde2"></script>
-    <script src="js/features/sounds.js?v=6248fde2"></script>
-    <script src="js/features/videos.js?v=6248fde2"></script>
-    <script src="js/features/gifs.js?v=6248fde2"></script>
-    <script src="js/features/feed.js?v=6248fde2"></script>
-    <script src="js/features/feed-card.js?v=6248fde2"></script>
+    <script src="js/features/sounds-and-music.js?v=36b8dc5f"></script>
+    <script src="js/features/spotlight-theme.js?v=36b8dc5f"></script>
+    <script src="js/features/radio-menus.js?v=36b8dc5f"></script>
+    <script src="js/features/request-form.js?v=36b8dc5f"></script>
+    <script src="js/features/request-overlay.js?v=36b8dc5f"></script>
+    <script src="js/features/takedown.js?v=36b8dc5f"></script>
+    <script src="js/features/artist-submit.js?v=36b8dc5f"></script>
+    <script src="js/features/block.js?v=36b8dc5f"></script>
+    <script src="js/features/account.js?v=36b8dc5f"></script>
+    <script src="js/features/install.js?v=36b8dc5f"></script>
+    <script src="js/features/notices.js?v=36b8dc5f"></script>
+    <script src="js/features/feed-nav.js?v=36b8dc5f"></script>
+    <script src="js/features/feed-search.js?v=36b8dc5f"></script>
+    <script src="js/features/artist-tags.js?v=36b8dc5f"></script>
+    <script src="js/features/feed-poll.js?v=36b8dc5f"></script>
+    <script src="js/features/sounds.js?v=36b8dc5f"></script>
+    <script src="js/features/videos.js?v=36b8dc5f"></script>
+    <script src="js/features/gifs.js?v=36b8dc5f"></script>
+    <script src="js/features/feed.js?v=36b8dc5f"></script>
+    <script src="js/features/feed-card.js?v=36b8dc5f"></script>
   </body>
 </html>

@@ -5,11 +5,11 @@ window.FURREST_MOBILE_MQ =
   "(max-width:640px), (pointer:coarse) and (min-width:641px) and (max-width:900px) and (min-aspect-ratio:4/5) and (max-aspect-ratio:5/4)";
 
 (function () {
-  var views = ["home", "radio", "feed", "rules", "events", "music"];
+  var views = ["radio", "feed", "rules", "events", "music"];
 
   function show() {
     var route = __route();
-    var view = views.indexOf(route) > -1 ? route : "home";
+    var view = views.indexOf(route) > -1 ? route : "feed";
 
     // Radio and the Music Index are one page, with the Index under the Radio hero
     views.forEach(function (name) {
@@ -36,27 +36,13 @@ window.FURREST_MOBILE_MQ =
       }
     });
 
-    if (view !== "home") contact = false;
-    moveBubble(contact ? "contact" : view);
+    moveBubble(view);
     placeLogo();
   }
 
   /* ---- Logo position ---- */
 
   var logo = document.getElementById("logo");
-
-  function pagePos(el) {
-    var x = 0;
-    var y = 0;
-    while (el && el !== document.body) {
-      x += el.offsetLeft;
-      y += el.offsetTop;
-      el = el.offsetParent;
-    }
-
-    // offsets up to the body already include the notch padding
-    return { x: x, y: y };
-  }
 
   var mode = null;
   var logoTimer = null;
@@ -72,13 +58,6 @@ window.FURREST_MOBILE_MQ =
   }
 
   function modeNow() {
-    var nav = document.getElementById("navLogo").getBoundingClientRect();
-    if (document.getElementById("home").classList.contains("on")) {
-      var hero = document.getElementById("heroLogo");
-      var heroPos = pagePos(hero);
-      if (heroPos.y - window.pageYOffset > nav.top) return "hero";
-    }
-
     return overMenu() ? "feed" : "nav";
   }
 
@@ -94,16 +73,6 @@ window.FURREST_MOBILE_MQ =
     var newMode = "nav";
     var spot = { x: nav.left, y: nav.top, w: nav.width };
 
-    if (document.getElementById("home").classList.contains("on")) {
-      var hero = document.getElementById("heroLogo");
-      var heroPos = pagePos(hero);
-      var heroY = heroPos.y - window.pageYOffset;
-      if (heroY > nav.top) {
-        newMode = "hero";
-        spot = { x: heroPos.x - window.pageXOffset, y: heroY, w: hero.offsetWidth };
-      }
-    }
-
     if (overMenu()) {
       newMode = "feed";
       spot.x = document.documentElement.clientWidth / 2 - 542;
@@ -112,8 +81,7 @@ window.FURREST_MOBILE_MQ =
     topbar.classList.toggle("sc", window.pageYOffset > 8);
     var changed = mode !== null && newMode !== mode;
 
-    // on phones the logo only moves when going to or from the home page
-    if (mobileLogo() && newMode === "nav" && !changed) instant = true;
+    if (mobileLogo()) instant = true;
     mode = newMode;
     logo.classList.add("grab");
     if (instant) {
@@ -136,8 +104,7 @@ window.FURREST_MOBILE_MQ =
 
   var bubble = document.getElementById("bubble");
   var links = document.querySelectorAll(".navlink");
-  var currentPage = "home";
-  var contact = false;
+  var currentPage = "feed";
 
   function moveBubble(page) {
     currentPage = page;
@@ -167,8 +134,7 @@ window.FURREST_MOBILE_MQ =
 
   links.forEach(function (link) {
     link.addEventListener("click", function () {
-      contact = link.dataset.v === "contact";
-      moveBubble(contact ? "contact" : link.dataset.v);
+      moveBubble(link.dataset.v);
     });
   });
 
@@ -506,7 +472,7 @@ window.FURREST_MOBILE_MQ =
   window.addEventListener("hashchange", function () {
     var id = ++swapId;
     var route = __route();
-    var page = views.indexOf(route) > -1 ? route : "home";
+    var page = views.indexOf(route) > -1 ? route : "feed";
 
     clearScrub();
 
@@ -1086,8 +1052,8 @@ window.FURREST_MOBILE_MQ =
               setTimeout(function () {
                 suppressLogo = false;
               }, 80);
-              if (Math.hypot(up.clientX - downX, up.clientY - downY) < 8 && __route() !== "home") {
-                __go("home");
+              if (Math.hypot(up.clientX - downX, up.clientY - downY) < 8) {
+                __go("feed");
               }
             },
             true
@@ -1276,7 +1242,7 @@ window.FURREST_MOBILE_MQ =
     } else if (grab.fresh) {
       phys = null;
       logo.style.transform = "";
-      if (__route() !== "home") __go("home");
+      __go("feed");
     } else {
       fly();
     }

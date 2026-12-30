@@ -28,7 +28,7 @@ export async function serveManifest(request, env) {
       icon("app-512.png", 512, "any"),
       icon("app-round.png", 512, "maskable"), // room around it for round icons
     ],
-    shortcuts: [page("Feed", "/feed/"), page("Radio", "/music/"), page("Events", "/music/events/")],
+    shortcuts: [page("Radio", "/music/"), page("Events", "/music/events/")],
   };
   return new Response(request.method === "HEAD" ? null : JSON.stringify(app), {
     headers: { "content-type": "application/manifest+json", "cache-control": "public, no-cache" },

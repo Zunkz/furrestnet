@@ -24,31 +24,31 @@ export const SLOTS = [
   {
     id: "fluxer",
     label: "Fluxer",
-    where: "Home page social button.",
+    where: "Social button in the menu.",
     path: "assets/icons/social-fluxer.png",
   },
   {
     id: "bluesky",
     label: "Bluesky",
-    where: "Home page social button.",
+    where: "Social button in the menu.",
     path: "assets/icons/social-bluesky.png",
   },
   {
     id: "vrchat",
     label: "VRChat",
-    where: "Home page social button.",
+    where: "Social button in the menu.",
     path: "assets/icons/social-vrchat.png",
   },
   {
     id: "twitter",
     label: "Twitter / X",
-    where: "Home page social button.",
+    where: "Social button in the menu.",
     path: "assets/icons/social-twitter.png",
   },
   {
     id: "discord",
     label: "Discord",
-    where: "Home page social button.",
+    where: "Social button in the menu.",
     path: "assets/icons/social-discord.svg",
   },
   {

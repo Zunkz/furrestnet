@@ -5,8 +5,8 @@ export const GROUPS = [
     "page": "/"
   },
   {
-    "name": "Home page",
-    "page": "/home"
+    "name": "Social buttons",
+    "page": "/"
   },
   {
     "name": "Radio page",
@@ -47,13 +47,6 @@ export const TEXTS = [
     "hint": "Short description shown in search results and link previews."
   },
   {
-    "key": "nav.home",
-    "kind": "text",
-    "group": "Whole site",
-    "label": "Menu: Home",
-    "default": "Home"
-  },
-  {
     "key": "nav.radio",
     "kind": "text",
     "group": "Whole site",
@@ -70,35 +63,35 @@ export const TEXTS = [
   {
     "key": "home.social.fluxer",
     "kind": "link",
-    "group": "Home page",
+    "group": "Social buttons",
     "label": "Fluxer button: link",
     "default": "https://fluxer.gg/Furry"
   },
   {
     "key": "home.social.bluesky",
     "kind": "link",
-    "group": "Home page",
+    "group": "Social buttons",
     "label": "Bluesky button: link",
     "default": "https://bsky.app/profile/did:plc:2rmltcv7tsflhhf4usre77tf"
   },
   {
     "key": "home.social.vrchat",
     "kind": "link",
-    "group": "Home page",
+    "group": "Social buttons",
     "label": "VRChat button: link",
     "default": "https://vrchat.com/home/group/grp_eab8f35d-932d-4420-8559-0e5610336d4e"
   },
   {
     "key": "home.social.twitter",
     "kind": "link",
-    "group": "Home page",
+    "group": "Social buttons",
     "label": "Twitter / X button: link",
     "default": "https://x.com/FurrestNet"
   },
   {
     "key": "home.social.discord",
     "kind": "link",
-    "group": "Home page",
+    "group": "Social buttons",
     "label": "Discord button: link",
     "default": "https://discord.gg/YJfU7mBxf9"
   },

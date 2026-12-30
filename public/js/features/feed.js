@@ -1,4 +1,4 @@
-// The Feed (/feed) and its posts (/profile/<name>/status/<number>): short posts, likes, replies, reposts. See src/feed.js.
+// The Feed (the first page) and its posts (/profile/<name>/status/<number>): short posts, likes, replies, reposts. See src/feed.js.
 // Uses the parts account.js shares in window.__account.
 (function () {
   var root = document.getElementById("feed");
@@ -840,7 +840,7 @@
                 one.post.replies = Math.max(0, one.post.replies - 1);
                 one.paint();
               });
-            if (big) visit("/feed");
+            if (big) visit("/");
           }, failed);
         },
         "fd-red",
@@ -1874,7 +1874,7 @@
 
   function drawPost(num) {
     single.innerHTML = "";
-    single.appendChild(backBar("Post", "/feed"));
+    single.appendChild(backBar("Post", "/"));
 
     var above = el("div", "fd-list");
     var under = el("div", "fd-list");
@@ -2218,7 +2218,7 @@
     // what is kept was drawn before this
     known = {};
     if (feed) feed.at = 0;
-    if (opened && one.list === "block" && one.on) visit("/feed");
+    if (opened && one.list === "block" && one.on) visit("/");
   });
 
   /* ---- On a profile ---- */

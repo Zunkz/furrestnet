@@ -5,8 +5,8 @@
       "page": "/"
     },
     {
-      "name": "Home page",
-      "page": "/home"
+      "name": "Social buttons",
+      "page": "/"
     },
     {
       "name": "Radio page",
@@ -39,10 +39,6 @@
     "Search / link description",
     "Short description shown in search results and link previews."
   ],
-  "nav.home": [
-    "Whole site",
-    "Menu: Home"
-  ],
   "nav.radio": [
     "Whole site",
     "Menu: Radio"
@@ -56,23 +52,23 @@
     "Title"
   ],
   "home.social.fluxer": [
-    "Home page",
+    "Social buttons",
     "Fluxer button: link"
   ],
   "home.social.bluesky": [
-    "Home page",
+    "Social buttons",
     "Bluesky button: link"
   ],
   "home.social.vrchat": [
-    "Home page",
+    "Social buttons",
     "VRChat button: link"
   ],
   "home.social.twitter": [
-    "Home page",
+    "Social buttons",
     "Twitter / X button: link"
   ],
   "home.social.discord": [
-    "Home page",
+    "Social buttons",
     "Discord button: link"
   ],
   "radio.title": [
