@@ -5332,6 +5332,15 @@ button.mx-takedown {
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
+.usr-verified {
+  --badge: rgb(var(--tc-hi));
+}
+.usr-verified .ck {
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 7px;
+  vertical-align: -0.12em;
+}
 button.usr-badge {
   cursor: pointer;
 }

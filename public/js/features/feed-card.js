@@ -75,7 +75,7 @@
     }
     node.appendChild(top);
 
-    var name = el("a", "fc-name", me.display);
+    var name = A.check(el("a", "fc-name", me.display), me);
     name.href = path;
     node.appendChild(name);
     var line = el("p", "fc-at");

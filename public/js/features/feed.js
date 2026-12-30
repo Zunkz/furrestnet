@@ -127,7 +127,7 @@
     var card = el(still ? "div" : "a", "fd-quote");
     var head = el("span", "fd-qhead");
     head.appendChild(A.picture("fd-pic", quote.by.icon, A.cover(quote.by.name)));
-    head.appendChild(el("strong", "", quote.by.display));
+    head.appendChild(A.check(el("strong", "", quote.by.display), quote.by));
     head.appendChild(el("span", "", "@" + quote.by.name));
     head.appendChild(el("span", "fd-qtime", when(quote.at)));
     card.appendChild(head);
@@ -607,7 +607,7 @@
     var name = el("a", "fd-name");
     name.href = "/profile/" + post.by.name;
     name.dataset.person = post.by.name;
-    name.appendChild(el("strong", "", post.by.display));
+    name.appendChild(A.check(el("strong", "", post.by.display), post.by));
     name.appendChild(el("span", "", "@" + post.by.name));
     var time = el("a", "fd-time");
     var stamp = el("time", "", when(post.at));
@@ -983,7 +983,7 @@
         var row = el("div", "fd-who");
         row.setAttribute("role", "option");
         row.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
-        row.appendChild(el("strong", "", person.display));
+        row.appendChild(A.check(el("strong", "", person.display), person));
         row.appendChild(el("span", "", "@" + person.name));
         // before the text loses the cursor
         row.addEventListener("pointerdown", function (e) {
@@ -1506,7 +1506,7 @@
       var link = el("a", "fd-who");
       link.href = "/profile/" + person.name;
       link.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
-      link.appendChild(el("strong", "", person.display));
+      link.appendChild(A.check(el("strong", "", person.display), person));
       link.appendChild(el("span", "", "@" + person.name));
       line.appendChild(link);
       if (person.mine) return line;

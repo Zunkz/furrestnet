@@ -33,7 +33,7 @@
 // In R2, all under accounts/:
 //   settings.json         { open }
 //   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }],
-//                           sections, color, links, pin, code, renamed, was, pronouns }
+//                           sections, color, links, pin, code, renamed, was, pronouns, verified }
 //   pics/<id>-<kind>      their pictures, as jpeg
 //   pics/<id>-<kind>-<v>  a new one the admin has not looked at yet ("waiting" holds its v)
 //   names/<name>          { id }   one file per username, so nobody can get one twice
@@ -963,6 +963,10 @@ const kindOf = (kind, count = 0) =>
 /* The shown name: anything readable, and not unique, so the @username always stands next to it */
 export const shownName = (user) => user.display || user.name;
 
+// the check next to a name in the Feed: given by the admin, and for all staff.
+// Left out of an answer when there is none
+export const checked = (user) => user.verified === true || user.kind === STAFF || undefined;
+
 function cleanDisplay(raw) {
   return String(raw || "")
     .normalize("NFC")
@@ -1655,6 +1659,7 @@ async function publicProfile(request, env, url) {
     name: user.name,
     events: see("events") ? events.flatMap((event) => event.nums) : [],
     display: shownName(user),
+    verified: user.verified === true || undefined, // a badge there, staff have their own
     pronouns: user.pronouns || "",
     kind: kindOf(user.kind, own.length),
     order,
@@ -1689,6 +1694,7 @@ const listing = (user) => ({
     .join(", "),
   banned: user.banned ? "1" : "",
   invited: user.invited ? "1" : "",
+  verified: user.verified ? "1" : "",
   pics: user.icon || user.banner ? "1" : "",
   icon: user.icon || "-", // its v; files from before this don't have the key
   links: user.links && user.links.length ? "1" : "",
@@ -1765,6 +1771,7 @@ async function describe(env, url) {
         logins: (info.logins || "").replace(/(, )?Password$/, ""), // there were passwords once
         banned: info.banned === "1",
         invited: info.invited === "1",
+        verified: info.verified === "1",
         badges: badgesOf(badges, id),
         pics: info.pics === "1",
         icon: info.icon === "-" ? "" : info.icon,
@@ -1912,6 +1919,11 @@ export async function adminAccounts(route, request, env) {
     await dropKindAsk(env, user.id);
   } else if (route === "accounts/undisplay") {
     await changeUser(env, user, (data) => void delete data.display);
+  } else if (route === "accounts/verify") {
+    await changeUser(env, user, (data) => {
+      if (body.on === true) data.verified = true;
+      else delete data.verified;
+    });
   } else if (route === "accounts/unpronoun") {
     await changeUser(env, user, (data) => void delete data.pronouns);
   } else if (route === "accounts/code") {

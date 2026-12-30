@@ -1052,6 +1052,20 @@
     return box;
   }
 
+  // puts the check after a verified name
+  function check(node, person) {
+    if (!person.verified) return node;
+    var box = el("span", "ck");
+    box.setAttribute("role", "img");
+    box.setAttribute("aria-label", "Verified");
+    box.title = "Verified";
+    box.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.10 2.58A4.22 4.22 0 0 1 15.90 2.58A4.22 4.22 0 0 1 21.42 8.10A4.22 4.22 0 0 1 21.42 15.90A4.22 4.22 0 0 1 15.90 21.42A4.22 4.22 0 0 1 8.10 21.42A4.22 4.22 0 0 1 2.58 15.90A4.22 4.22 0 0 1 2.58 8.10A4.22 4.22 0 0 1 8.10 2.58Z"/><path class="ck-c" d="M6 12.6l1.7-1.7 2.6 2.6 5.6-6.1 1.7 1.6-7.3 7.9z"/></svg>';
+    node.appendChild(document.createTextNode("\u00a0"));
+    node.appendChild(box);
+    return node;
+  }
+
   function songBox(song) {
     var box = el("div", "usr-song");
     var text = el("div", "usr-songt");
@@ -1312,9 +1326,18 @@
   }
 
   // given out by the admin; the message shows on hover, focus or tap
-  function badges(list) {
+  function badges(user) {
     var row = el("div", "usr-badges");
-    list.forEach(function (badge) {
+    if (user.verified) {
+      var mark = el("span", "usr-badge usr-verified");
+      var sign = check(el("span"), user).lastChild;
+      sign.setAttribute("aria-hidden", "true");
+      sign.removeAttribute("title");
+      mark.appendChild(sign);
+      mark.appendChild(document.createTextNode("Verified"));
+      row.appendChild(mark);
+    }
+    user.badges.forEach(function (badge) {
       var node = el(badge.note ? "button" : "span", "usr-badge", badge.text);
       node.style.setProperty("--badge", badge.color);
       if (badge.note) {
@@ -1826,7 +1849,7 @@
       }
     } else {
       var head = el("h1", "", user.display);
-      head.style.setProperty("--len", Math.max([].concat(Array.from(user.display)).length, 6));
+      head.style.setProperty("--len", Math.max(Array.from(user.display).length, 6));
       title.appendChild(head);
       window.__copyLink(head, location.origin + "/profile/" + user.name, user.display);
     }
@@ -1844,7 +1867,8 @@
       );
     }
     if (!draft) title.appendChild(meta);
-    if (user.badges.length && look(user) !== "fan") title.appendChild(badges(user.badges));
+    if ((user.verified || user.badges.length) && look(user) !== "fan")
+      title.appendChild(badges(user));
     if (user.links.length && !draft) title.appendChild(links(user));
     return title;
   }
@@ -1981,7 +2005,7 @@
       var side = el("div", "usr-side");
       var frame = el("div", "usr-card");
       frame.appendChild(face);
-      if (user.badges.length) frame.appendChild(badges(user.badges));
+      if (user.verified || user.badges.length) frame.appendChild(badges(user));
       side.appendChild(frame);
       body.appendChild(side);
     } else head.appendChild(face);
@@ -2399,6 +2423,7 @@
     artistCard: artistCard,
     artistField: artistField,
     button: button,
+    check: check,
     close: close,
     cover: cover,
     dialog: card,

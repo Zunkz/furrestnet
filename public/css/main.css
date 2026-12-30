@@ -254,6 +254,24 @@ a {
   color: #fff;
 }
 
+/* ---- The check of a verified account ---- */
+
+.ck {
+  display: inline-block;
+  width: 0.86em;
+  height: 0.86em;
+  vertical-align: -0.08em;
+}
+.ck svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: rgb(var(--tc-hi));
+}
+.ck .ck-c {
+  fill: rgb(var(--tc-night));
+}
+
 /* ---- Buttons and badges ---- */
 
 .btn {

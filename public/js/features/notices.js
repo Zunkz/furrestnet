@@ -52,7 +52,7 @@
       var name = el("a", "fd-name");
       name.href = profile(post.by);
       name.dataset.person = post.by.name;
-      name.appendChild(el("strong", "", post.by.display));
+      name.appendChild(A.check(el("strong", "", post.by.display), post.by));
       name.appendChild(el("span", "", "@" + post.by.name));
       head.appendChild(name);
       head.appendChild(el("span", "fd-time", own.when(post.at)));
@@ -86,7 +86,7 @@
   }
 
   function named(person) {
-    var link = el("a", "nt-name", person.display);
+    var link = A.check(el("a", "nt-name", person.display), person);
     link.href = profile(person);
     link.dataset.person = person.name;
     return link;
@@ -196,7 +196,7 @@
       row.href = profile(person);
       row.dataset.person = person.name;
       row.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
-      row.appendChild(el("strong", "", person.display));
+      row.appendChild(A.check(el("strong", "", person.display), person));
       row.appendChild(el("span", "", "@" + person.name));
       list.appendChild(row);
     });

@@ -5200,6 +5200,21 @@ body:has(#vBar:not([hidden])) .vside {
     width: 136px;
   }
 }
+
+.acc-ck {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-left: 6px;
+  vertical-align: -0.12em;
+}
+.acc-ck svg {
+  display: block;
+  fill: rgb(var(--tc-hi));
+}
+.acc-ck .ck-c {
+  fill: rgb(var(--tc-night));
+}
 .accd {
   box-sizing: border-box;
   columns: 2;
@@ -5227,7 +5242,8 @@ body:has(#vBar:not([hidden])) .vside {
 .accd .accd-type {
   margin: 0;
 }
-.accd-type .btn[aria-pressed="true"] {
+.accd-type .btn[aria-pressed="true"],
+.accd-tools:not(.acc-pick) .btn[aria-pressed="true"] {
   --frame: rgb(var(--tc-cyan));
   --fl: color-mix(in srgb, rgb(var(--tc-cyan)) 20%, rgb(var(--tc-panel)));
   color: #fff;
@@ -5329,6 +5345,16 @@ body:has(#vBar:not([hidden])) .vside {
     columns: 1;
     padding: 16px;
   }
+}
+
+.accd .btn .acc-ck {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 7px 0 0;
+}
+.accd .btn[aria-pressed="false"] .acc-ck {
+  opacity: 0.45;
 }
 .acc-top {
   display: flex;
@@ -18877,6 +18903,16 @@ summary.acc-h:focus-visible,
     return face;
   }
 
+  // the same check as on the site
+  function accCheck() {
+    var box = el("span", "acc-ck");
+    box.setAttribute("role", "img");
+    box.setAttribute("aria-label", "Verified");
+    box.title = "Verified";
+    box.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.10 2.58A4.22 4.22 0 0 1 15.90 2.58A4.22 4.22 0 0 1 21.42 8.10A4.22 4.22 0 0 1 21.42 15.90A4.22 4.22 0 0 1 15.90 21.42A4.22 4.22 0 0 1 8.10 21.42A4.22 4.22 0 0 1 2.58 15.90A4.22 4.22 0 0 1 2.58 8.10A4.22 4.22 0 0 1 8.10 2.58Z"/><path class="ck-c" d="M6 12.6l1.7-1.7 2.6 2.6 5.6-6.1 1.7 1.6-7.3 7.9z"/></svg>';
+    return box;
+  }
+
   function accRow(user) {
     var open = accShown === user.id;
     var row = el("div", "fsec arow acc-item" + (user.banned ? " banned" : "") + (open ? " open" : ""));
@@ -18889,7 +18925,9 @@ summary.acc-h:focus-visible,
     line.type = "button";
     line.setAttribute("aria-expanded", String(open));
     line.appendChild(accFace(user));
-    line.appendChild(el("span", "an", user.display || "@" + user.name));
+    var name = el("span", "an", user.display || "@" + user.name);
+    if (user.verified) name.appendChild(accCheck());
+    line.appendChild(name);
     line.appendChild(el("span", "acc-at", at));
     line.appendChild(el("span", "chip acc-type", user.kind));
     if (more > 0) arts.title = user.artists.join(", ");
@@ -18939,7 +18977,7 @@ summary.acc-h:focus-visible,
       .filter(function (user) {
         if (!accFits(user, accFilter)) return false;
         var text = lc(
-          [user.name, user.display, user.pronouns, user.kind].concat(user.artists, user.shows, user.badges.map(function (badge) {
+          [user.name, user.display, user.pronouns, user.kind, user.verified ? "verified" : ""].concat(user.artists, user.shows, user.badges.map(function (badge) {
             return badge.text;
           })).join(" ")
         );
@@ -19318,6 +19356,12 @@ summary.acc-h:focus-visible,
         window.open("/profile/" + encodeURIComponent(user.name), "_blank", "noopener");
       })
     );
+    var verify = accButton("Verified", "", function () {
+      accDo(user, "/verify", { on: !user.verified }, user.verified ? "No longer verified." : "Verified.");
+    });
+    verify.setAttribute("aria-pressed", String(user.verified));
+    verify.insertBefore(accCheck(), verify.firstChild);
+    tools.appendChild(accKeep(verify, id + " verify"));
     if (user.pics) tool("Remove pictures", "/unpicture", "Pictures removed.");
     if (user.links) tool("Remove links", "/unlinks", "Links removed.");
     if (user.display) tool("Reset name", "/undisplay", "Name reset.");

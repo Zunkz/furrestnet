@@ -37,6 +37,7 @@ import {
   pinned,
   readJson,
   sectionsOf,
+  checked,
   shownName,
   userNamed,
   write,
@@ -222,6 +223,7 @@ async function reader(env, request, me, admin) {
   const who = (user) => ({
     name: user.name,
     display: shownName(user),
+    verified: checked(user),
     icon: picUrl(user, "icon"),
     kind: kindOf(user.kind),
   });
@@ -311,6 +313,7 @@ async function card(request, env, url, me) {
   return json({
     name: user.name,
     display: shownName(user),
+    verified: checked(user),
     icon: picUrl(user, "icon"),
     kind: kindOf(user.kind),
     pronouns: user.pronouns || "",
@@ -354,6 +357,7 @@ async function listPeople(request, env, url, me) {
       .map((one) => ({
         name: one.name,
         display: shownName(one),
+        verified: checked(one),
         icon: picUrl(one, "icon"),
         followed: mine.has(one.id),
         mine: !!me && me.id === one.id,
@@ -401,7 +405,12 @@ async function people(env, me, body) {
       .filter((user) => user && !user.banned && user.id !== me.id)
       .filter((user) => [user.name, shownName(user)].some((s) => lower(s).startsWith(typed)))
       .slice(0, 6)
-      .map((user) => ({ name: user.name, display: shownName(user), icon: picUrl(user, "icon") })),
+      .map((user) => ({
+        name: user.name,
+        display: shownName(user),
+        verified: checked(user),
+        icon: picUrl(user, "icon"),
+      })),
   });
 }
 
@@ -452,7 +461,7 @@ async function timeline(env, request, url, me, admin) {
         if (!post || !line.p) return post;
         const by = await read.person(line.b);
         return by && !by.banned
-          ? { ...post, again: { name: by.name, display: shownName(by) } }
+          ? { ...post, again: { name: by.name, display: shownName(by), verified: checked(by) } }
           : null;
       })
     );
