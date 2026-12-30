@@ -21,6 +21,8 @@
 }
 #feed {
   padding-bottom: 0;
+  /* a finished animation that stays on would make the menu scroll with the page */
+  animation-fill-mode: backwards;
 }
 /* its sides go on to the bottom of the screen, however few posts there are */
 #feed > .fd-wrap:not([hidden]) {
