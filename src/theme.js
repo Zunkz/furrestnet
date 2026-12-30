@@ -9,7 +9,8 @@ const KEY = "theme.json"; // R2 object: { "theme": "<id>", "at": "<ISO time>" }
 
 // { "themes": { "<id>": { label, blurb, base, colors: { "<name>": "#rrggbb" }, images?, fireworks?, trees? } } }
 const STORE_KEY = "themes.json";
-export const DEFAULT_THEME = "standard";
+export const DEFAULT_THEME = "inmark"; // when none has been picked in the Theme tab
+const PLAIN = "standard"; // what the files look like without any changes
 const MAX_CUSTOM = 30;
 
 // Pictures a theme can replace. "path" is the file the pages use (the Furrest logo has none, it
@@ -96,6 +97,15 @@ const ASSET_PREFIX = "o/"; // same prefix admin.js uses for swapped files
 
 // A custom theme is built on one of these, which decides its snow, logo and first song.
 const BUILTIN = {
+  inmark: {
+    label: "Inmark",
+    blurb: "",
+    logoScript: "logo-inmark.js",
+    embedLogo: "assets/icons/embed-logo-inmark.png",
+    extras: [],
+    fireworks: true,
+    trees: true,
+  },
   standard: {
     label: "Standard",
     blurb: "The classic indigo and violet look.",
@@ -158,6 +168,7 @@ async function loadPalettes(env) {
     standard,
     snow: { ...standard, ...read('html[data-theme="snow"]') },
     wordmark: { ...standard, ...read('html[data-theme="wordmark"]') },
+    inmark: { ...standard, ...read('html[data-theme="inmark"]') },
   };
 
   return palettes;
@@ -191,6 +202,9 @@ function resolve(themes, id) {
 
   const saved = own(themes, id) ? themes[id] : {};
   const base = own(BUILTIN, id) ? id : saved.base;
+  // a built-in theme can come with these on
+  const extra = (name) =>
+    typeof saved[name] === "boolean" ? saved[name] : own(BUILTIN, id) && BUILTIN[id][name] === true;
   const colors = {};
   for (const [name, value] of Object.entries(saved.colors || {}))
     if (/^[a-z0-9-]+$/.test(name) && HEX.test(value)) colors[name] = value.toLowerCase();
@@ -202,8 +216,8 @@ function resolve(themes, id) {
     id,
     base,
     images,
-    fireworks: saved.fireworks === true,
-    trees: saved.trees === true,
+    fireworks: extra("fireworks"),
+    trees: extra("trees"),
     builtin: own(BUILTIN, id),
     edited: own(BUILTIN, id) && own(themes, id),
     label: saved.label || BUILTIN[base].label,
@@ -216,6 +230,7 @@ let cache = { at: 0, theme: resolve({}, DEFAULT_THEME) };
 
 /* The live theme, cached for 15 seconds per Worker instance */
 export async function loadTheme(env, force) {
+  await loadPalettes(env).catch(() => {}); // for the colours in the <meta> tags
   if (!env.ASSET_STORE) return resolve({}, DEFAULT_THEME);
   if (!force && cache.at && Date.now() - cache.at < 15000) return cache.theme;
   let theme = cache.theme; // R2 hiccup: keep what we had
@@ -228,7 +243,7 @@ export async function loadTheme(env, force) {
 
 /* False only for an unedited Standard */
 export const changesPages = (theme) =>
-  theme.base !== DEFAULT_THEME ||
+  theme.base !== PLAIN ||
   theme.fireworks ||
   theme.trees ||
   Object.keys(theme.colors).length > 0 ||
@@ -247,7 +262,7 @@ export function applyTheme(res, theme) {
   });
 
   const rewriter = new HTMLRewriter();
-  if (theme.base !== DEFAULT_THEME)
+  if (theme.base !== PLAIN)
     rewriter.on("html", {
       element(el) {
         el.setAttribute("data-theme", theme.base);
@@ -292,7 +307,7 @@ export function applyTheme(res, theme) {
       element(el) {
         // swap in the style's own logo file, keeping the ?v= stamp
         const src = el.getAttribute("src") || "";
-        if (/^js\/data\/logo\.js(\?|$)/.test(src))
+        if (/^\/?js\/data\/logo\.js(\?|$)/.test(src))
           el.setAttribute("src", src.replace("logo.js", style.logoScript));
       },
     });
@@ -324,7 +339,7 @@ export function applyTheme(res, theme) {
     rewriter.on("script[src]", {
       element(el) {
         // runs right after the logo script and replaces the picture it set
-        if (/^js\/data\/logo(-snow)?\.js(\?|$)/.test(el.getAttribute("src") || ""))
+        if (/^\/?js\/data\/logo(-snow|-inmark)?\.js(\?|$)/.test(el.getAttribute("src") || ""))
           el.after(
             "<script>window.FURREST_LOGO=" + JSON.stringify("/" + theme.images.logo) + "</script>",
             { html: true }
@@ -368,10 +383,7 @@ export async function describeTheme(env) {
         fireworks: theme.fireworks,
         trees: theme.trees,
         swatch: [colors.night, colors.surface, colors.accent, colors.accent2, colors.cyan],
-        extras: style.extras.concat(
-          theme.fireworks ? "Fireworks" : [],
-          theme.trees ? "Trees" : []
-        ),
+        extras: style.extras.concat(theme.fireworks ? "Fireworks" : [], theme.trees ? "Trees" : []),
         embedLogo: style.embedLogo,
         banner: {
           bg: colors.night,
@@ -503,8 +515,8 @@ export async function editTheme(env, body, ctx) {
   const newId = id || "c-" + crypto.randomUUID().slice(0, 8);
   themes[newId] = { label, blurb: oneLine(body.blurb, 120), base, colors };
   if (Object.keys(images).length) themes[newId].images = images;
-  if (body.fireworks === true) themes[newId].fireworks = true;
-  if (body.trees === true) themes[newId].trees = true;
+  for (const name of ["fireworks", "trees"])
+    if (builtin || body[name] === true) themes[newId][name] = body[name] === true;
   await writeStore(env, themes);
   await dropUnused(env, themes, oldImages);
   await loadTheme(env, true);

@@ -9,6 +9,7 @@
   }
 
   var NAMES = { discord: "Discord", google: "Google" };
+  var LOGIN_ICONS = { discord: "social-discord.svg", google: "login-google.png" };
   var HINT = "furrest-account"; // "1" while signed in. Never the name: others may use this browser
   var ERRORS = {
     error: "That didn't work. Try again.",
@@ -44,7 +45,7 @@
       if (on) localStorage.setItem(HINT, "1");
       else localStorage.removeItem(HINT);
     } catch (_) {}
-    label.textContent = on ? "Account" : "Log in";
+    label.textContent = on ? "Profile" : "Log in";
     window.dispatchEvent(new Event("resize")); // the menu's highlight moves with the width
   }
 
@@ -81,7 +82,19 @@
     if (finish) finish();
   }
 
-  function card(title) {
+  // the login window has an address of its own; "from" is the page it was opened on
+  var LOGIN = "/login";
+  var from = location.pathname;
+
+  function onLogin() {
+    return /^\/login\/?$/.test(location.pathname);
+  }
+
+  function loginCard(title) {
+    return card(title, true);
+  }
+
+  function card(title, login) {
     var box = pop;
     if (!box) {
       box = pop = el("dialog", "mx-prof acct");
@@ -96,10 +109,15 @@
       document.body.appendChild(box);
       box.showModal();
       if (window.__layer) {
-        done = window.__layer(function () {
-          done = null;
-          hide();
-        });
+        if (login) from = onLogin() ? "/" : location.pathname;
+        done = window.__layer(
+          function () {
+            done = null;
+            hide();
+          },
+          // opened by its address, closing it leads to the home page
+          login ? { open: LOGIN, base: onLogin() ? "/" : undefined } : undefined
+        );
       }
     }
 
@@ -132,97 +150,31 @@
     line.textContent = text;
   }
 
-  // name and password, for accounts made in the admin panel
-  function passwordForm(box) {
-    var form = el("form");
-    var name = el("input");
-    var word = el("input");
-    var send = button("Log in", true, function () {});
-    name.type = "text";
-    name.autocomplete = "username";
-    name.autocapitalize = "none";
-    name.spellcheck = false;
-    name.required = true;
-    name.placeholder = "@username";
-    name.setAttribute("aria-label", "Username");
-    word.type = "password";
-    word.autocomplete = "current-password";
-    word.required = true;
-    word.placeholder = "Password";
-    word.setAttribute("aria-label", "Password");
-    send.type = "submit";
-    [name, word, send].forEach(function (node) {
-      form.appendChild(node);
-    });
-    box.appendChild(form);
-    form.className = "acct-pass";
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      send.disabled = true;
-      api("account/login", { name: name.value.trim(), password: word.value }).then(
-        function () {
-          hint(true);
-          if (window.__markMine) window.__markMine();
-          show();
-        },
-        function (err) {
-          send.disabled = false;
-          message(box, err.message);
-        }
-      );
-    });
-  }
-
-  function changePassword() {
-    var box = card("Change password");
-    var form = el("form");
-    var fields = [
-      ["Current password", "current-password"],
-      ["New password", "new-password"],
-    ].map(function (item) {
-      var input = el("input");
-      input.type = "password";
-      input.autocomplete = item[1];
-      input.required = true;
-      input.placeholder = item[0];
-      input.setAttribute("aria-label", item[0]);
-      form.appendChild(input);
-      return input;
-    });
-    var send = button("Save", true, function () {});
-    send.type = "submit";
-    form.appendChild(send);
-    box.appendChild(form);
-    fields[0].focus();
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      send.disabled = true;
-      api("account/password", { old: fields[0].value, password: fields[1].value }).then(
-        function () {
-          show("Password changed.");
-        },
-        function (err) {
-          send.disabled = false;
-          message(box, err.message);
-        }
-      );
-    });
-  }
-
   // the login buttons, without the ones already connected
   function logins(box, have, prefix) {
-    var row = el("div", "acct-row");
+    var row = el("div", prefix ? "acct-row" : "acct-with");
     offered.split(" ").forEach(function (p) {
       if (!NAMES[p] || have.indexOf(NAMES[p]) > -1) return;
-      var link = el("a", "btn qbtn" + (prefix ? "" : " btn-primary qbtn-lit"), prefix + NAMES[p]);
+      var link = el("a", prefix ? "btn qbtn" : "", prefix ? prefix + NAMES[p] : "");
+      if (!prefix) {
+        var icon = el("img");
+        icon.src = "/assets/icons/" + LOGIN_ICONS[p];
+        icon.alt = NAMES[p];
+        icon.title = NAMES[p];
+        link.appendChild(icon);
+      }
       link.href =
-        "/login/" + p + "?to=" + encodeURIComponent(location.pathname) + (prefix ? "&add" : "");
+        "/login/" +
+        p +
+        "?to=" +
+        encodeURIComponent(onLogin() ? from : location.pathname) +
+        (prefix ? "&add" : "");
       row.appendChild(link);
     });
     if (row.firstChild) box.appendChild(row);
   }
 
-  function artists(box, names) {
+  function artists(box, names, again, failed) {
     if (!names.length) return;
     var list = el("div", "acct-artists");
     names.forEach(function (name) {
@@ -243,14 +195,7 @@
       }
       var drop = button("\u00d7", false, function () {
         if (!confirm("Stop managing " + name + "?")) return;
-        api("account/unlink", { artist: name }).then(
-          function () {
-            show();
-          },
-          function (err) {
-            message(box, err.message);
-          }
-        );
+        api("account/unlink", { artist: name }).then(again, failed);
       });
       drop.setAttribute("aria-label", "Stop managing " + name);
       row.appendChild(drop);
@@ -354,7 +299,10 @@
       send.disabled = true;
       api(path, { artist: name }).then(
         function () {
-          show("Request sent.");
+          close();
+          asked = null;
+          if (page && /usr-setting/.test(page.className)) drawSettings("Request sent.");
+          else say("Request sent.");
         },
         function (err) {
           send.disabled = false;
@@ -415,7 +363,7 @@
 
   // opens next to the form, so nothing typed gets lost
   function privacyLink() {
-    var link = el("a", "acct-priv", "Privacy: what we see");
+    var link = el("a", "acct-priv", "Profile Privacy");
     link.href = "/privacy";
     link.target = "_blank";
     link.rel = "noopener";
@@ -446,43 +394,40 @@
       );
     });
     box.appendChild(el("p", "acct-code", code));
-    box.appendChild(el("p", "acct-once", "Save it now. It works once."));
+    box.appendChild(el("p", "acct-once", "Save it now. It won't be shown again."));
     row.appendChild(copy);
     row.appendChild(button("Done", false, then));
     box.appendChild(row);
   }
 
-  function showRecover() {
-    var box = card("Recovery code");
-    var form = el("form");
+  // the way in without Discord or Google
+  function codeForm(box) {
+    var form = el("form", "acct-pass");
     var send = button("Log in", true, function () {});
-    var fields = ["@username", "Recovery code"].map(function (text) {
+    var fields = [
+      ["@username", "Username", "text", "username"],
+      ["Recovery code", "Recovery code", "password", "current-password"],
+    ].map(function (item) {
       var input = el("input");
-      input.type = "text";
+      input.type = item[2];
       input.required = true;
-      input.autocomplete = "off";
+      input.autocomplete = item[3];
       input.autocapitalize = "none";
       input.spellcheck = false;
-      input.placeholder = text;
-      input.setAttribute("aria-label", text.replace("@u", "U"));
+      input.placeholder = item[0];
+      input.setAttribute("aria-label", item[1]);
       form.appendChild(input);
       return input;
     });
     send.type = "submit";
     form.appendChild(send);
     box.appendChild(form);
-    fields[0].focus();
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       send.disabled = true;
       api("account/recover", { name: fields[0].value.trim(), code: fields[1].value }).then(
-        function (now) {
-          hint(true);
-          if (window.__markMine) window.__markMine();
-          // the old one is used up
-          showCode(now.code, function () {
-            show();
-          });
+        function () {
+          arrived();
         },
         function (err) {
           send.disabled = false;
@@ -494,12 +439,11 @@
 
   function showOut(problem) {
     hint(false);
-    var box = card(state && state[1] === "join" ? "Create account" : "Log in");
-    logins(box, [], "");
+    var box = loginCard(state && state[1] === "join" ? "Create account" : "Log in");
     if (!state || state[1] !== "join") {
-      passwordForm(box);
-      box.appendChild(smallRow([["Recovery code", showRecover]]));
+      codeForm(box);
     }
+    logins(box, [], "");
     box.appendChild(privacyLink());
     if (problem) message(box, problem);
   }
@@ -568,7 +512,8 @@
       send.disabled = true;
       api("account/create", { name: name.value.trim(), kind: kind, old: old.checked }).then(
         function () {
-          show(kind === "listener" ? "" : "Request sent.");
+          hint(true);
+          location.href = "/user/" + name.value.trim();
         },
         function (err) {
           send.disabled = false;
@@ -579,18 +524,8 @@
     });
   }
 
-  function showMe(me) {
-    hint(true);
-    var box = card(me.display);
-    box.appendChild(el("p", "acct-at", "@" + me.name));
-
-    function failed(err) {
-      message(box, err.message);
-    }
-    function again() {
-      show();
-    }
-
+  // the lists in Settings: artists, labels, events and what was asked for
+  function accountLists(box, me, again, failed) {
     function labels(title, only) {
       if (!me.labels.some(only)) return;
       box.appendChild(el("h3", "", title));
@@ -599,7 +534,7 @@
     labels("Labels asking", function (one) {
       return !one.ok;
     });
-    artists(box, me.artists);
+    artists(box, me.artists, again, failed);
     labels("On a label's page", function (one) {
       return one.ok;
     });
@@ -633,45 +568,27 @@
       box.appendChild(el("p", "acct-asked", waiting.join(", ")));
     }
 
-    var row = el("div", "acct-row");
-    function add(text, lit, run) {
-      row.appendChild(button(text, lit, run));
+    var row = el("div", "usr-asking");
+    function add(text, run) {
+      row.appendChild(button(text, false, run));
     }
-    function to(path) {
-      return function () {
-        location.href = path;
-      };
-    }
-    add("View profile", true, to("/user/" + me.name));
-    add("Settings", false, function () {
-      if (page && page.dataset.name === me.name) {
-        close();
-        drawSettings();
-      } else location.href = "/user/" + me.name + "?settings";
+    add("Request artist", function () {
+      location.href = "/music/index/request/";
     });
-    add("Request artist", false, to("/music/index/request/"));
-    add("Request event", false, to("/music/events/request"));
+    add("Request event", function () {
+      location.href = "/music/events/request";
+    });
     if (me.kind !== "listener") {
-      add("Manage artist", false, function () {
+      add("Manage artist", function () {
         askArtist("Manage artist", "account/claim", me.artists.concat(me.asked));
       });
     }
-    if (me.kind === "label") {
-      add("Show artist", false, function () {
-        askArtist("Show artist", "account/show", me.artists.concat(me.shows, me.showAsks));
-      });
-    }
+    if (me.kind === "label") add("Show artist", showArtist);
     box.appendChild(row);
-    box.appendChild(
-      smallRow([
-        [
-          "Log out",
-          function () {
-            leave("account/logout", {}, failed);
-          },
-        ],
-      ])
-    );
+  }
+
+  function showArtist() {
+    askArtist("Show artist", "account/show", self.artists.concat(self.shows, self.showAsks));
   }
 
   function leave(path, body, failed) {
@@ -682,20 +599,35 @@
     }, failed);
   }
 
-  function show(problem) {
-    if (!pop) card(hinted() ? "Account" : "Log in");
+  // signed in: everything stays where it was
+  function arrived() {
+    hint(true);
+    close();
+    if (window.__markMine) window.__markMine();
+    if (page) reload();
+  }
+
+  // the way in: the login card, or on to the profile when that isn't needed
+  function show(problem, open) {
+    if (!pop && !hinted()) loginCard("Log in");
     api("account").then(
       function (me) {
-        if (!pop) return;
         if (me.signup) showSignup();
         else if (me.out) showOut(problem);
-        else {
-          showMe(me);
-          if (problem) message(pop, problem);
-        }
+        else if (problem) {
+          hint(true);
+          message(card(me.display), problem);
+        } else if (open) {
+          hint(true);
+          if (page && page.dataset.name === me.name) {
+            close();
+            reload();
+            window.scrollTo(0, 0);
+          } else location.href = "/user/" + me.name;
+        } else arrived();
       },
       function (err) {
-        if (pop) message(pop, err.message);
+        message(pop || loginCard("Log in"), err.message);
       }
     );
   }
@@ -743,18 +675,6 @@
     );
   }
 
-  // for an account without a picture
-  var FOX =
-    '<svg viewBox="0 0 100 100" aria-hidden="true"><path opacity=".7" d="M8 100c4-18 20-24 42-24s38 6 42 24z" ' +
-    tint("surface") +
-    '/><path d="M20 12 40 29q10-3 20 0l20-17 3 34q-4 16-33 36-29-20-33-36z" ' +
-    tint("hi") +
-    '/><path d="m25 22 10 9-11 10zM75 22l-10 9 11 10zM31 46l10 4-7 3zM69 46l-10 4 7 3z" ' +
-    tint("surface") +
-    '/><path d="M17 46q16 1 26 14l7 22Q21 62 17 46zM83 46q-16 1-26 14l-7 22q29-20 33-36z" fill="#fff"/><path d="M45 75h10l-5 7z" ' +
-    tint("surface") +
-    "/></svg>";
-
   // a picture, or the drawing that stands in for it
   function picture(cls, src, instead) {
     var box = el("div", cls);
@@ -766,8 +686,9 @@
     var img = new Image();
     img.alt = "";
     img.referrerPolicy = "no-referrer";
-    img.decoding = "async";
-    img.loading = "lazy";
+    // your own don't blink when the page is drawn again
+    img.decoding = cls === "usr-own" ? "sync" : "async";
+    if (cls !== "usr-own") img.loading = "lazy";
     img.src = src;
     box.appendChild(img);
     return box;
@@ -804,21 +725,32 @@
     return box;
   }
 
-  // favorites are square pictures; on a listener's page with their genres, the newest one big
-  function favoriteTiles(list, wall) {
-    var box = el("div", wall ? "usr-wall" : "usr-tiles");
-    var first = list.length > 14 ? (wall ? 13 : 12) : list.length;
+  // Favorites are pictures, on a listener's page with their genres. While editing ("moved" gets
+  // the names in their new order) they can be put in another order.
+  function favoriteTiles(list, wall, moved) {
+    var box = el("div", (wall ? "usr-wall" : "usr-tiles") + (moved ? " usr-sort" : ""));
+    var first = list.length > 14 && !moved ? 12 : list.length;
     function add(artist) {
-      var tile = artistLink("usr-tile", artist.name);
+      var tile = moved ? el("div", "usr-tile") : artistLink("usr-tile", artist.name);
       var text = el("span", "usr-cap");
       tile.appendChild(picture("usr-tilepic", artist.pic, cover(artist.name)));
       text.appendChild(el("strong", "", artist.name));
       if (wall && artist.genres.length) text.appendChild(genresOf(artist, 2));
       tile.appendChild(text);
+      if (moved) {
+        tile.dataset.name = artist.name;
+        tile.tabIndex = 0;
+        tile.setAttribute("role", "button");
+        tile.setAttribute("aria-label", "Move " + artist.name);
+        var grip = el("span", "usr-grip");
+        grip.appendChild(icon("grip"));
+        tile.appendChild(grip);
+      }
       box.appendChild(tile);
       return tile;
     }
     list.slice(0, first).forEach(add);
+    if (moved) sortable(box, moved);
     var all = el("div");
     all.appendChild(box);
     if (list.length > first) {
@@ -830,6 +762,77 @@
       all.appendChild(more);
     }
     return all;
+  }
+
+  // Drag with the mouse, on a touch screen by the grip (the rest still scrolls), or arrow keys.
+  function sortable(box, moved) {
+    var held = null;
+    var speed = 0; // scrolling along near the top and bottom of the window
+    var at = null;
+
+    function done() {
+      moved(
+        [].map.call(box.children, function (tile) {
+          return tile.dataset.name;
+        })
+      );
+    }
+
+    function place() {
+      var under = document.elementFromPoint(at[0], at[1]);
+      var over = under && under.closest(".usr-tile");
+      if (!over || over === held || over.parentNode !== box) return;
+      var all = [].slice.call(box.children);
+      box.insertBefore(held, all.indexOf(over) > all.indexOf(held) ? over.nextSibling : over);
+    }
+
+    function follow() {
+      if (!held) return;
+      if (speed) {
+        window.scrollBy(0, speed);
+        place();
+      }
+      requestAnimationFrame(follow);
+    }
+
+    box.addEventListener("pointerdown", function (e) {
+      var tile = e.target.closest(".usr-tile");
+      if (!tile || e.button || (e.pointerType !== "mouse" && !e.target.closest(".usr-grip")))
+        return;
+      e.preventDefault();
+      tile.focus({ preventScroll: true });
+      held = tile;
+      at = [e.clientX, e.clientY];
+      speed = 0;
+      box.setPointerCapture(e.pointerId);
+      tile.classList.add("usr-held");
+      requestAnimationFrame(follow);
+    });
+    box.addEventListener("pointermove", function (e) {
+      if (!held) return;
+      at = [e.clientX, e.clientY];
+      speed = e.clientY < 70 ? -9 : e.clientY > window.innerHeight - 70 ? 9 : 0;
+      place();
+    });
+    ["pointerup", "pointercancel"].forEach(function (type) {
+      box.addEventListener(type, function () {
+        if (!held) return;
+        held.classList.remove("usr-held");
+        held = null;
+        done();
+      });
+    });
+    box.addEventListener("keydown", function (e) {
+      var step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+      var tile = e.target;
+      if (!step || !tile.classList.contains("usr-tile")) return;
+      e.preventDefault();
+      var next = step < 0 ? tile.previousSibling : tile.nextSibling;
+      if (!next) return;
+      box.insertBefore(tile, step < 0 ? next : next.nextSibling);
+      tile.focus();
+      done();
+    });
   }
 
   // the coming shows of all their artists, each one once, and per artist the first
@@ -958,6 +961,7 @@
     bolt: '<path d="M14 1.5 4 14h6.5L9 22.5 20 9.5h-7z" fill="currentColor"/>',
     settings:
       '<g fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></g>',
+    grip: '<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke="currentColor" stroke-width="4" stroke-linecap="square"/>',
     plus: '<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="4"/>',
     up: '<path d="m5 15 7-7 7 7" fill="none" stroke="currentColor" stroke-width="3"/>',
     down: '<path d="m5 9 7 7 7-7" fill="none" stroke="currentColor" stroke-width="3"/>',
@@ -1059,6 +1063,8 @@
 
   // One of the two. While editing, "draft" holds what is new: a picked picture as a data: URL,
   // "" for a removed one. Nothing is sent before Save.
+  var cropping = null; // the open banner crop
+
   function own(kind, user, draft) {
     var box = el("div", "usr-" + (kind === "icon" ? "icon" : "cover"));
     var what = kind === "icon" ? "picture" : "banner";
@@ -1071,7 +1077,7 @@
         waits = "";
       }
       box.innerHTML = "";
-      if (src || kind === "icon") box.appendChild(picture("usr-own", src, FOX));
+      if (src || kind === "icon") box.appendChild(picture("usr-own", src, cover(user.name)));
       if (waits) box.appendChild(el("span", "usr-waits", "Waiting for approval"));
       if (!draft) return;
       var row = el("div", "usr-edit");
@@ -1100,7 +1106,7 @@
       box.appendChild(row);
       // the whole picture is the button too
       box.onclick = function (e) {
-        if (!row.contains(e.target)) pick.click();
+        if (!cropping && !row.contains(e.target)) pick.click();
       };
     }
 
@@ -1109,12 +1115,27 @@
       var url = URL.createObjectURL(file);
       say("");
       img.onload = function () {
-        window.__crop(PICS[kind], img, function (result) {
-          URL.revokeObjectURL(url);
-          if (!result) return;
-          draft[kind] = result.out;
-          show();
-        });
+        // the banner is cropped right where it will be, the picture in a dialog
+        var here = kind === "banner";
+        var control = window.__crop(
+          PICS[kind],
+          img,
+          function (result) {
+            URL.revokeObjectURL(url);
+            if (here) {
+              cropping = null;
+              page.classList.remove("usr-cropping");
+            }
+            if (!result) return;
+            draft[kind] = result.out;
+            show();
+          },
+          here ? box : null
+        );
+        if (!here) return;
+        cropping = control;
+        page.classList.add("usr-cropping");
+        window.scrollTo(0, 0);
       };
       img.onerror = function () {
         URL.revokeObjectURL(url);
@@ -1139,6 +1160,7 @@
 
   // sends what changed, one after the other, and shows the profile again
   function saveProfile(user, draft) {
+    if (cropping) cropping.use();
     var jobs = ["banner", "icon"]
       .filter(function (kind) {
         return draft[kind] !== undefined && (draft[kind] || user[kind] || user.waiting[kind]);
@@ -1146,20 +1168,12 @@
       .map(function (kind) {
         return function () {
           return api("account/picture", { kind: kind, data: draft[kind] }).then(function (now) {
-            user.waiting[kind] = now.waiting ? now.url : "";
-            if (!now.waiting) user[kind] = now.url;
+            user.waiting[kind] = "";
+            user[kind] = now.url;
             delete draft[kind];
           });
         };
       });
-    if (draft.display.trim() !== user.display) {
-      jobs.unshift(function () {
-        return api("account/display", { display: draft.display }).then(function (now) {
-          user.display = draft.display = window.__profileName = now.display;
-          if (window.__pageTitle && userName()) window.__pageTitle(now.display);
-        });
-      });
-    }
     var requested = false;
     if (draft.kind !== user.kind || (user.wanted && draft.touched)) {
       jobs.push(function () {
@@ -1171,10 +1185,12 @@
       });
     }
     var more = {};
+    if (draft.display.trim() !== user.display) more.display = draft.display;
     if (draft.links) more.links = draft.links;
+    if (draft.favorites) more.favorites = draft.favorites;
     if (draft.pin !== undefined) more.pin = draft.pin;
     if (Object.keys(more).length) {
-      jobs.push(function () {
+      jobs.unshift(function () {
         return api("account/profile", more);
       });
     }
@@ -1251,7 +1267,10 @@
     var shown = page;
     return load(page.dataset.name).then(
       function (user) {
-        if (page === shown) drawUser(user);
+        if (page !== shown) return;
+        drawUser(user);
+        window.__profileName = user.display;
+        if (window.__pageTitle && userName()) window.__pageTitle(user.display);
       },
       function () {}
     );
@@ -1289,7 +1308,18 @@
   // one artist opens right away, with more there is a list to pick from
   function editArtists() {
     if (self.artists.length === 1) return window.__changeArtist(self.artists[0]);
-    artists(card("Edit artist"), self.artists);
+    var box = card("Edit artist");
+    artists(
+      box,
+      self.artists,
+      function () {
+        close();
+        reload();
+      },
+      function (err) {
+        message(box, err.message);
+      }
+    );
   }
 
   function topGenres(list) {
@@ -1322,9 +1352,14 @@
   // each part of the page: fills "box", or leaves it empty when there is nothing to show
   var PARTS = {
     song: function (user, box, secret) {
-      if (!user.song) return;
-      box.appendChild(heading("Pinned song", 0, null, secret));
-      box.appendChild(songBox(user.song));
+      // someone with artists of their own can pin right here, everyone else in the editor
+      var own = user.mine && self.artists.length > 0;
+      if (!user.song && !own) return;
+      var pin = button(user.song ? "Change" : "Pin song", false, function () {
+        pinSong(user);
+      });
+      box.appendChild(heading("Pinned song", 0, own ? [pin] : null, secret));
+      if (user.song) box.appendChild(songBox(user.song));
     },
 
     artists: function (user, box, secret, shows) {
@@ -1334,10 +1369,11 @@
       var buttons = [];
       if (own) {
         if (self.artists.length) buttons.push(button("Edit", false, editArtists));
+        if (user.kind === "label") buttons.push(button("Show artist", false, showArtist));
         buttons.push(requestButton("/music/index/request/", "artist"));
       }
       if (look(user) !== "poster") {
-        box.appendChild(heading("Artists", user.artists.length, buttons, secret));
+        box.appendChild(heading("Artist profiles", user.artists.length, buttons, secret));
         var grid = el("div", "usr-grid");
         user.artists.forEach(function (artist) {
           grid.appendChild(artistCard(artist));
@@ -1346,7 +1382,8 @@
         if (empty) box.appendChild(el("p", "usr-none", "No artists yet."));
         return;
       }
-      if (own || secret) box.appendChild(heading("Artists", user.artists.length, buttons, secret));
+      if (own || secret)
+        box.appendChild(heading("Artist profiles", user.artists.length, buttons, secret));
       if (empty) box.appendChild(el("p", "usr-none", "No artists yet."));
       if (!user.artists.length) return;
       shows.then(function (found) {
@@ -1368,10 +1405,16 @@
       });
     },
 
-    favorites: function (user, box, secret) {
+    favorites: function (user, box, secret, shows, draft) {
       if (!user.favorites.length) return;
       box.appendChild(heading("Favorite artists", user.favorites.length, null, secret));
-      box.appendChild(favoriteTiles(user.favorites, look(user) === "fan"));
+      var moved =
+        draft &&
+        user.favorites.length > 1 &&
+        function (names) {
+          draft.favorites = names;
+        };
+      box.appendChild(favoriteTiles(user.favorites, look(user) === "fan", moved));
     },
 
     stamps: function (user, box, secret) {
@@ -1425,9 +1468,88 @@
     return box;
   }
 
-  // an artist, then one of their songs
-  function songField(user, draft) {
+  // An artist's songs to pick from. "pick" gets the choice and how to show it.
+  function songList(name, pick) {
+    var box = el("div", "acct-sug usr-songs");
+    fetch("/api/artist?name=" + encodeURIComponent(name))
+      .then(function (res) {
+        return res.json();
+      })
+      .then(
+        function (info) {
+          var list = info.songs || [];
+          if (!list.length) box.appendChild(el("p", "usr-none", "No songs yet."));
+          list.forEach(function (song) {
+            var btn = el("button", "", song.n);
+            btn.type = "button";
+            btn.addEventListener("click", function () {
+              pick({ artist: name, song: song.id || song.u }, song.n + " \u00b7 " + name);
+            });
+            box.appendChild(btn);
+          });
+        },
+        function () {}
+      );
+    return box;
+  }
+
+  // Your own artists' songs first, then a box for any other artist. A label can have too many
+  // artists to load all of their songs.
+  function songPicker(pick) {
     var box = el("div", "usr-pin");
+    var found = el("div");
+    var last = "";
+    if (self.artists.length < 3) {
+      self.artists.forEach(function (name) {
+        if (self.artists.length > 1) box.appendChild(el("strong", "usr-by", name));
+        box.appendChild(songList(name, pick));
+      });
+    }
+    var field = artistField(function (name) {
+      if (name === last) return;
+      last = name;
+      found.innerHTML = "";
+      if (name) found.appendChild(songList(name, pick));
+    });
+    if (self.artists.length) field.input.placeholder = "Another artist";
+    [field.input, field.list, found].forEach(function (node) {
+      box.appendChild(node);
+    });
+    return box;
+  }
+
+  // the picker in a card, straight from the profile
+  function pinSong(user) {
+    var box = card("Pin song");
+    function save(pin) {
+      api("account/profile", { pin: pin }).then(
+        function () {
+          close();
+          reload();
+        },
+        function (err) {
+          message(box, err.message);
+        }
+      );
+    }
+    box.appendChild(songPicker(save));
+    if (user.song) {
+      box.appendChild(
+        smallRow([
+          [
+            "Remove pinned song",
+            function () {
+              save(null);
+            },
+          ],
+        ])
+      );
+    }
+  }
+
+  // the same in the editor, where it is saved with the rest
+  function songField(user, draft) {
+    var box = el("div");
     var now = user.song;
 
     function chosen(text) {
@@ -1447,39 +1569,13 @@
     }
 
     function choose() {
-      var songs = el("div", "acct-sug usr-songs");
-      var last = "";
-      var field = artistField(function (name) {
-        if (name === last) return;
-        last = name;
-        songs.innerHTML = "";
-        if (!name) return;
-        fetch("/api/artist?name=" + encodeURIComponent(name))
-          .then(function (res) {
-            return res.json();
-          })
-          .then(
-            function (info) {
-              if (last !== name) return;
-              var list = info.songs || [];
-              if (!list.length) songs.appendChild(el("p", "usr-none", "No songs yet."));
-              list.forEach(function (song) {
-                var pick = el("button", "", song.n);
-                pick.type = "button";
-                pick.addEventListener("click", function () {
-                  draft.pin = { artist: name, song: song.id || song.u };
-                  chosen(song.n + " \u00b7 " + name);
-                });
-                songs.appendChild(pick);
-              });
-            },
-            function () {}
-          );
-      });
       box.innerHTML = "";
-      box.appendChild(field.input);
-      box.appendChild(field.list);
-      box.appendChild(songs);
+      box.appendChild(
+        songPicker(function (pin, text) {
+          draft.pin = pin;
+          chosen(text);
+        })
+      );
     }
 
     if (now) chosen(now.name + " \u00b7 " + now.artist);
@@ -1575,6 +1671,7 @@
 
   function drawUser(user, draft) {
     var style = look(user);
+    if (cropping) cropping.stop();
     page.innerHTML = "";
     page.className = "wrap usr-page usr-" + style + (draft ? " usr-editing" : "");
     page.dataset.name = user.name;
@@ -1619,15 +1716,10 @@
 
     var title = titleOf(user, draft);
     if (style === "fan") {
-      // the picture with type and badges stands to the left of everything
+      // the picture with the badges stands to the left of everything
       var side = el("div", "usr-side");
       var frame = el("div", "usr-card");
       frame.appendChild(face);
-      frame.appendChild(
-        user.kind === STAFF
-          ? el("div", "usr-bar usr-bar-staff", "Staff")
-          : el("div", "usr-bar", KINDS[user.kind])
-      );
       if (user.badges.length) frame.appendChild(badges(user.badges));
       side.appendChild(frame);
       var genres = topGenres(user.favorites);
@@ -1650,8 +1742,6 @@
     var waiting = !draft && asks(user);
     if (waiting) body.appendChild(waiting);
 
-    // everything below is only looked at while editing
-    rest.inert = !!draft;
     body.appendChild(rest);
     var shows = loadShows(user);
     user.order.forEach(function (name) {
@@ -1660,7 +1750,9 @@
       var secret = user.mine && user.hidden.indexOf(name) > -1;
       if (secret) box.classList.add("usr-hidden");
       rest.appendChild(box);
-      PARTS[name](user, box, secret, shows);
+      // the favorites can be moved while editing, the rest is only looked at
+      box.inert = !!draft && name !== "favorites";
+      PARTS[name](user, box, secret, shows, draft);
     });
   }
 
@@ -1668,7 +1760,7 @@
 
   var SECTIONS = {
     song: "Pinned song",
-    artists: "Artists",
+    artists: "Artist profiles",
     events: "Upcoming events",
     favorites: "Favorite artists",
     stamps: "Stamps",
@@ -1727,7 +1819,7 @@
       }).then(reload, failed);
     });
     save.disabled = true;
-    face.appendChild(picture("usr-own", user.waiting.icon || user.icon, FOX));
+    face.appendChild(picture("usr-own", user.waiting.icon || user.icon, cover(user.name)));
     title.appendChild(el("h1", "", "Settings"));
     title.appendChild(el("span", "usr-at", "@" + user.name));
     tools.appendChild(save);
@@ -1878,10 +1970,9 @@
       });
       drop.classList.add("usr-red");
       drop.setAttribute("aria-label", "Remove " + NAMES[p]);
-      drop.disabled = self.logins.length < 2 && !self.password;
+      drop.disabled = self.logins.length < 2 && !self.code;
       ways.push(setRow(NAMES[p], [drop]));
     });
-    if (self.password) ways.push(setRow("Password", [button("Change", false, changePassword)]));
     ways.push(
       setRow("Recovery code", [
         button(self.code ? "New code" : "Create", false, function () {
@@ -1897,6 +1988,11 @@
     );
 
     var end = el("div", "usr-end");
+    end.appendChild(
+      button("Log out", false, function () {
+        leave("account/logout", {}, failed);
+      })
+    );
     end.appendChild(
       button("Log out everywhere", false, function () {
         leave("account/logout", { all: true }, failed);
@@ -1917,6 +2013,16 @@
     var right = el("div");
     left.appendChild(group("Sections", [list]));
     left.appendChild(group("Color", [colors]));
+    var lists = el("div", "usr-lists");
+    accountLists(
+      lists,
+      self,
+      function () {
+        drawSettings();
+      },
+      failed
+    );
+    left.appendChild(group("Artists and events", [lists]));
     right.appendChild(group("Username", [form]));
     right.appendChild(group("Logins", ways));
     right.appendChild(end);
@@ -1996,7 +2102,7 @@
     return;
   }
 
-  var label = el("a", "navlink nav-acct", hinted() ? "Account" : "Log in");
+  var label = el("a", "navlink nav-acct", hinted() ? "Profile" : "Log in");
   label.href = "#";
   label.setAttribute("role", "button");
   label.addEventListener("click", function (e) {
@@ -2004,12 +2110,13 @@
     e.stopPropagation();
     var menu = document.getElementById("menuBtn");
     if (menu && menu.getAttribute("aria-expanded") === "true") menu.click();
-    show();
+    show("", true);
   });
   document.getElementById("pill").appendChild(label);
   window.dispatchEvent(new Event("resize"));
 
   if (state) show(ERRORS[state[1]]);
+  else if (onLogin()) show("", true);
 
   /* ---- Your own events ---- */
 

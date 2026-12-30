@@ -186,6 +186,9 @@ main h4.dig {
 html[data-theme="snow"] .brand {
   background-image: url(/assets/icons/embed-logo-snow.png);
 }
+html[data-theme="inmark"] .brand {
+  background-image: url(/assets/icons/embed-logo-inmark.png);
+}
 
 .side .tabs {
   display: flex;
@@ -5404,7 +5407,6 @@ body:has(#vBar:not([hidden])) .vside {
       </div>
       <form class="acc-bform" id="accForm" hidden>
         <input class="field" id="accName" type="text" maxlength="21" placeholder="@username" aria-label="Username" autocomplete="off" autocapitalize="none" spellcheck="false" required />
-        <input class="field" id="accPass" type="text" maxlength="200" placeholder="Password" aria-label="Password" autocomplete="off" spellcheck="false" required />
         <select class="field" id="accKind" aria-label="Account type">
           <option value="listener">Listener</option>
           <option value="artist">Artist</option>
@@ -8147,7 +8149,7 @@ body:has(#vBar:not([hidden])) .vside {
 
   // the logo is a data: URL inside the site's logo script, so dig it out of there
   function logoFor(base) {
-    var file = base === "snow" ? "/js/data/logo-snow.js" : "/js/data/logo.js";
+    var file = /^(snow|inmark)$/.test(base) ? "/js/data/logo-" + base + ".js" : "/js/data/logo.js";
     if (!LOGOS[file]) {
       LOGOS[file] = fetch(file)
         .then(function (res) {
@@ -9634,6 +9636,7 @@ body:has(#vBar:not([hidden])) .vside {
         [
           ["standard", "Standard"],
           ["snow", "Snow"],
+          ["inmark", "Inmark"],
         ].forEach(function (o) {
           var b = el("button", "te-opt");
           b.type = "button";
@@ -18294,6 +18297,16 @@ body:has(#vBar:not([hidden])) .vside {
   var accBadging = ""; // the account whose badge picker is open
   var accEditing = null; // the badge being edited: { id, form }
 
+  // default badges: shown on every profile, or on all of one account type
+  var ACC_AUTO = [
+    ["", "Give by hand"],
+    ["all", "Default: everyone"],
+    ["listener", "Default: listeners"],
+    ["artist", "Default: artists"],
+    ["label", "Default: labels"],
+    ["staff", "Default: staff"],
+  ];
+
   // for a new badge, or to edit one
   function accBadgeForm(badge, done) {
     var form = el("form", "acc-bform");
@@ -18311,6 +18324,15 @@ body:has(#vBar:not([hidden])) .vside {
     var text = field("text", "Badge", 24);
     var note = field("text", "Message", 160);
     var color = field("color", "Badge color");
+    var auto = el("select", "field");
+    auto.setAttribute("aria-label", "Who gets it");
+    ACC_AUTO.forEach(function (item) {
+      var option = el("option", "", item[1]);
+      option.value = item[0];
+      auto.appendChild(option);
+    });
+    auto.value = (badge && badge.auto) || "";
+    form.appendChild(auto);
     text.required = true;
     text.value = badge ? badge.text : "";
     note.value = badge ? badge.note : "";
@@ -18323,12 +18345,18 @@ body:has(#vBar:not([hidden])) .vside {
       save.disabled = true;
       accSend(
         "/badge/save",
-        { id: badge ? badge.id : "", text: text.value, note: note.value, color: color.value },
+        {
+          id: badge ? badge.id : "",
+          text: text.value,
+          note: note.value,
+          color: color.value,
+          auto: auto.value,
+        },
         badge ? "Badge saved." : "Badge created."
       ).then(function (data) {
         save.disabled = false;
         if (!data) return;
-        if (!badge) text.value = note.value = "";
+        if (!badge) text.value = note.value = auto.value = "";
         if (done) done();
       });
     });
@@ -18350,7 +18378,10 @@ body:has(#vBar:not([hidden])) .vside {
       open.appendChild(accEditing.form);
       return open;
     }
-    var row = accLine("", badge.note, [
+    var given = ACC_AUTO.filter(function (item) {
+      return badge.auto && item[0] === badge.auto;
+    })[0];
+    var row = accLine("", [given && given[1], badge.note].filter(Boolean).join(" \u00b7 "), [
       accButton("Edit", "", function () {
         var form = accBadgeForm(badge, close);
         function close() {
@@ -18490,21 +18521,13 @@ body:has(#vBar:not([hidden])) .vside {
         window.open("/user/" + user.name, "_blank", "noopener");
       })
     );
-    if (/Password/.test(user.logins)) {
-      tools.appendChild(
-        accButton("New password", "", function () {
-          if (!confirm("Give @" + user.name + " a new password? They get logged out.")) return;
-          var made = { name: user.name, password: accMakePass() };
-          accSend("/password", { id: user.id, password: made.password }, "Password changed.").then(
-            function (data) {
-              if (!data) return;
-              accFresh = made;
-              renderAccounts();
-            }
-          );
-        })
-      );
-    }
+    tools.appendChild(
+      accButton("New recovery code", "", function () {
+        if (!confirm("Give @" + user.name + " a new recovery code? The old one stops working and they get logged out."))
+          return;
+        accSend("/code", { id: user.id }, "New code made.").then(accShowFresh);
+      })
+    );
     if (user.pics) {
       tools.appendChild(
         accButton("Remove pictures", "", function () {
@@ -18581,18 +18604,13 @@ body:has(#vBar:not([hidden])) .vside {
 
   var accLinks = {}; // the links made since this page was opened; the server doesn't keep them
 
-  // a password that is easy to read out: 4 groups of 5, without look-alikes
-  function accMakePass() {
-    var set = "abcdefghjkmnpqrstuvwxyz23456789";
-    var out = "";
-    while (out.length < 20) {
-      var byte = crypto.getRandomValues(new Uint8Array(1))[0];
-      if (byte < 248) out += set[byte % 31];
-    }
-    return out.match(/.{5}/g).join("-");
-  }
+  var accFresh = null; // { name, code } just made, to copy the code once
 
-  var accFresh = null; // the account just made, to copy its password once
+  function accShowFresh(data) {
+    if (!data) return;
+    accFresh = data.fresh;
+    renderAccounts();
+  }
 
   function renderAsks() {
     var box = $("#accAsks");
@@ -18609,15 +18627,15 @@ body:has(#vBar:not([hidden])) .vside {
     if (accFresh) {
       var fresh = accFresh;
       box.appendChild(
-        accLine("@" + fresh.name, "Password: " + fresh.password, [
+        accLine("@" + fresh.name, "Recovery code: " + fresh.code, [
           accButton("Copy", " pri", function () {
             navigator.clipboard
               .writeText(
                 location.origin +
                   "/login\nUsername: " +
                   fresh.name +
-                  "\nPassword: " +
-                  fresh.password
+                  "\nRecovery code: " +
+                  fresh.code
               )
               .then(function () {
                 toast("Copied.");
@@ -18772,22 +18790,19 @@ body:has(#vBar:not([hidden])) .vside {
     this.setAttribute("aria-expanded", String(!form.hidden));
     if (form.hidden) return;
     $("#accName").value = "";
-    $("#accPass").value = accMakePass();
     $("#accName").focus();
   });
   $("#accForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var made = {
       name: $("#accName").value.trim().replace(/^@/, ""),
-      password: $("#accPass").value,
       kind: $("#accKind").value,
     };
     accSend("/create", made, "Account created.").then(function (data) {
       if (!data) return;
-      accFresh = made;
       $("#accForm").hidden = true;
       $("#accNew").setAttribute("aria-expanded", "false");
-      renderAccounts();
+      accShowFresh(data);
     });
   });
   $("#accBadgeBtn").addEventListener("click", function () {

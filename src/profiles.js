@@ -7,6 +7,7 @@
 //   /api/admin/profiles        GET lists what is stored, PUT saves
 import { logChange } from "./history.js";
 import { playlistTracks } from "./lookup.js";
+import { managerOf } from "./accounts.js";
 
 const KEY = "profiles.json";
 const MAX = 6000;
@@ -139,17 +140,22 @@ async function sha(text) {
    no-cache + ETag, so browsers always ask and see edited songs and pictures right away. */
 export async function servePublicProfile(request, env) {
   const name = (new URL(request.url).searchParams.get("name") || "").trim().slice(0, 120);
-  const profile = name ? (await loadProfiles(env))[lower(name)] : null;
-  const body = JSON.stringify(
-    profile
+  const [profiles, by] = await Promise.all([
+    loadProfiles(env),
+    name ? managerOf(env, name).catch(() => "") : "",
+  ]);
+  const profile = name ? profiles[lower(name)] : null;
+  const body = JSON.stringify({
+    ...(profile
       ? {
           sp: profile.sp || "",
           img: profile.img || "",
           pic: profile.pic || "",
           songs: profile.songs || [],
         }
-      : {}
-  );
+      : {}),
+    ...(by ? { by } : {}),
+  });
 
   const etag = '"' + (await sha(body)) + '"';
   const headers = { "content-type": "application/json", etag, "cache-control": "public, no-cache" };

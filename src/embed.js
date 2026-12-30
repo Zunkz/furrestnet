@@ -157,6 +157,8 @@ export async function addEmbed(res, request, env, event) {
       } catch (_) {}
     }
 
+    if (/^\/login\/?$/.test(url.pathname)) search.missing = true;
+
     // people's profiles stay out of search engines, but a shared link shows whose it is
     const profileLink = USER_PATH.exec(url.pathname);
     if (profileLink) {

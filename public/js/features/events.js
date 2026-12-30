@@ -2686,14 +2686,16 @@
   };
 
   // also used for the pictures on profiles (account.js), with a "spec" of their own
-  window.__crop = function (spec, img, done) {
-    cropper("own", img, null, done, spec);
+  // In a dialog, or right in "place". Gives back { use, stop }.
+  window.__crop = function (spec, img, done, place) {
+    return cropper("own", img, null, done, spec, place);
   };
 
-  function cropper(kind, img, last, done, own) {
+  function cropper(kind, img, last, done, own, ownPlace) {
     var spec = own || KINDS[kind];
-    var inline = kind === "banner";
-    var place = inline ? $("form").elements.banner.closest(".ev-l-banner") : document.body;
+    var inline = kind === "banner" || !!ownPlace;
+    var place =
+      ownPlace || (inline ? $("form").elements.banner.closest(".ev-l-banner") : document.body);
     var box = el(inline ? "div" : "dialog", "", place);
     var panel = box;
 
@@ -2836,7 +2838,7 @@
     var row = el("div", "", panel);
     row.className = "ev-actions";
     var cancel = el("button", "Cancel", row);
-    var use = el("button", own ? "Save" : "Crop", row);
+    var use = el("button", own && !inline ? "Save" : "Crop", row);
     use.type = cancel.type = "button";
     cancel.className = "qbtn qbtn-dark";
     use.className = "qbtn qbtn-lit";
@@ -2844,7 +2846,7 @@
     function finish(result) {
       window.removeEventListener("popstate", stop);
       if (inline) {
-        inForm = null;
+        if (!own) inForm = null;
         place.classList.remove("ev-cropping");
       } else {
         box.close();
@@ -2877,7 +2879,8 @@
     window.addEventListener("popstate", stop);
     draw();
     if (inline) {
-      inForm = { use: use.onclick, stop: stop };
+      var control = { use: use.onclick, stop: stop };
+      if (!own) inForm = control;
 
       box.onkeydown = function (e) {
         if (e.key === "Escape") {
@@ -2891,7 +2894,7 @@
       };
 
       canvas.focus({ preventScroll: true });
-      return;
+      return control;
     }
 
     box.addEventListener("cancel", function (e) {

@@ -26,6 +26,8 @@
   Cache-Control: public, max-age=31536000, immutable
 /js/data/logo-snow.js
   Cache-Control: public, max-age=31536000, immutable
+/js/data/logo-inmark.js
+  Cache-Control: public, max-age=31536000, immutable
 /js/data/cities.js
   Cache-Control: public, max-age=31536000, immutable
 /js/data/covers.js

@@ -80,7 +80,8 @@ window.TA = function (key, fallback, values) {
     parts.splice(-2);
   }
 
-  if (["home", "music", "rules"].indexOf(parts[parts.length - 1].toLowerCase()) > -1) parts.pop();
+  if (["home", "music", "rules", "login"].indexOf(parts[parts.length - 1].toLowerCase()) > -1)
+    parts.pop();
   var base = parts.join("/") + "/";
 
   try {
@@ -275,6 +276,7 @@ window.TA = function (key, fallback, values) {
       list.forEach(function (change) {
         var dialog = change.target;
         if (!dialog || dialog.tagName !== "DIALOG" || !dialog.classList.contains("mx-prof")) return;
+        if (dialog.classList.contains("acct")) return; // account.js takes care of its own
         if (dialog.open && !dialog._lyr) {
           var params = new URLSearchParams(location.search);
           var keep = new URLSearchParams();

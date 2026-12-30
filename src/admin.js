@@ -113,6 +113,14 @@ export const CATALOG = [
     max: 2 * MB,
   },
   {
+    path: "assets/icons/embed-logo-inmark.png",
+    group: "Icons",
+    label: "Link preview logo (Inmark theme)",
+    where: "Same as above, used while the Inmark theme is on.",
+    kinds: ["png"],
+    max: 2 * MB,
+  },
+  {
     path: "assets/icons/spotlight-avatar.webp",
     group: "Icons",
     label: "Spotlight avatar",

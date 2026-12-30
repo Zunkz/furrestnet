@@ -121,7 +121,8 @@ html[data-theme="snow"] {
   --tc-wm-fill: 244, 251, 255;
   --tc-wm-fill2: 244, 251, 255;
 }
-html[data-theme="wordmark"] {
+html[data-theme="wordmark"],
+html[data-theme="inmark"] {
   --tc-night: 39, 16, 66;
   --tc-c01: 65, 30, 110;
   --tc-edge: 183, 164, 240;

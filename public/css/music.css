@@ -5130,7 +5130,7 @@ button.mx-takedown {
 .usr-editing .usr-icon {
   border-style: dashed;
 }
-.usr-editing .usr-rest {
+.usr-editing .usr-part[inert] {
   opacity: 0.4;
 }
 .usr-at,
@@ -5630,10 +5630,6 @@ button.usr-badge:focus-visible {
   height: 100%;
   aspect-ratio: auto;
 }
-.usr-wall .usr-tile:first-child {
-  grid-column: span 2;
-  grid-row: span 2;
-}
 .usr-wall .usr-cap {
   position: absolute;
   right: 0;
@@ -5645,12 +5641,26 @@ button.usr-badge:focus-visible {
   background: rgba(var(--tc-night), 0.9);
   clip-path: polygon(0 7%, 100% 0, 100% 100%, 0 100%);
 }
-.usr-wall .usr-tile:first-child .usr-cap {
-  gap: 10px;
-  padding: 20px 20px 17px;
+/* moving them around in the editor */
+.usr-sort .usr-tile {
+  cursor: grab;
+  user-select: none;
 }
-.usr-wall .usr-tile:first-child strong {
-  font-size: clamp(24px, 3vw, 40px);
+.usr-sort .usr-held {
+  border-color: rgb(var(--tc-cyan));
+  cursor: grabbing;
+  opacity: 0.6;
+}
+.usr-grip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: rgba(var(--tc-night), 0.8);
+  touch-action: none;
 }
 .usr-stamps {
   display: flex;
@@ -5758,23 +5768,6 @@ button.usr-stamp:is(:hover, :focus-visible) {
   margin: 0;
   border: 3px solid rgba(var(--tc-edge), 0.6);
   transform: none;
-}
-.usr-bar {
-  margin-top: 14px;
-  padding: 10px 0 7px;
-  background: rgb(var(--tc-cyan));
-  color: rgb(var(--tc-night));
-  font:
-    400 28px/1 "Digitalt",
-    "Figtree",
-    sans-serif;
-  letter-spacing: 0.06em;
-  text-align: center;
-  text-transform: uppercase;
-  clip-path: polygon(0 6%, 100% 0, 99% 100%, 1% 95%);
-}
-.usr-bar-staff {
-  background: rgb(var(--tc-ice));
 }
 .usr-card .usr-badges {
   margin-top: 14px;
@@ -5988,6 +5981,47 @@ button.usr-stamp:is(:hover, :focus-visible) {
   grid-column: span 2;
 }
 
+/* ---- Cropping the banner in its place ---- */
+
+.usr-cropping .usr-cover {
+  position: relative;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: auto;
+  aspect-ratio: 4/1;
+  clip-path: none;
+  overflow: visible;
+}
+.usr-cropping .usr-cover::before,
+.usr-cropping .usr-cover::after,
+.usr-cropping .ev-crop-stage::after,
+.usr-cropping .usr-cover > :not(.ev-crop-in) {
+  display: none;
+}
+.usr-cropping .usr-cover {
+  cursor: default;
+}
+.usr-cropping.usr-page .usr-body {
+  padding-top: 26px;
+}
+.usr-cropping .usr-head .usr-icon {
+  margin-top: 0;
+}
+.usr-page .ev-crop-bar .qbtn {
+  width: auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  font:
+    400 17px "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
 /* ---- The editor's fields ---- */
 
 .usr-page :is(.usr-site, .usr-pin, .usr-rename) input {
@@ -6034,6 +6068,16 @@ button.usr-stamp:is(:hover, :focus-visible) {
   gap: 8px;
   max-width: 640px;
 }
+.usr-by {
+  margin-top: 6px;
+  color: rgb(var(--tc-cyan));
+  font:
+    400 18px/1.1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
 .usr-songs .usr-none {
   padding: 8px 0;
   text-align: left;
@@ -6053,6 +6097,28 @@ button.usr-stamp:is(:hover, :focus-visible) {
   min-height: 38px;
   padding: 0 14px;
   font-size: 15px;
+}
+
+.usr-lists h3 {
+  margin: 18px 0 6px;
+  color: rgb(var(--tc-soft));
+  font:
+    400 18px/1.1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  text-transform: uppercase;
+}
+.usr-lists h3:first-child {
+  margin-top: 0;
+}
+.usr-asking {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.usr-asking:first-child {
+  margin-top: 0;
 }
 
 /* ---- Settings ---- */
@@ -6246,14 +6312,6 @@ button.usr-stamp:is(:hover, :focus-visible) {
     align-content: start;
     padding: 12px;
   }
-  .usr-card .usr-icon {
-    grid-row: span 2;
-  }
-  .usr-card .usr-bar {
-    align-self: start;
-    margin: 0;
-    font-size: 24px;
-  }
   .usr-card .usr-badges {
     align-self: start;
     margin: 0;
@@ -6368,12 +6426,29 @@ button.usr-stamp:is(:hover, :focus-visible) {
   }
 }
 
-.acct-row + .acct-pass {
-  margin-top: 18px;
+/* Discord and Google in the login window */
+.acct-with {
+  display: flex;
+  justify-content: center;
+  gap: 26px;
+  margin-top: 20px;
+}
+.acct-with a {
+  display: grid;
+  transition: transform 0.18s ease;
+}
+.acct-with a:is(:hover, :focus-visible) {
+  transform: translateY(-3px) rotate(-3deg);
+}
+.acct-with img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
 }
 
 /* the heart, top right on an artist's card */
-.mx-fav {
+.mx-fav,
+.mx-who {
   position: absolute;
   top: 15px;
   right: 15px;
@@ -6392,15 +6467,18 @@ button.usr-stamp:is(:hover, :focus-visible) {
     border-color 0.2s,
     transform 0.2s;
 }
-.mx-fav[hidden] {
+.mx-fav[hidden],
+.mx-who[hidden] {
   display: none;
 }
-.mx-fav:is(:hover, :focus-visible) {
+.mx-fav:is(:hover, :focus-visible),
+.mx-who:is(:hover, :focus-visible) {
   border-color: rgb(var(--tc-hi));
   outline: none;
   transform: translateY(-2px);
 }
-.mx-fav svg {
+.mx-fav svg,
+.mx-who svg {
   width: 24px;
   height: 24px;
   fill: none;
@@ -6414,12 +6492,19 @@ button.usr-stamp:is(:hover, :focus-visible) {
 .mx-fav[aria-pressed="true"] svg {
   fill: currentColor;
 }
-.mx-fav:not([hidden]) ~ .mx-prof-top .mx-prof-namerow {
+/* the profile that manages the artist, left of the heart */
+.mx-fav:not([hidden]) + .mx-who {
+  right: 63px;
+}
+:is(.mx-fav, .mx-who):not([hidden]) ~ .mx-prof-top .mx-prof-namerow {
   box-sizing: border-box;
   max-width: calc(100% - 38px);
 }
+.mx-fav:not([hidden]) + .mx-who:not([hidden]) ~ .mx-prof-top .mx-prof-namerow {
+  max-width: calc(100% - 86px);
+}
 @media (max-width: 640px) {
-  .mx-fav:not([hidden]) ~ .mx-prof-top .mx-prof-namerow {
+  :is(.mx-fav, .mx-who):not([hidden]) ~ .mx-prof-top .mx-prof-namerow {
     margin-right: 42px;
   }
 }

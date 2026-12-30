@@ -769,6 +769,14 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z"/></svg>';
     prof.querySelector(".mx-prof-x").after(pHeart);
 
+    // to the profile that manages this artist
+    var pUser = document.createElement("a");
+    pUser.className = "mx-who";
+    pUser.hidden = true;
+    pUser.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 20.5c.8-4.4 4-6.3 8-6.3s7.2 1.9 8 6.3z"/></svg>';
+    pHeart.after(pUser);
+
     var pEvents = document.createElement("div");
     pEvents.className = "mx-prof-songs mx-evs";
     prof.querySelector(".mx-prof-songs").after(pEvents);
@@ -1656,9 +1664,10 @@
         })
         .then(
           function (data) {
-            if (data && !data.img && !data.pic && !(data.songs && data.songs.length)) data = null;
+            if (data && !data.img && !data.pic && !data.by && !(data.songs && data.songs.length))
+              data = null;
             if (data && data.sp && data.sp !== card._sp)
-              data = { sp: data.sp, img: "", pic: data.pic, songs: data.songs };
+              data = { sp: data.sp, img: "", pic: data.pic, songs: data.songs, by: data.by };
             profCache[key] = data;
             profAt[key] = Date.now();
             delete profWait[key];
@@ -1749,6 +1758,7 @@
       pName.textContent = artist._n;
       pHeart.dataset.for = artist._n;
       if (window.__heart) window.__heart(artist._n, pHeart);
+      pUser.hidden = true;
       pGen.innerHTML = "";
       artist._g.forEach(function (genre) {
         var tag = document.createElement("span");
@@ -1832,6 +1842,12 @@
 
       function fill(data) {
         var url = data && (data.pic || data.img);
+        if (data && data.by) {
+          pUser.href = "/user/" + data.by;
+          pUser.title = "@" + data.by;
+          pUser.setAttribute("aria-label", "Profile of @" + data.by);
+          pUser.hidden = false;
+        }
         profSongs(data);
         if (url) profPic(url, loadedPicture(url));
         else picBusy(false);

@@ -29,6 +29,7 @@ const PAGES = {
   "music/events/request": ["Request an event", "/music/events/"],
   rules: ["Community Rules", "/rules/"],
   privacy: ["Privacy", "/privacy/"],
+  login: ["Log in", "/login"],
 };
 
 export function pageInfo(pathname) {

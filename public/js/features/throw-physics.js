@@ -1005,7 +1005,10 @@
       }
     }
 
-    bodies.forEach(draw);
+    // forEach would pass its index on as "dry", and only the first one would be drawn
+    bodies.forEach(function (body) {
+      draw(body);
+    });
     if (window.__logoDraw) window.__logoDraw();
   }
 
