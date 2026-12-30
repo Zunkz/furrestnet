@@ -1,4 +1,4 @@
-// The Feed (/feed) and its posts (/profile/status/<number>): short posts, likes, replies, reposts. See src/feed.js.
+// The Feed (/feed) and its posts (/profile/<name>/status/<number>): short posts, likes, replies, reposts. See src/feed.js.
 // Uses the parts account.js shares in window.__account.
 (function () {
   var root = document.getElementById("feed");
@@ -16,12 +16,17 @@
   var AT = window.__artistTags;
   var P = window.__feedPoll;
   var G = window.__gifs;
+  var S = window.__sounds;
   var me = null; // { name, display, icon } once the server said so
 
   // the number of the post that is open
   function postNum() {
-    var match = /\/profile\/status\/([1-9]\d{7,11})\/?$/.exec(location.pathname);
+    var match = /\/profile\/(?:[\w-]+\/)?status\/([1-9]\d{7,11})\/?$/.exec(location.pathname);
     return match ? match[1] : "";
+  }
+
+  function pathOf(name, num) {
+    return "/profile/" + name + "/status/" + num;
   }
 
   function onNotes() {
@@ -141,7 +146,7 @@
   function quoteCard(quote, still) {
     if (quote.gone)
       return el("p", "fd-quote fd-gone", quote.hidden ? "Post hidden." : "This post was deleted.");
-    var path = "/profile/status/" + quote.num;
+    var path = pathOf(quote.by.name, quote.num);
     var card = el(still ? "div" : "a", "fd-quote");
     var head = el("span", "fd-qhead");
     head.appendChild(A.picture("fd-pic", quote.by.icon, A.cover(quote.by.name)));
@@ -169,6 +174,7 @@
     var has = post.song ? post.song.name + " \u00b7 " + post.song.artist : "";
     if (!has && post.artist) has = post.artist.name;
     if (!has && post.poll) has = "Poll";
+    if (!has && post.sound) has = post.sound.name;
     return {
       num: post.num,
       at: post.at,
@@ -183,7 +189,7 @@
   // an address of a post on this site in a text, or ""
   function ownLink(text) {
     var find =
-      /https?:\/\/([^\s\/]+)\/(?:profile\/status|user\/status|feed)\/[0-9a-z]{8,13}\b\/?/gi;
+      /https?:\/\/([^\s\/]+)\/(?:profile\/(?:[\w-]+\/)?status|user\/status|feed)\/[0-9a-z]{8,13}\b\/?/gi;
     var match;
     while ((match = find.exec(text)))
       if (/^(www\.)?furrest\.net$/i.test(match[1]) || match[1] === location.host) return match[0];
@@ -224,7 +230,7 @@
           "popstate",
           function () {
             if (post && onFeed() && !postNum() && feed && !home.hidden) feed.add(post);
-            else if (post) visit("/profile/status/" + post.num);
+            else if (post) visit(pathOf(post.by.name, post.num));
           },
           { once: true }
         );
@@ -530,7 +536,7 @@
     function add(files) {
       var wrong = "";
       [].forEach.call(files, function (file) {
-        if (PIC_TYPES.indexOf(file.type) < 0) wrong = "Use PNG, JPG, WebP or GIF.";
+        if (PIC_TYPES.indexOf(file.type) < 0) wrong = "Use a PNG, JPG, WebP, GIF or audio file.";
         else if (file.size > PIC_MAX) wrong = "Pictures can be 2 MB at most.";
         else if (list.length >= PICS) wrong = PICS + " pictures at most.";
         else show(file);
@@ -576,10 +582,14 @@
   }
 
   // picking, pasting and dropping pictures into a writer
+  function isAudio(file) {
+    return /^audio\//.test(file.type) || /\.(mp3|m4a|aac|ogg|opus|wav|flac)$/i.test(file.name);
+  }
+
   function takesPics(box, text, picker) {
     var input = el("input");
     input.type = "file";
-    input.accept = PIC_TYPES.join(",");
+    input.accept = PIC_TYPES.join(",") + ",audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac";
     input.multiple = true;
     input.hidden = true;
     input.addEventListener("change", function () {
@@ -640,7 +650,7 @@
 
   function postCard(post, opts) {
     opts = opts || {};
-    var path = "/profile/status/" + post.num;
+    var path = pathOf(post.by.name, post.num);
     var card = el("article", "fd-post" + (opts.big ? " fd-big" : ""));
     known[post.num] = post;
     var main = el("div", "fd-main");
@@ -677,20 +687,30 @@
 
     if (post.to && opts.under !== post.to.id) {
       var to = el("a", "fd-to", "Replying to @" + post.to.name);
-      to.href = "/profile/status/" + post.to.num;
+      to.href = pathOf(post.to.name, post.to.num);
       main.appendChild(to);
     }
-    if (post.text) main.appendChild(written(post.text, post.tags, post.artists));
+    // the player says it already, so its address is left out
+    var words = post.text;
+    if (post.link && post.link.song) {
+      var address = firstLink(words);
+      try {
+        if (new URL(address).href === post.link.url) words = words.replace(address, "").trim();
+      } catch (_) {}
+    }
+    if (words) main.appendChild(written(words, post.tags, post.artists));
     if (post.poll) {
       var poll = P.box(post, { stranger: stranger, tell: tell });
       main.appendChild(poll.node);
     }
     if (post.pics) main.appendChild(picGrid(post.pics));
     if (post.gif) main.appendChild(G.box(post.gif));
+    if (post.sound) main.appendChild(S.box(post.sound));
     if (post.song) main.appendChild(A.songBox(post.song));
     else if (post.artist) main.appendChild(A.artistCard(post.artist));
     if (post.event) main.appendChild(eventCard(post.event));
-    if (post.link) main.appendChild(linkCard(post.link));
+    if (post.link)
+      main.appendChild(post.link.song ? A.songBox(post.link.song) : linkCard(post.link));
     if (post.quote) main.appendChild(quoteCard(post.quote));
 
     var stats = el("p", "fd-stats");
@@ -792,7 +812,7 @@
         visit(path);
       });
     time.addEventListener("click", open(path));
-    if (to) to.addEventListener("click", open("/profile/status/" + post.to.num));
+    if (to) to.addEventListener("click", open(pathOf(post.to.name, post.to.num)));
     (drawn[post.id] = drawn[post.id] || []).push(self);
     return card;
   }
@@ -817,6 +837,8 @@
     var left = el("span", "fd-left");
     var send = A.button(to ? "Reply" : "Post", true, function () {});
     var added = null; // { artist, song? } or { event }
+    var file = null; // an audio file
+    var fileSpot = el("div", "fd-extra");
     var link = ""; // the address the preview below is for
     var quote = null; // the post in its frame, with a way to take it off
     var quoted = el("div", "fd-extra");
@@ -829,8 +851,13 @@
     });
     var pickPics = takesPics(box, text, {
       add: function (files) {
+        var rest = [].filter.call(files, function (one) {
+          if (!isAudio(one)) return true;
+          putFile(one);
+        });
+        if (!rest.length) return;
         if (gif) say(main, "One GIF or pictures, not both.");
-        else pics.add(files);
+        else pics.add(rest);
       },
     });
     var gif = null; // instead of pictures
@@ -850,11 +877,11 @@
       send.disabled =
         busy ||
         rest < 0 ||
-        (!text.value.trim() && !added && !quote && !gif && !pics.files().length);
+        (!text.value.trim() && !added && !quote && !gif && !file && !pics.files().length);
       if (added && added.poll && (!text.value.trim() || added.poll.answers.length < 2))
         send.disabled = true;
       if (start && start.full)
-        start.full(!!(text.value.trim() || added || gif || pics.files().length));
+        start.full(!!(text.value.trim() || added || gif || file || pics.files().length));
       if (gifPanel) gifPanel.btn.disabled = !!pics.files().length;
       bar.firstChild.disabled = !!gif;
       text.style.height = "auto";
@@ -941,7 +968,7 @@
           function (got) {
             if (!got.link || added || firstLink(text.value) !== now) return;
             link = now;
-            show(linkCard(got.link), function () {
+            show(got.link.song ? A.songBox(got.link.song) : linkCard(got.link), function () {
               refused[now] = true;
               link = "";
               extra.innerHTML = "";
@@ -952,41 +979,44 @@
       }, 700);
     }
 
+    // null takes it away
+    function putFile(one) {
+      if (one && one.size > S.max) return say(main, "Audio can be 2 MB at most.");
+      say(main, "");
+      file = one;
+      fileSpot.innerHTML = "";
+      if (one) {
+        var name = one.name
+          .replace(/\.[a-z0-9]{1,5}$/i, "")
+          .replace(/[\s_]+/g, " ")
+          .trim();
+        var url = URL.createObjectURL(one);
+        show(
+          S.box({ src: url, name: name.slice(0, 60) || "Audio" }),
+          function () {
+            URL.revokeObjectURL(url);
+            putFile(null);
+          },
+          fileSpot
+        );
+      }
+      room();
+    }
+
     function pickArtist() {
       extra.innerHTML = "";
       link = "";
       added = null;
       var pick = el("div", "fd-pick usr-pin");
-      var songs = el("div");
-      var last = "";
       var field = A.artistField(function (name) {
-        if (name === last) return;
-        last = name;
-        songs.innerHTML = "";
         added = name ? { artist: name } : null;
         room();
-        if (name)
-          songs.appendChild(
-            A.songList(name, function (song, label) {
-              added = { artist: song.artist, song: song.song };
-              show(tag("note", label), clear);
-              room();
-            })
-          );
       });
-      [field.input, field.list, songs].forEach(function (node) {
-        pick.appendChild(node);
-      });
+      pick.appendChild(field.input);
+      pick.appendChild(field.list);
       show(pick, clear);
       field.input.focus();
       room();
-    }
-
-    function tag(icon, label) {
-      var node = el("div", "usr-pinned");
-      node.appendChild(A.icon(icon));
-      node.appendChild(el("span", "", label));
-      return node;
     }
 
     function pickEvent() {
@@ -1200,12 +1230,13 @@
       if (to) body.to = to.id;
       var named = AT.used(text.value, artists);
       if (named.length) body.artists = named;
-      if (pics.files().length) {
+      if (pics.files().length || file) {
         var form = new FormData();
         form.append("data", JSON.stringify(body));
         pics.files().forEach(function (file) {
           form.append("pics", file);
         });
+        if (file) form.append("sound", file);
         body = form;
       }
       api("feed/post", body)
@@ -1215,6 +1246,7 @@
             artists = [];
             chosen = [];
             pics.clear();
+            putFile(null);
             clear();
             putQuote(null);
             if (gifPanel) {
@@ -1241,7 +1273,7 @@
     }
 
     [
-      ["Picture", pickPics, "picture"],
+      ["Media", pickPics, "picture"],
       ["Artist", pickArtist, "note"],
       ["Event", pickEvent, "date"],
       ["Poll", pickPoll, "poll"],
@@ -1259,7 +1291,7 @@
     var field = el("div", "fd-field");
     field.appendChild(text);
     field.appendChild(tags);
-    [field, pics.node, gifSpot, extra, quoted, bar].forEach(function (node) {
+    [field, pics.node, gifSpot, fileSpot, extra, quoted, bar].forEach(function (node) {
       main.appendChild(node);
     });
     if (gifPanel) main.appendChild(gifPanel.node);
@@ -1548,6 +1580,9 @@
     }
 
     function put(post) {
+      // another name in the address, like one from before it was changed
+      var path = pathOf(post.by.name, post.num);
+      if (location.pathname !== path) history.replaceState(history.state, "", path);
       big = postCard(post, { big: true });
       under.appendChild(big);
       if (me)

@@ -10,6 +10,7 @@ import { INVITES, SESSIONS, sweepSessions } from "./accounts.js";
 import { logChange } from "./history.js";
 import { namelessPoll, VOTED } from "./polls.js";
 import { sanitizeImage } from "./sanitize.js";
+import { soundType } from "./sounds.js";
 
 const MB = 1024 * 1024;
 const MAX_KEY = 200;
@@ -57,6 +58,7 @@ const FILES = [
     clean: true,
     animated: true,
   },
+  { is: /^accounts\/feed\/sounds\/[0-9a-z]{24}$/, sound: true, max: 2 * MB },
   { is: /^banners\/[0-9a-f]{20}\.jpg$/, kinds: ["jpg"], max: 2 * MB },
   { is: /^event-(banner|icon)s\/[0-9a-f-]{36}$/, kinds: PICTURE, max: 2 * MB, clean: true },
   {
@@ -200,7 +202,11 @@ export async function restoreFile(request, env, { assets, typeOf }) {
   if (!bytes.length) return json({ error: "Empty file." }, 400);
 
   // the type always comes from the content, never from the backup
-  const type = rule.json ? isData(bytes) && "application/json" : typeOf(bytes, rule.kinds);
+  const type = rule.json
+    ? isData(bytes) && "application/json"
+    : rule.sound
+      ? soundType(bytes)
+      : typeOf(bytes, rule.kinds);
   if (!type) return json({ error: "That file is damaged." }, 415);
 
   // unchanged for every picture that was cleaned when it came in

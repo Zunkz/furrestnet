@@ -1101,7 +1101,8 @@
   function songBox(song) {
     var box = el("div", "usr-song");
     var text = el("div", "usr-songt");
-    var by = artistLink("", song.artist);
+    // from a link in a post it can be anyone, only artists of the index have a card
+    var by = song.known === false ? el("span") : artistLink("", song.artist);
     var from = player(song);
     var play;
     by.textContent = song.artist;

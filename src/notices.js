@@ -224,10 +224,16 @@ async function draw(group, follows, read, tools) {
   }
   if (group.o) {
     const post = await tools.loadPost(group.o);
+    const author = post && (await read.person(post.by));
     return (
-      post && {
+      author && {
         ...note,
-        about: { num: post.num, text: post.text, has: post.gif ? "GIF" : added(post) },
+        about: {
+          name: author.name,
+          num: post.num,
+          text: post.text,
+          has: post.gif ? "GIF" : added(post),
+        },
       }
     );
   }
@@ -246,4 +252,6 @@ const added = (post) =>
           ? "Event"
           : post.poll
             ? "Poll"
-            : "";
+            : post.sound
+              ? "Audio"
+              : "";

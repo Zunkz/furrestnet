@@ -20022,12 +20022,13 @@ summary.acc-h:focus-visible,
         post.event && "Event " + post.event,
         post.link && post.link.url,
         post.poll && "Poll: " + post.poll.answers.join(" / "),
+        post.sound && "Audio: " + post.sound.name,
       ]
         .filter(Boolean)
         .join("\n");
       var buttons = [
         accButton("View", "", function () {
-          window.open("/profile/status/" + post.num, "_blank", "noopener");
+          window.open("/profile/" + post.by.name + "/status/" + post.num, "_blank", "noopener");
         }),
       ];
       if (post.reported)

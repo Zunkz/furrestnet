@@ -5,10 +5,11 @@
 //   GET  /api/feed/card?name=<username>                 the little card over a picture
 //   GET  /api/feed/fans?name=&list=followers|following&before=  the people behind the two numbers
 //   GET  /api/feed/search?q=&in=posts|people&before=  see search.js
-//   GET  /api/feed/pic?id=  a picture from a post
+//   GET  /api/feed/pic?id=  a picture from a post       GET /api/feed/sound?id=  see sounds.js
 //   GET  /api/feed/gifs?q=&page=    GIFs to pick from, see gifs.js
 //   POST /api/feed/post     { text, to?, artist?, song?, event?, link?, quote?, artists?, poll?, gif? },
-//                           or a form with that as "data" and up to four pictures as "pics"
+//                           or a form with that as "data" and up to four pictures as "pics",
+//                           one audio file as "sound"
 //   POST /api/feed/vote     { id, answer }, see polls.js
 //   POST /api/feed/like     { id, on }      POST /api/feed/repost { id, on }
 //   POST /api/feed/follow   { name, on }    POST /api/feed/delete { id }
@@ -17,7 +18,7 @@
 //
 // In R2, all under accounts/feed/ (left out of the Files tab):
 //   posts/<id>.json              the post itself, with who liked and reposted it
-//   nums/<number>.json           { p: <id> }, for the address /profile/status/<number>
+//   nums/<number>.json           { p: <id> }, for the address /profile/<name>/status/<number>
 //   all/<id>                     one empty file for each line of the Feed: a post or a repost,
 //                                with what is in it: "m" an artist or song, "e" an event
 //   by/<account>/<id>            the same for one person, their replies too
@@ -55,6 +56,7 @@ import { describeEvents } from "./events.js";
 import { sameSite } from "./forms.js";
 import { checkGif, findGifs, gifsOn, moves } from "./gifs.js";
 import { take, waitText } from "./guard.js";
+import { nameSong, withSong } from "./link-songs.js";
 import {
   forgetNotes,
   listNotes,
@@ -70,6 +72,7 @@ import { forgetVotes, pollKeys, pollOf, readPoll, startPoll, vote } from "./poll
 import { loadProfiles, songKey } from "./profiles.js";
 import { imageSize, isLight, sanitizeImage } from "./sanitize.js";
 import { addToSearch, dropFromSearch, search } from "./search.js";
+import { readSound, saveSound, serveSound, soundKey, soundOf } from "./sounds.js";
 
 const FEED = "accounts/feed/"; // under ACCOUNTS, which isn't ready yet when this file loads
 const POSTS = FEED + "posts/";
@@ -124,7 +127,7 @@ const removeAll = async (env, keys) => {
     await env.ASSET_STORE.delete(keys.slice(at, at + 1000));
 };
 
-/* ---- Addresses: /profile/status/<8 to 12 random digits> ---- */
+/* ---- Addresses: /profile/<name>/status/<8 to 12 random digits> ---- */
 
 const NUM = /^[1-9]\d{7,11}$/;
 
@@ -157,10 +160,12 @@ const idOf = async (env, ref) => {
   return at ? at.data.p : "";
 };
 
-/* Where /feed/<id>, the address posts had at first, leads now, or "" */
-export async function newAddress(env, id) {
-  const post = await loadPost(env, id);
-  return post ? "/profile/status/" + (await numOf(env, post)) : "";
+/* Where /feed/<id> and /profile/status/<number>, the addresses posts had before, lead now, or "" */
+export async function newAddress(env, ref) {
+  const post = await loadPost(env, await idOf(env, ref));
+  const user = post && (await loadUser(env, post.by));
+  if (!user || user.banned) return "";
+  return "/profile/" + user.name + "/status/" + (await numOf(env, post));
 }
 
 /* ---- On or off ---- */
@@ -284,7 +289,9 @@ async function reader(env, request, me, admin) {
             ? event.title
             : post.poll
               ? "Poll"
-              : "",
+              : post.sound
+                ? post.sound.name
+                : "",
       pic: post.gif
         ? post.gif.still
         : post.pics && post.pics.length
@@ -331,11 +338,12 @@ async function reader(env, request, me, admin) {
         post.event && events.published.some((event) => event.num === post.event)
           ? post.event
           : undefined,
-      link: post.link,
+      link: withSong(post.link, rows),
       poll: await pollOf(env, post, me),
       quote: post.quote ? await brief(post.quote.id) : undefined,
       quotes: post.quotes || 0,
       pics: post.pics && post.pics.map(picOf),
+      sound: soundOf(post.sound),
       gif: post.gif,
       likes: post.likes.length,
       reposts: Object.keys(post.reposts).length,
@@ -644,7 +652,9 @@ async function ownPost(env, request, raw) {
   const at = webAddress(raw) || (URL.canParse(String(raw)) && new URL(raw));
   if (!at || ![new URL(request.url).host, "furrest.net", "www.furrest.net"].includes(at.host))
     return "";
-  const match = /^\/(?:profile\/status|user\/status|feed)\/([0-9a-z]{8,13})\/?$/.exec(at.pathname);
+  const match = /^\/(?:profile\/(?:[\w-]+\/)?status|user\/status|feed)\/([0-9a-z]{8,13})\/?$/.exec(
+    at.pathname
+  );
   const id = match ? await idOf(env, match[1]) : "";
   return id && (await loadPost(env, id)) ? id : "";
 }
@@ -702,6 +712,8 @@ async function readLink(raw) {
       link.text = tidy(tags["og:description"] || tags.description, 200);
     } else if (res.body) await res.body.cancel();
   } catch (_) {}
+  const song = await nameSong(link.url, link.title ? link : null).catch(() => null);
+  if (song) Object.assign(link, { title: song.name, by: song.by, text: "" });
   return link.title ? link : null; // the address alone is in the text already
 }
 
@@ -709,7 +721,7 @@ async function readLink(raw) {
 
 const PICS_EACH = 4; // in one post
 const PIC_MAX = 2 * 1024 * 1024;
-const FORM_MAX = PICS_EACH * PIC_MAX + 50000;
+const FORM_MAX = (PICS_EACH + 1) * PIC_MAX + 50000; // and an audio file, 2 MB as well
 
 const picKey = (id) => PICS + id;
 // "moves": an animation
@@ -718,16 +730,17 @@ const picOf = ({ id, w, h, a }) => ({ src: "/api/feed/pic?id=" + id, w, h, moves
 const newPicId = () =>
   [...crypto.getRandomValues(new Uint8Array(24))].map((b) => (b % 36).toString(36)).join("");
 
-// { body, files } from a post that comes with pictures, or { error }
+// { body, files, sound } from a post that comes with files, or { error }
 async function readForm(request) {
   const size = Number(request.headers.get("content-length"));
   if (!size) return { error: json({ error: "Bad request." }, 400) };
-  if (size > FORM_MAX) return { error: json({ error: "Pictures can be 2 MB at most." }, 413) };
+  if (size > FORM_MAX) return { error: json({ error: "Files can be 2 MB at most." }, 413) };
   try {
     const form = await request.formData();
     const data = String(form.get("data") || "");
     const files = form.getAll("pics").filter((file) => typeof file !== "string");
-    return { body: data.length < 10000 ? JSON.parse(data) : null, files };
+    const sound = form.getAll("sound").filter((file) => typeof file !== "string")[0];
+    return { body: data.length < 10000 ? JSON.parse(data) : null, files, sound };
   } catch (_) {
     return { error: json({ error: "Bad request." }, 400) };
   }
@@ -795,7 +808,7 @@ function cleanText(raw) {
     .trim();
 }
 
-async function post(env, request, me, body, admin, files) {
+async function post(env, request, me, body, admin, files, file) {
   const text = cleanText(body.text);
   if ([...text].length > LETTERS)
     return json({ error: "Use " + LETTERS + " characters or fewer." }, 400);
@@ -839,7 +852,7 @@ async function post(env, request, me, body, admin, files) {
     made.gif = await checkGif(env, body.gif);
     if (!made.gif) return json({ error: "That GIF can't be used." }, 400);
   }
-  if (!text && !made.artist && !made.event && !made.quote && !made.gif && !files.length)
+  if (!text && !made.artist && !made.event && !made.quote && !made.gif && !files.length && !file)
     return json({ error: "Write something first." }, 400);
 
   const artists = await findArtists(env, request.url, text, body.artists, cleanText);
@@ -873,19 +886,37 @@ async function post(env, request, me, body, admin, files) {
     if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
   }
 
+  let sound = null;
+  if (file) {
+    const read = await readSound(file, newPicId(), cleanText);
+    if (read.error) return json({ error: read.error }, 400);
+    if (!admin) {
+      const tries = await take(env, request, "feed-sounds", { max: 10, minutes: 60 });
+      if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+    }
+    sound = read.sound;
+    made.sound = { id: sound.id, name: sound.name };
+  }
+
   made.num = await newNum(env, id);
   const notes = notesFor(
     made,
     (await heardBy(env, artists.keys)).filter((who) => !blocked.has(who))
   );
   if (made.poll) await startPoll(env, id);
-  if (pics.length) {
-    made.pics = pics.map(({ id, w, h, a }) => ({ id, w, h, ...(a ? { a: 1 } : {}) }));
+  if (pics.length || sound) {
+    if (pics.length)
+      made.pics = pics.map(({ id, w, h, a }) => ({ id, w, h, ...(a ? { a: 1 } : {}) }));
     try {
       await savePics(env, me, pics);
+      if (sound) await saveSound(env, me, sound);
       await write(env, postKey(id), made);
     } catch (err) {
-      await removeAll(env, [NUMS + made.num + ".json", ...pics.map((pic) => picKey(pic.id))]);
+      await removeAll(env, [
+        NUMS + made.num + ".json",
+        ...pics.map((pic) => picKey(pic.id)),
+        ...(sound ? [soundKey(sound.id)] : []),
+      ]);
       throw err;
     }
   } else await write(env, postKey(id), made);
@@ -964,6 +995,7 @@ const linesOf = (one) => [
   postKey(one.id),
   ...(one.num ? [NUMS + one.num + ".json"] : []),
   ...(one.pics || []).map((pic) => picKey(pic.id)),
+  ...(one.sound ? [soundKey(one.sound.id)] : []),
   ALL + one.id,
   BY + one.by + "/" + one.id,
   ...(one.root ? [threadKey(one.root, one.id)] : []),
@@ -1098,6 +1130,8 @@ export async function onFeed(request, env, isAdmin) {
   // while the Feed is closed only for the admin panel
   if (request.method === "GET" && action === "pic" && (!(await isOff(env)) || (await isAdmin())))
     return servePic(env, url.searchParams.get("id"));
+  if (request.method === "GET" && action === "sound" && (!(await isOff(env)) || (await isAdmin())))
+    return serveSound(request, env, url.searchParams.get("id"));
   const [me, admin, off] = await Promise.all([
     accountOf(request, env, isAdmin),
     isAdmin(),
@@ -1143,6 +1177,7 @@ export async function onFeed(request, env, isAdmin) {
   if (!me) return json({ error: "Please log in." }, 401);
   let body = null;
   let files = [];
+  let sound = null;
   const pictures = /^multipart\/form-data/i.test(request.headers.get("content-type") || "");
   if (!pictures && Number(request.headers.get("content-length") || 0) > 40000)
     return json({ error: "Bad request." }, 413);
@@ -1157,7 +1192,7 @@ export async function onFeed(request, env, isAdmin) {
   ) {
     const form = await readForm(request);
     if (form.error) return form.error;
-    ({ body, files } = form);
+    ({ body, files, sound } = form);
   } else {
     const raw = await request.text().catch(() => "");
     try {
@@ -1166,7 +1201,7 @@ export async function onFeed(request, env, isAdmin) {
   }
   if (!body || typeof body !== "object") return json({ error: "Bad request." }, 400);
 
-  if (action === "post") return post(env, request, me, body, admin, files);
+  if (action === "post") return post(env, request, me, body, admin, files, sound);
   if (!Object.hasOwn(LIMITS, action)) return json({ error: "Not found" }, 404);
   const tries = await take(env, request, "feed-" + action, { max: LIMITS[action], minutes: 60 });
   if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
@@ -1181,7 +1216,7 @@ export async function onFeed(request, env, isAdmin) {
   if (action === "preview") {
     const own = await ownPost(env, request, body.url);
     if (own) return json({ quote: await (await reader(env, request, me, admin)).brief(own) });
-    return json({ link: await readLink(body.url) });
+    return json({ link: withSong(await readLink(body.url), await liveRows(env, request.url)) });
   }
 
   const one = await loadPost(env, String(body.id || ""));
