@@ -33,6 +33,10 @@ window.TA = function (key, fallback, values) {
 
   // /artist/<name> and /profile/<name> open over the Artist Index
   if (parts.length > 2 && /^(artist|profile)$/i.test(parts[parts.length - 2])) {
+    // keeps the Artist Index out of sight until account.js has the profile
+    if (/^profile$/i.test(parts[parts.length - 2])) {
+      document.documentElement.classList.add("on-profile");
+    }
     parts.pop();
     parts.pop();
     onArtist = true;

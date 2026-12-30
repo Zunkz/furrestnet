@@ -1417,7 +1417,21 @@ window.FURREST_MOBILE_MQ =
   buildMask(logoSrc);
   show();
 
-  if (__route() === "music") {
+  if (/^\/profile\//.test(location.pathname) && __route() === "music") {
+    // a profile opens at its top, also after a refresh; Back keeps its place
+    var opened = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (!opened || opened.type !== "back_forward") {
+      try {
+        history.scrollRestoration = "manual";
+      } catch (_) {}
+      window.scrollTo({ top: 0, behavior: "instant" });
+      window.addEventListener("load", function () {
+        setTimeout(function () {
+          history.scrollRestoration = "auto";
+        }, 300);
+      });
+    }
+  } else if (__route() === "music") {
     var toIndex = function () {
       var music = document.getElementById("music");
       if (music && __route() === "music" && window.pageYOffset < 4) {

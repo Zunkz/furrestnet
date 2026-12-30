@@ -5059,6 +5059,7 @@ button.mx-takedown {
 /* ---- Profile pages (/user/<name>) ---- */
 
 .on-profile #radio,
+.on-profile #music > :not(.usr-page),
 #music.usr-on > :not(.usr-page) {
   display: none;
 }

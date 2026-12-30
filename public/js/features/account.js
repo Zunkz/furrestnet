@@ -2332,6 +2332,7 @@
   /* ---- The menu ---- */
 
   if (userName()) showUser(userName(), /[?&]settings\b/.test(location.search));
+  else document.documentElement.classList.remove("on-profile");
 
   // someone who can't log in: at most the error they came back with
   if (!offered) {

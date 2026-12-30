@@ -405,7 +405,8 @@
     } catch (_) {}
   }
 
-  autoScroll();
+  // a profile turns it back on itself (page-core.js)
+  if (!de.classList.contains("on-profile")) autoScroll();
   window.addEventListener("popstate", function () {
     setTimeout(autoScroll, 0);
   });
