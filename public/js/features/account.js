@@ -1067,7 +1067,7 @@
     return node;
   }
 
-  var LOUD = 15; // of 100
+  var LOUD = 4; // of 100
 
   // Turns a player down before it starts. Only YouTube and SoundCloud can be told; Spotify,
   // Apple Music, Tidal and Mixcloud have no way to do it.
