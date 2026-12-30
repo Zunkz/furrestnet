@@ -723,9 +723,16 @@ export async function approveSubmission(env, url, id, edited, ctx) {
   // a new artist goes to whoever asked for it, never to the owner of an older one with that name
   if (!item.update) {
     const name = edited && edited[0] ? edited[0] : item.row[0];
-    await setOwner(env, url, name, item.by && item.by.id).catch((err) => {
+    const by = item.by && item.by.id;
+    try {
+      const linked = await setOwner(env, url, name, by);
+      if (by && !linked) {
+        await setOwner(env, url, name, "");
+        result.unlinked = item.by.name || "the account";
+      }
+    } catch (err) {
       console.error("linking the artist failed: " + (err && err.message));
-    });
+    }
   }
 
   const removed = await mutateQueue(env, (items) => ({ items: items.filter((i) => i.id !== id) }));

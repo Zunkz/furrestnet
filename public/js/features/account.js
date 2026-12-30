@@ -45,7 +45,8 @@
       if (on) localStorage.setItem(HINT, "1");
       else localStorage.removeItem(HINT);
     } catch (_) {}
-    label.textContent = on ? "Profile" : "Log in";
+    label.textContent = on ? "Account" : "Log in";
+    dropMenu(false);
     window.dispatchEvent(new Event("resize")); // the menu's highlight moves with the width
   }
 
@@ -71,6 +72,7 @@
     if (!pop) return;
     var old = pop;
     pop = null;
+    state = null;
     old.close();
     old.remove();
   }
@@ -100,11 +102,11 @@
       box = pop = el("dialog", "mx-prof acct");
       box.setAttribute("aria-labelledby", "acctTitle");
       box.addEventListener("click", function (e) {
-        if (e.target === box) close();
+        if (e.target === box && !box.dataset.keep) close();
       });
       box.addEventListener("cancel", function (e) {
         e.preventDefault();
-        close();
+        if (!box.dataset.keep) close();
       });
       document.body.appendChild(box);
       box.showModal();
@@ -121,6 +123,7 @@
       }
     }
 
+    delete box.dataset.keep;
     box.innerHTML = '<div class="mx-prof-bg" aria-hidden="true"></div>';
     var x = el("button", "mx-prof-x", "\u00d7");
     x.type = "button";
@@ -145,7 +148,7 @@
     if (!line) {
       line = el("p", "acct-say");
       line.setAttribute("role", "alert");
-      box.appendChild(line);
+      box.querySelector(".acct-title").after(line);
     }
     line.textContent = text;
   }
@@ -197,11 +200,12 @@
         if (!confirm("Stop managing " + name + "?")) return;
         api("account/unlink", { artist: name }).then(again, failed);
       });
+      drop.classList.add("usr-x", "usr-red");
       drop.setAttribute("aria-label", "Stop managing " + name);
       row.appendChild(drop);
       list.appendChild(row);
     });
-    box.appendChild(el("h3", "", "Your artists"));
+    box.appendChild(el("h3", "", "Artist profiles"));
     box.appendChild(list);
   }
 
@@ -320,6 +324,7 @@
     row.appendChild(link);
     buttons.forEach(function (item) {
       var btn = button(item[0], false, item[1]);
+      if (item[0] === "\u00d7") btn.classList.add("usr-x", "usr-red");
       if (item[2]) btn.setAttribute("aria-label", item[2]);
       row.appendChild(btn);
     });
@@ -384,6 +389,8 @@
   // the code is only ever shown here
   function showCode(code, then) {
     var box = card("Recovery code");
+    box.dataset.keep = "1"; // only Done closes it
+    box.querySelector(".mx-prof-x").remove();
     var row = el("div", "acct-row");
     var copy = button("Copy", true, function () {
       navigator.clipboard.writeText(code).then(
@@ -504,6 +511,23 @@
       form.appendChild(node);
     });
     box.appendChild(form);
+    box.appendChild(
+      smallRow([
+        [
+          "Log in",
+          function () {
+            api("account/logout", {}).then(
+              function () {
+                showOut();
+              },
+              function (err) {
+                message(box, err.message);
+              }
+            );
+          },
+        ],
+      ])
+    );
     box.appendChild(privacyLink());
     name.focus();
 
@@ -601,13 +625,21 @@
 
   // signed in: everything stays where it was
   function arrived() {
+    var shown = page;
     hint(true);
     close();
     if (window.__markMine) window.__markMine();
-    if (page) reload();
+    var fav = document.querySelector(".mx-fav[data-for]");
+    if (fav && window.__heart) window.__heart(fav.dataset.for, fav);
+    if (!page) return;
+    if (!unsaved()) return void reload();
+    // the session had run out while editing: go on, unless it is another account now
+    api("account").then(function (me) {
+      if (page && page === shown && me.name !== page.dataset.name) reload();
+    });
   }
 
-  // the way in: the login card, or on to the profile when that isn't needed
+  // the way in: the login card, or on to the profile ("open" can be "settings") when that isn't needed
   function show(problem, open) {
     if (!pop && !hinted()) loginCard("Log in");
     api("account").then(
@@ -618,12 +650,17 @@
           hint(true);
           message(card(me.display), problem);
         } else if (open) {
+          if (!mayLeave()) return;
           hint(true);
-          if (page && page.dataset.name === me.name) {
+          var home = "/user/" + me.name;
+          // or Back would lead here again and again
+          if (onLogin()) location.replace(home);
+          else if (open === "settings") location.href = home + "?settings";
+          else if (page && page.dataset.name === me.name) {
             close();
             reload();
             window.scrollTo(0, 0);
-          } else location.href = "/user/" + me.name;
+          } else location.href = home;
         } else arrived();
       },
       function (err) {
@@ -1100,13 +1137,15 @@
           draft[kind] = "";
           show();
         });
+        remove.classList.add("usr-x", "usr-red");
         remove.setAttribute("aria-label", "Remove " + what);
         row.appendChild(remove);
       }
       box.appendChild(row);
       // the whole picture is the button too
       box.onclick = function (e) {
-        if (!cropping && !row.contains(e.target)) pick.click();
+        // the crop's own buttons are gone from the page by now
+        if (!cropping && !row.contains(e.target) && !e.target.closest(".ev-crop-in")) pick.click();
       };
     }
 
@@ -1115,6 +1154,7 @@
       var url = URL.createObjectURL(file);
       say("");
       img.onload = function () {
+        if (!box.isConnected) return URL.revokeObjectURL(url);
         // the banner is cropped right where it will be, the picture in a dialog
         var here = kind === "banner";
         var control = window.__crop(
@@ -1156,18 +1196,71 @@
     var line = el("p", "usr-say", text);
     line.setAttribute("role", "alert");
     page.querySelector(".usr-head").after(line);
+    var place = line.getBoundingClientRect();
+    if (place.top < 0 || place.bottom > window.innerHeight)
+      line.scrollIntoView({ block: "center" });
+  }
+
+  // on your own profile, Account is the lit button in the menu
+  function markMine(on) {
+    var root = document.documentElement;
+    if (root.classList.contains("on-own") === !!on) return;
+    root.classList.toggle("on-own", !!on);
+    window.dispatchEvent(new Event("resize"));
+  }
+
+  /* what isn't saved yet: in the editor, or in Settings */
+  var editing = null; // { draft, start }
+  var setting = null; // { order, hidden, color }
+
+  function unsaved() {
+    if (!page) return false;
+    if (setting || (editing && cropping)) return true;
+    return !!editing && JSON.stringify(editing.draft) !== editing.start;
+  }
+
+  // true when it's fine to go on
+  function mayLeave() {
+    if (!unsaved()) return true;
+    if (!confirm("Leave without saving?")) return false;
+    editing = setting = null;
+    return true;
+  }
+
+  window.addEventListener("beforeunload", function (e) {
+    if (unsaved()) e.preventDefault();
+  });
+  document.addEventListener(
+    "click",
+    function (e) {
+      var link = e.target.closest && e.target.closest("a[href]");
+      if (!link || link.target === "_blank" || link.getAttribute("href") === "#") return;
+      if (e.ctrlKey || e.metaKey || e.shiftKey || mayLeave()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true
+  );
+
+  // nothing can be pressed while something is being saved
+  function busy(on) {
+    if (!page) return;
+    page.classList.toggle("usr-saving", on);
+    page.inert = on;
   }
 
   // sends what changed, one after the other, and shows the profile again
   function saveProfile(user, draft) {
+    if (page.inert) return;
     if (cropping) cropping.use();
     var jobs = ["banner", "icon"]
       .filter(function (kind) {
         return draft[kind] !== undefined && (draft[kind] || user[kind] || user.waiting[kind]);
       })
       .map(function (kind) {
+        var data = draft[kind];
         return function () {
-          return api("account/picture", { kind: kind, data: draft[kind] }).then(function (now) {
+          return api("account/picture", { kind: kind, data: data }).then(function (now) {
             user.waiting[kind] = "";
             user[kind] = now.url;
             delete draft[kind];
@@ -1196,10 +1289,12 @@
     }
     say("");
     asked = null; // what was known about the account is old now
-    page.classList.add("usr-saving");
+    busy(true);
     jobs
       .reduce(function (before, job) {
-        return before.then(job);
+        return before.then(job).then(function () {
+          draft.partly = true; // Cancel has to ask for the profile again
+        });
       }, Promise.resolve())
       .then(
         function () {
@@ -1213,7 +1308,7 @@
         }
       )
       .then(function () {
-        if (page) page.classList.remove("usr-saving");
+        busy(false);
       });
   }
 
@@ -1364,6 +1459,7 @@
 
     artists: function (user, box, secret, shows) {
       var own = user.mine && user.kind !== "listener";
+      if (!user.mine && user.hidden.indexOf("artists") > -1) return;
       var empty = !user.artists.length && (user.kind === "artist" || user.kind === "label");
       if (!user.artists.length && !own && !(empty && !user.events.length)) return;
       var buttons = [];
@@ -1450,7 +1546,7 @@
       input.autocomplete = "off";
       input.autocapitalize = "none";
       input.spellcheck = false;
-      input.placeholder = "@name";
+      input.placeholder = "@name or link";
       input.value = had ? had.name : "";
       input.addEventListener("input", function () {
         draft.links = [].map
@@ -1562,6 +1658,7 @@
         draft.pin = null;
         choose();
       });
+      drop.classList.add("usr-x", "usr-red");
       drop.setAttribute("aria-label", "Remove pinned song");
       row.appendChild(change);
       row.appendChild(drop);
@@ -1602,13 +1699,14 @@
     if (draft) {
       var name = el("input", "usr-name");
       name.type = "text";
-      name.maxLength = 30;
       name.autocomplete = "off";
       name.spellcheck = false;
       name.value = draft.display;
       name.placeholder = user.name;
       name.setAttribute("aria-label", "Display name");
       name.addEventListener("input", function () {
+        var letters = Array.from(name.value); // an emoji counts as one
+        if (letters.length > 30) name.value = letters.slice(0, 30).join("");
         draft.display = name.value;
       });
       name.addEventListener("keydown", function (e) {
@@ -1672,6 +1770,11 @@
   function drawUser(user, draft) {
     var style = look(user);
     if (cropping) cropping.stop();
+    setting = null;
+    editing = draft ? { draft: draft, start: JSON.stringify(draft) } : null;
+    page.user = user;
+    markMine(user.mine);
+    page.inert = false;
     page.innerHTML = "";
     page.className = "wrap usr-page usr-" + style + (draft ? " usr-editing" : "");
     page.dataset.name = user.name;
@@ -1684,17 +1787,23 @@
     var rest = el("div", "usr-rest");
     var face = own("icon", user, draft);
 
-    if (draft) {
-      tools.appendChild(
+    function saving(row) {
+      row.appendChild(
         button("Save", true, function () {
           saveProfile(user, draft);
         })
       );
-      tools.appendChild(
+      row.appendChild(
         button("Cancel", false, function () {
-          drawUser(user);
+          if (draft.partly) reload();
+          else drawUser(user);
         })
       );
+      return row;
+    }
+
+    if (draft) {
+      saving(tools);
     } else if (user.mine) {
       tools.appendChild(
         button("Edit profile", true, function () {
@@ -1754,6 +1863,8 @@
       box.inert = !!draft && name !== "favorites";
       PARTS[name](user, box, secret, shows, draft);
     });
+    // phones: the page is long, so once more at the end
+    if (draft) body.appendChild(saving(el("div", "usr-last")));
   }
 
   /* ---- Settings ---- */
@@ -1778,30 +1889,47 @@
 
   function drawSettings(note) {
     var shown = page;
-    page.classList.add("usr-saving");
+    var kept = setting;
+    busy(true);
     load(page.dataset.name).then(
       function (user) {
         if (page !== shown) return;
         if (!user.mine) return drawUser(user);
-        settings(user);
+        settings(user, kept);
         if (note) say(note);
         else window.scrollTo(0, 0);
       },
       function (err) {
-        page.classList.remove("usr-saving");
+        busy(false);
         say(err.message);
       }
     );
   }
 
-  function settings(user) {
+  // "kept" is what was changed here before the page had to be drawn again
+  function settings(user, kept) {
     var order = user.order.filter(function (name) {
       if (name === "stamps") return user.hasStamps;
       return name !== "artists" || user.kind !== "listener";
     });
     var hidden = user.hidden.slice();
     var color = user.color;
+    if (kept) {
+      order.sort(function (a, b) {
+        return kept.order.indexOf(a) - kept.order.indexOf(b);
+      });
+      hidden = kept.hidden;
+      color = kept.color;
+    }
 
+    function changed() {
+      save.disabled = again.disabled = false;
+      setting = { order: order, hidden: hidden, color: color };
+    }
+
+    editing = setting = null;
+    markMine(true);
+    page.inert = false;
     page.innerHTML = "";
     page.className = "wrap usr-page usr-setting";
     page.dataset.name = user.name;
@@ -1811,14 +1939,21 @@
     var face = el("div", "usr-icon");
     var title = el("div", "usr-title");
     var tools = el("div", "usr-tools");
-    var save = button("Save", true, function () {
-      page.classList.add("usr-saving");
+    function send() {
+      busy(true);
       api("account/profile", {
         sections: { order: order, hidden: hidden },
         color: color,
       }).then(reload, failed);
-    });
-    save.disabled = true;
+    }
+    var save = button("Save", true, send);
+    // phones: once more below what it saves
+    var last = el("div", "usr-last");
+    var again = button("Save", true, send);
+    again.disabled = true;
+    last.appendChild(again);
+    if (kept) changed();
+    else save.disabled = true;
     face.appendChild(picture("usr-own", user.waiting.icon || user.icon, cover(user.name)));
     title.appendChild(el("h1", "", "Settings"));
     title.appendChild(el("span", "usr-at", "@" + user.name));
@@ -1834,7 +1969,7 @@
     body.appendChild(head);
 
     function failed(err) {
-      page.classList.remove("usr-saving");
+      busy(false);
       say(err.message);
     }
     function group(name, nodes) {
@@ -1863,7 +1998,7 @@
           btn.addEventListener("click", function () {
             order[at] = order[at + item[1]];
             order[at + item[1]] = name;
-            save.disabled = false;
+            changed();
             drawSections([name, item[0]]);
           });
           btn.dataset.move = name + " " + item[0];
@@ -1880,7 +2015,7 @@
               return one !== name;
             });
             if (secret) hidden.push(name);
-            save.disabled = false;
+            changed();
             [].forEach.call(who.children, function (other) {
               other.setAttribute("aria-pressed", String(other === btn));
             });
@@ -1909,7 +2044,7 @@
       btn.addEventListener("click", function () {
         color = name;
         setColor(name);
-        save.disabled = false;
+        changed();
         [].forEach.call(colors.children, function (other) {
           other.setAttribute("aria-pressed", String(other === btn));
         });
@@ -1943,7 +2078,7 @@
       if (change.disabled) return;
       var name = input.value;
       if (!confirm("Change to @" + name + "? You can change it again in 30 days.")) return;
-      page.classList.add("usr-saving");
+      busy(true);
       api("account/rename", { name: name }).then(function (now) {
         asked = null;
         page.dataset.name = now.name;
@@ -2002,6 +2137,7 @@
       if (!confirm("Delete your account? This can't be undone. Your artists stay listed.")) return;
       api("account/delete", {}).then(function () {
         hint(false);
+        setting = null;
         location.href = "/";
       }, failed);
     });
@@ -2012,7 +2148,7 @@
     var left = el("div");
     var right = el("div");
     left.appendChild(group("Sections", [list]));
-    left.appendChild(group("Color", [colors]));
+    left.appendChild(group("Color", [colors, last]));
     var lists = el("div", "usr-lists");
     accountLists(
       lists,
@@ -2087,6 +2223,8 @@
       document.documentElement.classList.remove("on-profile");
       window.__profileName = "";
       window.__mxHome = "";
+      editing = setting = null;
+      markMine(false);
     } else if (!page && name) showUser(name);
   }
   window.addEventListener("hashchange", follow);
@@ -2102,21 +2240,87 @@
     return;
   }
 
-  var label = el("a", "navlink nav-acct", hinted() ? "Profile" : "Log in");
+  var label = el("a", "navlink nav-acct", hinted() ? "Account" : "Log in");
+  var drop = el("div", "mx-menu acct-menu");
+  var pill = document.getElementById("pill");
   label.href = "#";
   label.setAttribute("role", "button");
+  drop.hidden = true;
+
+  function dropMenu(on) {
+    drop.hidden = !on;
+    if (hinted()) label.setAttribute("aria-expanded", String(on));
+    else label.removeAttribute("aria-expanded");
+  }
+
+  // the menu on phones
+  function closeMenu() {
+    var menu = document.getElementById("menuBtn");
+    if (menu && menu.getAttribute("aria-expanded") === "true") menu.click();
+  }
+
+  [
+    [
+      "Profile",
+      function () {
+        show("", true);
+      },
+    ],
+    [
+      "Settings",
+      function () {
+        show("", "settings");
+      },
+    ],
+    [
+      "Log out",
+      function () {
+        leave("account/logout", {}, function (err) {
+          message(card("Log out"), err.message);
+        });
+      },
+    ],
+  ].forEach(function (item) {
+    var link = el("a", "", item[0]);
+    link.href = "#";
+    link.setAttribute("role", "button");
+    link.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      dropMenu(false);
+      closeMenu();
+      item[1]();
+    });
+    drop.appendChild(link);
+  });
+
   label.addEventListener("click", function (e) {
     e.preventDefault();
     e.stopPropagation();
-    var menu = document.getElementById("menuBtn");
-    if (menu && menu.getAttribute("aria-expanded") === "true") menu.click();
+    if (hinted()) return dropMenu(drop.hidden);
+    closeMenu();
     show("", true);
   });
-  document.getElementById("pill").appendChild(label);
+  document.addEventListener("click", function () {
+    dropMenu(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || drop.hidden) return;
+    dropMenu(false);
+    label.focus();
+  });
+  dropMenu(false);
+  pill.appendChild(label);
+  pill.appendChild(drop);
   window.dispatchEvent(new Event("resize"));
 
   if (state) show(ERRORS[state[1]]);
   else if (onLogin()) show("", true);
+
+  // Forward to the login window
+  window.addEventListener("popstate", function () {
+    if (onLogin() && !pop) show("", true);
+  });
 
   /* ---- Your own events ---- */
 
@@ -2143,8 +2347,25 @@
 
   // draws an own profile again when a favorite changed while it is open
   function refresh(me) {
-    if (page && page.dataset.name === me.name && !/usr-(editing|setting)/.test(page.className))
-      reload();
+    var shown = page;
+    if (!shown || shown.dataset.name !== me.name || /usr-(editing|setting)/.test(shown.className))
+      return;
+    // only that part, so a song that plays goes on
+    load(me.name).then(
+      function (user) {
+        var box = shown.querySelector(".usr-part-favorites");
+        if (page !== shown || !box || editing || setting) return;
+        Object.assign(shown.user, user);
+        box.innerHTML = "";
+        PARTS.favorites(user, box, user.hidden.indexOf("favorites") > -1);
+        var side = shown.querySelector(".usr-side");
+        var old = side && side.querySelector(".usr-top");
+        var genres = side && topGenres(user.favorites);
+        if (old) old.remove();
+        if (genres) side.appendChild(genres);
+      },
+      function () {}
+    );
   }
 
   window.__heart = function (name, btn) {

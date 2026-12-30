@@ -57,6 +57,17 @@ const handle = {
       return Response.redirect(url.toString(), 301);
     }
 
+    // only the first part: names and invite codes keep their capitals
+    const first = /^\/(login|join|user|artist)(?=\/|$)/i.exec(url.pathname);
+    if (
+      (request.method === "GET" || request.method === "HEAD") &&
+      first &&
+      /[A-Z]/.test(first[0])
+    ) {
+      url.pathname = first[0].toLowerCase() + url.pathname.slice(first[0].length);
+      return Response.redirect(url.toString(), 301);
+    }
+
     // for search engines (sitemap.js)
     if (url.pathname === "/sitemap.xml") return serveSitemap(request, env);
     if (url.pathname === "/robots.txt") return serveRobots(request);
@@ -233,7 +244,13 @@ export default {
       if (/[?&]vedit=/.test(request.headers.get("referer") || ""))
         return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 
-      const VIEWS = { home: "/", radio: "/music", rules: "/rules", music: "/music/index" };
+      const VIEWS = {
+        home: "/",
+        radio: "/music",
+        rules: "/rules",
+        music: "/music/index",
+        events: "/music/events",
+      };
       const query = url.searchParams;
       const view = VIEWS[query.get("v")];
       let sameSite = false;

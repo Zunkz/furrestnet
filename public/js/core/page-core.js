@@ -128,9 +128,12 @@ window.FURREST_MOBILE_MQ =
   function moveBubble(page) {
     currentPage = page;
     var tab = page === "music" || page === "events" ? "radio" : page;
-    links.forEach(function (link) {
-      var on = link.dataset.v === tab;
+    var own = tab === "radio" && document.documentElement.classList.contains("on-own");
+    document.querySelectorAll(".navlink").forEach(function (link) {
+      var on = own ? link.classList.contains("nav-acct") : link.dataset.v === tab;
       link.classList.toggle("act", on);
+      if (own && on) link.setAttribute("aria-current", "page");
+      else if (own) link.removeAttribute("aria-current");
       if (on && !drag) {
         bubble.style.left = link.offsetLeft + "px";
         bubble.style.width = link.offsetWidth + "px";
@@ -1040,6 +1043,11 @@ window.FURREST_MOBILE_MQ =
     raf = requestAnimationFrame(step);
   }
 
+  // a request form lies over the page
+  function reqOpen() {
+    return !!window.__reqPopOpen && window.__reqPopOpen();
+  }
+
   function fly() {
     step.last = performance.now();
     raf = requestAnimationFrame(step);
@@ -1049,7 +1057,7 @@ window.FURREST_MOBILE_MQ =
     "pointerdown",
     function (e) {
       if (e.target && e.target.closest && e.target.closest("#pill, #menuBtn")) return;
-      if (document.querySelector("dialog[open]")) return;
+      if (document.querySelector("dialog[open]") || reqOpen()) return;
       if (window.__lowfx() || mobileLogo()) {
         if (e.button <= 0 && !held && hitLogo(e.clientX, e.clientY)) {
           var downX = e.clientX;
@@ -1361,7 +1369,7 @@ window.FURREST_MOBILE_MQ =
     "touchstart",
     function (e) {
       var touch = e.touches[0];
-      if (document.querySelector("dialog[open]")) return;
+      if (document.querySelector("dialog[open]") || reqOpen()) return;
       if (e.target && e.target.closest && e.target.closest("#pill, #menuBtn")) return;
       if (touch && e.touches.length === 1 && hitLogo(touch.clientX, touch.clientY)) {
         e.preventDefault();

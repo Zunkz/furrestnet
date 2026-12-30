@@ -1122,7 +1122,8 @@
       if (e.target === popup) close();
     });
     document.body.appendChild(popup);
-    if (window.__layer && !ask) {
+    if (window.__layer && ask) done = window.__layer(hide);
+    else if (window.__layer) {
       var paths = urls();
       done = window.__layer(hide, { base: paths.base, open: paths.open, adopt: adopt === true });
     }

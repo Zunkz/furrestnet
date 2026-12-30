@@ -429,6 +429,7 @@ async function leave(request, env, url, p, isAdmin) {
   await sweepSessions(env).catch(() => {});
   // the account that asked to add this login; without it, signing in never touches another one
   const asking = url.searchParams.has("add") ? await signedIn(request, env) : null;
+  if (!asking && url.searchParams.has("add")) return go("/login");
   const tries = await take(env, request, "signin", { max: 20, minutes: 15 });
   if (!tries.ok) return go(back + "?account=wait");
 
@@ -610,6 +611,42 @@ export async function setOwner(env, url, artist, id) {
       });
   }
   return linked;
+}
+
+/* An artist got another name: links, labels, favorites and pinned songs go along */
+export async function renameArtist(env, from, to) {
+  const [old, now] = [lower(from), lower(to)];
+  if (old === now) return;
+  await change(env, OWNERS, {}, (owners) => {
+    if (!owners[old]) return false;
+    if (!owners[now]) owners[now] = { ...owners[old], name: to };
+    delete owners[old];
+  });
+  await change(env, SHOWN, {}, (shown) => {
+    if (!shown[old]) return false;
+    shown[now] = { ...shown[old], ...shown[now] };
+    delete shown[old];
+  });
+  let cursor;
+  do {
+    const page = await env.ASSET_STORE.list({ prefix: USERS, cursor });
+    for (const obj of page.objects) {
+      const id = obj.key.slice(USERS.length, -5);
+      await change(env, favKey(id), { list: [] }, (data) => {
+        if (!data.list.some((one) => lower(one) === old)) return false;
+        const has = data.list.some((one) => lower(one) === now);
+        data.list = data.list
+          .filter((one) => !has || lower(one) !== old)
+          .map((one) => (lower(one) === old ? to : one));
+      });
+      const user = await loadUser(env, id);
+      if (user && user.pin && user.pin.artist === old)
+        await changeUser(env, user, (data) => {
+          if (data.pin && data.pin.artist === old) data.pin.artist = now;
+        });
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
 }
 
 // names of the artists that are still in the index
@@ -886,7 +923,8 @@ const dropBadge = (env, account) =>
 
 async function nameProblem(env, name) {
   if (!NAME.test(name)) return "Use 3 to 20 letters, numbers or _.";
-  if (RESERVED.test(name.replace(/_/g, "")) || (await blockChecker(env))(name))
+  const plain = name.replace(/_/g, "");
+  if (RESERVED.test(plain) || /furrest/i.test(plain) || (await blockChecker(env))(name))
     return "That name can't be used.";
   return "";
 }
@@ -1173,8 +1211,8 @@ export async function onAccount(request, env, isAdmin) {
 
   const bye = { "set-cookie": setCookie(request, "user", "", 0) };
   if (action === "logout") {
+    const user = body.all === true && (await signedIn(request, env));
     if (session) await env.ASSET_STORE.delete(session.key);
-    const user = body.all === true && session && (await loadUser(env, session.user));
     if (user) await changeUser(env, user, (data) => void data.epoch++);
     return json({ ok: true }, 200, bye);
   }
@@ -1258,22 +1296,30 @@ const SITES = {
   Instagram: "https://www.instagram.com/",
   FurAffinity: "https://www.furaffinity.net/user/",
   Twitch: "https://www.twitch.tv/",
-  YouTube: "https://www.youtube.com/@",
+  YouTube: "https://www.youtube.com/@", // or channel/UC...
   SoundCloud: "https://soundcloud.com/",
 };
 
-// the name out of what was typed or pasted: "@fox", "fox" or a link that ends in it
+const CHANNEL = /^channel\/UC[\w-]{10,40}$/;
+
+// the name out of what was typed or pasted: "@fox", "fox" or a link to a page of theirs
 function handleOf(site, raw) {
-  let text = String(raw || "").trim();
-  if (/^https?:\/\//i.test(text)) {
-    text =
-      text
-        .replace(/[?#].*$/, "")
-        .split("/")
-        .filter(Boolean)
-        .pop() || "";
+  let text = String(raw || "")
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/[?#].*$/, "");
+  const parts = text.split("/").filter(Boolean);
+  if (parts.length > 1 && parts[0].includes(".")) {
+    const host = parts.shift().toLowerCase();
+    const home = new URL(SITES[site]).hostname.replace(/^www\./, "");
+    const hosts = site === "Twitter" ? [home, "twitter.com"] : [home];
+    if (!hosts.some((one) => host === one || host.endsWith("." + one))) return "";
+    // what these sites put before the name
+    if (parts.length > 1 && /^(profile|user|c|s)$/i.test(parts[0])) parts.shift();
+    text = site === "YouTube" && parts[0] === "channel" ? parts.slice(0, 2).join("/") : parts[0];
   }
-  text = text.replace(/^@/, "");
+  if (site === "YouTube" && CHANNEL.test(text)) return text;
+  text = text.replace(/^[@~]/, "").replace(/\/$/, "");
   if (site === "Bluesky" && text && !text.includes(".")) text += ".bsky.social";
   return /^[\w.-]{2,60}$/.test(text) && /\w/.test(text) ? text : "";
 }
@@ -1281,7 +1327,12 @@ function handleOf(site, raw) {
 const linksOf = (user) =>
   (user.links || [])
     .filter((link) => SITES[link.site])
-    .map((link) => ({ site: link.site, url: SITES[link.site] + encodeURIComponent(link.name) }));
+    .map((link) => ({
+      site: link.site,
+      url: CHANNEL.test(link.name)
+        ? "https://www.youtube.com/" + link.name
+        : SITES[link.site] + encodeURIComponent(link.name),
+    }));
 
 const sectionsOf = (user) => {
   const { order = [], hidden = [] } = user.sections || {};
@@ -1389,13 +1440,19 @@ async function rename(request, env, user, body, isAdmin) {
   const mine = [user.name, ...(user.was || [])].map(lower).includes(lower(name));
   if (!mine && !(await claim(env, NAMES + lower(name), { id: user.id })))
     return json({ error: "That name is taken." }, 409);
-  await changeUser(env, user, (data) => {
+  const done = await changeUser(env, user, (data) => {
+    // another change got in first
+    if (!admin && (data.renamed || 0) + RENAME > Date.now()) return false;
     data.was = [...new Set([...(data.was || []), lower(data.name)])].filter(
       (old) => old !== lower(name)
     );
     data.name = name;
     data.renamed = Date.now();
-  });
+  }).catch(() => null);
+  if (!done) {
+    if (!mine) await env.ASSET_STORE.delete(NAMES + lower(name));
+    return json({ error: "Try again." }, 503);
+  }
   await renameOwner(env, user.id, name);
   return json({ ok: true, name });
 }
@@ -1484,6 +1541,10 @@ async function create(request, env, session, body, isAdmin) {
 
   const { p, id: number } = session.signup;
   const id = crypto.randomUUID();
+  // left over from an account that couldn't be saved
+  const had = await readJson(env, LOGINS + p + "-" + number);
+  if (had && !(await loadUser(env, had.data.id)))
+    await env.ASSET_STORE.delete(LOGINS + p + "-" + number);
   if (!(await claim(env, NAMES + lower(name), { id })))
     return json({ error: "That name is taken." }, 409);
   if (!(await claim(env, LOGINS + p + "-" + number, { id }))) {
@@ -1501,7 +1562,13 @@ async function create(request, env, session, body, isAdmin) {
   const user = { id, name, created: Date.now(), epoch: 1, logins: [{ p, id: number }] };
   user.kind = "listener"; // more than that is a request
   if (invite) user.invited = true;
-  await write(env, userKey(id), user, { customMetadata: listing(user) });
+  try {
+    await write(env, userKey(id), user, { customMetadata: listing(user) });
+  } catch (err) {
+    await env.ASSET_STORE.delete([NAMES + lower(name), LOGINS + p + "-" + number]);
+    if (invite) await change(env, invite, {}, (data) => void delete data.used);
+    throw err;
+  }
   if (KINDS.indexOf(body.kind) > 0) {
     await change(env, KIND_ASKS, {}, (asks) => {
       asks[id] = { kind: body.kind, at: Date.now() };
@@ -1527,7 +1594,7 @@ async function publicProfile(request, env, url, isAdmin) {
   const mine = !!found && !!viewer && viewer.id === found.data.id;
   if (!mine) {
     // enough for looking around, too few to try out every name
-    const tries = await take(env, request, "profile", { max: 100, minutes: 60 });
+    const tries = await take(env, request, "profile", { max: 300, minutes: 60 });
     if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
   }
   const user = found && (await loadUser(env, found.data.id));
@@ -1575,7 +1642,8 @@ async function publicProfile(request, env, url, isAdmin) {
     display: shownName(user),
     kind: kindOf(user.kind, own.length),
     order,
-    hidden: mine ? hidden : hidden.filter((section) => section === "events"),
+    // visitors only hear about these two, so the page doesn't say there is nothing
+    hidden: mine ? hidden : hidden.filter((one) => one === "events" || one === "artists"),
     color: user.color || COLORS[0],
     links: linksOf(user),
     song: see("song") ? pinned(user, rows, profiles) : null,
@@ -1682,7 +1750,7 @@ async function describe(env, url) {
       .filter((ask) => ask.v)
       .map((ask) => ({ ...ask, url: picUrl({ name: ask.user, [ask.kind]: ask.v }, ask.kind) })),
     kindAsks: users
-      .filter((user) => kindAsks[user.id])
+      .filter((user) => kindAsks[user.id] && !user.banned)
       .map((user) => ({ id: user.id, user: user.name, now: user.kind, ...kindAsks[user.id] }))
       .sort((a, b) => a.at - b.at),
     claims: Object.entries(claims)

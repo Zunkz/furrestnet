@@ -1307,6 +1307,8 @@
   function resetAll() {
     cancelAnimationFrame(raf);
     raf = 0;
+    // dropped by this, so onUp won't do it
+    if (drag) setTimeout(restoreLink.bind(null, drag.P.el), 500);
     drag = null;
     root.classList.remove("lg");
     bodies.length = 0;

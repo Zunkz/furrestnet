@@ -6902,6 +6902,7 @@ body:has(#vBar:not([hidden])) .vside {
   }
 
   var bnHave = {};
+  var bnLogo = ""; // fingerprint of the logo on them
   var bnList = [];
   var bnBusy = false;
   var bnStopNow = false;
@@ -6934,6 +6935,7 @@ body:has(#vBar:not([hidden])) .vside {
               BANNER_THEME.soft,
               BANNER_THEME.edge,
               BANNER_THEME.panel,
+              bnLogo,
             ].concat(entry.event ? ["banner-bg"] : [])
           )
         )
@@ -6944,8 +6946,19 @@ body:has(#vBar:not([hidden])) .vside {
   function bnRefresh() {
     if (bnBusy) return Promise.resolve();
 
-    return Promise.all([api("/api/admin/banners"), api("/api/admin/banner-data")])
+    return Promise.all([
+      api("/api/admin/banners"),
+      api("/api/admin/banner-data"),
+      fetch(BN_LOGO, { cache: "no-store" })
+        .then(function (res) {
+          return res.arrayBuffer();
+        })
+        .then(function (buf) {
+          return crypto.subtle.digest("SHA-256", buf);
+        }),
+    ])
       .then(function (got) {
+        bnLogo = bnHex(got[2]);
         bnHave = got[0].have || {};
 
         var events = (got[1].events || []).map(function (event) {
@@ -8703,6 +8716,7 @@ body:has(#vBar:not([hidden])) .vside {
     V = {
       id: isNew ? "" : theme.id,
       isNew: isNew,
+      from: isNew ? theme : null,
       builtin: !isNew && theme.builtin,
       label: orig.label,
       blurb: orig.blurb,
@@ -9635,6 +9649,7 @@ body:has(#vBar:not([hidden])) .vside {
 
         [
           ["standard", "Standard"],
+          ["wordmark", "Wordmark"],
           ["snow", "Snow"],
           ["inmark", "Inmark"],
         ].forEach(function (o) {
@@ -9876,7 +9891,7 @@ body:has(#vBar:not([hidden])) .vside {
     Object.keys(V.pend).forEach(function (slot) {
       URL.revokeObjectURL(V.pend[slot].url);
     });
-    vInit(V.isNew ? null : themeById(V.id), V.isNew && !!V.orig.label);
+    vInit(V.isNew ? V.from : themeById(V.id), V.isNew && !!V.from);
     vSel = null;
     vChanged();
     vSide();
@@ -10000,6 +10015,7 @@ body:has(#vBar:not([hidden])) .vside {
   var aBase = [];
   var aAdded = [];
   var aRemoved = {};
+  var aRenamed = []; // [old name, new name]: accounts linked to them go along
   var aOrig = "";
   var aEdit = null;
   var aShown = 60;
@@ -10032,6 +10048,7 @@ body:has(#vBar:not([hidden])) .vside {
           return r.slice();
         });
         aRemoved = {};
+        aRenamed = [];
         data.removed.forEach(function (n) {
           aRemoved[lc(n)] = n;
         });
@@ -11040,12 +11057,16 @@ body:has(#vBar:not([hidden])) .vside {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id: subId, row: row }),
       })
-        .then(function () {
-          return pfSave(snap, row[0], row[4] || "");
+        .then(function (data) {
+          var unlinked = (data && data.unlinked) || "";
+          return pfSave(snap, row[0], row[4] || "").then(function () {
+            return unlinked;
+          });
         })
-        .then(function () {
+        .then(function (unlinked) {
           toast(
-            aSubUpd ? "Links saved for " + row[0] + "." : row[0] + " is now in the Artist Index!"
+            (aSubUpd ? "Links saved for " + row[0] + "." : row[0] + " is now in the Artist Index!") +
+              (unlinked ? " Not linked to @" + unlinked + "." : "")
           );
           resetForm();
           return Promise.all([loadSubs(), loadArtists()]);
@@ -11063,6 +11084,14 @@ body:has(#vBar:not([hidden])) .vside {
         });
 
       return;
+    }
+
+    if (aEdit && lc(aEdit.row[0]) !== lc(row[0])) {
+      var moved = aRenamed.filter(function (move) {
+        return lc(move[1]) === lc(aEdit.row[0]);
+      })[0];
+      if (moved) moved[1] = row[0];
+      else aRenamed.push([aEdit.row[0], row[0]]);
     }
 
     if (!aEdit) {
@@ -11135,6 +11164,7 @@ body:has(#vBar:not([hidden])) .vside {
         removed: Object.keys(aRemoved).map(function (k) {
           return aRemoved[k];
         }),
+        renamed: aRenamed,
         summary: artistsDiffNow().summary || "Saved changes to the artist list",
         details: artistsDiffNow().lines,
       }),
@@ -18282,7 +18312,8 @@ body:has(#vBar:not([hidden])) .vside {
       function (err) {
         if (err.status === 401) show("login");
         else toast(err.message, true);
-        renderAccounts();
+        if (err.status === 404) loadAccounts();
+        else renderAccounts();
       }
     );
   }
@@ -18395,9 +18426,13 @@ body:has(#vBar:not([hidden])) .vside {
       }),
       accButton("Delete", " danger", function () {
         var count = accData.users.filter(function (user) {
-          return user.badges.some(function (had) {
-            return had.id === badge.id;
-          });
+          return (
+            badge.auto === "all" ||
+            badge.auto === user.kind ||
+            user.badges.some(function (had) {
+              return had.id === badge.id;
+            })
+          );
         }).length;
         var has = count === 1 ? "1 profile has it." : count + " profiles have it.";
         if (!confirm("Delete the badge " + badge.text + "? " + has)) return;
@@ -18471,7 +18506,7 @@ body:has(#vBar:not([hidden])) .vside {
       chip.title = "Unlink";
       chips.appendChild(chip);
     });
-    user.shows.forEach(function (artist) {
+    (user.kind === "label" ? user.shows : []).forEach(function (artist) {
       var chip = accButton("Shows " + artist + " \u00d7", "", function () {
         if (!confirm("Take " + artist + " off the page of " + user.name + "?")) return;
         accSend("/show", { id: user.id, artist: artist, on: false }, "Removed.");
@@ -18553,8 +18588,18 @@ body:has(#vBar:not([hidden])) .vside {
       tools.appendChild(
         accButton("Link artist", "", function () {
           var artist = prompt("Which artist should " + user.name + " manage?");
-          if (artist && artist.trim())
-            accSend("/link", { id: user.id, artist: artist.trim() }, "Linked.");
+          artist = (artist || "").trim();
+          if (!artist) return;
+          var owner = accData.users.filter(function (other) {
+            return (
+              other.id !== user.id &&
+              other.artists.some(function (name) {
+                return lc(name) === lc(artist);
+              })
+            );
+          })[0];
+          if (owner && !confirm("@" + owner.name + " manages " + artist + ". Move it?")) return;
+          accSend("/link", { id: user.id, artist: artist }, "Linked.");
         })
       );
     }
@@ -18610,6 +18655,7 @@ body:has(#vBar:not([hidden])) .vside {
     if (!data) return;
     accFresh = data.fresh;
     renderAccounts();
+    if (accFresh) $("#accAsks").firstChild.scrollIntoView({ block: "center" });
   }
 
   function renderAsks() {
@@ -18755,14 +18801,15 @@ body:has(#vBar:not([hidden])) .vside {
       : "Invite links need the Discord or Google keys in Cloudflare.";
 
     list.innerHTML = "";
-    accData.users
+    var found = accData.users
       .filter(function (user) {
         return !query || lc("@" + user.name + " " + user.kind + " " + user.display + " " + user.artists.join(" ")).indexOf(query) > -1;
-      })
-      .slice(0, 300)
-      .forEach(function (user) {
-        list.appendChild(accRow(user));
       });
+    found.slice(0, 300).forEach(function (user) {
+      list.appendChild(accRow(user));
+    });
+    if (found.length > 300)
+      list.appendChild(el("div", "meta", "300 of " + found.length + ". Search to find the rest."));
     if (!list.firstChild) list.appendChild(el("div", "meta", "No accounts."));
   }
 
@@ -19453,7 +19500,9 @@ body:has(#vBar:not([hidden])) .vside {
           toast(
             data && data.update
               ? "Links saved for " + artist[0] + "."
-              : artist[0] + " is now in the Artist Index!"
+              : artist[0] +
+                  " is now in the Artist Index!" +
+                  (data && data.unlinked ? " Not linked to @" + data.unlinked + "." : "")
           );
           return Promise.all([loadSubs(), loadArtists()]);
         })

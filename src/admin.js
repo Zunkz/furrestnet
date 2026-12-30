@@ -26,7 +26,7 @@ import {
   IMAGE_MAX as SPOT_MAX,
 } from "./spotlight.js";
 import { describeBlacklist, saveBlacklist } from "./blocklist.js";
-import { describeArtists, saveArtists, restoreArtists } from "./artists.js";
+import { describeArtists, saveArtists, restoreArtists, liveRows } from "./artists.js";
 import {
   whoFrom,
   cleanNote,
@@ -66,7 +66,7 @@ import { describeBanners, bannerData, putBanner, proxyPic } from "./banners.js";
 import { findPictures } from "./picfind.js";
 import { listFiles, serveFile, deleteFiles } from "./files.js";
 import { take, clear, waitText } from "./guard.js";
-import { adminAccounts } from "./accounts.js";
+import { adminAccounts, renameArtist } from "./accounts.js";
 import { listBackup, readBackupFile, checkBackup, restoreFile, finishRestore } from "./backup.js";
 
 const COOKIE = "furrest_admin";
@@ -714,6 +714,17 @@ export async function handleAdmin(request, env) {
     );
 
     if (result.error) return json({ error: result.error }, result.status || 400);
+    const moves = Array.isArray(body.renamed) ? body.renamed.slice(0, 200) : [];
+    if (moves.length) {
+      const now = await liveRows(env, url);
+      for (const move of moves) {
+        const [old, name] = Array.isArray(move) ? move.map((n) => String(n).trim()) : [];
+        if (!old || !name || now.has(old.toLowerCase()) || !now.has(name.toLowerCase())) continue;
+        await renameArtist(env, old, name).catch((err) => {
+          console.error("moving the links failed: " + (err && err.message));
+        });
+      }
+    }
     return json(await describeArtists(env, url));
   }
 

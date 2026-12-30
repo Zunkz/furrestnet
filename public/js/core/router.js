@@ -338,6 +338,7 @@ window.TA = function (key, fallback, values) {
       popUsed = false;
       return;
     }
+    if (window.__reopenArtist) window.__reopenArtist();
     window.dispatchEvent(new Event("hashchange"));
     countView(route());
   });
@@ -482,6 +483,8 @@ window.TA = function (key, fallback, values) {
       window.__gateTo &&
       route() === "radio" &&
       view === "music" &&
+      // on phones they are two screens, so Back has to work
+      !matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)").matches &&
       document.getElementById("music").classList.contains("on")
     ) {
       window.__gateTo("index");

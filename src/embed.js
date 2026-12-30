@@ -96,7 +96,10 @@ export async function addEmbed(res, request, env, event) {
     const url = new URL(request.url);
     const origin = url.origin;
 
-    const siteName = squash(unesc((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || ""));
+    // "Privacy | The Furrest": the site is the last part
+    const siteName = squash(unesc((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || ""))
+      .split(" | ")
+      .pop();
     const descTag = /<meta\s[^>]*name="description"[^>]*>/i.exec(html);
     const pageDesc = squash(
       unesc(((descTag && /content="([^"]*)"/i.exec(descTag[0])) || [])[1] || "")

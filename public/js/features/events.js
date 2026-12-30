@@ -819,7 +819,9 @@
     var date = el("time", "", header);
     date.className = "ev-date";
     date.dateTime = new Date(event.start).toISOString();
-    el("span", say(when, "en", { month: "short" }), date);
+    var year = when.getFullYear();
+    var far = year === new Date().getFullYear() ? "" : " \u2019" + String(year).slice(2);
+    el("span", say(when, "en", { month: "short" }) + far, date);
     el("strong", when.getDate(), date);
 
     var info = el("div", "", header);
@@ -2837,14 +2839,25 @@
 
     var row = el("div", "", panel);
     row.className = "ev-actions";
-    var cancel = el("button", "Cancel", row);
     var use = el("button", own && !inline ? "Save" : "Crop", row);
+    var cancel = el("button", "Cancel", row);
     use.type = cancel.type = "button";
     cancel.className = "qbtn qbtn-dark";
     use.className = "qbtn qbtn-lit";
 
+    // Back closes the dialog on a profile, not the page
+    var left =
+      own && !inline && window.__layer
+        ? window.__layer(function () {
+            left = null;
+            stop();
+          })
+        : null;
+
     function finish(result) {
       window.removeEventListener("popstate", stop);
+      if (left) left();
+      left = null;
       if (inline) {
         if (!own) inForm = null;
         place.classList.remove("ev-cropping");

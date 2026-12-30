@@ -777,6 +777,16 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M4 20.5c.8-4.4 4-6.3 8-6.3s7.2 1.9 8 6.3z"/></svg>';
     pHeart.after(pUser);
 
+    // phones: Copy link stands with these two, left of the heart
+    var pCopy = prof.querySelector(".mx-prof-share");
+    var narrow = matchMedia("(max-width: 640px)");
+    function placeCopy() {
+      if (narrow.matches) pUser.after(pCopy);
+      else prof.querySelector("h2").after(pCopy);
+    }
+    placeCopy();
+    narrow.addEventListener("change", placeCopy);
+
     var pEvents = document.createElement("div");
     pEvents.className = "mx-prof-songs mx-evs";
     prof.querySelector(".mx-prof-songs").after(pEvents);
@@ -2474,10 +2484,19 @@
         panelDone = window.__layer(function () {
           panelDone = null;
           openPanel(false);
+          setTimeout(syncUrl, 0);
         });
       } else if (!open && panelDone) {
         var finish = panelDone;
         panelDone = null;
+        // the step back brings the address from before the filters
+        addEventListener(
+          "popstate",
+          function () {
+            setTimeout(syncUrl, 0);
+          },
+          { once: true }
+        );
         finish();
       }
       panel.hidden = !open;
@@ -2925,6 +2944,18 @@
         });
       }
     });
+    // Forward to an artist's card that was closed; router.js calls this before the address changes
+    window.__reopenArtist = function () {
+      var match = /(?:^|\/)artist\/([^\/]+)\/?$/i.exec(location.pathname);
+      if (!match) return;
+      var name = match[1];
+      try {
+        name = decodeURIComponent(name);
+      } catch (_) {}
+      setTimeout(function () {
+        if (!document.querySelector("dialog[open]")) openProfile(findCard(name)[0]);
+      }, 0);
+    };
     addEventListener("hashchange", function () {
       if (onMusic()) syncUrl();
       else if (otherParamsChanged()) writeUrl("");

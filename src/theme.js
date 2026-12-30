@@ -477,14 +477,17 @@ export async function editTheme(env, body, ctx) {
   const label = oneLine(body.label, 30);
   if (!label) return { error: "Give the theme a name.", status: 400 };
 
-  const taken = Object.keys(BUILTIN)
-    .concat(Object.keys(themes))
-    .some(
-      (name) =>
-        name !== id &&
-        exists(themes, name) &&
-        resolve(themes, name).label.toLowerCase() === label.toLowerCase()
-    );
+  const kept = id && resolve(themes, id).label.toLowerCase() === label.toLowerCase();
+  const taken =
+    !kept &&
+    Object.keys(BUILTIN)
+      .concat(Object.keys(themes))
+      .some(
+        (name) =>
+          name !== id &&
+          exists(themes, name) &&
+          resolve(themes, name).label.toLowerCase() === label.toLowerCase()
+      );
 
   if (taken) return { error: "Another theme already has that name.", status: 400 };
 
