@@ -1198,6 +1198,7 @@
     }
 
     function load(file) {
+      if (file.size > 2 * 1024 * 1024) return say("Pictures can be 2 MB at most.");
       var img = new Image();
       var url = URL.createObjectURL(file);
       say("");
