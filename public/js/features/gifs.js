@@ -10,6 +10,26 @@
     return (window.__lowfx && window.__lowfx()) || reduced.matches;
   }
 
+  /* ---- Leaving the page ---- */
+
+  // What is still loading then is cut off. If the browser shows the page again as it was (Back),
+  // it isn't a GIF that can't be played: it starts over.
+  var leaving = false;
+  var boxes = [];
+  window.addEventListener("pagehide", function () {
+    leaving = true;
+  });
+  window.addEventListener("pageshow", function (e) {
+    leaving = false;
+    if (!e.persisted) return;
+    boxes = boxes.filter(function (one) {
+      return one.btn.isConnected;
+    });
+    boxes.forEach(function (one) {
+      one.again();
+    });
+  });
+
   /* ---- In a post ---- */
 
   // the first frame of a picture from this site, or ""
@@ -68,6 +88,8 @@
     var stuck = 0; // rounds that broke off right away
     var timer = 0;
     var guard = 0;
+    var ending = 0;
+    var turn = 0; // of the decoder that counts
     var busy = false;
     var on = false;
     var self = { node: node };
@@ -91,6 +113,7 @@
     // Every round gets a new decoder: Firefox can't go back to the first picture with the old one
     function round() {
       var made;
+      var mine = ++turn;
       clearTimeout(guard);
       if (decoder) decoder.close();
       decoder = null;
@@ -101,11 +124,16 @@
       } catch (_) {
         return stop();
       }
-      Promise.all([made.completed, made.tracks.ready]).then(function () {
-        decoder = made;
-        if (count() < 2) return stop(); // the browser may still know better
-        next();
-      }, stop);
+      Promise.all([made.completed, made.tracks.ready])
+        .then(function () {
+          if (mine !== turn) return made.close();
+          decoder = made;
+          if (count() < 2) return stop(); // the browser may still know better
+          next();
+        })
+        .catch(function () {
+          if (mine === turn) stop();
+        });
     }
 
     function next() {
@@ -130,20 +158,23 @@
 
       busy = true;
       guard = setTimeout(over, 3000);
-      mine.decode({ frameIndex: at }).then(function (got) {
-        var wait = (got.image.duration || 0) / 1000;
-        if (mine !== decoder) return got.image.close();
-        clearTimeout(guard);
-        busy = false;
-        if (on || !node.dataset.drawn) {
-          draw(got.image);
-          at++;
-          due = Math.max(due, performance.now() - 50) + (wait > 10 ? wait : 100); // as browsers do
-        }
-        got.image.close();
-        if (at >= count()) round();
-        else if (on) next();
-      }, over);
+      mine
+        .decode({ frameIndex: at })
+        .then(function (got) {
+          var wait = (got.image.duration || 0) / 1000;
+          if (mine !== decoder) return got.image.close();
+          clearTimeout(guard);
+          busy = false;
+          if (on || !node.dataset.drawn) {
+            draw(got.image);
+            at++;
+            due = Math.max(due, performance.now() - 50) + (wait > 10 ? wait : 100); // as browsers do
+          }
+          got.image.close();
+          if (at >= count()) round();
+          else if (on) next();
+        })
+        .catch(over);
     }
 
     function stop() {
@@ -152,13 +183,26 @@
       if (decoder) decoder.close();
       decoder = null;
       busy = false;
-      failed();
+      turn++;
+      // not when the page is being left, which can come a moment later
+      ending = setTimeout(function () {
+        if (!leaving) failed();
+      }, 250);
     }
+
+    self.again = function () {
+      clearTimeout(ending);
+      clearTimeout(timer);
+      stuck = 0;
+      if (file) round();
+      else asked = false;
+    };
 
     self.load = function () {
       if (asked) return;
       asked = true;
       if (!window.ImageDecoder) return stop();
+      var mine = ++turn;
       fetch(src, { referrerPolicy: "no-referrer" })
         .then(function (res) {
           var type = (res.headers.get("content-type") || "").split(";")[0];
@@ -166,11 +210,14 @@
           return Promise.all([res.arrayBuffer(), type, window.ImageDecoder.isTypeSupported(type)]);
         })
         .then(function (got) {
+          if (mine !== turn) return;
           if (!got[2]) throw 0;
           file = { data: got[0], type: got[1] };
           round();
         })
-        .catch(stop);
+        .catch(function () {
+          if (mine === turn) stop();
+        });
     };
 
     self.run = function (now) {
@@ -194,6 +241,7 @@
     var still = gif.still || "";
     var plays = !calm();
     var seen = false;
+    var misses = 0;
     var old = false; // without the player: the picture itself moves, and stops on its first frame
     var film = player(
       moving,
@@ -225,6 +273,24 @@
       var src = old && (plays || !still) ? moving : still;
       if (src && img.getAttribute("src") !== src) img.src = src;
     }
+
+    img.addEventListener("error", function () {
+      if (leaving || ++misses > 2) return;
+      setTimeout(function () {
+        img.removeAttribute("src");
+        paint();
+      }, 800);
+    });
+    boxes.push({
+      btn: btn,
+      again: function () {
+        old = false;
+        misses = 0;
+        img.removeAttribute("src");
+        film.again();
+        paint();
+      },
+    });
 
     btn.type = "button";
     btn.style.aspectRatio = shape;

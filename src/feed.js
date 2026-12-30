@@ -680,7 +680,10 @@ export async function postPreview(env, num, request, full) {
   const user = post && (await loadUser(env, post.by));
   if (!user || user.banned) return null;
   const read = full && (await reader(env, request, null, false));
-  const clip = full && post.sound ? await clipOf(env, post.sound).catch(() => "") : "";
+  const clip =
+    full && post.sound
+      ? await clipOf(env, post.sound, new URL(request.url).origin).catch(() => "")
+      : "";
   return {
     clip,
     user,

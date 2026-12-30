@@ -11,13 +11,14 @@ export const CLIP_W = 640;
 export const CLIP_H = 144; // a strip, so it looks like a player
 const TICKS = 1000; // of the whole file and the picture, a second
 const RATE = 5; // frames a second
+const KEEP = 3600; // seconds
 const LOOK = 2; // counts up when the files change: apps keep the ones they know
 
 /* Its address for the audio of a post, "" when it can't be made */
-export async function clipOf(env, sound) {
-  const file = await fileOf(env, sound.id);
-  return file ? "/api/feed/clip/" + sound.id + "-" + LOOK + ".mp4" : "";
+export async function clipOf(env, sound, origin) {
+  return (await fileOf(env, sound.id, origin)) ? addressOf(sound.id) : "";
 }
+const addressOf = (id) => "/api/feed/clip/" + id + "-" + LOOK + ".mp4";
 export const canClip = (type) => /^audio\/(mpeg|aac|mp4)$/.test(type);
 
 /* ---- Boxes ---- */
@@ -383,7 +384,26 @@ export function clip(bytes, type) {
   return canClip(type) ? fromFrames(bytes, type) : null;
 }
 
-async function fileOf(env, id) {
+// Made once and kept by Cloudflare for an hour: an app asks for it in parts, several times
+async function fileOf(env, id, origin) {
+  const kept = typeof caches === "undefined" ? null : caches.default;
+  const key = origin + addressOf(id);
+  const had = kept && (await kept.match(key).catch(() => null));
+  if (had) return new Uint8Array(await had.arrayBuffer());
+  const file = await make(env, id);
+  if (file && kept)
+    await kept
+      .put(
+        key,
+        new Response(file, {
+          headers: { "content-type": "video/mp4", "cache-control": "public, max-age=" + KEEP },
+        })
+      )
+      .catch(() => {});
+  return file;
+}
+
+async function make(env, id) {
   const obj = await env.ASSET_STORE.get(soundKey(id));
   const user = obj && (await loadUser(env, (obj.customMetadata || {}).b || ""));
   if (!user || user.banned || obj.size > SOUND_MAX) return null;
@@ -395,13 +415,13 @@ async function fileOf(env, id) {
 }
 
 export async function serveClip(request, env, id) {
-  const file = await fileOf(env, id);
+  const file = await fileOf(env, id, new URL(request.url).origin);
   if (!file)
     return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   const headers = {
     "content-type": "video/mp4",
     "accept-ranges": "bytes",
-    "cache-control": "public, max-age=86400",
+    "cache-control": "public, max-age=" + KEEP,
     "x-content-type-options": "nosniff",
     "x-robots-tag": "noindex",
   };
