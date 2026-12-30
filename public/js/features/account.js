@@ -133,6 +133,15 @@
       box.showModal();
       if (window.__layer && !stays) {
         if (login) from = onLogin() ? "/" : location.pathname;
+        // the server's title was the login window's
+        if (login && onLogin())
+          window.addEventListener(
+            "popstate",
+            function () {
+              if (window.__pageTitle && !onLogin()) window.__pageTitle("");
+            },
+            { once: true }
+          );
         done = window.__layer(
           function () {
             done = null;

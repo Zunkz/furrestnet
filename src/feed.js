@@ -15,6 +15,7 @@
 //   POST /api/feed/like     { id, on }      POST /api/feed/repost { id, on }
 //   POST /api/feed/follow   { name, on }    POST /api/feed/delete { id }
 //   POST /api/feed/pin      { id, on }      POST /api/feed/warn   { id, on, text? }
+//   POST /api/feed/top      { id, on }  on top of everyone's Feed until they saw it (admin only)
 //   POST /api/feed/report   { id }          POST /api/feed/preview { url }   a page, or a post here
 //   POST /api/feed/people   { name }        who a name that is being typed after @ could be
 //
@@ -29,6 +30,7 @@
 //   fans/<account>/<account>     who follows them
 //   pics/<id>                    the pictures in posts; metadata: { b: <account> }
 //   pins/<account>.json          { p: <id> }, the post on top of their profile
+//   top.json                     { p: <id>, at }, the post on top of everyone's Feed
 //   reports.json                 { "<post>": { at, by: [accounts], kept } }
 //   settings.json                { off }
 //   notes/, seen/                notifications, see notices.js
@@ -333,6 +335,9 @@ async function reader(env, request, me, admin) {
     };
   }
 
+  // only the admin sees which one it is
+  const first = admin ? await topOf(env) : null;
+
   // null when it can't be shown: deleted, by someone who was banned, or blocked
   async function show(post) {
     if (post && sides.blocked.has(post.by)) return null;
@@ -370,6 +375,7 @@ async function reader(env, request, me, admin) {
       gif: post.gif,
       warn: post.warn,
       pinned: await isPinned(post),
+      first: admin ? first.p === post.id : undefined,
       followed: await follow(post.by),
       likes: post.likes.length,
       reposts: Object.keys(post.reposts).length,
@@ -468,6 +474,19 @@ async function pin(env, me, body, one) {
   if (on) await write(env, PINS + me.id + ".json", { p: one.id });
   else if ((await pinOf(env, me.id)) === one.id)
     await env.ASSET_STORE.delete(PINS + me.id + ".json");
+  return json({ ok: true, on });
+}
+
+// the one on top of everyone's Feed; "at" is new each time, so it is shown again
+const TOP = FEED + "top.json";
+const topOf = async (env) => ((await readJson(env, TOP)) || { data: {} }).data;
+
+async function putTop(env, body, one, admin) {
+  if (!admin) return json({ error: "Not allowed." }, 403);
+  if (one.root) return json({ error: "Replies can't be pinned." }, 400);
+  const on = body.on === true;
+  if (on) await write(env, TOP, { p: one.id, at: Date.now() });
+  else if ((await topOf(env)).p === one.id) await env.ASSET_STORE.delete(TOP);
   return json({ ok: true, on });
 }
 
@@ -582,6 +601,15 @@ async function timeline(env, request, url, me, admin) {
     if (post) seen.add(pinned); // only on top
     if (post && !before) posts.push({ ...post, top: true });
   }
+  // "seen" is the last one this visitor had on top
+  let first;
+  if (view !== "user" && !before) {
+    const top = await topOf(env);
+    const one = top.p && String(top.at) !== url.searchParams.get("seen");
+    const post = one && (await loadPost(env, top.p));
+    const shown = post && !without.has(post.by) && (await read.show(post));
+    if (shown) first = { at: top.at, post: { ...shown, top: true } };
+  }
   let after = ID.test(before) ? prefix + before : undefined;
   let more = true;
   // people who follow few others need a longer look, but not an endless one
@@ -624,6 +652,7 @@ async function timeline(env, request, url, me, admin) {
   }
   return json({
     posts,
+    first,
     next: more && after ? after.slice(prefix.length) : "",
     me: mineOf(me, env),
   });
@@ -942,7 +971,8 @@ async function post(env, request, me, body, admin, files, file) {
   }
   if (body.quote) {
     const quoted = await loadPost(env, await idOf(env, String(body.quote)));
-    if (!quoted) return json({ error: "The quoted post is gone." }, 404);
+    const author = quoted && (await loadUser(env, quoted.by));
+    if (!author || author.banned) return json({ error: "The quoted post is gone." }, 404);
     if (blocked.has(quoted.by)) return notAvailable();
     made.quote = { id: quoted.id, by: quoted.by, num: await numOf(env, quoted) };
   }
@@ -969,7 +999,8 @@ async function post(env, request, me, body, admin, files, file) {
   let parent = null;
   if (body.to) {
     parent = await loadPost(env, String(body.to));
-    if (!parent) return json({ error: "That post is gone." }, 404);
+    const author = parent && (await loadUser(env, parent.by));
+    if (!author || author.banned) return json({ error: "That post is gone." }, 404);
     if (blocked.has(parent.by)) return notAvailable();
     made.to = { id: parent.id, by: parent.by, num: await numOf(env, parent) };
     made.root = parent.root || parent.id;
@@ -1231,6 +1262,7 @@ const LIMITS = {
   mute: 100,
   vote: 200,
   pin: 60,
+  top: 60,
   warn: 60,
 };
 
@@ -1345,6 +1377,7 @@ export async function onFeed(request, env, isAdmin) {
     return vote(env, me, body, one);
   }
   if (action === "pin") return pin(env, me, body, one);
+  if (action === "top") return putTop(env, body, one, admin);
   if (action === "warn") return warn(env, me, body, one, admin);
   if (action === "delete") {
     if (one.by !== me.id && !admin) return json({ error: "Not allowed." }, 403);

@@ -1311,7 +1311,7 @@ export async function onAccount(request, env, isAdmin) {
       await setOwner(env, request.url, String(body.artist), "");
     return json({ ok: true });
   }
-  if (!OWN_ACTIONS[action]) return json({ error: "Not found" }, 404);
+  if (!Object.hasOwn(OWN_ACTIONS, action)) return json({ error: "Not found" }, 404);
   if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
   return OWN_ACTIONS[action](request, env, user, body, isAdmin);
 }

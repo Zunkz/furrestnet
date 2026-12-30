@@ -236,6 +236,7 @@ window.TA = function (key, fallback, values) {
     layers.length = 0;
     pendingBack = 0;
   }
+  window.__dropLayers = dropLayers;
 
   // registers an open popup, so Back closes it; returns a function to call when it closes itself
   window.__layer = function (close, opts) {

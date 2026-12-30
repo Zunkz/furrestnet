@@ -1,4 +1,4 @@
-// Lets the social cards, rules, chips and radio covers be dragged, thrown and bounced off each other.
+// Lets the rules, chips and radio covers be dragged, thrown and bounced off each other.
 // Works together with the logo in page-core.js.
 (function () {
   var RAD = Math.PI / 180;
@@ -198,11 +198,7 @@
     var hull = body.hp;
 
     body.age += dt;
-    if (body.lg === undefined) {
-      var label = body.el.getAttribute && body.el.getAttribute("aria-label");
-      body.lg = label === "Bluesky" || label === "Twitter";
-    }
-    body.vy += (body.lg ? 800 : 2400) * dt;
+    body.vy += 2400 * dt;
     body.cx += body.vx * dt;
     body.cy += body.vy * dt;
     body.th += body.om * dt;

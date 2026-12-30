@@ -147,6 +147,105 @@
   background: rgba(var(--tc-edge), 0.45);
 }
 
+/* ---- Replies ---- */
+
+/* one conversation: the line goes on to the last of it */
+.fd-talk {
+  border-bottom: 2px solid var(--line2);
+}
+.fd-talk > * {
+  border-bottom: 0;
+}
+.fd-talk > :not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 64px;
+  bottom: -10px;
+  left: 40px;
+  width: 3px;
+  background: rgba(var(--tc-edge), 0.45);
+}
+.fd-to[hidden] {
+  display: none;
+}
+.fd-rest {
+  position: relative;
+  min-height: 44px;
+  width: 100%;
+  padding: 0 18px 6px 77px;
+  border: 0;
+  background: none;
+  color: rgb(var(--tc-cyan));
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.fd-rest:is(:hover, :focus-visible) {
+  color: #fff;
+}
+.fd-rest:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.fd-rest::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  bottom: 10px;
+  left: 40px;
+  width: 3px;
+  background: repeating-linear-gradient(rgba(var(--tc-edge), 0.6) 0 3px, transparent 3px 8px);
+}
+.fd-sort {
+  margin: -4px 0 2px;
+}
+.fd-sort[hidden] {
+  display: none;
+}
+.fd-sorted {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--tc-mute));
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.fd-sorted::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.fd-sorted:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: #fff;
+}
+/* the Reply button waits beside the empty box */
+.fd-reply:not(.fd-open) .fd-main {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.fd-reply:not(.fd-open) .fd-main > :not(.fd-field, .fd-bar, .fd-say) {
+  display: none;
+}
+.fd-reply:not(.fd-open) .fd-say {
+  grid-column: 1 / -1;
+}
+.fd-new.fd-reply:not(.fd-open) .fd-bar {
+  display: flex;
+}
+.fd-reply:not(.fd-open) .fd-bar > :not([type="submit"]) {
+  display: none;
+}
+
 /* the one that is open */
 .fd-big {
   gap: 12px 13px;
@@ -1211,8 +1310,15 @@ a.fd-quote:is(:hover, :focus-visible) {
     width: 42px;
     height: 42px;
   }
-  .fd-above::after {
+  .fd-above::after,
+  .fd-talk > :not(:last-child)::after {
     top: 59px;
+    left: 34px;
+  }
+  .fd-rest {
+    padding-left: 67px;
+  }
+  .fd-rest::before {
     left: 34px;
   }
   .fd-act {
