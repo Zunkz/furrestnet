@@ -206,6 +206,8 @@ export function serveRobots(request) {
     "Allow: /api/artist",
     "Allow: /api/playlist",
     "Allow: /api/feed/pic",
+    "Allow: /api/feed/thumb",
+    "Allow: /api/feed/clip/",
     "Disallow: /api/",
     "Disallow: /admin",
     "",

@@ -1270,3 +1270,156 @@ a.fd-quote:is(:hover, :focus-visible) {
     padding: 0 12px;
   }
 }
+
+/* ---- Content warnings and pinned posts ---- */
+
+.fd-media {
+  display: contents;
+}
+.fd-cw {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 520px;
+  max-height: 260px;
+  padding: 18px;
+  border: 3px solid rgba(var(--tc-edge), 0.6);
+  background: repeating-linear-gradient(
+    -52deg,
+    rgba(var(--tc-night), 0.75) 0 18px,
+    rgba(var(--tc-night), 0.5) 18px 36px
+  );
+  color: #fff;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.fd-cw:is(:hover, :focus-visible) {
+  border-color: rgb(var(--tc-hi));
+  outline: none;
+}
+.fd-cw .usr-i {
+  color: rgb(var(--tc-cyan));
+}
+.fd-cw .usr-i svg {
+  display: block;
+  width: 34px;
+  height: 34px;
+}
+.fd-cw strong {
+  font-size: 17px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.fd-cwshow {
+  color: rgb(var(--tc-hi));
+  font:
+    400 19px/1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+p.fd-again:hover {
+  color: rgb(var(--tc-mute));
+}
+p.fd-again {
+  margin-top: 0;
+}
+.fd-warn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.fd-warn[hidden] {
+  display: none;
+}
+.fd-warn .qbtn {
+  min-height: 42px;
+  padding: 0 14px;
+  gap: 8px;
+  font-size: 16px;
+}
+.fd-warn .qbtn::before {
+  inset: 3px;
+}
+.fd-warn .qbtn.fd-on {
+  --frame: rgb(var(--tc-hi));
+}
+.fd-warn .usr-i svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+.fd-warn input {
+  flex: 1 1 180px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px dashed rgba(var(--tc-edge), 0.6);
+  border-radius: 0;
+  background: rgba(var(--tc-night), 0.5);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+.fd-warn input:focus {
+  border-style: solid;
+  outline: none;
+}
+
+/* ... in the top right corner */
+.fd-corner {
+  flex: none;
+  align-self: flex-start;
+  margin: -8px -8px -8px auto;
+}
+.fd-corner .fd-act {
+  min-height: 36px;
+}
+.fd-menu a.fd-red {
+  color: rgb(255, 125, 125);
+}
+.fd-big .fd-head {
+  align-items: center;
+}
+
+/* ---- Zooming in the large view ---- */
+
+.fd-view {
+  touch-action: none;
+}
+.fd-view > img {
+  cursor: zoom-in;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fd-view > img.fd-slow {
+  transition: transform 0.2s ease-out;
+}
+.fd-view.fd-zoomed > img {
+  cursor: grab;
+}
+.fd-view.fd-zoomed > img:active {
+  cursor: grabbing;
+}
+.fd-view .qbtn {
+  z-index: 2;
+}
+.lowfx .fd-view > img.fd-slow {
+  transition: none;
+}
+
+/* where the preview of a link will be */
+.fd-pending {
+  height: 88px;
+  border: 3px solid rgba(var(--tc-edge), 0.35);
+}
+.fd-pending[hidden] {
+  display: none;
+}

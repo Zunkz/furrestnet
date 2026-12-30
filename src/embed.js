@@ -11,6 +11,7 @@ import { slugOf, artistPathOf, artistLink, slugCounts } from "./slug.js";
 import { eventPreview } from "./events.js";
 import { userNamed, shownName, picUrl } from "./accounts.js";
 import { postPreview } from "./feed.js";
+import { CLIP_W, CLIP_H } from "./clips.js";
 import { componentsOf, wordsOf, picturesOf } from "./post-embed.js";
 import { searchTags, pageInfo } from "./sitemap.js";
 
@@ -135,6 +136,7 @@ export async function addEmbed(res, request, env, event) {
     let card = "summary_large_image";
     let size = true;
     let pics = []; // a post's pictures, instead of the one image
+    let clip = ""; // its audio as a video
     let layout = ""; // a post's own layout on Discord
     const search = pageInfo(url.pathname); // title and address for search engines
 
@@ -209,12 +211,14 @@ export async function addEmbed(res, request, env, event) {
         alt = pics[0].alt || title;
         card = "summary_large_image";
       }
+      if (shared.clip) clip = origin + shared.clip;
       if (/discordbot/i.test(agent))
         layout = componentsOf(post, {
           origin,
           link,
           event: shown,
           pics,
+          clip,
           color: accentOf(html),
         });
       if (!desc) noDesc = true;
@@ -263,7 +267,7 @@ export async function addEmbed(res, request, env, event) {
     }
 
     const tags = [
-      tag("property", "og:type", "website"),
+      tag("property", "og:type", clip ? "video.other" : "website"),
       tag("property", "og:site_name", siteName || "The Furrest"),
       tag("property", "og:title", title),
       desc && tag("property", "og:description", desc),
@@ -281,6 +285,10 @@ export async function addEmbed(res, request, env, event) {
             size && tag("property", "og:image:width", "1200"),
             size && tag("property", "og:image:height", "630"),
           ]),
+      clip && tag("property", "og:video", clip),
+      clip && tag("property", "og:video:type", "video/mp4"),
+      clip && tag("property", "og:video:width", CLIP_W),
+      clip && tag("property", "og:video:height", CLIP_H),
       tag("name", "twitter:card", card),
       tag("name", "twitter:title", title),
       desc && tag("name", "twitter:description", desc),

@@ -20023,6 +20023,7 @@ summary.acc-h:focus-visible,
         post.link && post.link.url,
         post.poll && "Poll: " + post.poll.answers.join(" / "),
         post.sound && "Audio: " + post.sound.name,
+        post.warn && "Warning: " + post.warn,
       ]
         .filter(Boolean)
         .join("\n");

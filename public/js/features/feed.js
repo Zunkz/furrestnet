@@ -178,13 +178,18 @@
     if (!has && post.artist) has = post.artist.name;
     if (!has && post.poll) has = "Poll";
     if (!has && post.sound) has = post.sound.name;
+    if (!has && post.warn) has = post.warn;
     return {
       num: post.num,
       at: post.at,
       by: post.by,
       text: post.text,
       has: has,
-      pic: post.gif ? post.gif.still : post.pics && post.pics[0] && post.pics[0].src,
+      pic: post.warn
+        ? undefined
+        : post.gif
+          ? post.gif.still
+          : post.pics && post.pics[0] && post.pics[0].src,
       moves: !post.gif && !!post.pics && !!post.pics[0] && post.pics[0].moves,
     };
   }
@@ -469,6 +474,121 @@
     return box;
   }
 
+  // Zooming in the large view: a click or a double tap, the wheel, two fingers, or + and -.
+  // Dragging moves a picture that is zoomed in.
+  function zoomer(box, img) {
+    var MOST = 6;
+    var size = 1;
+    var x = 0; // how far its middle is from where it was
+    var y = 0;
+    var fingers = {};
+    var dragged = false;
+    var tapped = 0;
+
+    function paint(slow) {
+      var spare = function (length, room) {
+        return Math.max(0, (length * size - room) / 2);
+      };
+      var wide = spare(img.offsetWidth, box.clientWidth);
+      var high = spare(img.offsetHeight, box.clientHeight);
+      x = Math.min(wide, Math.max(-wide, x));
+      y = Math.min(high, Math.max(-high, y));
+      img.classList.toggle("fd-slow", !!slow);
+      img.style.transform =
+        size === 1 ? "" : "translate(" + x + "px," + y + "px) scale(" + size + ")";
+      box.classList.toggle("fd-zoomed", size > 1);
+    }
+    // what is at this place stays there
+    function to(next, left, top, slow) {
+      var spot = img.getBoundingClientRect();
+      var fromX = left - (spot.left + spot.width / 2);
+      var fromY = top - (spot.top + spot.height / 2);
+      next = Math.min(MOST, Math.max(1, next));
+      x -= fromX * (next / size - 1);
+      y -= fromY * (next / size - 1);
+      size = next;
+      if (size === 1) x = y = 0;
+      paint(slow);
+    }
+    function all() {
+      return Object.keys(fingers).map(function (id) {
+        return fingers[id];
+      });
+    }
+    // the middle between the fingers, and how far apart they are
+    function pinch() {
+      var two = all();
+      if (!two[1]) return { x: two[0].x, y: two[0].y, far: 0 };
+      return {
+        x: (two[0].x + two[1].x) / 2,
+        y: (two[0].y + two[1].y) / 2,
+        far: Math.hypot(two[0].x - two[1].x, two[0].y - two[1].y),
+      };
+    }
+
+    img.addEventListener("pointerdown", function (e) {
+      if (e.button) return;
+      if (!all().length) dragged = false;
+      fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      img.setPointerCapture(e.pointerId);
+    });
+    img.addEventListener("pointermove", function (e) {
+      var one = fingers[e.pointerId];
+      if (!one) return;
+      if (!dragged && !all()[1] && Math.hypot(e.clientX - one.x, e.clientY - one.y) < 5) return;
+      dragged = true;
+      var was = pinch();
+      fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var now = pinch();
+      if (size > 1) {
+        x += now.x - was.x;
+        y += now.y - was.y;
+      }
+      if (was.far && now.far) to((size * now.far) / was.far, now.x, now.y);
+      else paint();
+    });
+    ["pointerup", "pointercancel"].forEach(function (type) {
+      img.addEventListener(type, function (e) {
+        if (!fingers[e.pointerId]) return;
+        delete fingers[e.pointerId];
+        if (type === "pointercancel" || dragged || all().length) return;
+        if (e.pointerType === "touch") {
+          // one tap is not enough on a phone
+          var again = Date.now() - tapped < 350;
+          tapped = again ? 0 : Date.now();
+          if (!again) return;
+        }
+        to(size > 1 ? 1 : 2.5, e.clientX, e.clientY, true);
+      });
+    });
+    box.addEventListener(
+      "wheel",
+      function (e) {
+        e.preventDefault();
+        var step = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+        to(size * Math.exp(-Math.max(-200, Math.min(200, step)) / 400), e.clientX, e.clientY);
+      },
+      { passive: false }
+    );
+    return {
+      by: function (much) {
+        to(size * much, innerWidth / 2, innerHeight / 2, true);
+      },
+      // a drag that ended beside the picture
+      moved: function () {
+        var was = dragged;
+        dragged = false;
+        return was;
+      },
+      reset: function () {
+        size = 1;
+        x = y = 0;
+        fingers = {};
+        paint();
+      },
+    };
+  }
+
   // the pictures of a post, one at a time and as big as they fit
   function lookAt(pics, at) {
     var box = el("dialog", "fd-view");
@@ -483,6 +603,7 @@
     }
     function go(step) {
       at = (at + step + pics.length) % pics.length;
+      zoom.reset();
       img.width = pics[at].w;
       img.height = pics[at].h;
       img.src = pics[at].src;
@@ -496,7 +617,9 @@
     }
 
     img.alt = "";
+    img.draggable = false;
     box.appendChild(img);
+    var zoom = zoomer(box, img);
     if (pics[1]) {
       btn("fd-prev", "Previous", function () {
         go(-1);
@@ -511,10 +634,17 @@
         go(step);
       });
     }
+    box.addEventListener("keydown", function (e) {
+      var by = { "+": 1.5, "=": 1.5, "-": 1 / 1.5, 0: 0 }[e.key];
+      if (by === undefined || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      if (by) zoom.by(by);
+      else zoom.reset();
+    });
     btn("fd-shut", "Close", close).textContent = "\u00d7";
     var since = Date.now();
     box.addEventListener("click", function (e) {
-      if (e.target === box && Date.now() - since > 400) close(); // not by a double click
+      if (e.target === box && Date.now() - since > 400 && !zoom.moved()) close(); // not by a double click
     });
     box.addEventListener("cancel", function (e) {
       e.preventDefault();
@@ -634,9 +764,82 @@
     };
   }
 
+  /* ---- Content warnings ---- */
+
+  // what a warning covers
+  function pictured(post) {
+    return !!(post.pics || post.gif || (post.link && post.link.video));
+  }
+
+  // in place of the pictures; nothing of them is loaded before the click
+  function curtain(post, open) {
+    var btn = el("button", "fd-cw");
+    var one = post.gif || (post.pics && post.pics[0]) || { w: 16, h: 9 };
+    btn.type = "button";
+    btn.style.aspectRatio = Math.min(2.4, Math.max(1.2, one.w / one.h));
+    btn.appendChild(A.icon("warn"));
+    btn.appendChild(el("strong", "", post.warn));
+    btn.appendChild(el("span", "fd-cwshow", "Show"));
+    btn.addEventListener("click", open);
+    return btn;
+  }
+
+  // Pin, warning and delete, for who may
+  function ownItems(post, card, failed, big) {
+    var items = [];
+    if (post.mine && !post.to)
+      items.push([
+        post.pinned ? "Unpin from profile" : "Pin to profile",
+        function () {
+          api("feed/pin", { id: post.id, on: !post.pinned }).then(function (now) {
+            Object.keys(drawn).forEach(function (id) {
+              drawn[id].forEach(function (one) {
+                if (one.post.mine) one.post.pinned = (now.on && id === post.id) || undefined;
+              });
+            });
+            card.did();
+            window.dispatchEvent(new Event("furrest-pin"));
+          }, failed);
+        },
+      ]);
+    if (post.del && pictured(post))
+      items.push([
+        post.warn ? "Remove content warning" : "Add content warning",
+        function () {
+          api("feed/warn", { id: post.id, on: !post.warn }).then(function (now) {
+            tell(post.id, function (one) {
+              one.post.warn = now.warn;
+              one.post.open = false;
+              one.media();
+            });
+          }, failed);
+        },
+      ]);
+    if (post.del)
+      items.push([
+        "Delete post",
+        function () {
+          if (!confirm("Delete this post?")) return;
+          api("feed/delete", { id: post.id }).then(function () {
+            tell(post.id, function (one) {
+              one.node.remove();
+            });
+            if (post.to)
+              tell(post.to.id, function (one) {
+                one.post.replies = Math.max(0, one.post.replies - 1);
+                one.paint();
+              });
+            if (big) visit("/feed");
+          }, failed);
+        },
+        "fd-red",
+      ]);
+    return items;
+  }
+
   // "big": the one a page is about. "under": what is said in reply to it isn't repeated.
-  // Report, Mute and Block
-  function dotsMenu(post, card) {
+  // Report, Mute and Block, or what can be done with an own post
+  function dotsMenu(post, card, big) {
     function failed(err) {
       say(card.main, err.message);
     }
@@ -646,8 +849,10 @@
         post.flagged = true;
       }, failed);
     }
+    if (post.mine) return ownItems(post, card, failed, big);
     return [post.flagged ? ["Reported"] : ["Report", report]].concat(
-      window.__block.items(post.by, post.muted, failed)
+      window.__block.items(post.by, post.muted, failed),
+      ownItems(post, card, failed, big)
     );
   }
 
@@ -663,6 +868,12 @@
       again.appendChild(A.icon("repost"));
       again.appendChild(el("span", "", post.again.display + " reposted"));
       card.appendChild(again);
+    }
+    if (post.top && opts.profile) {
+      var top = el("p", "fd-again");
+      top.appendChild(A.icon("pin"));
+      top.appendChild(el("span", "", "Pinned"));
+      card.appendChild(top);
     }
     card.appendChild(face(post.by));
 
@@ -702,17 +913,35 @@
       } catch (_) {}
     }
     if (words) main.appendChild(written(words, post.tags, post.artists));
+    var media = el("div", "fd-media");
+    function drawMedia() {
+      media.innerHTML = "";
+      if (post.warn && !post.open)
+        return media.appendChild(
+          curtain(post, function () {
+            post.open = true;
+            drawMedia();
+            var first = media.querySelector("button");
+            if (first) first.focus({ preventScroll: true });
+          })
+        );
+      if (post.pics) media.appendChild(picGrid(post.pics));
+      if (post.gif) media.appendChild(G.box(post.gif));
+      if (post.link && post.link.video) media.appendChild(linkCard(post.link));
+    }
+    if (pictured(post)) {
+      drawMedia();
+      main.appendChild(media);
+    }
+    if (post.sound) main.appendChild(S.box(post.sound));
     if (post.poll) {
       var poll = P.box(post, { stranger: stranger, tell: tell });
       main.appendChild(poll.node);
     }
-    if (post.pics) main.appendChild(picGrid(post.pics));
-    if (post.gif) main.appendChild(G.box(post.gif));
-    if (post.sound) main.appendChild(S.box(post.sound));
     if (post.song) main.appendChild(A.songBox(post.song));
     else if (post.artist) main.appendChild(A.artistCard(post.artist));
     if (post.event) main.appendChild(eventCard(post.event));
-    if (post.link) main.appendChild(linkCard(post.link));
+    if (post.link && !post.link.video) main.appendChild(linkCard(post.link));
     if (post.quote) main.appendChild(quoteCard(post.quote));
 
     var stats = el("p", "fd-stats");
@@ -729,7 +958,7 @@
     }
 
     var row = el("div", "fd-acts");
-    var self = { node: card, main: main, post: post, poll: poll };
+    var self = { node: card, main: main, post: post, poll: poll, media: drawMedia };
     self.paint = function () {
       row.innerHTML = "";
       stats.innerHTML = "";
@@ -770,38 +999,19 @@
         );
       });
       row.appendChild(copy);
-      if (!post.mine) {
-        var dots = act("dots", 0, "More", function () {});
-        row.appendChild(
-          window.__block.around(dots, function () {
-            return stranger() ? null : dotsMenu(post, self);
-          })
-        );
-      }
-      if (post.del) {
-        var drop = act("trash", 0, "Delete", function () {
-          if (!confirm("Delete this post?")) return;
-          api("feed/delete", { id: post.id }).then(
-            function () {
-              tell(post.id, function (one) {
-                one.node.remove();
-              });
-              if (post.to)
-                tell(post.to.id, function (one) {
-                  one.post.replies = Math.max(0, one.post.replies - 1);
-                  one.paint();
-                });
-              if (opts.big) visit("/feed");
-            },
-            function (err) {
-              say(main, err.message);
-            }
-          );
-        });
-        drop.classList.add("fd-del");
-        row.appendChild(drop);
-      }
     };
+    var dots = act("dots", 0, "More", function () {});
+    self.did = function () {
+      dots.replaceChild(A.icon("ok"), dots.firstChild);
+      setTimeout(function () {
+        dots.replaceChild(A.icon("dots"), dots.firstChild);
+      }, 1600);
+    };
+    var corner = window.__block.around(dots, function () {
+      return stranger() ? null : dotsMenu(post, self, opts.big);
+    });
+    corner.classList.add("fd-corner");
+    head.appendChild(corner);
     self.paint();
     main.appendChild(row);
     card.appendChild(main);
@@ -846,6 +1056,7 @@
     var quoted = el("div", "fd-extra");
     var refused = {};
     var timer = 0;
+    var pending = el("div", "fd-pending shine");
     var busy = false;
     var pics = picPicker(function (wrong) {
       say(main, wrong);
@@ -865,7 +1076,40 @@
     var gif = null; // instead of pictures
     var gifSpot = el("div", "fd-extra");
     var gifPanel = me.gifs && G.panel(putGif, say);
+    var video = false; // the preview below is one
+    var warned = el("div", "fd-warn");
+    var warnBtn = A.button("Content warning", false, function () {
+      warnOn(warnText.hidden);
+      if (!warnText.hidden) warnText.focus();
+    });
+    var warnText = el("input");
 
+    function warnOn(on) {
+      warnText.hidden = !on;
+      warnBtn.setAttribute("aria-pressed", String(on));
+      warnBtn.classList.toggle("fd-on", on);
+      if (!on) warnText.value = "";
+    }
+    function covers() {
+      return !!(pics.files().length || gif || (link && video));
+    }
+    warnBtn.insertBefore(A.icon("warn"), warnBtn.firstChild);
+    warnText.type = "text";
+    warnText.maxLength = 60;
+    warnText.autocomplete = "off";
+    warnText.placeholder = "What\u2019s in it?";
+    warnText.setAttribute("aria-label", "What the warning says");
+    warnText.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") e.preventDefault();
+    });
+    warned.appendChild(warnBtn);
+    warned.appendChild(warnText);
+    warned.hidden = true;
+    warnOn(false);
+
+    pending.hidden = true;
+    pending.setAttribute("role", "status");
+    pending.setAttribute("aria-label", "Loading preview");
     text.rows = 1;
     text.placeholder = to ? "Write your reply" : "What are you listening to?";
     text.setAttribute("aria-label", to ? "Reply" : "Post");
@@ -878,12 +1122,14 @@
       left.hidden = rest > 60;
       send.disabled =
         busy ||
+        !!loading ||
         rest < 0 ||
         (!text.value.trim() && !added && !quote && !gif && !file && !pics.files().length);
       if (added && added.poll && (!text.value.trim() || added.poll.answers.length < 2))
         send.disabled = true;
       if (start && start.full)
         start.full(!!(text.value.trim() || added || gif || file || pics.files().length));
+      warned.hidden = !covers();
       if (gifPanel) gifPanel.btn.disabled = !!pics.files().length;
       bar.firstChild.disabled = !!gif;
       text.style.height = "auto";
@@ -939,46 +1185,76 @@
       room();
     }
 
+    // The post waits for the preview of its link, but not longer than this
+    var PATIENCE = 10000;
+    var loading = ""; // the address
+    var giveUp = 0;
+
+    function load(address, delay, run) {
+      loading = address;
+      pending.hidden = false;
+      timer = setTimeout(function () {
+        api("feed/preview", { url: address }).then(
+          function (got) {
+            if (loaded(address) && !run(got)) refused[address] = true;
+          },
+          function () {
+            if (loaded(address)) refused[address] = true;
+          }
+        );
+      }, delay);
+      giveUp = setTimeout(function () {
+        loaded(address);
+        refused[address] = true;
+      }, PATIENCE);
+      room();
+    }
+    // false when nobody waits for this one any more
+    function loaded(address) {
+      if (loading !== address) return false;
+      loading = "";
+      clearTimeout(timer);
+      clearTimeout(giveUp);
+      pending.hidden = true;
+      room();
+      return true;
+    }
+
     // a preview for the first address in the text
     function look() {
-      clearTimeout(timer);
       var own = quote ? "" : ownLink(text.value);
-      if (own && !refused[own]) {
-        timer = setTimeout(function () {
-          api("feed/preview", { url: own }).then(
-            function (got) {
-              if (!got.quote || quote || text.value.indexOf(own) < 0)
-                return void (refused[own] = true);
-              text.value = text.value.replace(own, "").replace(/ {2,}/g, " ").trim();
-              putQuote(got.quote);
-              look();
-            },
-            function () {}
-          );
-        }, 250);
-        return;
-      }
-      var now = added ? "" : firstLink(text.value);
+      if (refused[own]) own = "";
+      var now = own || (added ? "" : firstLink(text.value));
+      if (loading && loading === now) return;
+      if (loading) loaded(loading);
+      if (own)
+        return load(own, 250, function (got) {
+          if (!got.quote || quote || text.value.indexOf(own) < 0) return false;
+          text.value = text.value.replace(own, "").replace(/ {2,}/g, " ").trim();
+          putQuote(got.quote);
+          look();
+          return true;
+        });
       if (now === link) return;
       if (link) {
         link = "";
         extra.innerHTML = "";
+        room();
       }
       if (!now || refused[now]) return;
-      timer = setTimeout(function () {
-        api("feed/preview", { url: now }).then(
-          function (got) {
-            if (!got.link || added || firstLink(text.value) !== now) return;
-            link = now;
-            show(linkCard(got.link), function () {
-              refused[now] = true;
-              link = "";
-              extra.innerHTML = "";
-            });
-          },
-          function () {}
-        );
-      }, 700);
+      load(now, 700, function (got) {
+        if (!got.link || added || firstLink(text.value) !== now) return false;
+        link = now;
+        video = !!got.link.video;
+        show(linkCard(got.link), function () {
+          refused[now] = true;
+          link = "";
+          extra.innerHTML = "";
+          room();
+        });
+        room();
+        return true;
+      });
     }
 
     // null takes it away
@@ -1230,6 +1506,7 @@
       if (quote) body.quote = quote.num;
       if (gif) body.gif = gif;
       if (to) body.to = to.id;
+      if (covers() && !warnText.hidden) body.warn = warnText.value.trim() || true;
       var named = AT.used(text.value, artists);
       if (named.length) body.artists = named;
       if (pics.files().length || file) {
@@ -1248,6 +1525,7 @@
             artists = [];
             chosen = [];
             pics.clear();
+            warnOn(false);
             putFile(null);
             clear();
             putQuote(null);
@@ -1293,9 +1571,11 @@
     var field = el("div", "fd-field");
     field.appendChild(text);
     field.appendChild(tags);
-    [field, pics.node, gifSpot, fileSpot, extra, quoted, bar].forEach(function (node) {
-      main.appendChild(node);
-    });
+    [field, pics.node, gifSpot, fileSpot, extra, pending, warned, quoted, bar].forEach(
+      function (node) {
+        main.appendChild(node);
+      }
+    );
     if (gifPanel) main.appendChild(gifPanel.node);
     box.appendChild(face(me));
     box.appendChild(main);
@@ -1899,7 +2179,7 @@
 
     function add(posts) {
       posts.forEach(function (post) {
-        list.insertBefore(postCard(post), more);
+        list.insertBefore(postCard(post, { profile: true }), more);
       });
       more.hidden = !wait.length && !next;
       more.disabled = false;
@@ -1914,6 +2194,17 @@
         if (got.off) return null;
         me = got.me;
         list.appendChild(more);
+        window.addEventListener("furrest-pin", function again() {
+          if (!list.isConnected) return window.removeEventListener("furrest-pin", again);
+          api(path).then(
+            function (got) {
+              while (list.firstChild !== more) list.firstChild.remove();
+              wait = [];
+              take(got);
+            },
+            function () {}
+          );
+        });
         wait = got.posts.slice(3);
         next = got.next;
         add(got.posts.slice(0, 3));

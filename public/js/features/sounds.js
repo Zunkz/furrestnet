@@ -1,20 +1,13 @@
 /* The player for an audio file in a post. Nothing is loaded before Play. Styles: css/sounds.css */
 (function () {
   "use strict";
-  var LEVEL = "furrest-audio"; // how loud, kept in the browser
+  var LEVEL = 0.2; // the slider, quiet at first; the player gets the square of it, so 4%
   var ICONS = {
     play: '<path d="M7 4v16l13-8z" fill="currentColor"/>',
     pause: '<path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/>',
     loud: '<path d="M4 9v6h4l6 5V4L8 9z" fill="currentColor"/><path d="M17.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2.2"/>',
   };
-  var level = 0.2; // the slider, quiet at first; the player gets the square of it, so 4%
   var playing = null;
-  var all = [];
-
-  try {
-    var saved = parseFloat(localStorage.getItem(LEVEL));
-    if (saved >= 0 && saved <= 1) level = saved;
-  } catch (_) {}
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -63,6 +56,7 @@
     var audio = null;
     var gain = null; // iPhones don't let a page turn a player down, this does
     var held = false;
+    var level = LEVEL; // each player has its own
 
     function show() {
       var on = !!audio && !audio.paused;
@@ -139,18 +133,8 @@
     });
     loud.addEventListener("input", function () {
       level = Number(loud.value);
-      all = all.filter(function (one) {
-        return one.node.isConnected;
-      });
-      all.forEach(function (one) {
-        one.turn();
-      });
       turn();
-      try {
-        localStorage.setItem(LEVEL, String(level));
-      } catch (_) {}
     });
-    all.push({ node: node, turn: turn });
 
     words.appendChild(el("strong", "", sound.name));
     line.appendChild(seek);

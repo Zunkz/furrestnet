@@ -13,6 +13,7 @@ import { blacklistLookup } from "./blocklist.js";
 import { servePublicProfile, servePlaylist, loadProfiles } from "./profiles.js";
 import { embedRequest, addEmbed, isArtistLink } from "./embed.js";
 import { serveBanner, BANNER_PATH } from "./banners.js";
+import { serveManifest } from "./manifest.js";
 import { serveSitemap, serveRobots } from "./sitemap.js";
 import { onLogin, onAccount, loginsFor, onlyLogins, isLoginPage, known } from "./accounts.js";
 import { newAddress, onFeed } from "./feed.js";
@@ -79,6 +80,7 @@ const handle = {
 
     // for search engines (sitemap.js)
     if (url.pathname === "/sitemap.xml") return serveSitemap(request, env);
+    if (url.pathname === "/manifest.webmanifest") return serveManifest(request, env);
     if (url.pathname === "/robots.txt") return serveRobots(request);
 
     // The artist link-preview banner (see banners.js).
@@ -101,7 +103,8 @@ const handle = {
     }
     if (/^\/api\/(account(\/[a-z]+)?|user(\/(icon|banner))?)$/.test(url.pathname))
       return onAccount(request, env, isAdmin);
-    if (/^\/api\/feed(\/[a-z]+)?$/.test(url.pathname)) return onFeed(request, env, isAdmin);
+    if (/^\/api\/feed(\/[a-z]+|\/clip\/[0-9a-z]{24}\.mp4)?$/.test(url.pathname))
+      return onFeed(request, env, isAdmin);
     if (url.pathname === "/api/takedown") {
       return request.method === "POST"
         ? onTakedownPost({ request, env, isAdmin })

@@ -21,7 +21,7 @@
     var node = el("div", "mx-menu fd-menu bl-menu");
     node.setAttribute("role", "menu");
     items.forEach(function (item) {
-      var link = el("a", "", item[0]);
+      var link = el("a", item[2] || "", item[0]);
       link.setAttribute("role", "menuitem");
       link.href = "#";
       if (!item[1]) link.setAttribute("aria-disabled", "true");

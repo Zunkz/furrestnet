@@ -1,0 +1,40 @@
+/* "Install app" in the phone menu. Script: js/features/install.js */
+
+.nav-install[hidden],
+.nav-install {
+  display: none;
+}
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  #pill .nav-install:not([hidden]) {
+    display: block;
+    order: 9;
+  }
+}
+.in-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+.in-steps li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 3px solid rgba(var(--tc-edge), 0.35);
+  background: rgba(var(--tc-night), 0.45);
+  color: #fff;
+  font-size: 17px;
+  counter-increment: step;
+}
+.in-steps li::before {
+  content: counter(step);
+  color: rgb(var(--tc-cyan));
+  font:
+    400 24px/1 "Digitalt",
+    "Figtree",
+    sans-serif;
+}

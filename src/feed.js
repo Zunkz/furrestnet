@@ -8,11 +8,13 @@
 //   GET  /api/feed/pic?id=  a picture from a post       GET /api/feed/sound?id=  see sounds.js
 //   GET  /api/feed/gifs?q=&page=    GIFs to pick from, see gifs.js
 //   POST /api/feed/post     { text, to?, artist?, song?, event?, link?, quote?, artists?, poll?, gif? },
+//                           "warn": true or what is in the pictures, they are covered then;
 //                           or a form with that as "data" and up to four pictures as "pics",
 //                           one audio file as "sound"
 //   POST /api/feed/vote     { id, answer }, see polls.js
 //   POST /api/feed/like     { id, on }      POST /api/feed/repost { id, on }
 //   POST /api/feed/follow   { name, on }    POST /api/feed/delete { id }
+//   POST /api/feed/pin      { id, on }      POST /api/feed/warn   { id, on, text? }
 //   POST /api/feed/report   { id }          POST /api/feed/preview { url }   a page, or a post here
 //   POST /api/feed/people   { name }        who a name that is being typed after @ could be
 //
@@ -26,6 +28,7 @@
 //   follows/<account>.json       who they follow
 //   fans/<account>/<account>     who follows them
 //   pics/<id>                    the pictures in posts; metadata: { b: <account> }
+//   pins/<account>.json          { p: <id> }, the post on top of their profile
 //   reports.json                 { "<post>": { at, by: [accounts], kept } }
 //   settings.json                { off }
 //   notes/, seen/                notifications, see notices.js
@@ -54,6 +57,7 @@ import { liveRows } from "./artists.js";
 import { forgetBlocks, listHidden, setHidden, sidesOf } from "./blocks.js";
 import { describeEvents } from "./events.js";
 import { sameSite } from "./forms.js";
+import { clipOf, serveClip } from "./clips.js";
 import { checkGif, findGifs, gifsOn, moves } from "./gifs.js";
 import { take, waitText } from "./guard.js";
 import { nameSong, withSong } from "./link-songs.js";
@@ -72,7 +76,7 @@ import { forgetVotes, pollKeys, pollOf, readPoll, startPoll, vote } from "./poll
 import { loadProfiles, songKey } from "./profiles.js";
 import { imageSize, isLight, sanitizeImage } from "./sanitize.js";
 import { addToSearch, dropFromSearch, search } from "./search.js";
-import { serveThumb } from "./link-videos.js";
+import { serveThumb, videoAt } from "./link-videos.js";
 import { readSound, saveSound, serveSound, soundKey, soundOf } from "./sounds.js";
 
 const FEED = "accounts/feed/"; // under ACCOUNTS, which isn't ready yet when this file loads
@@ -84,6 +88,7 @@ const THREADS = FEED + "threads/";
 const FOLLOWS = FEED + "follows/";
 const FANS = FEED + "fans/";
 const PICS = FEED + "pics/";
+const PINS = FEED + "pins/";
 const REPORTS = FEED + "reports.json";
 const SETTINGS = FEED + "settings.json";
 
@@ -266,6 +271,13 @@ async function reader(env, request, me, admin) {
     kind: kindOf(user.kind),
   });
 
+  let mine = null; // the post the visitor has pinned
+  const isPinned = async (post) => {
+    if (!me || post.by !== me.id) return undefined;
+    mine = mine || pinOf(env, me.id);
+    return (await mine) === post.id || undefined;
+  };
+
   // the post in the frame of one that quotes it
   async function brief(id) {
     const post = await loadPost(env, id);
@@ -292,12 +304,14 @@ async function reader(env, request, me, admin) {
               ? "Poll"
               : post.sound
                 ? post.sound.name
-                : "",
-      pic: post.gif
-        ? post.gif.still
-        : post.pics && post.pics.length
-          ? picOf(post.pics[0]).src
-          : undefined,
+                : post.warn || "",
+      pic: post.warn
+        ? undefined
+        : post.gif
+          ? post.gif.still
+          : post.pics && post.pics.length
+            ? picOf(post.pics[0]).src
+            : undefined,
       moves: !post.gif && !!post.pics && post.pics.length > 0 && !!post.pics[0].a,
     };
   }
@@ -346,6 +360,8 @@ async function reader(env, request, me, admin) {
       pics: post.pics && post.pics.map(picOf),
       sound: soundOf(post.sound),
       gif: post.gif,
+      warn: post.warn,
+      pinned: await isPinned(post),
       likes: post.likes.length,
       reposts: Object.keys(post.reposts).length,
       replies: post.replies,
@@ -429,6 +445,49 @@ async function listPeople(request, env, url, me) {
   });
 }
 
+/* ---- Pinned posts ---- */
+
+const pinOf = async (env, id) => {
+  const at = await readJson(env, PINS + id + ".json");
+  return at ? at.data.p : "";
+};
+
+async function pin(env, me, body, one) {
+  if (one.by !== me.id) return json({ error: "Not allowed." }, 403);
+  if (one.root) return json({ error: "Replies can't be pinned." }, 400);
+  const on = body.on === true;
+  if (on) await write(env, PINS + me.id + ".json", { p: one.id });
+  else if ((await pinOf(env, me.id)) === one.id)
+    await env.ASSET_STORE.delete(PINS + me.id + ".json");
+  return json({ ok: true, on });
+}
+
+/* ---- Content warnings ---- */
+
+const WARNING = "Content warning"; // when nothing else is written
+const WARNING_MAX = 60;
+
+const warningOf = (raw) =>
+  [...(typeof raw === "string" ? cleanText(raw).replace(/\s+/g, " ") : "")]
+    .slice(0, WARNING_MAX)
+    .join("")
+    .trim() || WARNING;
+
+// what a warning covers
+const hasPictures = (one) =>
+  !!((one.pics && one.pics.length) || one.gif || (one.link && videoAt(one.link.url)));
+
+async function warn(env, me, body, one, admin) {
+  if (one.by !== me.id && !admin) return json({ error: "Not allowed." }, 403);
+  if (!hasPictures(one)) return json({ error: "There is nothing to cover." }, 400);
+  const text = body.on === true ? warningOf(body.text) : undefined;
+  await changePost(env, one.id, (post) => {
+    if (text) post.warn = text;
+    else delete post.warn;
+  });
+  return json({ ok: true, warn: text });
+}
+
 /* ---- @names ---- */
 
 const TAGS = 10; // people in one post
@@ -489,6 +548,7 @@ async function timeline(env, request, url, me, admin) {
   const before = url.searchParams.get("before") || "";
   let prefix = ALL;
   let wanted = null; // the accounts to show, null for all
+  let pinned = "";
 
   if (view === "following") {
     if (!me) return json({ error: "Please log in." }, 401);
@@ -500,6 +560,7 @@ async function timeline(env, request, url, me, admin) {
     if (!own && !admin && sectionsOf(user).hidden.includes("posts"))
       return json({ posts: [], next: "", me: mineOf(me, env) });
     prefix = BY + user.id + "/";
+    pinned = await pinOf(env, user.id);
   }
 
   const read = await reader(env, request, me, admin);
@@ -507,6 +568,11 @@ async function timeline(env, request, url, me, admin) {
   const without = view === "user" ? read.sides.blocked : read.sides.hidden;
   const posts = [];
   const seen = new Set();
+  if (pinned) {
+    const post = await read.show(await loadPost(env, pinned));
+    if (post) seen.add(pinned); // only on top
+    if (post && !before) posts.push({ ...post, top: true });
+  }
   let after = ID.test(before) ? prefix + before : undefined;
   let more = true;
   // people who follow few others need a longer look, but not an endless one
@@ -606,7 +672,9 @@ export async function postPreview(env, num, request, full) {
   const user = post && (await loadUser(env, post.by));
   if (!user || user.banned) return null;
   const read = full && (await reader(env, request, null, false));
+  const clip = full && post.sound ? await clipOf(env, post.sound).catch(() => "") : "";
   return {
+    clip,
     user,
     title: shownName(user) + " (@" + user.name + ")",
     post: read ? await read.show(post) : { text: post.text },
@@ -887,6 +955,8 @@ async function post(env, request, me, body, admin, files, file) {
     if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
   }
 
+  if (body.warn && (pics.length || hasPictures(made))) made.warn = warningOf(body.warn);
+
   let sound = null;
   if (file) {
     const read = await readSound(file, newPicId(), cleanText);
@@ -1102,6 +1172,7 @@ export async function forgetPosts(env, user) {
   }).catch(() => {});
   await removeAll(env, [
     FOLLOWS + user.id + ".json",
+    PINS + user.id + ".json",
     ...(saved ? noteKeys(saved.data) : []),
     ...follows.map((id) => FANS + id + "/" + user.id),
     ...fans.objects.map((obj) => obj.key),
@@ -1122,6 +1193,8 @@ const LIMITS = {
   block: 100,
   mute: 100,
   vote: 200,
+  pin: 60,
+  warn: 60,
 };
 
 export async function onFeed(request, env, isAdmin) {
@@ -1133,6 +1206,10 @@ export async function onFeed(request, env, isAdmin) {
     return servePic(env, url.searchParams.get("id"));
   if (request.method === "GET" && action === "sound" && (!(await isOff(env)) || (await isAdmin())))
     return serveSound(request, env, url.searchParams.get("id"));
+  if (/^(GET|HEAD)$/.test(request.method) && action.startsWith("clip/"))
+    return (await isOff(env))
+      ? new Response("Not found", { status: 404 })
+      : serveClip(request, env, action.slice(5, 29));
   if (request.method === "GET" && action === "thumb") return serveThumb(url.searchParams.get("v"));
   const [me, admin, off] = await Promise.all([
     accountOf(request, env, isAdmin),
@@ -1227,6 +1304,8 @@ export async function onFeed(request, env, isAdmin) {
     if ((await sidesOf(env, me)).blocked.has(one.by)) return notAvailable();
     return vote(env, me, body, one);
   }
+  if (action === "pin") return pin(env, me, body, one);
+  if (action === "warn") return warn(env, me, body, one, admin);
   if (action === "delete") {
     if (one.by !== me.id && !admin) return json({ error: "Not allowed." }, 403);
     await dropPost(env, one);

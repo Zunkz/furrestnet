@@ -53,11 +53,13 @@ export function wordsOf(post, event) {
       !post.quote.gone &&
       "\u201c" + cut(post.quote.text || post.quote.has, 150) + "\u201d @" + post.quote.by.name,
   ].filter(Boolean);
+  if (post.warn) more.unshift("\u26a0 " + post.warn);
   return [textOf(post), ...more].filter(Boolean).join("\n\n");
 }
 
 /* Up to 4: { src, w, h, alt }. The post's own, else the event's banner, else the quoted post's. */
 export function picturesOf(post, origin, agent, banner) {
+  if (post.warn) return []; // covered on the site, so not shown elsewhere
   if (post.gif) {
     const { url, still, share, w, h, alt } = post.gif;
     // the rest show one picture, and the small still loads faster
@@ -156,7 +158,7 @@ function quoteLines(quote, origin, most) {
     .join("\n");
 }
 
-function build(post, { origin, link, event, pics, color }, { links, quote }) {
+function build(post, { origin, link, event, pics, clip, color }, { links, quote }) {
   const full = (path) => (path ? new URL(path, origin).href : "");
   const by = post.by;
   const inside = [];
@@ -174,6 +176,7 @@ function build(post, { origin, link, event, pics, color }, { links, quote }) {
     if (post.artist.genres.length) lines[0] += "\n" + plain(post.artist.genres.join(", "));
     inside.push(...beside(lines, full(post.artist.pic)));
   }
+  if (post.warn) inside.push(say("\u26a0 " + plain(post.warn)));
   if (post.sound) inside.push(say("\ud83d\udd0a **" + plain(post.sound.name) + "**"));
   if (event) {
     const name = linkTo(event.title, origin + "/music/events/" + event.num);
@@ -190,7 +193,6 @@ function build(post, { origin, link, event, pics, color }, { links, quote }) {
     inside.push(
       say("**" + linkTo(post.link.title, post.link.url) + "**\n-# " + plain(post.link.site))
     );
-  if (post.poll) inside.push(say(pollLines(post.poll)));
 
   const gallery = pics.length && {
     type: 12,
@@ -202,6 +204,8 @@ function build(post, { origin, link, event, pics, color }, { links, quote }) {
   // the picture of a quoted post goes under it
   const theirs = !post.gif && !(post.pics && post.pics.length) && !event && !video;
   if (gallery && !theirs) inside.push(gallery);
+  if (clip) inside.push({ type: 12, items: [{ media: { url: clip } }] });
+  if (post.poll) inside.push(say(pollLines(post.poll)));
   const quoted = post.quote && quoteLines(post.quote, origin, quote);
   if (quoted) inside.push(say(quoted));
   if (gallery && theirs) inside.push(gallery);

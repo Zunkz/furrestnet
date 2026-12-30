@@ -241,6 +241,10 @@ export async function loadTheme(env, force) {
   return theme;
 }
 
+/* The colour around the page: the address bar, and the app on a phone while it opens */
+export const barColor = (theme) =>
+  theme.colors.night || (palettes && palettes[theme.base].night) || "#140F43";
+
 /* False only for an unedited Standard */
 export const changesPages = (theme) =>
   theme.base !== PLAIN ||
