@@ -1704,6 +1704,7 @@
       name.value = draft.display;
       name.placeholder = user.name;
       name.setAttribute("aria-label", "Display name");
+      name.style.setProperty("--len", Math.max(Array.from(draft.display).length, 6));
       name.addEventListener("input", function () {
         var letters = Array.from(name.value); // an emoji counts as one
         if (letters.length > 30) name.value = letters.slice(0, 30).join("");

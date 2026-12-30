@@ -5022,6 +5022,7 @@ button.mx-takedown {
 #music.usr-on {
   --wide: min(100vw - 128px, max(1120px, 150dvh - 128px)); /* like an event's page */
 }
+/* the same shape everywhere, so what was cropped is what shows */
 .usr-cover {
   position: relative;
   aspect-ratio: 4/1;
@@ -5395,9 +5396,6 @@ button.usr-badge:focus-visible {
   .usr-page {
     width: calc(100% - 24px);
     margin-top: 100px;
-  }
-  .usr-cover {
-    aspect-ratio: 3/1;
   }
   .usr-icon {
     width: 104px;
@@ -5785,8 +5783,6 @@ button.usr-stamp:is(:hover, :focus-visible) {
   top: 0;
   right: 0;
   left: 0;
-  height: min(480px, 60%);
-  aspect-ratio: auto;
 }
 :is(.usr-fan, .usr-poster) .usr-cover::before {
   content: "";
@@ -6062,30 +6058,84 @@ button.usr-stamp:is(:hover, :focus-visible) {
 
 /* ---- Cropping the banner in its place ---- */
 
+/* it looks like the finished page: same place, same fade, and the picture and the name on top */
 .usr-cropping .usr-cover {
-  position: relative;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: auto;
-  aspect-ratio: 4/1;
-  clip-path: none;
-  overflow: visible;
+  cursor: default;
 }
-.usr-cropping .usr-cover::before,
 .usr-cropping .usr-cover::after,
 .usr-cropping .ev-crop-stage::after,
 .usr-cropping .usr-cover > :not(.ev-crop-in) {
   display: none;
 }
-.usr-cropping .usr-cover {
-  cursor: default;
+.usr-cropping .ev-crop-in {
+  position: absolute;
+  z-index: auto;
 }
-.usr-cropping.usr-page .usr-body {
-  padding-top: 26px;
+.usr-cropping .ev-crop-stage {
+  height: 100%;
+  aspect-ratio: auto;
 }
-.usr-cropping .usr-head .usr-icon {
-  margin-top: 0;
+.usr-cropping .ev-crop-bar {
+  z-index: 5;
+}
+.usr-cropping .usr-icon {
+  pointer-events: none;
+}
+.usr-cropping .usr-icon .usr-edit,
+.usr-cropping .usr-kinds {
+  display: none;
+}
+.usr-cropping:is(.usr-fan, .usr-poster) .usr-body,
+.usr-cropping:is(.usr-fan, .usr-poster) .usr-body * {
+  pointer-events: none;
+}
+.usr-cropping:is(.usr-fan, .usr-poster) .usr-name {
+  border-color: transparent;
+  background: none;
+}
+.usr-cropping:is(.usr-fan, .usr-poster) :is(.usr-tools, .usr-fields, .usr-rest, .usr-last) {
+  visibility: hidden;
+}
+.usr-page.usr-cropping.usr-fan .usr-body {
+  padding-top: 44px;
+}
+.usr-page.usr-cropping.usr-poster .usr-body {
+  padding-top: 34px;
+}
+.usr-cropping.usr-fan .usr-name {
+  height: auto;
+  padding: 0;
+  font-size: clamp(38px, min(calc(110vw / var(--len, 12)), 7vw), 92px);
+  line-height: 0.95;
+}
+.usr-cropping.usr-fan .usr-head {
+  padding-top: 16px;
+}
+@media (max-width: 640px) {
+  /* the card would cover nearly all of it */
+  .usr-page.usr-page.usr-fan .usr-body {
+    padding-top: calc(25vw - 30px);
+  }
+  /* a clipped banner would clip the bar too */
+  .usr-page.usr-cropping .usr-cover {
+    background: none;
+    clip-path: none;
+  }
+  .usr-plain.usr-cropping .usr-cover::before {
+    clip-path: polygon(0 calc(100% - 3px), 100% calc(100% - 13px), 100% calc(100% - 10px), 0 100%);
+  }
+  .usr-plain.usr-cropping .ev-crop-stage {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), 0 100%);
+  }
+  .usr-cropping .ev-crop-bar {
+    position: fixed;
+    top: auto;
+    right: 10px;
+    bottom: 12px;
+    left: 10px;
+    z-index: 80;
+    border: 3px solid rgba(var(--tc-edge), 0.6);
+  }
 }
 .usr-page .ev-crop-bar .qbtn {
   width: auto;
