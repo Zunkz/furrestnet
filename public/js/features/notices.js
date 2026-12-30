@@ -60,7 +60,7 @@
       if (post.text) main.appendChild(el("p", "fd-text", post.text));
       card.appendChild(face(post.by, "fd-face"));
       card.appendChild(main);
-      opens(card, status(post.num));
+      opens(card, status(post.by.name, post.num));
       return card;
     },
   };
@@ -71,8 +71,8 @@
     return "/profile/" + person.name;
   }
 
-  function status(num) {
-    return "/profile/status/" + num;
+  function status(name, num) {
+    return profile({ name: name }) + "/status/" + num;
   }
 
   function face(person, cls) {
@@ -113,7 +113,7 @@
     node.addEventListener("click", function (e) {
       if (e.target.closest("a, button, iframe")) return;
       if (String(window.getSelection())) return;
-      if (/^\/profile\/status\//.test(path)) feed("visit")(path);
+      if (/^\/profile\/[\w-]+\/status\//.test(path)) feed("visit")(path);
       else location.href = path;
     });
   }
@@ -234,7 +234,7 @@
     row.appendChild(main);
     if (alone && !note.followed) row.appendChild(followBack(note.by[0], main));
 
-    if (about) opens(row, status(about.num));
+    if (about) opens(row, status(about.name, about.num));
     else if (total === 1) opens(row, profile(note.by[0]));
     else {
       row.addEventListener("click", function (e) {

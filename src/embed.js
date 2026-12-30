@@ -161,16 +161,16 @@ export async function addEmbed(res, request, env, event) {
       } catch (_) {}
     }
 
-    if (/^\/(login|feed|notifications|search|profile\/status)(\/|$)/.test(url.pathname))
+    if (/^\/(login|feed|notifications|search|profile\/([\w-]+\/)?status)(\/|$)/.test(url.pathname))
       search.missing = true;
 
-    const postLink = /^\/profile\/status\/([1-9]\d{7,11})\/?$/.exec(url.pathname);
+    const postLink = /^\/profile\/(?:[\w-]+\/)?status\/([1-9]\d{7,11})\/?$/.exec(url.pathname);
     const shared =
       postLink && env.ASSET_STORE && (await postPreview(env, postLink[1]).catch(() => null));
     if (shared) {
       title = search.name = shared.title;
       desc = shared.text;
-      link = origin + url.pathname;
+      link = origin + "/profile/" + shared.user.name + "/status/" + postLink[1];
       alt = title;
       card = "summary";
       size = false;

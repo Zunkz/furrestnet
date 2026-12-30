@@ -84,10 +84,9 @@ window.TA = function (key, fallback, values) {
     parts.splice(-2);
   }
 
-  // /profile/status/<number>: a post
-  if (parts.length > 3 && /(^|\/)profile\/status\/[1-9]\d{7,11}$/.test(parts.join("/"))) {
-    parts.splice(-3);
-  }
+  // /profile/<name>/status/<number>: a post
+  var post = /(^|\/)profile\/([\w-]+\/)?status\/[1-9]\d{7,11}$/.exec(parts.join("/"));
+  if (post) parts.splice(post[2] ? -4 : -3);
 
   if (
     ["home", "music", "feed", "notifications", "search", "rules", "login"].indexOf(
@@ -114,7 +113,8 @@ window.TA = function (key, fallback, values) {
     if (path === "music" || path === "music/request") return "radio";
     if (path === "music/index" || path === "music/index/request") return "music";
     if (/^music\/events(\/(\d+|request))?$/.test(path)) return "events";
-    if (/^(feed|notifications|search|profile\/status\/[1-9]\d{7,11})$/.test(path)) return "feed";
+    if (/^(feed|notifications|search)$/.test(path)) return "feed";
+    if (/^profile\/([\w-]+\/)?status\/[1-9]\d{7,11}$/.test(path)) return "feed";
     return path === "rules" ? path : "home";
   }
 
