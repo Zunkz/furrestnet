@@ -37,7 +37,7 @@
       frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
       frame.allowFullscreen = true;
       frame.referrerPolicy = "strict-origin-when-cross-origin";
-      A.quiet(frame);
+      A.quiet(frame, 15); // percent
       screen.replaceWith(frame);
       frame.focus();
     });

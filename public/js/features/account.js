@@ -1073,14 +1073,15 @@
 
   // Turns a player down before it starts. Only YouTube and SoundCloud can be told; Spotify,
   // Apple Music, Tidal and Mixcloud have no way to do it.
-  function quiet(frame) {
+  function quiet(frame, loud) {
+    loud = loud || LOUD;
     var site = new URL(frame.src).origin;
     function tell(what) {
       if (frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(what), site);
     }
     function down() {
-      if (/soundcloud/.test(site)) tell({ method: "setVolume", value: LOUD });
-      else tell({ event: "command", func: "setVolume", args: [LOUD] });
+      if (/soundcloud/.test(site)) tell({ method: "setVolume", value: loud });
+      else tell({ event: "command", func: "setVolume", args: [loud] });
     }
     if (!/soundcloud|youtube/.test(site)) return;
     // YouTube only answers once it has been asked
