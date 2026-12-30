@@ -60,12 +60,14 @@
   function player(src, began, failed) {
     var node = document.createElement("canvas");
     var brush = node.getContext("2d");
+    var file = null; // { data, type }
     var decoder = null;
     var asked = false;
-    var frames = 0;
     var at = 0; // the next one
     var due = 0; // when it is its turn
+    var stuck = 0; // rounds that broke off right away
     var timer = 0;
+    var guard = 0;
     var busy = false;
     var on = false;
     var self = { node: node };
@@ -82,25 +84,72 @@
       brush.drawImage(frame, 0, 0, node.width, node.height);
     }
 
-    // also when stopped, if there is nothing to see yet
-    function step() {
-      timer = 0;
-      if (!decoder || busy || (!on && node.dataset.drawn)) return;
-      busy = true;
-      decoder.decode({ frameIndex: at }).then(function (got) {
-        var wait = (got.image.duration || 0) / 1000;
-        busy = false;
-        if (on || !node.dataset.drawn) {
-          draw(got.image);
-          at = (at + 1) % frames;
-          due = Math.max(due, performance.now() - 50) + (wait > 10 ? wait : 100); // as browsers do
-        }
-        got.image.close();
-        if (on && frames > 1) timer = setTimeout(step, Math.max(0, due - performance.now()));
+    function count() {
+      return decoder.tracks.selectedTrack.frameCount;
+    }
+
+    // Every round gets a new decoder: Firefox can't go back to the first picture with the old one
+    function round() {
+      var made;
+      clearTimeout(guard);
+      if (decoder) decoder.close();
+      decoder = null;
+      busy = false;
+      at = 0;
+      try {
+        made = new window.ImageDecoder(file);
+      } catch (_) {
+        return stop();
+      }
+      Promise.all([made.completed, made.tracks.ready]).then(function () {
+        decoder = made;
+        if (count() < 2) return stop(); // the browser may still know better
+        next();
       }, stop);
     }
 
+    function next() {
+      clearTimeout(timer);
+      if (on) timer = setTimeout(step, Math.max(0, due - performance.now()));
+      else step();
+    }
+
+    // also when stopped, if there is nothing to see yet
+    function step() {
+      var mine = decoder;
+      timer = 0;
+      if (!mine || busy || (!on && node.dataset.drawn)) return;
+
+      // no answer, or no such picture: that was the end
+      function over() {
+        if (mine !== decoder) return;
+        stuck = at < 2 ? stuck + 1 : 0;
+        if (stuck > 2) stop();
+        else round();
+      }
+
+      busy = true;
+      guard = setTimeout(over, 3000);
+      mine.decode({ frameIndex: at }).then(function (got) {
+        var wait = (got.image.duration || 0) / 1000;
+        if (mine !== decoder) return got.image.close();
+        clearTimeout(guard);
+        busy = false;
+        if (on || !node.dataset.drawn) {
+          draw(got.image);
+          at++;
+          due = Math.max(due, performance.now() - 50) + (wait > 10 ? wait : 100); // as browsers do
+        }
+        got.image.close();
+        if (at >= count()) round();
+        else if (on) next();
+      }, over);
+    }
+
     function stop() {
+      clearTimeout(guard);
+      clearTimeout(timer);
+      if (decoder) decoder.close();
       decoder = null;
       busy = false;
       failed();
@@ -118,12 +167,8 @@
         })
         .then(function (got) {
           if (!got[2]) throw 0;
-          var made = new window.ImageDecoder({ data: got[0], type: got[1] });
-          return Promise.all([made.completed, made.tracks.ready]).then(function () {
-            frames = made.tracks.selectedTrack.frameCount;
-            decoder = made;
-            step();
-          });
+          file = { data: got[0], type: got[1] };
+          round();
         })
         .catch(stop);
     };

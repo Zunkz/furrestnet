@@ -197,8 +197,10 @@ function webp(bytes, animated) {
       parts.push(chunk);
       data = true;
     } else if (name === "ALPH") parts.push(chunk);
-    else if (name === "ANIM" && animated) parts.push(chunk);
-    else if (name === "ANMF" && animated) {
+    else if (name === "ANIM" && animated && len >= 6) {
+      chunk[12] = chunk[13] = 0; // without end
+      parts.push(chunk);
+    } else if (name === "ANMF" && animated) {
       const frame = len >= 24 && webpFrame(chunk);
       if (!frame) return null;
       parts.push(frame);
@@ -216,6 +218,19 @@ function webp(bytes, animated) {
   return join([head, body]);
 }
 
+// the part of a gif that says it starts over, without end
+const FOREVER = new Uint8Array([
+  0x21,
+  0xff,
+  11,
+  ...new TextEncoder().encode("NETSCAPE2.0"),
+  3,
+  1,
+  0,
+  0,
+  0,
+]);
+
 function gif(bytes) {
   if (bytes.length < 14 || !sized(bytes[6] | (bytes[7] << 8), bytes[8] | (bytes[9] << 8)))
     return null;
@@ -227,7 +242,7 @@ function gif(bytes) {
   }; // past a run of sub-blocks
   let i = 13 + table(bytes[10]);
   let pictures = 0;
-  const parts = [bytes.subarray(0, i)];
+  const parts = [bytes.subarray(0, i), FOREVER];
   while (i < bytes.length) {
     const start = i;
     if (bytes[i] === 0x3b) {
@@ -241,10 +256,9 @@ function gif(bytes) {
       parts.push(bytes.subarray(start, i));
     } else if (bytes[i] === 0x21) {
       const label = bytes[i + 1];
-      const loop = label === 0xff && ascii(bytes, i + 3, 11) === "NETSCAPE2.0";
       i = skip(i + 2);
       if (i > bytes.length) return null;
-      if (label === 0xf9 || loop) parts.push(bytes.subarray(start, i));
+      if (label === 0xf9) parts.push(bytes.subarray(start, i));
     } else return null;
   }
 
