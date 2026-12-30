@@ -1487,15 +1487,11 @@
 
     posts: function (user, box, secret, shows, draft) {
       if (!window.__postsOf || draft) return null;
-      var write = button("New post", false, function () {
-        location.href = "/feed";
-      });
-      var head = heading("Posts", 0, user.mine ? [write] : null, secret);
-      // your own always has this part, others only when there are posts
+      var head = heading("Posts", 0, null, secret);
       return window.__postsOf(user.name).then(function (list) {
-        if (!list || (!list.count && !user.mine)) return;
+        if (!list || !list.count) return;
         box.appendChild(head);
-        if (list.count) box.appendChild(list.node);
+        box.appendChild(list.node);
       });
     },
 
