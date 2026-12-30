@@ -109,7 +109,8 @@
     return card(title, true);
   }
 
-  function card(title, login) {
+  // "stays": Back doesn't close it either
+  function card(title, login, stays) {
     var box = pop;
     if (!box) {
       box = pop = el("dialog", "mx-prof acct");
@@ -123,11 +124,14 @@
       });
       // however the browser closed it
       box.addEventListener("close", function () {
-        if (pop === box) close();
+        if (pop !== box) return;
+        // a second Escape closes it no matter what
+        if (box.dataset.keep) box.showModal();
+        else close();
       });
       document.body.appendChild(box);
       box.showModal();
-      if (window.__layer) {
+      if (window.__layer && !stays) {
         if (login) from = onLogin() ? "/" : location.pathname;
         done = window.__layer(
           function () {
@@ -498,13 +502,70 @@
     return row;
   }
 
+  function birthday() {
+    var row = el("label", "acct-age");
+    var born = el("input");
+    born.type = "date";
+    born.required = true;
+    born.min = "1900-01-01";
+    born.max = new Date().toISOString().slice(0, 10);
+    born.autocomplete = "bday";
+    row.appendChild(el("span", "", "Birthday"));
+    row.appendChild(born);
+    return row;
+  }
+
+  // for accounts from before it was asked: nothing else goes until there is an answer
+  function askBirthday() {
+    if (pop) close();
+    var box = card("Enter your birthday", false, true);
+    var form = el("form");
+    var row = birthday();
+    var send = button("Continue", true, function () {});
+    box.dataset.keep = "1";
+    box.querySelector(".mx-prof-x").remove();
+    send.type = "submit";
+    form.appendChild(row);
+    form.appendChild(send);
+    box.appendChild(form);
+    box.appendChild(smallRow([["Log out", leave]]));
+    box.appendChild(privacyLink());
+    row.lastChild.focus();
+
+    function out() {
+      hint(false);
+      location.href = "/";
+    }
+    function leave() {
+      api("account/logout", {}).then(out, function (err) {
+        message(box, err.message);
+      });
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      send.disabled = true;
+      api("account/born", { born: row.lastChild.value }).then(close, function (err) {
+        send.disabled = false;
+        message(box, err.message);
+        if (err.status === 401) return out();
+        if (err.status !== 403) return;
+        // too young, and logged out by now
+        hint(false);
+        var foot = el("div", "acct-row");
+        foot.appendChild(button("Close", true, out));
+        form.replaceWith(foot);
+        box.querySelector(".acct-small").remove();
+      });
+    });
+  }
+
   function showSignup() {
     var kind = "listener";
     var box = card("Pick a username");
     var form = el("form");
     var name = el("input");
-    var age = el("label", "acct-age");
-    var old = el("input");
+    var age = birthday();
+    var born = age.lastChild;
     var send = button("Create account", true, function () {});
 
     name.type = "text";
@@ -517,9 +578,6 @@
       var plain = name.value.replace(/[^a-z0-9_]/gi, "");
       if (plain !== name.value) name.value = plain;
     });
-    old.type = "checkbox";
-    age.appendChild(old);
-    age.appendChild(document.createTextNode("I'm 13 or older"));
     send.type = "submit";
     var type = kinds(kind, function (picked) {
       kind = picked;
@@ -551,7 +609,7 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       send.disabled = true;
-      api("account/create", { name: name.value.trim(), kind: kind, old: old.checked }).then(
+      api("account/create", { name: name.value.trim(), kind: kind, born: born.value }).then(
         function () {
           hint(true);
           location.href = "/profile/" + name.value.trim();
@@ -1198,7 +1256,7 @@
     }
 
     function load(file) {
-      if (file.size > 2 * 1024 * 1024) return say("Pictures can be 2 MB at most.");
+      // the file can have any size: only the crop is sent, and __crop keeps that under 1 MB
       var img = new Image();
       var url = URL.createObjectURL(file);
       say("");
@@ -2588,6 +2646,7 @@
         if (!face) return;
         if (me.out) return hint(false);
         if (!me.name) return;
+        if (me.ask) askBirthday();
         var shown = picture("usr-own", me.icon, cover(me.name));
         var img = shown.querySelector("img");
         if (img)

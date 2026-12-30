@@ -49,6 +49,7 @@ import {
   sectionsOf,
   checked,
   shownName,
+  UNASKED,
   userNamed,
   write,
 } from "./accounts.js";
@@ -1290,6 +1291,7 @@ export async function onFeed(request, env, isAdmin) {
   if (!sameSite(request, env) || request.headers.get("x-account") !== "1")
     return json({ error: "Not allowed." }, 403);
   if (!me) return json({ error: "Please log in." }, 401);
+  if (!me.adult) return json({ error: UNASKED }, 403);
   let body = null;
   let files = [];
   let sound = null;

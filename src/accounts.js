@@ -1226,6 +1226,7 @@ export async function onAccount(request, env, isAdmin) {
       display: shownName(user),
       icon: picUrl({ name: user.name, ...user.waiting }, "icon") || picUrl(user, "icon"),
       gifs: gifsOn(env),
+      ask: user.adult ? undefined : true, // for the birthday
     });
   }
   if (request.method === "GET" && !action) {
@@ -1292,6 +1293,8 @@ export async function onAccount(request, env, isAdmin) {
     await env.ASSET_STORE.delete(session.key);
     return json({ ok: true }, 200, bye);
   }
+  if (action === "born") return giveBirthday(request, env, session, user, body, bye);
+  if (!user.adult) return json({ error: UNASKED }, 403);
   if (action === "picture") {
     if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
     return setPicture(request, env, user, body);
@@ -1581,6 +1584,37 @@ async function recover(request, env, session, body, isAdmin) {
   return res;
 }
 
+const AGE_MIN = 18;
+
+/* What an account gets for everything it does before it has given a birthday. "adult" is all that is
+   kept of the answer; accounts from before it was asked don't have it. */
+export const UNASKED = "Enter your birthday first.";
+
+async function giveBirthday(request, env, session, user, body, bye) {
+  const age = ageOf(body.born);
+  if (age === null) return json({ error: "Enter your birthday." }, 400);
+  if (age < AGE_MIN) {
+    // logged out; the next login asks again
+    await env.ASSET_STORE.delete(session.key);
+    return json({ young: true, error: `You need to be ${AGE_MIN} or older.` }, 403, bye);
+  }
+  await changeUser(env, user, (data) => void (data.adult = true));
+  return json({ ok: true });
+}
+
+/* Full years since "YYYY-MM-DD", null when that isn't a real day in the past */
+function ageOf(born) {
+  const parts = /^(\d{4})-(\d\d)-(\d\d)$/.exec(typeof born === "string" ? born : "");
+  if (!parts) return null;
+  const [year, month, day] = parts.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const now = new Date();
+  if (year < 1900 || date.getUTCMonth() !== month - 1 || date > now) return null;
+  const had =
+    now.getUTCMonth() > month - 1 || (now.getUTCMonth() === month - 1 && now.getUTCDate() >= day);
+  return now.getUTCFullYear() - year - (had ? 0 : 1);
+}
+
 async function create(request, env, session, body, isAdmin) {
   if (!session || !session.signup) return json({ error: "Please log in again." }, 401);
   const invite = await inviteOf(request, env);
@@ -1589,7 +1623,10 @@ async function create(request, env, session, body, isAdmin) {
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const problem = await nameProblem(env, name);
   if (problem) return json({ error: problem }, 400);
-  if (body.old !== true) return json({ error: "You need to be 13 or older." }, 400);
+  // only looked at here, never saved
+  const age = ageOf(body.born);
+  if (age === null) return json({ error: "Enter your birthday." }, 400);
+  if (age < AGE_MIN) return json({ error: `You need to be ${AGE_MIN} or older.` }, 403);
   const tries = await take(env, request, "signup", { max: 5, minutes: 1440 });
   if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
 
@@ -1613,7 +1650,14 @@ async function create(request, env, session, body, isAdmin) {
     await env.ASSET_STORE.delete([NAMES + lower(name), LOGINS + p + "-" + number]);
     return json({ error: "This link was already used or has expired." }, 403);
   }
-  const user = { id, name, created: Date.now(), epoch: 1, logins: [{ p, id: number }] };
+  const user = {
+    id,
+    name,
+    created: Date.now(),
+    epoch: 1,
+    logins: [{ p, id: number }],
+    adult: true,
+  };
   user.kind = "listener"; // more than that is a request
   if (invite) user.invited = true;
   try {

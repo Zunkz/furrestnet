@@ -19,7 +19,7 @@ import { liveRows } from "./artists.js";
 import { blockChecker, blockMessage } from "./blocklist.js";
 import { queuePlaceholders } from "./submissions.js";
 import { dropBanner } from "./banners.js";
-import { accountOf, userNamed } from "./accounts.js";
+import { accountOf, UNASKED, userNamed } from "./accounts.js";
 import { logChange } from "./history.js";
 import { sameSite, tooManyTries, tooManySends } from "./forms.js";
 
@@ -668,6 +668,7 @@ export async function onMyEvents(request, env, isAdmin) {
   const user = await accountOf(request, env, isAdmin);
   if (!user) return json({ error: "Please log in." }, 401);
 
+  if (request.method !== "GET" && !user.adult) return json({ error: UNASKED }, 403);
   if (request.method === "GET") {
     const num = Number(new URL(request.url).searchParams.get("num"));
     const items = (await read(env)).data.published.filter(isOwn(user, num));

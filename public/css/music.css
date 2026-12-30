@@ -4951,7 +4951,7 @@ button.mx-takedown {
   display: grid;
   gap: 14px;
 }
-.acct :is(input[type="text"], input[type="password"]) {
+.acct :is(input[type="text"], input[type="password"], input[type="date"]) {
   width: 100%;
   min-height: 50px;
   padding: 0 14px;
@@ -4961,7 +4961,7 @@ button.mx-takedown {
   font: inherit;
   font-size: 18px;
 }
-.acct :is(input[type="text"], input[type="password"]):focus {
+.acct :is(input[type="text"], input[type="password"], input[type="date"]):focus {
   border-style: solid;
   border-color: rgb(var(--tc-hi2));
   outline: none;
@@ -4981,15 +4981,12 @@ button.mx-takedown {
   background: var(--frame);
 }
 .acct-age {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
+  display: grid;
+  gap: 7px;
 }
 .acct-age input {
-  width: 20px;
-  height: 20px;
-  accent-color: rgb(var(--tc-accent));
+  color-scheme: dark;
+  cursor: text;
 }
 .acct-artists {
   display: grid;
