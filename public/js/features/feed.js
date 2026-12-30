@@ -1007,10 +1007,38 @@
         dots.replaceChild(A.icon("dots"), dots.firstChild);
       }, 1600);
     };
-    var corner = window.__block.around(dots, function () {
-      return stranger() ? null : dotsMenu(post, self, opts.big);
+    var corner = el("span", "fd-corner");
+    var follow = A.button("", false, function () {
+      if (stranger()) return;
+      follow.disabled = true;
+      api("feed/follow", { name: post.by.name, on: !post.followed })
+        .then(
+          function (now) {
+            window.dispatchEvent(
+              new CustomEvent("furrest-follow", { detail: { name: post.by.name, on: now.on } })
+            );
+          },
+          function (err) {
+            say(main, err.message);
+          }
+        )
+        .then(function () {
+          follow.disabled = false;
+        });
     });
-    corner.classList.add("fd-corner");
+    follow.classList.add("fd-follow");
+    self.follow = function () {
+      follow.textContent = post.followed ? "Unfollow" : "Follow";
+      follow.setAttribute("aria-label", follow.textContent + " @" + post.by.name);
+    };
+    self.follow();
+    // a profile has its own button
+    if (!post.mine && !(opts.profile && !post.again)) corner.appendChild(follow);
+    corner.appendChild(
+      window.__block.around(dots, function () {
+        return stranger() ? null : dotsMenu(post, self, opts.big);
+      })
+    );
     head.appendChild(corner);
     self.paint();
     main.appendChild(row);
@@ -1968,7 +1996,9 @@
           .then(
             function (now) {
               person.followed = now.on;
-              window.dispatchEvent(new Event("furrest-follow"));
+              window.dispatchEvent(
+                new CustomEvent("furrest-follow", { detail: { name: person.name, on: now.on } })
+              );
             },
             function (err) {
               say(box, err.message);
@@ -2131,7 +2161,15 @@
       );
   }
   whoAmI();
-  window.addEventListener("furrest-follow", function () {
+  window.addEventListener("furrest-follow", function (e) {
+    var name = e.detail && e.detail.name.toLowerCase();
+    Object.keys(drawn).forEach(function (id) {
+      drawn[id].forEach(function (card) {
+        if (card.post.by.name.toLowerCase() !== name) return;
+        card.post.followed = e.detail.on;
+        card.follow();
+      });
+    });
     if (view === "following" && feed) feed.at = 0;
   });
 

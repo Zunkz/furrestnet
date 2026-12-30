@@ -213,7 +213,9 @@
         .then(
           function (got) {
             one.followed = got.on;
-            window.dispatchEvent(new Event("furrest-follow"));
+            window.dispatchEvent(
+              new CustomEvent("furrest-follow", { detail: { name: one.name, on: got.on } })
+            );
           },
           function (err) {
             window.__feed.say(node, err.message);

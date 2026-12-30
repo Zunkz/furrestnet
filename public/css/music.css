@@ -1338,10 +1338,7 @@
   background: none;
   text-align: center;
   padding: 9px 14px 5px;
-  transform: rotate(var(--tilt));
-  transition:
-    transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1),
-    color 0.2s;
+  transition: color 0.2s;
 }
 .mx-menu a:nth-child(2n) {
   --tilt: 0.6deg;
@@ -1354,6 +1351,8 @@
   content: "";
   position: absolute;
   clip-path: var(--q);
+  /* only the frame is slanted: letters that turn or move look shaky */
+  transform: rotate(var(--tilt));
   transition: background 0.2s;
 }
 .mx-menu a::after {
@@ -1371,7 +1370,6 @@
   background: none;
   color: #fff;
   outline: none;
-  transform: translateY(-2px) rotate(var(--tilt));
 }
 .mx-menu a:hover::after,
 .mx-menu a:focus-visible::after {

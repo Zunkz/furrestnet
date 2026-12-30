@@ -271,6 +271,12 @@ async function reader(env, request, me, admin) {
     kind: kindOf(user.kind),
   });
 
+  let follows = null;
+  const follow = async (id) => {
+    if (!me || id === me.id) return undefined;
+    follows = follows || followsOf(env, me.id).then((list) => new Set(list));
+    return (await follows).has(id) || undefined;
+  };
   let mine = null; // the post the visitor has pinned
   const isPinned = async (post) => {
     if (!me || post.by !== me.id) return undefined;
@@ -362,6 +368,7 @@ async function reader(env, request, me, admin) {
       gif: post.gif,
       warn: post.warn,
       pinned: await isPinned(post),
+      followed: await follow(post.by),
       likes: post.likes.length,
       reposts: Object.keys(post.reposts).length,
       replies: post.replies,

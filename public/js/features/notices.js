@@ -162,7 +162,9 @@
             btn.textContent = on ? "Following" : "Follow back";
             btn.classList.toggle("btn-primary", !on);
             btn.classList.toggle("qbtn-lit", !on);
-            window.dispatchEvent(new Event("furrest-follow"));
+            window.dispatchEvent(
+              new CustomEvent("furrest-follow", { detail: { name: person.name, on: now.on } })
+            );
           },
           function (err) {
             say(main, err.message);

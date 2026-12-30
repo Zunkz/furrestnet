@@ -63,7 +63,11 @@
   // list: "block" or "mute". Everything that shows people hears of it.
   function set(name, list, on) {
     return window.__account.api("feed/" + list, { name: name, on: on }).then(function (now) {
-      window.dispatchEvent(new Event("furrest-follow"));
+      window.dispatchEvent(
+        new CustomEvent("furrest-follow", {
+          detail: list === "block" && now.on ? { name: name, on: false } : null,
+        })
+      );
       window.dispatchEvent(
         new CustomEvent("furrest-hide", { detail: { name: name, list: list, on: now.on } })
       );

@@ -61,7 +61,9 @@
             forget();
             me.followers += now.on ? 1 : -1;
             me.followed = now.on;
-            window.dispatchEvent(new Event("furrest-follow"));
+            window.dispatchEvent(
+              new CustomEvent("furrest-follow", { detail: { name: me.name, on: now.on } })
+            );
             draw(node, me);
           },
           function (err) {

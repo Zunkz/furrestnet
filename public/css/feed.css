@@ -1374,12 +1374,29 @@ p.fd-again {
 
 /* ... in the top right corner */
 .fd-corner {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   flex: none;
   align-self: flex-start;
   margin: -8px -8px -8px auto;
 }
 .fd-corner .fd-act {
   min-height: 36px;
+}
+.fd-corner .fd-follow {
+  min-width: 0;
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+.fd-corner .fd-follow::before {
+  inset: 2px;
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .fd-corner .fd-follow {
+    display: none;
+  }
 }
 .fd-menu a.fd-red {
   color: rgb(255, 125, 125);

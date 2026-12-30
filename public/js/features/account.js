@@ -1935,7 +1935,9 @@
             paint();
             var count = page && page.querySelector(".usr-fans");
             if (count) count.replaceWith(fans(user));
-            window.dispatchEvent(new Event("furrest-follow"));
+            window.dispatchEvent(
+              new CustomEvent("furrest-follow", { detail: { name: user.name, on: now.on } })
+            );
           },
           function (err) {
             say(err.message);
