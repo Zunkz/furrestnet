@@ -11,7 +11,11 @@
   var home = document.getElementById("fdHome");
   var single = document.getElementById("fdPost");
   var notes = document.getElementById("fdNotes");
+  var found = document.getElementById("fdSearch"); // feed-search.js
   var N = window.__feedNav;
+  var AT = window.__artistTags;
+  var P = window.__feedPoll;
+  var G = window.__gifs;
   var me = null; // { name, display, icon } once the server said so
 
   // the number of the post that is open
@@ -22,6 +26,10 @@
 
   function onNotes() {
     return /\/notifications\/?$/.test(location.pathname);
+  }
+
+  function onSearch() {
+    return !!window.__search && /\/search\/?$/.test(location.pathname);
   }
 
   function onFeed() {
@@ -73,23 +81,32 @@
     return match ? trimmed(match[0]) : "";
   }
 
-  // the text with its addresses and @names as links; "tags" says which names there are
-  function written(text, tags) {
+  // the text with its addresses and @names as links; "tags" and "artists" say which there are
+  function written(text, tags, artists) {
     var box = el("p", "fd-text");
     var find = /https?:\/\/[^\s<>"]+|@[a-z0-9_]{3,20}\b/gi;
     var from = 0;
     var match;
+    if (artists && Object.keys(artists).length) find = AT.finder(Object.keys(artists));
     while ((match = find.exec(text))) {
       var word = match[0];
       var link;
       if (word[0] === "@") {
         if (/[\w@.\/]/.test(text[match.index - 1] || "")) continue; // part of an address or mail
         var name = word.slice(1);
-        if (tags && !(name = Object.hasOwn(tags, name.toLowerCase()) && tags[name.toLowerCase()]))
+        var artist = match[1] && AT.link(name, artists);
+        if (
+          !artist &&
+          tags &&
+          !(name = Object.hasOwn(tags, name.toLowerCase()) && tags[name.toLowerCase()])
+        )
           continue;
-        link = el("a", "", word);
-        link.href = "/profile/" + name;
-        link.dataset.person = name;
+        link = artist || el("a");
+        link.textContent = word;
+        if (!artist) {
+          link.href = "/profile/" + name;
+          link.dataset.person = name;
+        }
       } else {
         word = trimmed(word);
         var short = word.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
@@ -122,7 +139,8 @@
 
   // "still": in a writer it leads nowhere
   function quoteCard(quote, still) {
-    if (quote.gone) return el("p", "fd-quote fd-gone", "This post was deleted.");
+    if (quote.gone)
+      return el("p", "fd-quote fd-gone", quote.hidden ? "Post hidden." : "This post was deleted.");
     var path = "/profile/status/" + quote.num;
     var card = el(still ? "div" : "a", "fd-quote");
     var head = el("span", "fd-qhead");
@@ -133,6 +151,7 @@
     card.appendChild(head);
     if (quote.pic) {
       var pic = card.appendChild(A.picture("fd-qpic", quote.pic));
+      if (quote.moves) G.freeze(pic.querySelector("img"));
       card.classList.add("fd-haspic");
       pic.querySelector("img").alt = "";
     }
@@ -149,13 +168,15 @@
   function asQuote(post) {
     var has = post.song ? post.song.name + " \u00b7 " + post.song.artist : "";
     if (!has && post.artist) has = post.artist.name;
+    if (!has && post.poll) has = "Poll";
     return {
       num: post.num,
       at: post.at,
       by: post.by,
       text: post.text,
       has: has,
-      pic: post.pics && post.pics[0] && post.pics[0].src,
+      pic: post.gif ? post.gif.still : post.pics && post.pics[0] && post.pics[0].src,
+      moves: !post.gif && !!post.pics && !!post.pics[0] && post.pics[0].moves,
     };
   }
 
@@ -169,6 +190,15 @@
     return "";
   }
 
+  function whoFrom(now) {
+    return {
+      name: now.name,
+      display: now.display || now.name,
+      icon: now.icon,
+      gifs: now.gifs,
+    };
+  }
+
   // the window to write in, from anywhere on the site
   function compose(opts) {
     opts = opts || {};
@@ -176,7 +206,7 @@
     if (!me)
       return api("account/me").then(function (now) {
         if (now.out || !now.name) return A.show();
-        me = { name: now.name, display: now.display || now.name, icon: now.icon };
+        me = whoFrom(now);
         compose(opts);
       });
     var box = A.dialog(opts.quote ? "Quote post" : "New post");
@@ -203,6 +233,8 @@
       {
         quote: opts.quote,
         text: opts.text,
+        artists: opts.artists,
+        gif: opts.gif,
         // a click beside it doesn't throw away what is written, only the x does
         full: function (on) {
           if (on) box.dataset.keep = "1";
@@ -398,6 +430,7 @@
   var PIC_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
   function picGrid(pics) {
+    if (!pics[1] && pics[0].moves) return G.box(pics[0]);
     var box = el("div", "fd-pics fd-pics" + pics.length);
     pics.forEach(function (pic, at) {
       var btn = el("button", "fd-shot");
@@ -418,6 +451,7 @@
           "min(100%, " + Math.round(Math.min(520 * shape, Math.max(pic.w, 200))) + "px)";
       }
       btn.appendChild(img);
+      if (pic.moves) G.mark(btn, img);
       btn.addEventListener("click", function () {
         lookAt(pics, at);
       });
@@ -588,6 +622,22 @@
   }
 
   // "big": the one a page is about. "under": what is said in reply to it isn't repeated.
+  // Report, Mute and Block
+  function dotsMenu(post, card) {
+    function failed(err) {
+      say(card.main, err.message);
+    }
+    function report() {
+      if (!confirm("Report this post?")) return;
+      api("feed/report", { id: post.id }).then(function () {
+        post.flagged = true;
+      }, failed);
+    }
+    return [post.flagged ? ["Reported"] : ["Report", report]].concat(
+      window.__block.items(post.by, post.muted, failed)
+    );
+  }
+
   function postCard(post, opts) {
     opts = opts || {};
     var path = "/profile/status/" + post.num;
@@ -630,8 +680,13 @@
       to.href = "/profile/status/" + post.to.num;
       main.appendChild(to);
     }
-    if (post.text) main.appendChild(written(post.text, post.tags));
+    if (post.text) main.appendChild(written(post.text, post.tags, post.artists));
+    if (post.poll) {
+      var poll = P.box(post, { stranger: stranger, tell: tell });
+      main.appendChild(poll.node);
+    }
     if (post.pics) main.appendChild(picGrid(post.pics));
+    if (post.gif) main.appendChild(G.box(post.gif));
     if (post.song) main.appendChild(A.songBox(post.song));
     else if (post.artist) main.appendChild(A.artistCard(post.artist));
     if (post.event) main.appendChild(eventCard(post.event));
@@ -652,7 +707,7 @@
     }
 
     var row = el("div", "fd-acts");
-    var self = { node: card, main: main, post: post };
+    var self = { node: card, main: main, post: post, poll: poll };
     self.paint = function () {
       row.innerHTML = "";
       stats.innerHTML = "";
@@ -694,21 +749,12 @@
       });
       row.appendChild(copy);
       if (!post.mine) {
-        var flag = act("flag", 0, post.flagged ? "Reported" : "Report", function () {
-          if (stranger()) return;
-          if (!confirm("Report this post?")) return;
-          api("feed/report", { id: post.id }).then(
-            function () {
-              post.flagged = true;
-              self.paint();
-            },
-            function (err) {
-              say(main, err.message);
-            }
-          );
-        });
-        flag.disabled = !!post.flagged;
-        row.appendChild(flag);
+        var dots = act("dots", 0, "More", function () {});
+        row.appendChild(
+          window.__block.around(dots, function () {
+            return stranger() ? null : dotsMenu(post, self);
+          })
+        );
       }
       if (post.del) {
         var drop = act("trash", 0, "Delete", function () {
@@ -781,7 +827,15 @@
       say(main, wrong);
       room();
     });
-    var pickPics = takesPics(box, text, pics);
+    var pickPics = takesPics(box, text, {
+      add: function (files) {
+        if (gif) say(main, "One GIF or pictures, not both.");
+        else pics.add(files);
+      },
+    });
+    var gif = null; // instead of pictures
+    var gifSpot = el("div", "fd-extra");
+    var gifPanel = me.gifs && G.panel(putGif, say);
 
     text.rows = 1;
     text.placeholder = to ? "Write your reply" : "What are you listening to?";
@@ -794,8 +848,15 @@
       left.classList.toggle("fd-over", rest < 0);
       left.hidden = rest > 60;
       send.disabled =
-        busy || rest < 0 || (!text.value.trim() && !added && !quote && !pics.files().length);
-      if (start && start.full) start.full(!!(text.value.trim() || added || pics.files().length));
+        busy ||
+        rest < 0 ||
+        (!text.value.trim() && !added && !quote && !gif && !pics.files().length);
+      if (added && added.poll && (!text.value.trim() || added.poll.answers.length < 2))
+        send.disabled = true;
+      if (start && start.full)
+        start.full(!!(text.value.trim() || added || gif || pics.files().length));
+      if (gifPanel) gifPanel.btn.disabled = !!pics.files().length;
+      bar.firstChild.disabled = !!gif;
       text.style.height = "auto";
       text.style.height = text.scrollHeight + 4 + "px";
     }
@@ -810,6 +871,21 @@
         quoted
       );
       room();
+    }
+
+    function putGif(one) {
+      gif = one;
+      show(
+        one && G.box(one),
+        function () {
+          putGif(null);
+          gifPanel.btn.focus();
+        },
+        gifSpot
+      );
+      say(main, "");
+      room();
+      if (one) text.focus();
     }
 
     // what is attached, with a way to take it off
@@ -953,14 +1029,27 @@
       });
     }
 
-    /* a list of people while a name is typed after an @ */
+    /* a list of people and artists while a name is typed after an @ */
+    function pickPoll() {
+      if (added && added.poll) return extra.querySelector("input").focus();
+      extra.innerHTML = "";
+      link = "";
+      var form = P.form(room);
+      added = { poll: form.poll };
+      show(form.node, clear);
+      form.node.querySelector("input").focus();
+      room();
+    }
+
     var tags = el("div", "fd-tag");
     var asked = Object.create(null);
     var typed = null; // what is after the @, null when the cursor isn't at one
     var picked = 0;
     var later = 0;
+    var artists = (start && start.artists) || []; // those that were picked
+    var chosen = artists.slice(); // and the people, all names that are complete
     tags.setAttribute("role", "listbox");
-    tags.setAttribute("aria-label", "People");
+    tags.setAttribute("aria-label", "People and artists");
     tags.hidden = true;
 
     function closeTags() {
@@ -974,6 +1063,7 @@
       picked = (at + tags.children.length) % tags.children.length;
       [].forEach.call(tags.children, function (row, i) {
         row.setAttribute("aria-selected", String(i === picked));
+        if (i === picked && !tags.hidden) row.scrollIntoView({ block: "nearest" });
       });
     }
 
@@ -990,17 +1080,33 @@
           e.preventDefault();
         });
         row.addEventListener("click", function () {
+          artists = artists.filter(function (name) {
+            return name.toLowerCase() !== person.name.toLowerCase();
+          });
           putTag(person.name);
         });
         tags.appendChild(row);
       });
-      tags.hidden = !people.length;
-      if (people.length) mark(0);
+      var more = AT.used(text.value, artists).length < AT.MOST;
+      (more ? AT.search(typed) : []).forEach(function (name) {
+        var row = AT.row(name);
+        row.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+        });
+        row.addEventListener("click", function () {
+          if (artists.indexOf(name) < 0) artists.push(name);
+          putTag(name);
+        });
+        tags.appendChild(row);
+      });
+      tags.hidden = !tags.children.length;
+      if (!tags.hidden) mark(0);
     }
 
     function putTag(name) {
       var end = text.selectionStart;
       var from = end - typed.length;
+      chosen.push(name);
       var rest = text.value.slice(end).replace(/^ /, "");
       text.value = text.value.slice(0, from) + name + " " + rest;
       text.selectionStart = text.selectionEnd = from + name.length + 1;
@@ -1011,21 +1117,35 @@
 
     function findPeople() {
       var before = text.value.slice(0, text.selectionStart);
-      var match = /(?:^|[^\w@.\/])@([a-z0-9_]{0,20})$/i.exec(before);
+      var match = /(?:^|[^\w@.\/])@([^\n@]{0,60})$/.exec(before);
       if (!match || text.selectionStart !== text.selectionEnd) return closeTags();
+      // what follows a name that was picked is no longer the name
+      var over = chosen.some(function (name) {
+        var rest = match[1].slice(name.length);
+        return rest && match[1].slice(0, name.length) === name && !/^[\p{L}\p{N}_]/u.test(rest);
+      });
+      if (over) return closeTags();
       if (match[1] === typed) return;
       var now = (typed = match[1]);
       var key = now.toLowerCase();
       clearTimeout(later);
       tags.hidden = true; // what it shows is for the letters before
-      if (asked[key]) return listTags(asked[key]);
+      function list(people) {
+        AT.load(function () {
+          if (typed === now) listTags(people);
+        });
+      }
+      if (!/^[a-z0-9_]{0,20}$/.test(key)) return list([]); // only an artist can be called that
+      if (asked[key]) return list(asked[key]);
       later = setTimeout(function () {
         api("feed/people", { name: key }).then(
           function (got) {
             asked[key] = got.people;
-            if (typed === now) listTags(got.people);
+            list(got.people);
           },
-          function () {}
+          function () {
+            list([]);
+          }
         );
       }, 150);
     }
@@ -1076,7 +1196,10 @@
       var body = Object.assign({ text: text.value }, added);
       if (link) body.link = link;
       if (quote) body.quote = quote.num;
+      if (gif) body.gif = gif;
       if (to) body.to = to.id;
+      var named = AT.used(text.value, artists);
+      if (named.length) body.artists = named;
       if (pics.files().length) {
         var form = new FormData();
         form.append("data", JSON.stringify(body));
@@ -1089,16 +1212,22 @@
         .then(
           function (got) {
             text.value = "";
+            artists = [];
+            chosen = [];
             pics.clear();
             clear();
             putQuote(null);
+            if (gifPanel) {
+              gifPanel.close();
+              putGif(null);
+            }
             if (document.activeElement) document.activeElement.blur();
             box.classList.remove("fd-open");
             done(got.post);
           },
           function (err) {
             if (err.status === 401) {
-              if (start) lost = { text: text.value, quote: quote };
+              if (start) lost = { text: text.value, quote: quote, artists: artists, gif: gif };
               A.show();
             }
             say(main, err.message);
@@ -1115,26 +1244,31 @@
       ["Picture", pickPics, "picture"],
       ["Artist", pickArtist, "note"],
       ["Event", pickEvent, "date"],
+      ["Poll", pickPoll, "poll"],
     ].forEach(function (item) {
       var btn = A.button("", false, item[1]);
       btn.appendChild(A.icon(item[2]));
       btn.appendChild(el("span", "fd-word", item[0]));
       btn.setAttribute("aria-label", "Add " + item[0].toLowerCase());
+      btn.title = item[0];
       bar.appendChild(btn);
     });
+    if (gifPanel) bar.insertBefore(gifPanel.btn, bar.children[1]);
     bar.appendChild(left);
     bar.appendChild(send);
     var field = el("div", "fd-field");
     field.appendChild(text);
     field.appendChild(tags);
-    [field, pics.node, extra, quoted, bar].forEach(function (node) {
+    [field, pics.node, gifSpot, extra, quoted, bar].forEach(function (node) {
       main.appendChild(node);
     });
+    if (gifPanel) main.appendChild(gifPanel.node);
     box.appendChild(face(me));
     box.appendChild(main);
     requestAnimationFrame(room);
     if (start && start.text) text.value = start.text;
     if (start && start.quote) putQuote(start.quote);
+    if (start && start.gif && gifPanel) putGif(start.gif);
     return box;
   }
 
@@ -1605,16 +1739,18 @@
   };
 
   function draw() {
+    if (last === "search") window.__search.leave();
     if (!onFeed()) {
       last = "";
       return;
     }
     place();
     var num = postNum();
-    var other = onNotes() ? "notes" : "";
+    var other = onNotes() ? "notes" : onSearch() ? "search" : "";
     N.draw(num ? "" : other || "home");
     single.hidden = !num;
-    notes.hidden = !other;
+    notes.hidden = other !== "notes";
+    found.hidden = other !== "search";
     home.hidden = !!(num || other);
     root.classList.toggle("fd-one", !!num);
     if (num) {
@@ -1626,11 +1762,12 @@
     }
     single.innerHTML = "";
     if (other) {
-      if (last === other) return;
+      if (last === other) return other === "search" ? window.__search.draw() : undefined;
       if (!last) spot = feed ? window.pageYOffset : 0;
       last = other;
       window.scrollTo(0, 0);
-      drawNotes();
+      if (other === "search") window.__search.draw();
+      else drawNotes();
       return fit();
     }
     // back from a post: right where it was
@@ -1671,8 +1808,7 @@
     if (A.mine)
       A.mine.then(
         function (now) {
-          if (!me && now.name && A.hinted())
-            me = { name: now.name, display: now.display || now.name, icon: now.icon };
+          if (!me && now.name && A.hinted()) me = whoFrom(now);
         },
         function () {}
       );
@@ -1680,6 +1816,31 @@
   whoAmI();
   window.addEventListener("furrest-follow", function () {
     if (view === "following" && feed) feed.at = 0;
+  });
+
+  // someone was blocked or muted, or no longer: their posts go, or can come back
+  window.addEventListener("furrest-hide", function (e) {
+    var one = e.detail;
+    var name = one.name.toLowerCase();
+    var is = function (by) {
+      return !!by && by.name.toLowerCase() === name;
+    };
+    var opened = "";
+    var profile = !onFeed();
+    Object.keys(drawn).forEach(function (id) {
+      drawn[id].forEach(function (card) {
+        var post = card.post;
+        if (!is(post.by) && !is(post.again)) return;
+        if (is(post.by) && one.list === "mute") post.muted = one.on || undefined;
+        if (!one.on) return;
+        if (card.node.classList.contains("fd-big") && card.node.isConnected) opened = post.by.name;
+        else if (!profile || home.contains(card.node)) card.node.remove();
+      });
+    });
+    // what is kept was drawn before this
+    known = {};
+    if (feed) feed.at = 0;
+    if (opened && one.list === "block" && one.on) visit("/feed");
   });
 
   /* ---- On a profile ---- */

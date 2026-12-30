@@ -1,0 +1,52 @@
+/* Search in the Feed. Script: js/features/feed-search.js */
+
+.fs-bar {
+  gap: 12px;
+  padding: 3px 18px 0;
+}
+.fs-bar:focus-within {
+  border-color: rgb(var(--tc-hi));
+}
+.fs-i {
+  flex: none;
+  display: block;
+  width: 24px;
+  height: 24px;
+  color: rgb(var(--tc-mute));
+}
+.fs-i svg {
+  display: block;
+}
+.fs-bar:focus-within .fs-i {
+  color: #fff;
+}
+.fs-q {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  appearance: none;
+  color: #fff;
+  font:
+    400 17px/1.4 "Figtree",
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.fs-q::placeholder {
+  color: rgb(var(--tc-mute));
+  opacity: 1;
+}
+.fs-q::-webkit-search-cancel-button {
+  filter: grayscale(1) brightness(2.2);
+}
+.fs-tabs {
+  padding: 0;
+}
+.fs-people .fd-person {
+  padding: 9px 18px;
+}

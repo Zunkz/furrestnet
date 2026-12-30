@@ -1,0 +1,122 @@
+/* GIFs in posts and the panel to pick one. See js/features/gifs.js */
+
+.fd-gif {
+  position: relative;
+}
+.fd-gifone {
+  cursor: pointer;
+}
+.fd-gifmark {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px 3px;
+  background: rgba(var(--tc-night), 0.85);
+  clip-path: polygon(0 0, 100% 6%, 97% 100%, 3% 94%);
+  color: #fff;
+  font:
+    400 15px/1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+.fd-gifmark .usr-i {
+  display: none;
+}
+.fd-stopped .fd-gifmark .usr-i,
+.fd-gifmark .usr-i svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+.fd-new .fd-gifone {
+  max-width: 300px;
+}
+
+.fd-bar .qbtn.fd-gifbtn {
+  min-width: 46px;
+}
+.fd-gifs {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 2px solid rgba(var(--tc-edge), 0.45);
+  background: rgba(var(--tc-night), 0.5);
+}
+.fd-gifs[hidden] {
+  display: none;
+}
+.fd-gifs > input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px dashed rgba(var(--tc-edge), 0.6);
+  border-radius: 0;
+  background: rgba(var(--tc-night), 0.5);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+.fd-gifs > input:focus {
+  border-style: solid;
+  outline: none;
+}
+.fd-gifview {
+  height: min(320px, 42vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.fd-gifgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.fd-gifpick {
+  box-sizing: border-box;
+  aspect-ratio: 4 / 3;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid rgba(var(--tc-edge), 0.45);
+  background: rgba(var(--tc-night), 0.6);
+  overflow: hidden;
+  cursor: pointer;
+}
+.fd-gifpick:is(:hover, :focus-visible) {
+  border-color: rgb(var(--tc-hi));
+  outline: none;
+}
+.fd-gifpick:focus-visible {
+  border-color: #fff;
+}
+.fd-gifpick img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fd-gifview > .fd-more {
+  display: flex;
+  margin: 10px auto;
+}
+.fd-gifview > .fd-more[hidden] {
+  display: none;
+}
+.fd-gifby {
+  margin: 0;
+  color: rgb(var(--tc-mute));
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .fd-gifgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fd-compose .fd-gifs {
+    margin-left: -53px;
+  }
+}

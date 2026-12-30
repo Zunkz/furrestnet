@@ -1,0 +1,44 @@
+/* The "..." menu on posts and profiles, and the lists of people in the settings (block.js) */
+.bl-around .bl-menu {
+  right: 0;
+  left: auto;
+  width: max-content;
+}
+.bl-around .bl-menu.bl-left {
+  right: auto;
+  left: 0;
+}
+.bl-menu a {
+  text-align: left;
+}
+.bl-menu a[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+.bl-around .usr-gear svg {
+  width: 22px;
+  height: 22px;
+}
+.bl-people {
+  display: grid;
+  gap: 4px;
+}
+@media (pointer: coarse), (max-width: 640px) {
+  .bl-menu a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+}
+.bl-people .qbtn[hidden] {
+  display: none;
+}
+
+/* the button for a new post would lie on the menu */
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  #feed:has(.fd-menu) .fn-new {
+    visibility: hidden;
+  }
+}

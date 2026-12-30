@@ -20021,6 +20021,7 @@ summary.acc-h:focus-visible,
         post.song ? post.song.name + " \u00b7 " + post.song.artist : post.artist && post.artist.name,
         post.event && "Event " + post.event,
         post.link && post.link.url,
+        post.poll && "Poll: " + post.poll.answers.join(" / "),
       ]
         .filter(Boolean)
         .join("\n");

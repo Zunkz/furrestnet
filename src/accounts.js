@@ -48,12 +48,14 @@
 //   sessions/<hash>.json  { user, epoch, until } or { signup, until }
 import { blockChecker } from "./blocklist.js";
 import { sameSite } from "./forms.js";
+import { gifsOn } from "./gifs.js";
 import { clear, take, waitText } from "./guard.js";
 import { liveRows } from "./artists.js";
 import { sanitizeImage } from "./sanitize.js";
 import { loadProfiles, songKey } from "./profiles.js";
 import { forgetSender } from "./submissions.js";
 import { eventsOf, forgetOwner, renameOwner } from "./events.js";
+import { sidesOf } from "./blocks.js";
 import { fansOf, forgetPosts } from "./feed.js";
 
 export const ACCOUNTS = "accounts/";
@@ -596,6 +598,14 @@ export async function managerOf(env, artist) {
   return user && !user.banned && !sectionsOf(user).hidden.includes("artists") ? user.name : "";
 }
 
+/* The accounts behind these artists (lower-case names), for telling them something */
+export async function managersOf(env, keys) {
+  const owners = await loadOwners(env);
+  const ids = [...new Set(keys.map((key) => (owners[key] || {}).id).filter(Boolean))];
+  const users = await Promise.all(ids.map((id) => loadUser(env, id)));
+  return ids.filter((_, at) => users[at] && !users[at].banned);
+}
+
 /* Links an artist to an account; without one the old link goes. True when it is linked now. */
 // Gives the artist to an account, or without "id" to nobody. False when the account can't have it.
 export async function setOwner(env, url, artist, id) {
@@ -998,6 +1008,27 @@ export async function namesLike(env, start, limit) {
   return found.filter(Boolean).map((one) => one.data.id);
 }
 
+/* Every account that isn't banned, only with what the listing knows. For the search */
+export async function accountList(env) {
+  const list = [];
+  let cursor;
+  do {
+    const page = await env.ASSET_STORE.list({ prefix: USERS, cursor, include: ["customMetadata"] });
+    for (const obj of page.objects) {
+      const info = obj.customMetadata || {};
+      if (!info.name || info.banned === "1") continue;
+      list.push({
+        id: obj.key.slice(USERS.length, -5),
+        name: info.name,
+        display: decodeURIComponent(info.display || ""),
+        verified: info.verified === "1" || info.kind === STAFF,
+      });
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor && list.length < 20000);
+  return list;
+}
+
 // from the Accounts tab; the name may be one that others can't pick
 async function createByAdmin(env, body) {
   const name = typeof body.name === "string" ? body.name.trim().replace(/^@/, "") : "";
@@ -1194,6 +1225,7 @@ export async function onAccount(request, env, isAdmin) {
       name: user.name,
       display: shownName(user),
       icon: picUrl({ name: user.name, ...user.waiting }, "icon") || picUrl(user, "icon"),
+      gifs: gifsOn(env),
     });
   }
   if (request.method === "GET" && !action) {
@@ -1607,6 +1639,26 @@ async function create(request, env, session, body, isAdmin) {
   return res;
 }
 
+// between two people of whom one blocked the other: only who it is. "own": the visitor did it
+const closedProfile = (user, own) => ({
+  name: user.name,
+  display: shownName(user),
+  kind: kindOf(user.kind),
+  icon: picUrl(user, "icon"),
+  color: user.color || COLORS[0],
+  blocked: own ? "me" : "them",
+  events: [],
+  pronouns: "",
+  order: [],
+  hidden: ["events", "artists", "posts"],
+  links: [],
+  song: null,
+  banner: "",
+  badges: [],
+  artists: [],
+  favorites: [],
+});
+
 async function publicProfile(request, env, url) {
   const name = lower(url.searchParams.get("name") || "");
   const [found, viewer] = await Promise.all([
@@ -1621,6 +1673,8 @@ async function publicProfile(request, env, url) {
   }
   const user = found && (await loadUser(env, found.data.id));
   if (!user || user.banned) return json({ error: "Not found" }, 404);
+  const sides = await sidesOf(env, mine ? null : viewer);
+  if (sides.blocked.has(user.id)) return json(closedProfile(user, sides.block.has(user.id)));
 
   const [own, rows, profiles, badges, events, favs, shown, fans] = await Promise.all([
     artistsOf(env, url.href, user.id),
@@ -1666,6 +1720,7 @@ async function publicProfile(request, env, url) {
     // visitors only hear about these, so the page doesn't say there is nothing
     hidden: mine ? hidden : hidden.filter((one) => ["events", "artists", "posts"].includes(one)),
     ...fans,
+    muted: sides.mute.has(user.id) || undefined,
     color: user.color || COLORS[0],
     links: linksOf(user),
     song: see("song") ? pinned(user, rows, profiles) : null,

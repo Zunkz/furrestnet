@@ -1,0 +1,180 @@
+/* Polls in the Feed. Script: js/features/feed-poll.js */
+
+.fp-poll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  outline: none;
+}
+.fp-poll[aria-busy] {
+  opacity: 0.6;
+}
+.fp-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fp-row {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 7px 18px;
+  border: 0;
+  background: rgba(var(--tc-edge), 0.16);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+  clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+}
+.fp-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+button.fp-row {
+  background: rgba(var(--tc-edge), 0.6);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+button.fp-row::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px;
+  background: rgb(var(--tc-night));
+  clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+button.fp-row:is(:hover, :focus-visible) {
+  background: rgb(var(--tc-hi));
+  outline: none;
+}
+.fp-row > i {
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  background: rgba(var(--tc-edge), 0.36);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  transform-origin: 0 50%;
+}
+.fp-most > i {
+  background: rgba(var(--tc-edge), 0.7);
+}
+.fp-row > strong {
+  margin-left: auto;
+  font:
+    400 18px/1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.02em;
+}
+.fp-row .usr-i svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+.fp-foot {
+  margin: 0;
+  color: rgb(var(--tc-mute));
+  font-size: 15px;
+}
+.fp-fresh .fp-row > i {
+  animation: fp-grow 0.5s ease-out;
+}
+@keyframes fp-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+html.lowfx .fp-fresh .fp-row > i {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fp-fresh .fp-row > i {
+    animation: none;
+  }
+}
+
+/* ---- A new one ---- */
+
+.fp-form,
+.fp-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+/* the x of the whole poll is down beside the length */
+.fd-added:has(> .fp-form) {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+.fp-form + .usr-x.usr-x {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+}
+.fp-field {
+  display: flex;
+  gap: 8px;
+}
+.fp-field .fp-x {
+  flex: none;
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  font:
+    400 22px/1 "Figtree",
+    sans-serif !important;
+}
+.fp-form [hidden] {
+  display: none;
+}
+.fp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-right: 50px;
+}
+.fp-more {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 17px;
+}
+.fp-days {
+  display: flex;
+}
+.fp-days button {
+  min-height: 44px;
+  padding: 0 11px;
+  border: 0;
+  border-bottom: 3px solid rgba(var(--tc-edge), 0.5);
+  background: none;
+  color: rgb(var(--tc-mute));
+  font:
+    400 17px/1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fp-days button:is(:hover, :focus-visible) {
+  color: rgb(var(--tc-hi));
+  outline: none;
+}
+.fp-days button:focus-visible {
+  background: rgba(var(--tc-edge), 0.3);
+}
+.fp-days button[aria-pressed="true"] {
+  border-color: rgb(var(--tc-hi));
+  color: #fff;
+}

@@ -16,10 +16,13 @@
   var RING = '<path d="M9.5 21h5" fill="none" stroke="currentColor" stroke-width="2.2"/>';
   var HEAD = '<circle cx="12" cy="8" r="4.2';
   var BODY = '<path d="M4 20.5c.4-4.6 3.8-6 8-6s7.6 1.4 8 6z';
+  var LENS = '<circle cx="10.5" cy="10.5" r="6.3';
+  var STICK = '<path d="m15.5 15.5 5 5" fill="none" stroke="currentColor" stroke-width="2.8"/>';
   var ICONS = {
     home: [HOUSE + LINE, HOUSE + FULL],
     notes: ['<path d="' + BELL + LINE + RING, '<path d="' + BELL + FULL + RING],
     profile: [HEAD + LINE + BODY + LINE, HEAD + FULL + BODY + FULL],
+    search: [LENS + LINE + STICK, LENS + FULL + STICK],
     write: ['<path d="m4 20 1.2-4.7L16.3 4.2l3.5 3.5L8.7 18.8zM13.5 7l3.5 3.5' + LINE],
   };
 
@@ -63,13 +66,17 @@
     return link;
   }
 
-  // "page": home, notes, or "" for a post
+  // "page": home, search, notes, or "" for a post
   function draw(page) {
     var member = A.hinted() && A.offered;
     bar.innerHTML = "";
     entry("home", "Home", "/feed", page === "home", function () {
       if (page === "home") window.__feed.refresh();
       else window.__feed.visit("/feed");
+    });
+    entry("search", "Search", "/search", page === "search", function () {
+      if (page === "search") window.__search.focus();
+      else window.__feed.visit("/search");
     });
     root.classList.toggle("fn-guest", !member);
     if (!member) return;

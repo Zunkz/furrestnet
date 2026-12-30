@@ -1,0 +1,51 @@
+/* Artists in the list under an @, see js/features/artist-tags.js */
+.fd-tag {
+  max-height: min(320px, 46vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.fd-whoart strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fd-who .fd-kind {
+  flex: none;
+  margin-left: auto;
+  color: rgb(var(--tc-cyan));
+  font-size: 13px;
+}
+/* in the window to write in, the list goes over its edge */
+.fd-compose:has(.fd-tag:not([hidden])) {
+  overflow: visible;
+}
+/* what is in the window scrolls, its title and frame stay */
+.fd-compose[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.fd-compose .acct-title {
+  flex: none;
+}
+.fd-compose .fd-new {
+  min-height: 0;
+  margin: 0 -23px -21px;
+  padding: 6px 23px 21px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.fd-compose:has(.fd-tag:not([hidden])) .fd-new {
+  min-height: min(440px, 60dvh);
+}
+.fd-compose:has(.fd-tag:not([hidden])):not(:has(.fd-added, .fd-gifs:not([hidden]))),
+.fd-compose:has(.fd-tag:not([hidden])):not(:has(.fd-added, .fd-gifs:not([hidden]))) .fd-new {
+  min-height: 0;
+  overflow: visible;
+}
+
+@media (max-width: 700px) {
+  .fd-compose .fd-tag {
+    max-height: 200px;
+  }
+}

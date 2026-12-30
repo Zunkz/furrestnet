@@ -63,11 +63,12 @@ export async function takeBack(env, note) {
 }
 
 /* For a new post, before it is saved: who hears of it, each of them once */
-export function notesFor(post) {
+export function notesFor(post, managers = []) {
   const about = [
     post.to && [post.to.by, "reply"],
     post.quote && [post.quote.by, "quote"],
     ...Object.values(post.tags || {}).map((id) => [id, "tag"]),
+    ...managers.map((id) => [id, "tag"]), // of the artists in it
   ].filter(Boolean);
   const told = new Set();
   const notes = [];
@@ -109,12 +110,19 @@ const seenBy = async (env, id) => {
   return (saved && Number(saved.data.at)) || 0;
 };
 
-export async function unread(env, me) {
+// hidden: the accounts this one blocked or muted, or that blocked it
+export async function unread(env, me, hidden) {
   const [seen, page] = await Promise.all([
     seenBy(env, me.id),
-    env.ASSET_STORE.list({ prefix: NOTES + me.id + "/", limit: UNREAD }),
+    env.ASSET_STORE.list({
+      prefix: NOTES + me.id + "/",
+      ...(hidden.size ? { limit: 200, include: ["customMetadata"] } : { limit: UNREAD }),
+    }),
   ]);
-  return json({ count: page.objects.filter((obj) => timeOf(obj.key.slice(-13)) > seen).length });
+  const count = page.objects.filter(
+    (obj) => timeOf(obj.key.slice(-13)) > seen && !hidden.has((obj.customMetadata || {}).f)
+  ).length;
+  return json({ count: Math.min(count, UNREAD) });
 }
 
 export async function markSeen(env, me, body) {
@@ -155,7 +163,7 @@ export async function listNotes(env, url, me, read, tools) {
           more = false;
           break;
         }
-        if (note.k) {
+        if (note.k && !read.sides.hidden.has(note.f)) {
           const key = { like: "like" + note.o, repost: "repost" + note.o, follow: "follow" }[
             note.k
           ];
@@ -216,7 +224,12 @@ async function draw(group, follows, read, tools) {
   }
   if (group.o) {
     const post = await tools.loadPost(group.o);
-    return post && { ...note, about: { num: post.num, text: post.text, has: added(post) } };
+    return (
+      post && {
+        ...note,
+        about: { num: post.num, text: post.text, has: post.gif ? "GIF" : added(post) },
+      }
+    );
   }
   const post = await read.show(await tools.loadPost(group.p));
   return post && { ...note, post };
@@ -231,4 +244,6 @@ const added = (post) =>
         ? "Artist"
         : post.event
           ? "Event"
-          : "";
+          : post.poll
+            ? "Poll"
+            : "";

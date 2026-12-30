@@ -51,7 +51,7 @@ const handle = {
     // /Music/Index -> /music/index: the files are all lower case
     if (
       (request.method === "GET" || request.method === "HEAD") &&
-      /^\/(music|feed|notifications|rules|home|events|admin|index\.html)(\/|$)/i.test(
+      /^\/(music|feed|notifications|search|rules|home|events|admin|index\.html)(\/|$)/i.test(
         url.pathname
       ) &&
       /[A-Z]/.test(url.pathname)
@@ -135,7 +135,7 @@ const handle = {
     // the home page with the login window open
     const loginPath = isLoginPage(url);
     // the Feed with one post open
-    const feedPath = /^\/notifications\/?$/.test(url.pathname);
+    const feedPath = /^\/(notifications|search)\/?$/.test(url.pathname);
     const postPath = /^\/profile\/status\/[1-9]\d{7,11}\/?$/.test(url.pathname);
     const oldPost = /^\/feed\/([0-9a-z]{13})\/?$/.exec(url.pathname);
     if (oldPost && request.method === "GET" && env.ASSET_STORE) {

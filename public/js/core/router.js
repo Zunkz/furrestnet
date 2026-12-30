@@ -90,7 +90,7 @@ window.TA = function (key, fallback, values) {
   }
 
   if (
-    ["home", "music", "feed", "notifications", "rules", "login"].indexOf(
+    ["home", "music", "feed", "notifications", "search", "rules", "login"].indexOf(
       parts[parts.length - 1].toLowerCase()
     ) > -1
   )
@@ -114,7 +114,7 @@ window.TA = function (key, fallback, values) {
     if (path === "music" || path === "music/request") return "radio";
     if (path === "music/index" || path === "music/index/request") return "music";
     if (/^music\/events(\/(\d+|request))?$/.test(path)) return "events";
-    if (/^(feed|notifications|profile\/status\/[1-9]\d{7,11})$/.test(path)) return "feed";
+    if (/^(feed|notifications|search|profile\/status\/[1-9]\d{7,11})$/.test(path)) return "feed";
     return path === "rules" ? path : "home";
   }
 
@@ -137,7 +137,9 @@ window.TA = function (key, fallback, values) {
     }
     dropLayers();
     try {
-      history.pushState(null, "", base + pathOf(view) + location.search);
+      // what was searched for stays behind
+      var query = /\/search\/?$/.test(location.pathname) ? "" : location.search;
+      history.pushState(null, "", base + pathOf(view) + query);
     } catch (_) {
       location.href = base + pathOf(view);
       return;

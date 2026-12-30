@@ -1153,8 +1153,17 @@ a.fd-quote:is(:hover, :focus-visible) {
   background: rgba(var(--tc-cyan), 0.14);
   pointer-events: none;
 }
+/* only the icon, so all of them and Post are in one row */
 .fd-bar .fd-word {
-  display: inline;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.fd-bar .qbtn:not([type="submit"]) {
+  width: 46px;
+  padding: 0;
 }
 
 @media (max-width: 640px) {
@@ -1229,24 +1238,22 @@ a.fd-quote:is(:hover, :focus-visible) {
     white-space: normal;
   }
   .fd-bar {
-    gap: 6px;
+    gap: 3px;
   }
   .fd-compose .fd-bar {
     margin-left: -53px;
   }
-  .fd-bar .fd-word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .fd-bar .qbtn:not([type="submit"]) {
+    width: 44px;
   }
-  .fd-bar .qbtn {
-    width: 46px;
-    padding: 0;
+  /* above the buttons, there is no room beside them */
+  .fd-left:not([hidden]) {
+    order: -1;
+    flex: 1 0 100%;
+    text-align: right;
   }
-  .fd-bar .qbtn[type="submit"] {
-    width: auto;
+  .fd-left:not([hidden]) + [type="submit"] {
+    margin-left: auto;
   }
   .fd-thumb {
     width: calc(25% - 6px);
@@ -1258,6 +1265,6 @@ a.fd-quote:is(:hover, :focus-visible) {
     right: 2px;
   }
   .fd-bar .qbtn[type="submit"] {
-    padding: 0 14px;
+    padding: 0 12px;
   }
 }

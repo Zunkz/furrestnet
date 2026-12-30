@@ -161,7 +161,7 @@ export async function addEmbed(res, request, env, event) {
       } catch (_) {}
     }
 
-    if (/^\/(login|feed|notifications|profile\/status)(\/|$)/.test(url.pathname))
+    if (/^\/(login|feed|notifications|search|profile\/status)(\/|$)/.test(url.pathname))
       search.missing = true;
 
     const postLink = /^\/profile\/status\/([1-9]\d{7,11})\/?$/.exec(url.pathname);
@@ -177,7 +177,7 @@ export async function addEmbed(res, request, env, event) {
       const kind = shared.user.icon ? "icon" : "";
       image = kind ? origin + picUrl(shared.user, kind) : origin + DEFAULT_IMAGE;
       if (shared.pic) {
-        image = origin + shared.pic;
+        image = new URL(shared.pic, origin).href; // a GIF's is elsewhere
         card = "summary_large_image";
       }
       if (!desc) noDesc = true;

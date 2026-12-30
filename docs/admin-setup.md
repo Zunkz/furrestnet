@@ -71,6 +71,11 @@ No rebuild, no redeploy for either.
 - For the rest, make a token at Cloudflare > Manage account > Account API tokens > Create Token > Custom token, with only the permission **Account / Account Analytics / Read**. Then add two secrets to the Worker (Settings > Variables and Secrets): `CF_USAGE_TOKEN` (the token) and `CF_ACCOUNT_ID` (the account ID).
 - The limits are per Cloudflare account, so other projects in the same account count too.
 
+## GIFs
+- The **GIF** button for posts on the Feed uses KLIPY. Without a key the button isn't there.
+- Get a free key at partner.klipy.com (add an app, copy its API key) and add it to the Worker as the secret `KLIPY_KEY` (Settings > Variables and Secrets, or `npx wrangler secret put KLIPY_KEY`). It never leaves the Worker.
+- Taking the key away hides the button; GIFs that were posted already stay.
+
 ## How image swapping works
 - Swapped files are stored in an R2 bucket (`ASSET_STORE`). The Worker serves a swapped file instead of the one in `public/assets/` and passes everything else straight through to the static files.
 - "Restore original" deletes the swapped file, so the copy that shipped in `public/assets/` is used again.

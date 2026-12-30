@@ -4,9 +4,12 @@
 //   GET  /api/feed?post=<number or id>                  one post with what is above and below it
 //   GET  /api/feed/card?name=<username>                 the little card over a picture
 //   GET  /api/feed/fans?name=&list=followers|following&before=  the people behind the two numbers
+//   GET  /api/feed/search?q=&in=posts|people&before=  see search.js
 //   GET  /api/feed/pic?id=  a picture from a post
-//   POST /api/feed/post     { text, to?, artist?, song?, event?, link?, quote? }, or a form with that
-//                           as "data" and up to four pictures as "pics"
+//   GET  /api/feed/gifs?q=&page=    GIFs to pick from, see gifs.js
+//   POST /api/feed/post     { text, to?, artist?, song?, event?, link?, quote?, artists?, poll?, gif? },
+//                           or a form with that as "data" and up to four pictures as "pics"
+//   POST /api/feed/vote     { id, answer }, see polls.js
 //   POST /api/feed/like     { id, on }      POST /api/feed/repost { id, on }
 //   POST /api/feed/follow   { name, on }    POST /api/feed/delete { id }
 //   POST /api/feed/report   { id }          POST /api/feed/preview { url }   a page, or a post here
@@ -25,6 +28,9 @@
 //   reports.json                 { "<post>": { at, by: [accounts], kept } }
 //   settings.json                { off }
 //   notes/, seen/                notifications, see notices.js
+//   blocks/                      who blocks and mutes whom, see blocks.js
+//   search/                      the words of all posts, see search.js
+//   polls/, voted/               votes, see polls.js
 // An id starts with the time counted backwards, so a plain listing is newest first.
 import {
   accountOf,
@@ -42,9 +48,12 @@ import {
   userNamed,
   write,
 } from "./accounts.js";
+import { ARTISTS, artistsIn, findArtists, heardBy } from "./artist-tags.js";
 import { liveRows } from "./artists.js";
+import { forgetBlocks, listHidden, setHidden, sidesOf } from "./blocks.js";
 import { describeEvents } from "./events.js";
 import { sameSite } from "./forms.js";
+import { checkGif, findGifs, gifsOn, moves } from "./gifs.js";
 import { take, waitText } from "./guard.js";
 import {
   forgetNotes,
@@ -57,8 +66,10 @@ import {
   takeBack,
   unread,
 } from "./notices.js";
+import { forgetVotes, pollKeys, pollOf, readPoll, startPoll, vote } from "./polls.js";
 import { loadProfiles, songKey } from "./profiles.js";
 import { imageSize, isLight, sanitizeImage } from "./sanitize.js";
+import { addToSearch, dropFromSearch, search } from "./search.js";
 
 const FEED = "accounts/feed/"; // under ACCOUNTS, which isn't ready yet when this file loads
 const POSTS = FEED + "posts/";
@@ -186,6 +197,7 @@ async function follow(env, me, body) {
   if (!target || target.banned) return json({ error: "Not found" }, 404);
   if (target.id === me.id) return json({ error: "That's you." }, 400);
   const on = body.on === true;
+  if (on && (await sidesOf(env, me)).blocked.has(target.id)) return notAvailable();
   let full = false;
   let note = "";
   await change(env, FOLLOWS + me.id + ".json", { list: [] }, (data) => {
@@ -200,20 +212,40 @@ async function follow(env, me, body) {
   const key = FANS + target.id + "/" + me.id;
   if (on) await mark(env, key);
   else await env.ASSET_STORE.delete(key);
+  // blocked while this was on its way
+  if (on && (await sidesOf(env, me)).blocked.has(target.id)) {
+    await endFollow(env, me.id, target.id);
+    return notAvailable();
+  }
   if (on) await notify(env, note, { k: "follow", f: me.id });
   else await takeBack(env, note);
   return json({ ok: true, on });
 }
+
+const notAvailable = () => json({ error: "Not available." }, 403);
+
+async function endFollow(env, from, to) {
+  let note = "";
+  await change(env, FOLLOWS + from + ".json", { list: [] }, (data) => {
+    if (!data.list.includes(to)) return false;
+    data.list = data.list.filter((id) => id !== to);
+    note = noteFor(data, to, from, to, false);
+  });
+  await env.ASSET_STORE.delete(FANS + to + "/" + from);
+  await takeBack(env, note);
+}
+const endFollows = (env) => (a, b) => Promise.all([endFollow(env, a, b), endFollow(env, b, a)]);
 
 /* ---- Showing posts ---- */
 
 // Everything a page of posts needs, each thing read once
 async function reader(env, request, me, admin) {
   const url = request.url;
-  const [rows, profiles, events] = await Promise.all([
+  const [rows, profiles, events, sides] = await Promise.all([
     liveRows(env, url),
     loadProfiles(env).catch(() => ({})),
     describeEvents(env).catch(() => ({ published: [] })),
+    sidesOf(env, me),
   ]);
   const people = new Map();
   const person = (id) => {
@@ -233,6 +265,7 @@ async function reader(env, request, me, admin) {
     const post = await loadPost(env, id);
     const user = post && (await person(post.by));
     if (!user || user.banned) return { gone: true };
+    if (sides.blocked.has(post.by)) return { gone: true, hidden: true };
     const row = post.artist && rows.get(post.artist);
     const song =
       post.song && pinned({ pin: { artist: post.artist, song: post.song } }, rows, profiles);
@@ -243,17 +276,31 @@ async function reader(env, request, me, admin) {
       at: timeOf(post.id),
       text: post.text,
       by: who(user),
-      has: song ? song.name + " \u00b7 " + song.artist : row ? row[0] : event ? event.title : "",
-      pic: post.pics && post.pics.length ? picOf(post.pics[0]).src : undefined,
+      has: song
+        ? song.name + " \u00b7 " + song.artist
+        : row
+          ? row[0]
+          : event
+            ? event.title
+            : post.poll
+              ? "Poll"
+              : "",
+      pic: post.gif
+        ? post.gif.still
+        : post.pics && post.pics.length
+          ? picOf(post.pics[0]).src
+          : undefined,
+      moves: !post.gif && !!post.pics && post.pics.length > 0 && !!post.pics[0].a,
     };
   }
 
-  // null when it can't be shown: deleted, or by someone who was banned
+  // null when it can't be shown: deleted, by someone who was banned, or blocked
   async function show(post) {
+    if (post && sides.blocked.has(post.by)) return null;
     const user = post && (await person(post.by));
     if (!user || user.banned) return null;
     const answered = post.to && (await person(post.to.by));
-    const to = answered && !answered.banned && answered;
+    const to = answered && !answered.banned && !sides.blocked.has(answered.id) && answered;
     const above = to && !post.to.num && (await loadPost(env, post.to.id));
     const toNum = to && (above ? await numOf(env, above) : post.to.num);
     const row = post.artist && rows.get(post.artist);
@@ -263,7 +310,8 @@ async function reader(env, request, me, admin) {
       num: await numOf(env, post),
       at: timeOf(post.id),
       text: post.text,
-      tags: await tagsOf(post, person),
+      tags: await tagsOf(post, person, sides.blocked),
+      artists: artistsIn(post, rows, cleanText),
       by: who(user),
       to: to ? { id: post.to.id, num: toNum, name: to.name } : undefined,
       artist: row
@@ -284,19 +332,22 @@ async function reader(env, request, me, admin) {
           ? post.event
           : undefined,
       link: post.link,
+      poll: await pollOf(env, post, me),
       quote: post.quote ? await brief(post.quote.id) : undefined,
       quotes: post.quotes || 0,
       pics: post.pics && post.pics.map(picOf),
+      gif: post.gif,
       likes: post.likes.length,
       reposts: Object.keys(post.reposts).length,
       replies: post.replies,
       liked: !!me && post.likes.includes(me.id),
       reposted: !!me && me.id in post.reposts,
       mine: !!me && post.by === me.id,
+      muted: sides.mute.has(post.by) || undefined,
       del: (!!me && post.by === me.id) || admin,
     };
   }
-  return { show, person, who, brief };
+  return { show, person, who, brief, sides };
 }
 
 /* ---- The card over a picture ---- */
@@ -309,6 +360,7 @@ async function card(request, env, url, me) {
   }
   const user = await userNamed(env, url.searchParams.get("name") || "");
   if (!user || user.banned) return json({ error: "Not found" }, 404);
+  if ((await sidesOf(env, me)).blocked.has(user.id)) return json({ error: "Not found" }, 404);
   const fans = await fansOf(env, user.id, me);
   return json({
     name: user.name,
@@ -331,6 +383,8 @@ async function listPeople(request, env, url, me) {
   }
   const user = await userNamed(env, url.searchParams.get("name") || "");
   if (!user || user.banned) return json({ error: "Not found" }, 404);
+  const { blocked } = await sidesOf(env, me);
+  if (blocked.has(user.id)) return notAvailable();
   const before = url.searchParams.get("before") || "";
   let ids;
   let next = "";
@@ -353,7 +407,7 @@ async function listPeople(request, env, url, me) {
   const users = await Promise.all(ids.map((id) => loadUser(env, id)));
   return json({
     people: users
-      .filter((one) => one && !one.banned)
+      .filter((one) => one && !one.banned && !blocked.has(one.id))
       .map((one) => ({
         name: one.name,
         display: shownName(one),
@@ -371,24 +425,24 @@ async function listPeople(request, env, url, me) {
 const TAGS = 10; // people in one post
 
 // { "<name as written, lower case>": <account> } for the names that exist
-async function findTags(env, text) {
+async function findTags(env, text, blocked) {
   const names = [...text.matchAll(/(?<![\w@./])@([a-z0-9_]{3,20})\b/gi)].map((m) => lower(m[1]));
   const found = {};
   await Promise.all(
     [...new Set(names)].slice(0, TAGS).map(async (name) => {
       const user = await userNamed(env, name);
-      if (user && !user.banned) found[name] = user.id;
+      if (user && !user.banned && !blocked.has(user.id)) found[name] = user.id;
     })
   );
   return found;
 }
 
 // the same with what they are called now
-async function tagsOf(post, person) {
+async function tagsOf(post, person, blocked) {
   const now = {};
   for (const [name, id] of Object.entries(post.tags || {})) {
     const user = await person(id);
-    if (user && !user.banned) now[name] = user.name;
+    if (user && !user.banned && !blocked.has(id)) now[name] = user.name;
   }
   return now;
 }
@@ -399,7 +453,9 @@ async function people(env, me, body) {
   if (!/^[a-z0-9_]{0,20}$/.test(typed)) return json({ people: [] });
   const ids = (await followsOf(env, me.id)).slice(0, 100);
   if (typed) ids.push(...(await namesLike(env, typed, 20)));
-  const users = await Promise.all([...new Set(ids)].map((id) => loadUser(env, id)));
+  const { blocked } = await sidesOf(env, me);
+  const all = [...new Set(ids)].filter((id) => !blocked.has(id));
+  const users = await Promise.all(all.map((id) => loadUser(env, id)));
   return json({
     people: users
       .filter((user) => user && !user.banned && user.id !== me.id)
@@ -414,8 +470,10 @@ async function people(env, me, body) {
   });
 }
 
-const mineOf = (me) =>
-  me ? { name: me.name, display: shownName(me), icon: picUrl(me, "icon") } : null;
+const mineOf = (me, env) =>
+  me
+    ? { name: me.name, display: shownName(me), icon: picUrl(me, "icon"), gifs: gifsOn(env) }
+    : null;
 
 async function timeline(env, request, url, me, admin) {
   const view = url.searchParams.get("view") || "all";
@@ -431,11 +489,13 @@ async function timeline(env, request, url, me, admin) {
     if (!user || user.banned) return json({ error: "Not found" }, 404);
     const own = !!me && me.id === user.id;
     if (!own && !admin && sectionsOf(user).hidden.includes("posts"))
-      return json({ posts: [], next: "", me: mineOf(me) });
+      return json({ posts: [], next: "", me: mineOf(me, env) });
     prefix = BY + user.id + "/";
   }
 
   const read = await reader(env, request, me, admin);
+  // on a profile only blocks count: there someone muted can be looked at
+  const without = view === "user" ? read.sides.blocked : read.sides.hidden;
   const posts = [];
   const seen = new Set();
   let after = ID.test(before) ? prefix + before : undefined;
@@ -452,13 +512,15 @@ async function timeline(env, request, url, me, admin) {
     const lines = page.objects
       .map((obj) => ({ id: obj.key.slice(prefix.length), ...(obj.customMetadata || {}) }))
       // reposts are for followers and the profile, not for Everyone
-      .filter((line) => !line.r && (wanted ? wanted.has(line.b) : !line.p || prefix !== ALL));
+      .filter((line) => !line.r && (wanted ? wanted.has(line.b) : !line.p || prefix !== ALL))
+      .filter((line) => !without.has(line.b));
     if (page.objects.length) after = page.objects[page.objects.length - 1].key;
 
     const now = lines.slice(0, PAGE - posts.length);
     const shown = await Promise.all(
       now.map(async (line) => {
-        const post = await read.show(await loadPost(env, line.p || line.id));
+        const one = await loadPost(env, line.p || line.id);
+        const post = one && !without.has(one.by) ? await read.show(one) : null;
         if (!post || !line.p) return post;
         const by = await read.person(line.b);
         return by && !by.banned
@@ -476,20 +538,27 @@ async function timeline(env, request, url, me, admin) {
       more = true;
     }
   }
-  return json({ posts, next: more && after ? after.slice(prefix.length) : "", me: mineOf(me) });
+  return json({
+    posts,
+    next: more && after ? after.slice(prefix.length) : "",
+    me: mineOf(me, env),
+  });
 }
 
 async function thread(env, request, ref, me, admin) {
   const id = await idOf(env, ref);
   const read = await reader(env, request, me, admin);
   const post = await loadPost(env, id);
+  if (post && read.sides.blocked.has(post.by)) return notAvailable();
   const shown = await read.show(post);
   if (!shown) return json({ error: "Not found" }, 404);
+  // someone muted is only there under and above their own posts
+  const quiet = (one) => one.by !== post.by && read.sides.hidden.has(one.by);
 
   const above = [];
   for (let up = post.to && post.to.id, steps = 0; up && steps < 10; steps++) {
     const one = await loadPost(env, up);
-    const line = await read.show(one);
+    const line = one && !quiet(one) ? await read.show(one) : null;
     if (line) above.unshift(line);
     up = one && one.to && one.to.id;
   }
@@ -509,8 +578,15 @@ async function thread(env, request, ref, me, admin) {
   return json({
     post: shown,
     above,
-    replies: (await Promise.all(replies.slice(0, REPLIES).map(read.show))).filter(Boolean),
-    me: mineOf(me),
+    replies: (
+      await Promise.all(
+        replies
+          .filter((one) => !quiet(one))
+          .slice(0, REPLIES)
+          .map(read.show)
+      )
+    ).filter(Boolean),
+    me: mineOf(me, env),
   });
 }
 
@@ -523,7 +599,7 @@ export async function postPreview(env, num) {
         user,
         title: shownName(user) + " (@" + user.name + ")",
         text: post.text,
-        pic: post.pics ? picOf(post.pics[0]).src : "",
+        pic: post.gif ? post.gif.still : post.pics ? picOf(post.pics[0]).src : "",
       }
     : null;
 }
@@ -636,7 +712,8 @@ const PIC_MAX = 2 * 1024 * 1024;
 const FORM_MAX = PICS_EACH * PIC_MAX + 50000;
 
 const picKey = (id) => PICS + id;
-const picOf = ({ id, w, h }) => ({ src: "/api/feed/pic?id=" + id, w, h });
+// "moves": an animation
+const picOf = ({ id, w, h, a }) => ({ src: "/api/feed/pic?id=" + id, w, h, moves: !!a });
 
 const newPicId = () =>
   [...crypto.getRandomValues(new Uint8Array(24))].map((b) => (b % 36).toString(36)).join("");
@@ -667,7 +744,14 @@ async function readPics(files) {
     const size = clean && imageSize(clean.bytes, clean.type);
     if (!size) return { error: "That picture can't be used." };
     if (!isLight(clean.bytes, clean.type, size)) return { error: "That picture is too large." };
-    pics.push({ id: newPicId(), w: size[0], h: size[1], type: clean.type, bytes: clean.bytes });
+    pics.push({
+      id: newPicId(),
+      w: size[0],
+      h: size[1],
+      a: moves(clean.bytes, clean.type),
+      type: clean.type,
+      bytes: clean.bytes,
+    });
   }
   return { pics };
 }
@@ -718,6 +802,7 @@ async function post(env, request, me, body, admin, files) {
 
   const id = newId();
   const made = { id, by: me.id, text, likes: [], reposts: {}, replies: 0 };
+  const { blocked } = await sidesOf(env, me);
   if (body.artist) {
     const key = lower(String(body.artist).trim());
     if (!(await liveRows(env, request.url)).has(key))
@@ -739,17 +824,34 @@ async function post(env, request, me, body, admin, files) {
   if (body.quote) {
     const quoted = await loadPost(env, await idOf(env, String(body.quote)));
     if (!quoted) return json({ error: "The quoted post is gone." }, 404);
+    if (blocked.has(quoted.by)) return notAvailable();
     made.quote = { id: quoted.id, by: quoted.by, num: await numOf(env, quoted) };
   }
-  if (!text && !made.artist && !made.event && !made.quote && !files.length)
+  if (body.poll) {
+    if (made.artist || made.event)
+      return json({ error: "A poll can't have a song or event with it." }, 400);
+    const { poll, error } = readPoll(body.poll, text, cleanText);
+    if (error) return json({ error }, 400);
+    made.poll = poll;
+  }
+  if (body.gif) {
+    if (files.length) return json({ error: "One GIF or pictures, not both." }, 400);
+    made.gif = await checkGif(env, body.gif);
+    if (!made.gif) return json({ error: "That GIF can't be used." }, 400);
+  }
+  if (!text && !made.artist && !made.event && !made.quote && !made.gif && !files.length)
     return json({ error: "Write something first." }, 400);
 
-  made.tags = await findTags(env, text);
+  const artists = await findArtists(env, request.url, text, body.artists, cleanText);
+  if (artists.keys.length > ARTISTS) return json({ error: ARTISTS + " artists at most." }, 400);
+  if (artists.keys.length) made.artists = artists.keys;
+  made.tags = await findTags(env, artists.rest, blocked);
 
   let parent = null;
   if (body.to) {
     parent = await loadPost(env, String(body.to));
     if (!parent) return json({ error: "That post is gone." }, 404);
+    if (blocked.has(parent.by)) return notAvailable();
     made.to = { id: parent.id, by: parent.by, num: await numOf(env, parent) };
     made.root = parent.root || parent.id;
   }
@@ -772,9 +874,13 @@ async function post(env, request, me, body, admin, files) {
   }
 
   made.num = await newNum(env, id);
-  const notes = notesFor(made);
+  const notes = notesFor(
+    made,
+    (await heardBy(env, artists.keys)).filter((who) => !blocked.has(who))
+  );
+  if (made.poll) await startPoll(env, id);
   if (pics.length) {
-    made.pics = pics.map(({ id, w, h }) => ({ id, w, h }));
+    made.pics = pics.map(({ id, w, h, a }) => ({ id, w, h, ...(a ? { a: 1 } : {}) }));
     try {
       await savePics(env, me, pics);
       await write(env, postKey(id), made);
@@ -794,7 +900,10 @@ async function post(env, request, me, body, admin, files) {
     await changePost(env, made.quote.id, (one) => void (one.quotes = (one.quotes || 0) + 1)).catch(
       () => {}
     );
-  await Promise.all(notes.map(([note, about]) => notify(env, note, about)));
+  await Promise.all([
+    addToSearch(env, made),
+    ...notes.map(([note, about]) => notify(env, note, about)),
+  ]);
 
   const read = await reader(env, request, me, admin);
   return json({ post: await read.show(made) });
@@ -804,7 +913,10 @@ async function like(env, me, body) {
   const on = body.on === true;
   let count = 0;
   let note = "";
+  let no = false;
+  const { blocked } = await sidesOf(env, me);
   const done = await changePost(env, String(body.id || ""), (one) => {
+    if ((no = on && blocked.has(one.by))) return false;
     const had = one.likes.includes(me.id);
     note = had === on ? "" : noteFor(one, "like-" + me.id, me.id, one.by, on);
     const rest = one.likes.filter((id) => id !== me.id);
@@ -812,6 +924,7 @@ async function like(env, me, body) {
     count = rest.length;
     one.likes = rest;
   });
+  if (no) return notAvailable();
   if (done && on) await notify(env, note, { k: "like", f: me.id, o: String(body.id) });
   else if (done) await takeBack(env, note);
   return done ? json({ ok: true, on, count }) : json({ error: "That post is gone." }, 404);
@@ -824,13 +937,17 @@ async function repost(env, me, body) {
   let old = "";
   let count = 0;
   let note = "";
+  let no = false;
+  const { blocked } = await sidesOf(env, me);
   const done = await changePost(env, id, (one) => {
+    if ((no = on && blocked.has(one.by))) return false;
     old = one.reposts[me.id] || "";
     note = !!old === on ? "" : noteFor(one, "repost-" + me.id, me.id, one.by, on);
     if (on) one.reposts[me.id] = old || line;
     else delete one.reposts[me.id];
     count = Object.keys(one.reposts).length;
   });
+  if (no) return notAvailable();
   if (!done) return json({ error: "That post is gone." }, 404);
   const about = { b: me.id, p: id };
   if (on && !old) {
@@ -854,8 +971,9 @@ const linesOf = (one) => [
   ...Object.entries(one.reposts).flatMap(([who, line]) => [ALL + line, BY + who + "/" + line]),
 ];
 
-// a post, and with it everything that was said under it
-async function dropPost(env, one) {
+// a post, and with it everything that was said under it.
+// "later" collects the ids for whoever deletes many and takes them out of the search at the end
+async function dropPost(env, one, later) {
   const gone = [one];
   if (!one.root || one.replies) {
     const root = one.root || one.id;
@@ -872,7 +990,8 @@ async function dropPost(env, one) {
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
   }
-  await removeAll(env, gone.flatMap(linesOf));
+  const polls = await pollKeys(env, gone);
+  await removeAll(env, [...gone.flatMap(linesOf), ...polls]);
 
   const fewer = (one, by) => void (one.replies = Math.max(0, one.replies - by));
   if (one.to)
@@ -889,6 +1008,8 @@ async function dropPost(env, one) {
         (up) => void (up.quotes = Math.max(0, (up.quotes || 0) - 1))
       ).catch(() => {});
   const ids = gone.map((post) => post.id);
+  if (later) later.push(...ids);
+  else await dropFromSearch(env, ids);
   await change(env, REPORTS, {}, (reports) => {
     if (!ids.some((id) => reports[id])) return false;
     for (const id of ids) delete reports[id];
@@ -897,6 +1018,7 @@ async function dropPost(env, one) {
 
 /* When an account is deleted: their posts, reposts and follows go too */
 export async function forgetPosts(env, user) {
+  const gone = [];
   let cursor;
   do {
     const page = await env.ASSET_STORE.list({
@@ -912,16 +1034,20 @@ export async function forgetPosts(env, user) {
         await env.ASSET_STORE.delete([ALL + id, obj.key]);
       } else {
         const one = await loadPost(env, id);
-        if (one) await dropPost(env, one);
+        if (one) await dropPost(env, one, gone);
         else await env.ASSET_STORE.delete(obj.key);
       }
     }
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
 
+  await dropFromSearch(env, gone);
+
+  await forgetVotes(env, user.id);
   const saved = await readJson(env, FOLLOWS + user.id + ".json");
   const follows = saved ? saved.data.list : [];
   await forgetNotes(env, user.id);
+  await forgetBlocks(env, user.id);
   const fans = { objects: [] };
   let more;
   do {
@@ -960,6 +1086,9 @@ const LIMITS = {
   preview: 60,
   people: 600,
   seen: 600,
+  block: 100,
+  mute: 100,
+  vote: 200,
 };
 
 export async function onFeed(request, env, isAdmin) {
@@ -977,11 +1106,20 @@ export async function onFeed(request, env, isAdmin) {
   if (off)
     return json(
       { off: true, error: "The feed is closed right now." },
-      /^(notes|unread)?$/.test(action) ? 200 : 403
+      /^(notes|unread|search)?$/.test(action) ? 200 : 403
     );
 
   if (request.method === "GET" && action === "card") return card(request, env, url, me);
   if (request.method === "GET" && action === "fans") return listPeople(request, env, url, me);
+  if (request.method === "GET" && action === "search")
+    return search(request, env, url, {
+      me,
+      admin,
+      newId,
+      followsOf,
+      reader: () => reader(env, request, me, admin),
+    });
+  if (request.method === "GET" && action === "gifs") return findGifs(request, env, url, me);
   if (request.method === "GET" && !action) {
     const id = url.searchParams.get("post");
     return id === null
@@ -990,13 +1128,15 @@ export async function onFeed(request, env, isAdmin) {
   }
   if (request.method === "GET" && (action === "notes" || action === "unread")) {
     if (!me) return json({ error: "Please log in." }, 401);
-    if (action === "unread") return unread(env, me);
+    if (action === "unread") return unread(env, me, (await sidesOf(env, me)).hidden);
     return listNotes(env, url, me, await reader(env, request, me, admin), {
       follows: await followsOf(env, me.id),
       loadPost: (id) => loadPost(env, id),
-      mine: mineOf(me),
+      mine: mineOf(me, env),
     });
   }
+  if (request.method === "GET" && action === "hidden")
+    return me ? listHidden(env, url, me) : json({ error: "Please log in." }, 401);
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!sameSite(request, env) || request.headers.get("x-account") !== "1")
     return json({ error: "Not allowed." }, 403);
@@ -1034,6 +1174,8 @@ export async function onFeed(request, env, isAdmin) {
   if (action === "like") return like(env, me, body);
   if (action === "repost") return repost(env, me, body);
   if (action === "follow") return follow(env, me, body);
+  if (action === "block" || action === "mute")
+    return setHidden(env, me, action, body, endFollows(env));
   if (action === "seen") return markSeen(env, me, body);
   if (action === "people") return people(env, me, body);
   if (action === "preview") {
@@ -1044,6 +1186,10 @@ export async function onFeed(request, env, isAdmin) {
 
   const one = await loadPost(env, String(body.id || ""));
   if (!one) return json({ error: "That post is gone." }, 404);
+  if (action === "vote") {
+    if ((await sidesOf(env, me)).blocked.has(one.by)) return notAvailable();
+    return vote(env, me, body, one);
+  }
   if (action === "delete") {
     if (one.by !== me.id && !admin) return json({ error: "Not allowed." }, 403);
     await dropPost(env, one);
@@ -1064,7 +1210,9 @@ async function describe(env, request) {
   const full = async (id, extra) => {
     const one = await loadPost(env, id);
     const shown = await read.show(one);
-    return shown && { ...shown, account: one.by, ...extra };
+    // the panel shows a GIF like a picture
+    const pics = shown && shown.gif ? [{ src: shown.gif.url }] : shown && shown.pics;
+    return shown && { ...shown, pics, account: one.by, ...extra };
   };
   const [reports, off, page] = await Promise.all([
     readJson(env, REPORTS),

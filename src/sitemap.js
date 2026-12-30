@@ -29,6 +29,7 @@ const PAGES = {
   "music/events/request": ["Request an event", "/music/events/"],
   feed: ["Feed", "/feed/"],
   notifications: ["Notifications", "/notifications"],
+  search: ["Search", "/search"],
   rules: ["Community Rules", "/rules/"],
   privacy: ["Privacy", "/privacy/"],
   login: ["Log in", "/login"],
@@ -166,7 +167,7 @@ export async function serveSitemap(request, env) {
 
   const urls = new Map(); // address -> last change, "" if not known
   for (const [, path] of Object.values(PAGES))
-    if (!/^\/(login|feed|notifications)/.test(path)) urls.set(path, ""); // these stay out of search
+    if (!/^\/(login|feed|notifications|search)/.test(path)) urls.set(path, ""); // these stay out of search
   for (const event of events.published) {
     if (over(event)) continue;
     if (event.tourNum) urls.set("/music/events/" + event.tourNum, "");

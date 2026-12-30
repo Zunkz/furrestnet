@@ -8,6 +8,7 @@
 import { GUARD } from "./guard.js";
 import { INVITES, SESSIONS, sweepSessions } from "./accounts.js";
 import { logChange } from "./history.js";
+import { namelessPoll, VOTED } from "./polls.js";
 import { sanitizeImage } from "./sanitize.js";
 
 const MB = 1024 * 1024;
@@ -40,7 +41,7 @@ const FILES = [
   { is: /^accounts\/names\/[a-z0-9_-]{3,20}$/, json: true, max: 200 },
   { is: /^accounts\/logins\/(discord|google|fluxer)-\d{1,64}$/, json: true, max: 200 },
   {
-    is: /^accounts\/feed\/(posts\/[0-9a-z]{13}|nums\/\d{8,12}|(follows|seen)\/[0-9a-f-]{36}|reports|settings)\.json$/,
+    is: /^accounts\/feed\/((posts|polls)\/[0-9a-z]{13}|nums\/\d{8,12}|(follows|seen|blocks)\/[0-9a-f-]{36}|reports|settings)\.json$/,
     json: true,
     max: 2 * MB,
   },
@@ -81,6 +82,7 @@ const META = [
   "created",
   "logins",
   "banned",
+  "verified",
   "invited",
   "pics",
   "links",
@@ -102,8 +104,8 @@ const json = (obj, status = 200) =>
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 
-// neither try counters nor sign-ins belong in a backup
-const left = (key) => [GUARD, SESSIONS, INVITES].some((skip) => key.startsWith(skip));
+// neither try counters nor sign-ins belong in a backup, nor who voted
+const left = (key) => [GUARD, SESSIONS, INVITES, VOTED].some((skip) => key.startsWith(skip));
 
 const unsafe = (key) =>
   typeof key !== "string" ||
@@ -145,13 +147,14 @@ export async function readBackupFile(env, key) {
   if (!key || left(key)) return json({ error: "Bad request" }, 400);
   const obj = await env.ASSET_STORE.get(key);
   if (!obj) return json({ error: "Not found" }, 404);
-  return new Response(obj.body, {
+  const poll = await namelessPoll(obj);
+  return new Response(poll || obj.body, {
     headers: {
       "content-type": "application/octet-stream",
       "content-disposition": "attachment",
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
-      "x-size": String(obj.size), // to notice a download that was cut off
+      "x-size": String(poll ? poll.length : obj.size), // to notice a download that was cut off
     },
   });
 }
@@ -214,6 +217,9 @@ export async function finishRestore(env, body, from) {
   const count = Math.floor(Number(body && body.count)) || 0;
   const date = /^\d{4}-\d\d-\d\d/.exec(String(body && body.date));
   if (count < 1 || !date) return json({ error: "Bad request" }, 400);
+  // the words are gathered again from the posts that are there now
+  const words = await env.ASSET_STORE.list({ prefix: "accounts/feed/search/" });
+  if (words.objects.length) await env.ASSET_STORE.delete(words.objects.map((obj) => obj.key));
   await sweepSessions(env, true); // or logins that were ended would work again
   await logChange(env, {
     kind: "restore",

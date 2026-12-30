@@ -1035,10 +1035,12 @@
       '<path d="M4 12V7h13M14 3.5 17.5 7 14 10.5M20 12v5H7M10 13.5 6.5 17 10 20.5" fill="none" stroke="currentColor" stroke-width="2.2"/>',
     like: '<path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
     link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1-1" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+    dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square"/>',
     flag: '<path d="M6 21V4h12l-2.5 4L18 12H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
     picture:
       '<path d="M3.5 4.5h17v15h-17zM4 17l5-5.5 4 4 3-3 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="15.5" cy="9" r="1.7" fill="currentColor"/>',
     date: '<path d="M4 6h16v14.5H4zM4 10.5h16M8 3v5M16 3v5" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+    poll: '<path d="M4 5h16M4 12h10M4 19h13" fill="none" stroke="currentColor" stroke-width="4"/>',
     trash:
       '<path d="M4 6.5h16M9 6V3.5h6V6M6 6.5 7 20.5h10l1-14M10 10.5v6M14 10.5v6" fill="none" stroke="currentColor" stroke-width="2"/>',
     ok: '<path d="m4.5 12.5 5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.8"/>',
@@ -1885,7 +1887,7 @@
     if (draft) meta.appendChild(pronounField(user, draft));
     else if (user.pronouns) meta.appendChild(el("span", "usr-pron", user.pronouns));
     if (!draft) meta.appendChild(fans(user));
-    if (!draft || user.kind === STAFF) {
+    if ((!draft || user.kind === STAFF) && !user.blocked) {
       meta.appendChild(
         el(
           "span",
@@ -1948,6 +1950,25 @@
     paint();
     return btn;
   }
+
+  function dotsButton(user) {
+    var btn = button("", false, function () {});
+    btn.className += " usr-gear";
+    btn.setAttribute("aria-label", "More");
+    btn.title = "More";
+    btn.appendChild(icon("dots"));
+    return window.__block.around(btn, function () {
+      return window.__block.items(user, user.muted, function (err) {
+        say(err.message);
+      });
+    });
+  }
+
+  // blocked or muted: the profile that is open looks different now
+  window.addEventListener("furrest-hide", function (e) {
+    var user = page && page.user;
+    if (user && !user.mine && user.name.toLowerCase() === e.detail.name.toLowerCase()) reload();
+  });
 
   function fans(user) {
     var box = el("span", "usr-fans");
@@ -2025,7 +2046,18 @@
       gear.title = "Settings";
       gear.appendChild(icon("settings"));
       tools.appendChild(gear);
-    } else if (offered) tools.appendChild(followButton(user));
+    } else if (user.blocked === "me") {
+      tools.appendChild(
+        button("Unblock", true, function () {
+          window.__block.set(user.name, "block", false).catch(function (err) {
+            say(err.message);
+          });
+        })
+      );
+    } else if (offered && !user.blocked) {
+      tools.appendChild(followButton(user));
+      if (hinted()) tools.appendChild(dotsButton(user));
+    }
 
     var title = titleOf(user, draft);
     if (style === "fan") {
@@ -2039,7 +2071,7 @@
       var alone = user.mine && user.hidden.indexOf("artists") > -1;
       if (alone) theirs.classList.add("usr-hidden");
       theirs.inert = !!draft;
-      PARTS.artists(user, theirs, alone);
+      if (!user.blocked) PARTS.artists(user, theirs, alone);
       if (theirs.firstChild) side.appendChild(theirs);
       body.appendChild(side);
     } else head.appendChild(face);
@@ -2047,6 +2079,10 @@
     if (tools.firstChild) head.appendChild(tools);
     body.appendChild(head);
     page.appendChild(body);
+    if (user.blocked) {
+      if (user.blocked === "them") body.appendChild(el("p", "usr-none", "Not available."));
+      return;
+    }
 
     if (draft) {
       var fields = el("div", "usr-fields");
@@ -2377,6 +2413,20 @@
       failed
     );
     left.appendChild(group("Artists and events", [lists]));
+    // only there when someone is in them
+    var hides = el("div");
+    left.appendChild(hides);
+    ["block", "mute"].forEach(function (name) {
+      var spot = hides.appendChild(el("div"));
+      window.__block.people(
+        name,
+        function (box) {
+          if (!spot.firstChild)
+            spot.appendChild(group(name === "block" ? "Blocked" : "Muted", [box]));
+        },
+        failed
+      );
+    });
     right.appendChild(group("Username", [form]));
     right.appendChild(group("Logins", ways));
     right.appendChild(end);
@@ -2467,6 +2517,7 @@
     api: api,
     artistCard: artistCard,
     artistField: artistField,
+    artistLink: artistLink,
     button: button,
     check: check,
     close: close,
