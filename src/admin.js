@@ -65,6 +65,7 @@ import {
 import { describeBanners, bannerData, putBanner, proxyPic } from "./banners.js";
 import { findPictures } from "./picfind.js";
 import { listFiles, serveFile, deleteFiles } from "./files.js";
+import { describeUsage } from "./usage.js";
 import { take, clear, waitText } from "./guard.js";
 import { adminAccounts, renameArtist } from "./accounts.js";
 import { adminFeed } from "./feed.js";
@@ -1000,6 +1001,9 @@ export async function handleAdmin(request, env) {
     await overrides(env, true);
     return json({ ok: true, path: result.path });
   }
+
+  if (route === "usage" && request.method === "GET")
+    return json(await describeUsage(env, url.searchParams.get("again") === "1"));
 
   // the Files tab: everything in the R2 bucket (see files.js)
   if (route === "files" && request.method === "GET") return json(await listFiles(env));

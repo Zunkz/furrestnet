@@ -3132,6 +3132,14 @@ html:has(.mx-prof[open]) {
   }
 }
 
+/* beside the panel of a profile, not over it */
+@media (min-width: 1121px) {
+  .on-profile .mx-top {
+    --wide: min(100vw - 48px, max(1120px, 150dvh - 128px));
+    right: max(16px, calc(50vw - var(--wide) / 2 - 68px));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mx-top {
     transition: none;

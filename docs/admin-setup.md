@@ -66,6 +66,11 @@ No rebuild, no redeploy for either.
 - If you have unsaved changes in the Artists tab, **Approve** asks you to save or discard them first (otherwise saving them would overwrite the new artist).
 - No extra setup: it uses the same bucket and password. Every public form is limited per visitor (the numbers are at the top of `src/forms.js`); a logged-in admin is not limited.
 
+## Usage tab
+- Shows how much of Cloudflare's free plan is used: requests per day, storage, and storage reads and writes per month. Files and storage work without any setup.
+- For the rest, make a token at Cloudflare > Manage account > Account API tokens > Create Token > Custom token, with only the permission **Account / Account Analytics / Read**. Then add two secrets to the Worker (Settings > Variables and Secrets): `CF_USAGE_TOKEN` (the token) and `CF_ACCOUNT_ID` (the account ID).
+- The limits are per Cloudflare account, so other projects in the same account count too.
+
 ## How image swapping works
 - Swapped files are stored in an R2 bucket (`ASSET_STORE`). The Worker serves a swapped file instead of the one in `public/assets/` and passes everything else straight through to the static files.
 - "Restore original" deletes the swapped file, so the copy that shipped in `public/assets/` is used again.

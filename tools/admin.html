@@ -5011,6 +5011,41 @@ body:has(#vBar:not([hidden])) .vside {
   overflow-wrap: anywhere;
   white-space: normal;
 }
+/* ---- Usage ---- */
+#usagePane .evbar {
+  justify-content: space-between;
+}
+.ugrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ulists {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.ubar {
+  height: 12px;
+  margin-top: 14px;
+  background: rgba(var(--tc-night), 0.75);
+  clip-path: polygon(0 0, 100% 10%, 99.5% 100%, 0.5% 90%);
+}
+.ubar i {
+  display: block;
+  height: 100%;
+  background: rgb(var(--tc-cyan));
+}
+.ubar.high i {
+  background: rgb(var(--tc-danger, 255, 90, 110));
+}
+.ufoot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  color: rgb(var(--tc-soft));
+  font-size: 14px;
+}
 /* ---- Accounts: the list ---- */
 
 .acc-bar {
@@ -5589,6 +5624,7 @@ summary.acc-h:focus-visible,
       <button class="nav" id="tabAnalytics" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/></svg><span>Analytics</span></button>
       <button class="nav" id="tabHistory" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.8-6.3L3.5 8M3.5 3.5V8H8M12 7.5V12l3 2"/></svg><span>History</span></button>
       <button class="nav" id="tabFiles" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Files</span></button>
+      <button class="nav" id="tabUsage" type="button" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8.5 8.5 0 1 1 16 0M12 15l4-5"/><circle cx="12" cy="15.5" r="1.5"/></svg><span>Usage</span></button>
   </div>
   <div class="sidefoot">
     <a class="nav" id="viewSite" href="/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg><span>View site</span></a>
@@ -5979,6 +6015,13 @@ summary.acc-h:focus-visible,
       <div class="alist rows" id="feedAsks"></div>
       <h3>Latest posts</h3>
       <div class="alist rows" id="feedList"></div>
+    </section>
+    <section id="usagePane" hidden>
+      <div class="evbar">
+        <div class="meta" id="uNote" role="status"></div>
+        <button class="btn sm" id="uAgain" type="button">Refresh</button>
+      </div>
+      <div id="uBody"></div>
     </section>
     <section id="filesPane" hidden>
       <div class="atools">
@@ -6436,6 +6479,7 @@ summary.acc-h:focus-visible,
     analytics: ["Analytics", "Page views and link clicks"],
     history: ["History", "Saved versions and the change log"],
     files: ["Files", "Everything stored for the site"],
+    usage: ["Usage", "How much of Cloudflare's free plan is used"],
   };
 
   // phones: centre the tapped tab in its strip, which scrolls sideways
@@ -6602,6 +6646,7 @@ summary.acc-h:focus-visible,
           "history",
           "analytics",
           "files",
+          "usage",
         ];
 
         setTab(tabs.indexOf(tab) >= 0 ? tab : "artists");
@@ -6612,6 +6657,7 @@ summary.acc-h:focus-visible,
         if (tab === "events") loadEvents();
         if (tab === "analytics") loadAnalytics();
         if (tab === "files") loadFiles();
+        if (tab === "usage") loadUsage();
       })
       .catch(function (err) {
         if (err.status === 401) show("login");
@@ -7786,6 +7832,7 @@ summary.acc-h:focus-visible,
       "history",
       "analytics",
       "files",
+      "usage",
     ].forEach(function (name) {
       var active = name === which;
       $("#" + name + "Pane").hidden = !active;
@@ -22520,7 +22567,7 @@ summary.acc-h:focus-visible,
     return card;
   }
 
-  function aList(title, rows, total) {
+  function aList(title, rows, total, format) {
     var box = el("div", "fr");
     box.style.cssText = "padding:18px 20px;flex:1;min-width:min(100%,300px)";
     var heading = el("b", null, title);
@@ -22541,7 +22588,7 @@ summary.acc-h:focus-visible,
         el(
           "span",
           "meta",
-          fmtN(row.count) + (total ? " (" + Math.round((row.count / total) * 100) + "%)" : "")
+          (format || fmtN)(row.count) + (total ? " (" + Math.round((row.count / total) * 100) + "%)" : "")
         )
       );
       var bar = el("div");
@@ -22556,7 +22603,9 @@ summary.acc-h:focus-visible,
     return box;
   }
 
-  function aChart(series) {
+  function aChart(series, unit) {
+    unit = unit || "view";
+    var title = unit === "view" ? "Page views per day" : unit.charAt(0).toUpperCase() + unit.slice(1) + "s per day";
     var days = series.length;
     var total = series.reduce(function (sum, point) {
       return sum + point.views;
@@ -22591,12 +22640,12 @@ summary.acc-h:focus-visible,
     var head = el("div");
     head.style.cssText =
       "display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap";
-    head.appendChild(el("b", null, "Page views per day"));
+    head.appendChild(el("b", null, title));
     head.appendChild(
       el(
         "span",
         "meta",
-        max > 0 && peak ? "Peak " + fmtN(max) + " on " + fmtDay(peak.date) : "No views yet"
+        max > 0 && peak ? "Peak " + fmtN(max) + " on " + fmtDay(peak.date) : "No " + unit + "s yet"
       )
     );
     box.appendChild(head);
@@ -22608,7 +22657,8 @@ summary.acc-h:focus-visible,
     chart.setAttribute("role", "group");
     chart.setAttribute(
       "aria-label",
-      "Page views per day, " + fmtDay(series[0].date) + " to " + fmtDay(series[days - 1].date)
+      title +
+        ", " + fmtDay(series[0].date) + " to " + fmtDay(series[days - 1].date)
     );
 
     for (var lineNo = 0; lineNo <= top / step; lineNo++) {
@@ -22628,7 +22678,8 @@ summary.acc-h:focus-visible,
         fmtDay(point.date, true) +
           ": " +
           fmtN(point.views) +
-          " view" +
+          " " +
+          unit +
           (point.views === 1 ? "" : "s")
       );
       col.appendChild(bar);
@@ -22636,7 +22687,7 @@ summary.acc-h:focus-visible,
       function show() {
         tip.innerHTML = "";
         var date = el("div", "meta", fmtDay(point.date, true) + (i === days - 1 ? " (today)" : ""));
-        var views = el("div", "atv", fmtN(point.views) + " view" + (point.views === 1 ? "" : "s"));
+        var views = el("div", "atv", fmtN(point.views) + " " + unit + (point.views === 1 ? "" : "s"));
         tip.appendChild(date);
         tip.appendChild(views);
         var bits = [];
@@ -23012,6 +23063,120 @@ summary.acc-h:focus-visible,
       aDays = days;
       loadAnalytics();
     });
+  });
+
+  /* ---------- usage (src/usage.js) ---------- */
+  function fmtSize(bytes) {
+    var units = ["B", "KB", "MB", "GB"];
+    var at = 0;
+    while (bytes >= 1000 && at < 3) {
+      bytes /= 1000;
+      at++;
+    }
+    return (at && bytes < 100 ? Math.round(bytes * 10) / 10 : Math.round(bytes)) + " " + units[at];
+  }
+
+  // a number with how full its limit is, "\u2013" when only Cloudflare knows it
+  function uMeter(label, value, limit, format) {
+    var card = aCard(label, value === null || value === undefined ? "\u2013" : format(value));
+    card.className += " umeter";
+    if (typeof value !== "number") return card;
+    var part = value / limit;
+    var percent = part * 100;
+    var text = percent >= 10 ? Math.round(percent) : Math.round(percent * 10) / 10;
+    var bar = el("div", "ubar" + (part >= 0.8 ? " high" : ""));
+    var fill = el("i");
+    fill.style.width = Math.min(100, Math.max(percent, value ? 0.5 : 0)) + "%";
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", text + "% used");
+    bar.appendChild(fill);
+    card.appendChild(bar);
+    var foot = el("div", "ufoot");
+    foot.appendChild(el("span", null, (value && !text ? "< 0.1" : text) + "%"));
+    foot.appendChild(el("span", null, "of " + format(limit)));
+    card.appendChild(foot);
+    return card;
+  }
+
+  function renderUsage(data) {
+    var body = $("#uBody");
+    var limits = data.limits;
+    function row(cls) {
+      var box = el("div", cls);
+      body.appendChild(box);
+      return box;
+    }
+    body.innerHTML = "";
+    $("#uNote").textContent = !data.keys
+      ? "Requests, writes and reads need CF_ACCOUNT_ID and CF_USAGE_TOKEN in Cloudflare."
+      : data.error
+        ? "Cloudflare: " + data.error
+        : "Updated " + new Date(data.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+    var meters = row("ugrid");
+    var night = new Date();
+    night.setUTCHours(24, 0, 0, 0);
+    var reset = night.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    meters.appendChild(uMeter("Requests today, until " + reset, data.requests, limits.requests, fmtN));
+    meters.appendChild(uMeter("Storage", data.bytes, limits.bytes, fmtSize));
+    meters.appendChild(uMeter("Storage writes this month", data.writes, limits.writes, fmtN));
+    meters.appendChild(uMeter("Storage reads this month", data.reads, limits.reads, fmtN));
+
+    var cards = row("ugrid");
+    cards.appendChild(aCard("Files", data.files));
+    if (data.views) {
+      cards.appendChild(aCard("Page views today", data.views.today));
+      cards.appendChild(aCard("Page views, last 30 days", data.views.days));
+    }
+    if (typeof data.errors === "number") cards.appendChild(aCard("Failed requests today", data.errors));
+    if (data.series) body.appendChild(aChart(data.series, "request"));
+
+    var lists = row("ugrid ulists");
+    lists.appendChild(
+      aList(
+        "What takes up space",
+        data.groups.map(function (group) {
+          return { name: group.name, count: group.bytes };
+        }),
+        0,
+        fmtSize
+      )
+    );
+    lists.appendChild(
+      aList(
+        "Number of files",
+        data.groups
+          .map(function (group) {
+            return { name: group.name, count: group.files };
+          })
+          .sort(function (a, b) {
+            return b.count - a.count;
+          }),
+        0
+      )
+    );
+  }
+
+  function loadUsage(again) {
+    $("#uNote").textContent = "Loading\u2026";
+    $("#uAgain").disabled = true;
+    return api("/api/admin/usage" + (again ? "?again=1" : ""))
+      .then(renderUsage, function (err) {
+        $("#uNote").textContent = "";
+        if (err.status === 401) show("login");
+        else toast(err.message, true);
+      })
+      .then(function () {
+        $("#uAgain").disabled = false;
+      });
+  }
+
+  $("#tabUsage").addEventListener("click", function () {
+    setTab("usage");
+    loadUsage();
+  });
+  $("#uAgain").addEventListener("click", function () {
+    loadUsage(true);
   });
 
   $("#tabAnalytics").addEventListener("click", function () {

@@ -33,6 +33,17 @@ const MIME = {
 };
 
 const groupOf = (key) => (GROUPS.find((g) => key.startsWith(g[2])) || ["data"])[0];
+// for the Usage tab, which counts the ones below too
+const REST = [
+  ["accounts/feed/", "Posts"],
+  ["accounts/pics/", "Profile pictures"],
+  ["accounts/", "Accounts"],
+  ["guard/", "Try counters"],
+];
+export const groupName = (key) =>
+  (GROUPS.find((g) => key.startsWith(g[2])) || [])[1] ||
+  (REST.find((r) => key.startsWith(r[0])) || [])[1] ||
+  "Site data";
 // try counters and accounts, which have a tab of their own
 const hidden = (key) => key.startsWith(GUARD) || key.startsWith(ACCOUNTS);
 const deletable = (key) => !hidden(key) && groupOf(key) !== "data";
