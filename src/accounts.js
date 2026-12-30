@@ -1,6 +1,7 @@
 // Visitor accounts: sign in with Discord or Google, then manage the artists you requested.
 //   GET  /login/discord, /login/google       off to the provider; /login/<provider>/callback back
 //   GET  /api/account                        who is signed in
+//   GET  /api/account/me                     only their name and picture, for the menu
 //   POST /api/account/create                 { name, old }  picks the username, makes the account
 //   POST /api/account/logout                 { all }
 //   POST /api/account/delete
@@ -1166,6 +1167,14 @@ export async function onAccount(request, env, isAdmin) {
     return json({ error: "Not found" }, 404);
 
   const session = await readSession(request, env);
+  if (request.method === "GET" && action === "me") {
+    const user = await accountOf(request, env, isAdmin);
+    if (!user) return json({ out: true });
+    return json({
+      name: user.name,
+      icon: picUrl({ name: user.name, ...user.waiting }, "icon") || picUrl(user, "icon"),
+    });
+  }
   if (request.method === "GET" && !action) {
     if (session && session.signup) return json({ signup: true });
     const user = await accountOf(request, env, isAdmin);

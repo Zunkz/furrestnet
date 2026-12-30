@@ -4826,6 +4826,30 @@ button.mx-takedown {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* logged in: your picture in the frame */
+.navlink.nav-me {
+  --q: polygon(3% 5%, 100% 0, 96% 97%, 0 100%);
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin: -5px 0; /* a little taller than the others, without stretching them */
+  align-self: center;
+  padding: 0;
+}
+.nav-face {
+  position: absolute;
+  inset: 4px;
+  clip-path: var(--q);
+  transform: rotate(calc(var(--tilt) * -1));
+  background: linear-gradient(145deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+}
+.nav-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .acct-menu {
   position: absolute;
   top: calc(100% + 10px);
@@ -4841,6 +4865,28 @@ button.mx-takedown {
 /* inside the menu on phones */
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  #pill .navlink.nav-me {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    align-self: stretch;
+    width: auto;
+    margin: 0;
+    padding: 8px 18px;
+  }
+  .nav-face {
+    position: static;
+    flex: none;
+    width: 34px;
+    height: 34px;
+  }
+  .nav-word {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
   .acct-menu {
     position: static;
     min-width: 0;

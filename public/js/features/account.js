@@ -45,9 +45,8 @@
       if (on) localStorage.setItem(HINT, "1");
       else localStorage.removeItem(HINT);
     } catch (_) {}
-    label.textContent = on ? "Account" : "Log in";
     dropMenu(false);
-    window.dispatchEvent(new Event("resize")); // the menu's highlight moves with the width
+    drawLabel();
   }
 
   function api(path, body) {
@@ -1276,6 +1275,7 @@
             user.waiting[kind] = "";
             user[kind] = now.url;
             delete draft[kind];
+            if (kind === "icon") drawFace();
           });
         };
       });
@@ -2148,6 +2148,7 @@
       api("account/rename", { name: name }).then(function (now) {
         asked = null;
         page.dataset.name = now.name;
+        drawFace();
         history.replaceState(history.state, "", "/user/" + now.name);
         drawSettings("Saved.");
       }, failed);
@@ -2323,7 +2324,7 @@
     return;
   }
 
-  var label = el("a", "navlink nav-acct", hinted() ? "Account" : "Log in");
+  var label = el("a", "navlink nav-acct");
   var drop = el("div", "mx-menu acct-menu");
   var pill = document.getElementById("pill");
   label.href = "#";
@@ -2334,6 +2335,39 @@
     drop.hidden = !on;
     if (hinted()) label.setAttribute("aria-expanded", String(on));
     else label.removeAttribute("aria-expanded");
+  }
+
+  // "Log in", or your own picture
+  function drawLabel() {
+    var on = hinted();
+    label.textContent = on ? "" : "Log in";
+    label.classList.toggle("nav-me", on);
+    if (on) {
+      label.appendChild(el("span", "nav-face"));
+      label.appendChild(el("span", "nav-word", "Account"));
+      drawFace();
+    }
+    window.dispatchEvent(new Event("resize")); // the menu's highlight moves with the width
+  }
+
+  function drawFace() {
+    if (!hinted()) return;
+    api("account/me").then(
+      function (me) {
+        var face = label.querySelector(".nav-face");
+        if (!face) return;
+        if (me.out) return hint(false);
+        if (!me.name) return;
+        var shown = picture("usr-own", me.icon, cover(me.name));
+        var img = shown.querySelector("img");
+        if (img)
+          img.onerror = function () {
+            shown.replaceWith(picture("usr-own", "", cover(me.name)));
+          };
+        face.replaceChildren(shown);
+      },
+      function () {}
+    );
   }
 
   // the menu on phones
@@ -2395,7 +2429,7 @@
   dropMenu(false);
   pill.appendChild(label);
   pill.appendChild(drop);
-  window.dispatchEvent(new Event("resize"));
+  drawLabel();
 
   if (state) show(ERRORS[state[1]]);
   else if (onLogin()) show("", true);
