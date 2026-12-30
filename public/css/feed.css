@@ -197,7 +197,8 @@
   background: none;
   cursor: default;
 }
-.fd-wait :is(i, .fd-face) {
+.fd-wait :is(i, .fd-face),
+.shine.shine {
   background: linear-gradient(
       100deg,
       rgba(var(--tc-edge), 0.2) 40%,
@@ -228,11 +229,12 @@
     background-position: 650px 0;
   }
 }
-html.lowfx .fd-wait :is(i, .fd-face) {
+html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .fd-wait :is(i, .fd-face),
+  .shine.shine,
   .fd-spin svg {
     animation: none;
   }
@@ -670,6 +672,72 @@ html.lowfx .fd-wait :is(i, .fd-face) {
 .usr-fans[hidden] {
   display: none;
 }
+.usr-fans,
+.fc-count {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+:is(.usr-fans, .fc-count) button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+:is(.usr-fans, .fc-count) button:not(:disabled):is(:hover, :focus-visible) {
+  color: #fff;
+  text-decoration: underline;
+}
+:is(.usr-fans, .fc-count) button:disabled {
+  cursor: default;
+}
+.fd-people {
+  --line2: rgba(var(--tc-edge), 0.35);
+  max-height: min(56vh, 520px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.fd-people ~ .fd-wait {
+  --line2: transparent;
+}
+.fd-people ~ .fd-more {
+  width: fit-content;
+  margin: 16px auto 0;
+}
+.fd-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 4px 9px 0;
+  border-bottom: 2px solid var(--line2);
+}
+.fd-person:last-child {
+  border-bottom: 0;
+}
+.fd-person .fd-who {
+  flex: 1;
+  min-width: 0;
+  text-decoration: none;
+}
+.fd-person .fd-who .fd-pic {
+  width: 42px;
+  height: 42px;
+}
+.fd-person .fd-who:hover {
+  background: none;
+}
+.fd-person .fd-who:hover strong {
+  color: rgb(var(--tc-hi));
+}
+.fd-person .qbtn {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 16px;
+}
 
 /* ---- Refresh ---- */
 
@@ -935,16 +1003,11 @@ a.fd-quote:is(:hover, :focus-visible) {
   font-size: 15px;
 }
 .fc-count {
-  display: block;
   margin-top: 11px;
 }
 .fc-count strong {
   color: #fff;
 }
-.fc-count strong:not(:first-child) {
-  margin-left: 10px;
-}
-
 /* ---- Pictures ---- */
 
 .fd-pics {
@@ -1093,6 +1156,20 @@ a.fd-quote:is(:hover, :focus-visible) {
 }
 
 @media (max-width: 640px) {
+  .fd-person .fd-who {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-content: center;
+    gap: 1px 10px;
+    padding: 0;
+  }
+  .fd-person .fd-who .fd-pic {
+    grid-row: 1 / 3;
+  }
+  .fd-person .fd-who > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   /* from edge to edge */
   #feed > .fd-wrap {
     width: 100%;

@@ -5387,8 +5387,28 @@ button.mx-takedown {
 .usr-page > .usr-none {
   padding: 34px 16px;
 }
-.usr-loading > * {
-  opacity: 0.5;
+.usr-loading i {
+  display: block;
+}
+.usr-loading .usr-gname {
+  width: min(420px, 80%);
+  height: clamp(38px, 6vw, 76px);
+}
+.usr-loading .usr-gat {
+  width: min(190px, 50%);
+  height: 18px;
+  margin-top: 14px;
+}
+.usr-loading .usr-gh {
+  width: 170px;
+  height: 22px;
+  margin: 34px 0 18px;
+}
+.usr-loading .usr-bars i {
+  height: 37px;
+}
+.usr-loading .usr-tile {
+  border-color: rgba(var(--tc-edge), 0.3);
 }
 
 @media (max-width: 640px) {
@@ -5751,6 +5771,10 @@ input.usr-pron:focus {
 .usr-fan,
 .usr-poster {
   background: rgb(var(--tc-panel));
+}
+/* never lower than a filled one, like /profile/Zunkz */
+.usr-page:is(.usr-fan, .usr-poster) {
+  min-height: 1600px;
 }
 :is(.usr-fan, .usr-poster) .usr-cover {
   position: absolute;
@@ -6402,6 +6426,9 @@ input.usr-pron:focus {
   .usr-page h2 {
     font-size: 23px;
   }
+  .usr-page:is(.usr-fan, .usr-poster) {
+    min-height: 2060px;
+  }
   .usr-fan .usr-body {
     display: block;
     padding-top: 26px;
@@ -6507,9 +6534,6 @@ input.usr-pron:focus {
     align-self: center;
     margin-top: 0;
     margin-bottom: 0;
-  }
-  .usr-loading {
-    min-height: calc(100dvh - 84px - 2 * var(--gap));
   }
 }
 

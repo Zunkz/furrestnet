@@ -1,5 +1,5 @@
 // Visitor accounts: sign in with Discord or Google, then manage the artists you requested.
-//   GET  /login/discord, /login/google       off to the provider; /login/<provider>/callback back
+//   GET  /login/<discord|google|fluxer>      off to the provider; /login/<provider>/callback back
 //   GET  /api/account                        who is signed in
 //   GET  /api/account/me                     only their name and picture, for the menu
 //   POST /api/account/create                 { name, old }  picks the username, makes the account
@@ -80,7 +80,7 @@ const STATE = 600000; // to come back from Discord or Google
 const NAME = /^(?=.*[a-z0-9])[a-z0-9_]{3,20}$/i;
 const LOOKUP = /^[a-z0-9_-]{3,20}$/; // lower case; "-" was allowed for a while
 const RESERVED =
-  /^(admin|administrator|furrest|the-?furrest|furry-?radio|staff|mod|moderator|owner|official|support|system|discord|google|account|login|status|null|undefined)s?$/i;
+  /^(admin|administrator|furrest|the-?furrest|furry-?radio|staff|mod|moderator|owner|official|support|system|discord|google|fluxer|account|login|status|null|undefined)s?$/i;
 
 const PROVIDERS = {
   discord: {
@@ -88,6 +88,8 @@ const PROVIDERS = {
     keys: ["DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET"],
     auth: "https://discord.com/oauth2/authorize",
     token: "https://discord.com/api/oauth2/token",
+    me: "https://discord.com/api/users/@me",
+    revoke: "https://discord.com/api/oauth2/token/revoke",
     scope: "identify",
   },
   google: {
@@ -96,6 +98,16 @@ const PROVIDERS = {
     auth: "https://accounts.google.com/o/oauth2/v2/auth",
     token: "https://oauth2.googleapis.com/token",
     scope: "openid",
+  },
+  // works like Discord's; docs.fluxer.com/http-api/oauth2
+  fluxer: {
+    label: "Fluxer",
+    keys: ["FLUXER_CLIENT_ID", "FLUXER_CLIENT_SECRET"],
+    auth: "https://fluxer.com/oauth2/authorize",
+    token: "https://fluxer.com/api/v1/oauth2/token",
+    me: "https://fluxer.com/api/v1/oauth2/userinfo",
+    revoke: "https://fluxer.com/api/v1/oauth2/token/revoke",
+    scope: "identify",
   },
 };
 
@@ -412,7 +424,7 @@ export async function onLogin(request, env, isAdmin) {
     const code = /^\/join\/([^/]+)\/?$/.exec(url.pathname);
     if (code && available(env).length) return join(request, env, code[1]);
   }
-  const match = /^\/login\/(discord|google)(\/callback)?\/?$/.exec(url.pathname);
+  const match = /^\/login\/(discord|google|fluxer)(\/callback)?\/?$/.exec(url.pathname);
   if (request.method !== "GET" || !match || !available(env).includes(match[1])) return null;
   const p = match[1];
   return match[2] ? comeBack(request, env, url, p) : leave(request, env, url, p, isAdmin);
@@ -544,11 +556,11 @@ async function identity(env, url, p, code, secret) {
     return { id: claims.sub };
   }
 
-  const me = await ask("https://discord.com/api/users/@me", {
+  const me = await ask(provider.me, {
     headers: { authorization: "Bearer " + tokens.access_token },
   });
   // not needed any more
-  await fetch("https://discord.com/api/oauth2/token/revoke", {
+  await fetch(provider.revoke, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -558,7 +570,7 @@ async function identity(env, url, p, code, secret) {
     }),
     signal: AbortSignal.timeout(4000),
   }).catch(() => {});
-  if (me.bot || !/^\d{1,30}$/.test(me.id)) throw new Error("discord sent no account");
+  if (me.bot || !/^\d{1,30}$/.test(me.id)) throw new Error(p + " sent no account");
   return { id: me.id };
 }
 

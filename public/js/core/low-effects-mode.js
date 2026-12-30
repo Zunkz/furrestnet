@@ -10,9 +10,35 @@
 
   window.__fxInfo = info;
 
+  // what scripts move jumps to its end; the styles are in main.css
+  function noMotion() {
+    var animate = Element.prototype.animate;
+    if (animate)
+      Element.prototype.animate = function (frames, timing) {
+        var fill = timing && timing.fill;
+        return animate.call(this, frames, { duration: 0, fill: fill || "none" });
+      };
+    [
+      [window, "scrollTo"],
+      [window, "scrollBy"],
+      [Element.prototype, "scrollTo"],
+      [Element.prototype, "scrollBy"],
+      [Element.prototype, "scrollIntoView"],
+    ].forEach(function (item) {
+      var was = item[0][item[1]];
+      if (!was) return;
+      item[0][item[1]] = function (where) {
+        if (where && where.behavior === "smooth")
+          return was.call(this, Object.assign({}, where, { behavior: "instant" }));
+        return was.apply(this, arguments);
+      };
+    });
+  }
+
   function turnOn(reason) {
     if (on) return;
     on = true;
+    noMotion();
     window.__lowfxWhy = reason;
     root.classList.add("lowfx");
     try {

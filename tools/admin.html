@@ -18601,7 +18601,7 @@ body:has(#vBar:not([hidden])) .vside {
     $("#accAll").setAttribute("aria-selected", String(accData.open));
     $("#accReady").textContent = accData.ready.length
       ? ""
-      : "Invite links need the Discord or Google keys in Cloudflare.";
+      : "Invite links need the Discord, Google or Fluxer keys in Cloudflare.";
 
     list.innerHTML = "";
     var found = accData.users

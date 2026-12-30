@@ -3,6 +3,7 @@
 //   GET  /api/feed?view=user&name=<username>&before=    what one person posted
 //   GET  /api/feed?post=<number or id>                  one post with what is above and below it
 //   GET  /api/feed/card?name=<username>                 the little card over a picture
+//   GET  /api/feed/fans?name=&list=followers|following&before=  the people behind the two numbers
 //   GET  /api/feed/pic?id=  a picture from a post
 //   POST /api/feed/post     { text, to?, artist?, song?, event?, link?, quote? }, or a form with that
 //                           as "data" and up to four pictures as "pics"
@@ -168,9 +169,13 @@ const followsOf = async (env, id) =>
 
 /* For a profile: how many follow it, and whether the visitor does */
 export async function fansOf(env, id, viewer) {
-  const page = await env.ASSET_STORE.list({ prefix: FANS + id + "/", limit: 1000 });
+  const [page, follows] = await Promise.all([
+    env.ASSET_STORE.list({ prefix: FANS + id + "/", limit: 1000 }),
+    followsOf(env, id),
+  ]);
   return {
     followers: page.objects.length,
+    following: follows.length,
     followed: !!viewer && !!(await env.ASSET_STORE.head(FANS + id + "/" + viewer.id)),
   };
 }
@@ -302,16 +307,58 @@ async function card(request, env, url, me) {
   }
   const user = await userNamed(env, url.searchParams.get("name") || "");
   if (!user || user.banned) return json({ error: "Not found" }, 404);
-  const [fans, follows] = await Promise.all([fansOf(env, user.id, me), followsOf(env, user.id)]);
+  const fans = await fansOf(env, user.id, me);
   return json({
     name: user.name,
     display: shownName(user),
     icon: picUrl(user, "icon"),
     kind: kindOf(user.kind),
     pronouns: user.pronouns || "",
-    following: follows.length,
     mine: !!me && me.id === user.id,
     ...fans,
+  });
+}
+
+const PEOPLE = 30; // on one page of the list
+
+async function listPeople(request, env, url, me) {
+  if (!me) {
+    const tries = await take(env, request, "profile", { max: 300, minutes: 60 });
+    if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+  }
+  const user = await userNamed(env, url.searchParams.get("name") || "");
+  if (!user || user.banned) return json({ error: "Not found" }, 404);
+  const before = url.searchParams.get("before") || "";
+  let ids;
+  let next = "";
+  if (url.searchParams.get("list") === "following") {
+    const all = await followsOf(env, user.id);
+    const from = Math.max(0, Math.floor(Number(before)) || 0);
+    ids = all.slice(from, from + PEOPLE);
+    if (from + PEOPLE < all.length) next = String(from + PEOPLE);
+  } else {
+    const prefix = FANS + user.id + "/";
+    const page = await env.ASSET_STORE.list({
+      prefix,
+      limit: PEOPLE,
+      startAfter: /^[0-9a-f-]{36}$/.test(before) ? prefix + before : undefined,
+    });
+    ids = page.objects.map((obj) => obj.key.slice(prefix.length));
+    if (page.truncated) next = ids[ids.length - 1];
+  }
+  const mine = new Set(me ? await followsOf(env, me.id) : []);
+  const users = await Promise.all(ids.map((id) => loadUser(env, id)));
+  return json({
+    people: users
+      .filter((one) => one && !one.banned)
+      .map((one) => ({
+        name: one.name,
+        display: shownName(one),
+        icon: picUrl(one, "icon"),
+        followed: mine.has(one.id),
+        mine: !!me && me.id === one.id,
+      })),
+    next,
   });
 }
 
@@ -924,6 +971,7 @@ export async function onFeed(request, env, isAdmin) {
     );
 
   if (request.method === "GET" && action === "card") return card(request, env, url, me);
+  if (request.method === "GET" && action === "fans") return listPeople(request, env, url, me);
   if (request.method === "GET" && !action) {
     const id = url.searchParams.get("post");
     return id === null

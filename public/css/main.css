@@ -123,6 +123,13 @@ a {
   right: 0;
   z-index: 10;
 }
+/* only what is in it takes clicks, not the empty space over the page */
+.top {
+  pointer-events: none;
+}
+.top #pill {
+  pointer-events: auto;
+}
 .top::before {
   content: "";
   position: absolute;
@@ -2340,13 +2347,16 @@ html.lowfx #home .hero::before {
 html.lowfx #stars i:nth-child(n + 25) {
   display: none;
 }
-html.lowfx *:not(.bubble) {
-  transition-duration: 0.15s !important;
+/* nothing moves or fades */
+html.lowfx {
+  scroll-behavior: auto !important;
 }
 html.lowfx *,
 html.lowfx *::before,
-html.lowfx *::after {
+html.lowfx *::after,
+html.lowfx ::backdrop {
   animation: none !important;
+  transition: none !important;
   will-change: auto !important;
 }
 html.lowfx #logo,

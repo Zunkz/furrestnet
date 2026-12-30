@@ -28,9 +28,17 @@
     });
   }
 
-  function count(box, number, word) {
-    box.appendChild(el("strong", "", number.toLocaleString("en")));
-    box.appendChild(document.createTextNode(" " + word + " "));
+  function count(box, me, list, word) {
+    var btn = el("button");
+    btn.type = "button";
+    btn.appendChild(el("strong", "", me[list].toLocaleString("en")));
+    btn.appendChild(document.createTextNode(" " + word));
+    btn.disabled = !me[list];
+    btn.addEventListener("click", function () {
+      close();
+      window.__feed.people(me.name, list);
+    });
+    box.appendChild(btn);
   }
 
   function draw(node, me) {
@@ -75,8 +83,8 @@
     if (me.pronouns) line.appendChild(el("span", "", me.pronouns));
     node.appendChild(line);
     var numbers = el("p", "fc-count");
-    count(numbers, me.followers, me.followers === 1 ? "follower" : "followers");
-    count(numbers, me.following, "following");
+    count(numbers, me, "followers", me.followers === 1 ? "follower" : "followers");
+    count(numbers, me, "following", "following");
     node.appendChild(numbers);
   }
 

@@ -8,8 +8,12 @@
     history.replaceState(history.state, "", location.pathname + rest + location.hash);
   }
 
-  var NAMES = { discord: "Discord", google: "Google" };
-  var LOGIN_ICONS = { discord: "social-discord.svg", google: "login-google.png" };
+  var NAMES = { discord: "Discord", google: "Google", fluxer: "Fluxer" };
+  var LOGIN_ICONS = {
+    discord: "social-discord.svg",
+    google: "login-google.png",
+    fluxer: "social-fluxer.png",
+  };
   var HINT = "furrest-account"; // "1" while signed in. Never the name: others may use this browser
   var ERRORS = {
     error: "That didn't work. Try again.",
@@ -1486,13 +1490,22 @@
 
     posts: function (user, box, secret, shows, draft) {
       if (!window.__postsOf || draft) return;
+      var write = button("New post", false, function () {
+        location.href = "/feed";
+      });
+      var head = heading("Posts", 0, user.mine ? [write] : null, secret);
+      var wait = null;
+      // your own always has this part, others only when there are posts
+      if (user.mine) {
+        wait = window.__feed.waiting(2);
+        box.appendChild(head);
+        box.appendChild(wait);
+      }
       window.__postsOf(user.name).then(function (list) {
+        box.innerHTML = "";
         if (!list || (!list.count && !user.mine)) return;
-        var write = button("New post", false, function () {
-          location.href = "/feed";
-        });
-        box.appendChild(heading("Posts", 0, user.mine ? [write] : null, secret));
-        box.appendChild(list.node);
+        box.appendChild(head);
+        if (list.count) box.appendChild(list.node);
       });
     },
   };
@@ -1796,10 +1809,21 @@
   }
 
   function fans(user) {
-    var count = user.followers || 0;
-    var node = el("span", "usr-fans", count + (count === 1 ? " follower" : " followers"));
-    node.hidden = !count;
-    return node;
+    var box = el("span", "usr-fans");
+    [
+      ["followers", user.followers || 0, user.followers === 1 ? " follower" : " followers"],
+      ["following", user.following || 0, " following"],
+    ].forEach(function (item) {
+      if (!item[1]) return;
+      var btn = el("button", "", item[1] + item[2]);
+      btn.type = "button";
+      btn.addEventListener("click", function () {
+        window.__feed.people(user.name, item[0]);
+      });
+      box.appendChild(btn);
+    });
+    box.hidden = !box.firstChild;
+    return box;
   }
 
   function setColor(name) {
@@ -2208,12 +2232,30 @@
 
   var watch = null;
 
+  // the shape of a profile until it has arrived
+  function ghost() {
+    var tiles = "";
+    var bars = "";
+    for (var i = 0; i < 8; i++) tiles += '<div class="usr-tile shine"></div>';
+    for (var n = 0; n < 5; n++) bars += '<i class="shine"></i>';
+    return (
+      '<div class="usr-cover"></div><div class="usr-body" aria-hidden="true">' +
+      '<div class="usr-side"><div class="usr-card"><div class="usr-icon shine"></div></div>' +
+      '<div class="usr-top"><i class="shine usr-gh"></i><div class="usr-bars">' +
+      bars +
+      '</div></div></div><div class="usr-head"><div class="usr-title"><i class="shine usr-gname"></i>' +
+      '<i class="shine usr-gat"></i></div></div><div class="usr-rest"><i class="shine usr-gh"></i>' +
+      '<div class="usr-wall">' +
+      tiles +
+      "</div></div></div>"
+    );
+  }
+
   function showUser(name, straight) {
-    page = el("div", "wrap usr-page usr-loading");
+    page = el("div", "wrap usr-page usr-fan usr-loading");
     page.setAttribute("aria-busy", "true");
     page.dataset.name = name;
-    page.innerHTML =
-      '<div class="usr-cover"></div><div class="usr-body"><div class="usr-head"><div class="usr-icon"></div></div></div>';
+    page.innerHTML = ghost();
     music.appendChild(page);
     // the page gets longer once everything has arrived, or while it is edited
     if (window.ResizeObserver && window.__scrollFit) {
@@ -2241,7 +2283,7 @@
       },
       function (err) {
         if (!page) return;
-        page.classList.remove("usr-loading");
+        page.classList.remove("usr-loading", "usr-fan");
         page.innerHTML = "";
         page.appendChild(
           el("p", "usr-none", err.status === 404 ? "This account doesn't exist." : err.message)

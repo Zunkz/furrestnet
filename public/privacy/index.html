@@ -11,9 +11,9 @@
     <link rel="icon" type="image/png" href="/assets/icons/favicon.png" />
     <!-- Same fonts and stylesheets as the rest of the site, so design and theme changes carry over -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="/css/themes.css?v=96172d0f" />
-    <link rel="stylesheet" href="/css/main.css?v=96172d0f" />
-    <link rel="stylesheet" href="/css/mobile-menu.css?v=96172d0f" />
+    <link rel="stylesheet" href="/css/themes.css?v=3a959121" />
+    <link rel="stylesheet" href="/css/main.css?v=3a959121" />
+    <link rel="stylesheet" href="/css/mobile-menu.css?v=3a959121" />
     <style>
       .pv {
         box-sizing: border-box;
@@ -67,9 +67,10 @@
       <h1>Privacy</h1>
       <p class="pv-date">Updated December 29, 2026</p>
       <div class="pv-box">
-        <h2 data-provider="discord google">Logging in</h2>
+        <h2 data-provider="discord google fluxer">Logging in</h2>
         <p data-provider="discord">Discord sends your account ID, username and profile info. Only the ID is saved.</p>
         <p data-provider="google">Google only sends your account ID.</p>
+        <p data-provider="fluxer">Fluxer sends your account ID, username and profile info. Only the ID is saved.</p>
 
         <h2>Saved with your account</h2>
         <ul>
@@ -86,7 +87,7 @@
         <h2>Who can see it</h2>
         <ul>
           <li>Everyone: your profile page. Links with an old username and the cards of artists you manage lead to it</li>
-          <li>Everyone: your posts, replies and reposts, and how many people like a post, follow you or are followed by you. Only the author, or the person followed, sees who they are</li>
+          <li>Everyone: your posts, replies and reposts, who follows you, who you follow, and how many people like a post. Only the author sees who liked it</li>
           <li>Only you and admins: sections set to Only me</li>
           <li>Admins: everything saved with your account, and what you send in request forms</li>
         </ul>
@@ -114,7 +115,7 @@
     </main>
 
     <!-- Shared logo data and the site's starfield -->
-    <script src="/js/data/logo.js?v=96172d0f"></script>
+    <script src="/js/data/logo.js?v=3a959121"></script>
     <script>document.getElementById("pvLogo").src = window.FURREST_LOGO;</script>
     <script>
       document.getElementById("menuBtn").addEventListener("click", function () {
@@ -122,6 +123,6 @@
         this.setAttribute("aria-expanded", open);
       });
     </script>
-    <script src="/js/features/stars.js?v=96172d0f"></script>
+    <script src="/js/features/stars.js?v=3a959121"></script>
   </body>
 </html>

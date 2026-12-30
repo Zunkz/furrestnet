@@ -1486,6 +1486,79 @@
     if (window.__scrollFit) requestAnimationFrame(window.__scrollFit);
   }
 
+  /* ---- Followers and Following ---- */
+
+  function people(name, which) {
+    var box = A.dialog(which === "following" ? "Following" : "Followers");
+    var list = el("div", "fd-people");
+    var wait = waiting(3);
+    var next = "";
+    var more = A.button("More", false, load);
+    box.classList.add("fd-compose");
+    more.classList.add("fd-more");
+    more.hidden = true;
+    box.appendChild(list);
+    box.appendChild(wait);
+    box.appendChild(more);
+
+    function row(person) {
+      var line = el("div", "fd-person");
+      var link = el("a", "fd-who");
+      link.href = "/profile/" + person.name;
+      link.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
+      link.appendChild(el("strong", "", person.display));
+      link.appendChild(el("span", "", "@" + person.name));
+      line.appendChild(link);
+      if (person.mine) return line;
+      var btn = A.button("", false, function () {
+        if (!A.hinted()) return A.show();
+        btn.disabled = true;
+        api("feed/follow", { name: person.name, on: !person.followed })
+          .then(
+            function (now) {
+              person.followed = now.on;
+              window.dispatchEvent(new Event("furrest-follow"));
+            },
+            function (err) {
+              say(box, err.message);
+            }
+          )
+          .then(function () {
+            btn.disabled = false;
+            paint();
+          });
+      });
+      function paint() {
+        btn.textContent = person.followed ? "Following" : "Follow";
+      }
+      paint();
+      line.appendChild(btn);
+      return line;
+    }
+
+    function load() {
+      more.disabled = true;
+      api("feed/fans?name=" + name + "&list=" + which + (next ? "&before=" + next : "")).then(
+        function (got) {
+          wait.remove();
+          got.people.forEach(function (person) {
+            list.appendChild(row(person));
+          });
+          next = got.next;
+          more.hidden = !next;
+          more.disabled = false;
+          if (!list.firstChild && !next) list.appendChild(none("Nobody yet."));
+        },
+        function (err) {
+          wait.remove();
+          more.disabled = false;
+          say(box, err.message);
+        }
+      );
+    }
+    load();
+  }
+
   /* ---- Notifications ---- */
 
   function drawNotes() {
@@ -1516,6 +1589,7 @@
       known[post.num] = post;
     },
     none: none,
+    people: people,
     postCard: postCard,
     refresh: function () {
       refresh();
