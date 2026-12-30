@@ -68,13 +68,6 @@ export const TEXTS = [
     "default": "Feed"
   },
   {
-    "key": "nav.rules",
-    "kind": "text",
-    "group": "Whole site",
-    "label": "Menu: Rules",
-    "default": "Rules"
-  },
-  {
     "key": "home.social.fluxer",
     "kind": "link",
     "group": "Home page",

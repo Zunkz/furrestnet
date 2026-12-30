@@ -2512,10 +2512,6 @@ html.lowfx .pill {
   --q: polygon(1% 5%, 98% 0, 100% 96%, 0 100%);
   --tilt: 1.2deg;
 }
-.navlink[data-v="rules"] {
-  --q: polygon(0 4%, 99% 0, 100% 88%, 2% 100%);
-  --tilt: -1.9deg;
-}
 .navlink::before,
 .navlink::after {
   content: "";
@@ -2588,9 +2584,6 @@ html.lowfx .pill {
 }
 .pill:has(.navlink[data-v="feed"].act) .bubble {
   clip-path: polygon(1% 5%, 98% 0, 100% 96%, 0 100%);
-}
-.pill:has(.navlink[data-v="rules"].act) .bubble {
-  clip-path: polygon(0 4%, 99% 0, 100% 88%, 2% 100%);
 }
 
 .bubble.nt0,
