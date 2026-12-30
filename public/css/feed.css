@@ -1376,7 +1376,7 @@ p.fd-again {
 .fd-corner {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 12px;
   flex: none;
   align-self: flex-start;
   margin: -8px -8px -8px auto;

@@ -1,20 +1,22 @@
 // The audio of a post as a video with a still picture. Discord and Fluxer only play video files in
 // a link preview, so post-embed.js points them here.
-//   GET /api/feed/clip/<sound id>.mp4
+//   GET /api/feed/clip/<sound id>-<LOOK>.mp4
 // Nothing is converted: the sound goes into an mp4 as it is. That works for mp3, aac and m4a; the
 // others can't be in one, or don't play from it (canClip).
 import { loadUser } from "./accounts.js";
-import { FRAME, SETUP } from "./clip-cover.js";
+import { FRAMES, SETUP, SIZES } from "./clip-cover.js";
 import { SOUND_MAX, soundKey } from "./sounds.js";
 
 export const CLIP_W = 640;
-export const CLIP_H = 360;
+export const CLIP_H = 144; // a strip, so it looks like a player
 const TICKS = 1000; // of the whole file and the picture, a second
+const RATE = 5; // frames a second
+const LOOK = 2; // counts up when the files change: apps keep the ones they know
 
 /* Its address for the audio of a post, "" when it can't be made */
 export async function clipOf(env, sound) {
   const file = await fileOf(env, sound.id);
-  return file ? "/api/feed/clip/" + sound.id + ".mp4" : "";
+  return file ? "/api/feed/clip/" + sound.id + "-" + LOOK + ".mp4" : "";
 }
 export const canClip = (type) => /^audio\/(mpeg|aac|mp4)$/.test(type);
 
@@ -57,16 +59,29 @@ const mvhd = (scale, length) =>
     u32(99)
   );
 
-function track({ id, video, scale, length, total, media, entry, times, sizes, offsets, perChunk }) {
+// "samples": [size, ticks] of each, "chunks": how many are together, and where
+function track({ id, video, scale, total, entry, samples, chunks, keys }) {
+  const length = samples.reduce((sum, [, ticks]) => sum + ticks, 0);
+  const times = [];
+  for (const [, ticks] of samples) {
+    const last = times[times.length - 1];
+    if (last && last[1] === ticks) last[0]++;
+    else times.push([1, ticks]);
+  }
+  const groups = [];
+  chunks.forEach(({ count }, at) => {
+    const last = groups[groups.length - 1];
+    if (!last || last[1] !== count) groups.push([at + 1, count, 1]);
+  });
   const tables = box(
     "stbl",
     full("stsd", 0, u32(1), entry),
-    full("stts", 0, u32(times.length), u32(...times.flat())),
-    full("stsc", 0, u32(1, 1, perChunk, 1)),
-    full("stsz", 0, u32(0, sizes.length), sizes32(sizes)),
-    full("stco", 0, u32(offsets.length), u32(...offsets))
+    full("stts", 0, u32(times.length), list32(times.flat())),
+    ...(keys ? [full("stss", 0, u32(keys.length), list32(keys))] : []),
+    full("stsc", 0, u32(groups.length), list32(groups.flat())),
+    full("stsz", 0, u32(0, samples.length), list32(samples.map(([size]) => size))),
+    full("stco", 0, u32(chunks.length), list32(chunks.map(({ at }) => at)))
   );
-  const kind = video ? full("vmhd", 1, zeros(8)) : full("smhd", 0, zeros(4));
   return box(
     "trak",
     full(
@@ -80,24 +95,26 @@ function track({ id, video, scale, length, total, media, entry, times, sizes, of
     box(
       "mdia",
       full("mdhd", 0, u32(0, 0, scale, length), u16(0x55c4, 0)),
-      full("hdlr", 0, u32(0), text(media), zeros(12), text("\0")),
-      box("minf", kind, box("dinf", full("dref", 0, u32(1), full("url ", 1))), tables)
+      full("hdlr", 0, u32(0), text(video ? "vide" : "soun"), zeros(12), text("\0")),
+      box(
+        "minf",
+        video ? full("vmhd", 1, zeros(8)) : full("smhd", 0, zeros(4)),
+        box("dinf", full("dref", 0, u32(1), full("url ", 1))),
+        tables
+      )
     )
   );
 }
 // thousands of them, too many for one call with "..."
-function sizes32(list) {
+function list32(list) {
   const out = new Uint8Array(list.length * 4);
   const view = new DataView(out.buffer);
-  list.forEach((size, at) => view.setUint32(at * 4, size));
+  list.forEach((one, at) => view.setUint32(at * 4, one));
   return out;
 }
 
-// the picture once a second, always the same bytes, so jumping in the file works
-function picture(id, scale, total, offset, frame) {
-  const seconds = Math.max(1, Math.ceil(total / scale));
-  const last = Math.max(1, total - (seconds - 1) * scale);
-  const entry = box(
+const picture = () =>
+  box(
     "avc1",
     zeros(6),
     u16(1),
@@ -109,25 +126,78 @@ function picture(id, scale, total, offset, frame) {
     u16(24, 0xffff),
     box("avcC", unpack(SETUP))
   );
-  return track({
-    id,
-    video: true,
-    scale,
-    length: total,
-    total,
-    media: "vide",
-    entry,
-    times:
-      seconds > 1
-        ? [
-            [seconds - 1, scale],
-            [1, last],
-          ]
-        : [[1, last]],
-    sizes: Array(seconds).fill(frame.length),
-    offsets: Array(seconds).fill(offset),
-    perChunk: 1,
-  });
+
+/* The whole file. "sound": { scale, entry, samples: [{ from, size, ticks }] }, places in "bytes".
+   Every second is together, first its frames, then its sound: so a player never has to jump. */
+function mux(bytes, { scale, entry, samples }) {
+  const cover = unpack(FRAMES);
+  const starts = SIZES.map((_, at) => SIZES.slice(0, at).reduce((sum, size) => sum + size, 0));
+  const length = samples.reduce((sum, one) => sum + one.ticks, 0);
+  const total = Math.max(1, Math.round((length / scale) * TICKS));
+  const count = Math.max(1, Math.ceil((total / TICKS) * RATE));
+  const frames = Array.from({ length: count }, (_, at) => at % SIZES.length);
+  const parts = [];
+  const video = [];
+  const audio = [];
+  let place = 0;
+  let next = 0;
+  let time = 0;
+  const put = (chunks, list) => {
+    if (!list.length) return;
+    chunks.push({ at: place, count: list.length });
+    for (const one of list) {
+      parts.push(one);
+      place += one.length;
+    }
+  };
+  for (let second = 0; second * RATE < count || next < samples.length; second++) {
+    put(
+      video,
+      frames
+        .slice(second * RATE, (second + 1) * RATE)
+        .map((at) => cover.subarray(starts[at], starts[at] + SIZES[at]))
+    );
+    const now = [];
+    while (next < samples.length && time < (second + 1) * scale) {
+      const { from, size, ticks } = samples[next++];
+      now.push(bytes.subarray(from, from + size));
+      time += ticks;
+    }
+    put(audio, now);
+  }
+  const step = TICKS / RATE;
+  const moov = (start) => {
+    const moved = (chunks) => chunks.map((one) => ({ ...one, at: one.at + start }));
+    return box(
+      "moov",
+      mvhd(TICKS, total),
+      track({
+        id: 1,
+        video: true,
+        scale: TICKS,
+        total,
+        entry: picture(),
+        samples: frames.map((at, i) => [
+          SIZES[at],
+          i < count - 1 ? step : Math.max(1, total - i * step),
+        ]),
+        chunks: moved(video),
+        keys: frames.flatMap((at, i) => (at ? [] : [i + 1])),
+      }),
+      track({
+        id: 2,
+        scale,
+        total,
+        entry,
+        samples: samples.map((one) => [one.size, one.ticks]),
+        chunks: moved(audio),
+      })
+    );
+  };
+  const ftyp = box("ftyp", text("isom"), u32(512), text("isomiso2avc1mp41"));
+  // its size doesn't depend on where the data starts
+  const size = moov(0).length;
+  return join([ftyp, moov(ftyp.length + size + 8), box("mdat", ...parts)]);
 }
 
 /* ---- mp3 and aac: a row of frames ---- */
@@ -213,10 +283,6 @@ function fromFrames(bytes, type) {
   const list = frames(bytes, type === "audio/aac" ? aacFrame : mp3Frame);
   if (!list.length) return null;
   const { rate, channels, samples, setup, version } = list[0];
-  const length = list.length * samples;
-  const total = Math.round((length / rate) * TICKS);
-  const frame = unpack(FRAME);
-  const data = join([frame, ...list.map((one) => bytes.subarray(one.from, one.from + one.size))]);
   const entry = box(
     "mp4a",
     zeros(6),
@@ -226,28 +292,14 @@ function fromFrames(bytes, type) {
     u32(rate * 65536),
     esds(setup ? 0x40 : version === 3 ? 0x6b : 0x69, setup)
   );
-  const moov = (start) =>
-    box(
-      "moov",
-      mvhd(TICKS, total),
-      picture(1, TICKS, total, start, frame),
-      track({
-        id: 2,
-        scale: rate,
-        length,
-        total,
-        media: "soun",
-        entry,
-        times: [[list.length, samples]],
-        sizes: list.map((one) => one.size),
-        offsets: [start + frame.length],
-        perChunk: list.length,
-      })
-    );
-  return { moov, data: box("mdat", data) };
+  return mux(bytes, {
+    scale: rate,
+    entry,
+    samples: list.map(({ from, size }) => ({ from, size, ticks: samples })),
+  });
 }
 
-/* ---- m4a: an mp4 already, it only gets the picture ---- */
+/* ---- m4a: an mp4 already, its sound is taken out ---- */
 
 function* boxes(bytes, from, to) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
@@ -273,65 +325,62 @@ const inside = (bytes, one, name) =>
   [...boxes(bytes, one.from, one.to)].filter((b) => b.name === name);
 
 function fromM4a(bytes) {
-  const top = [...boxes(bytes, 0, bytes.length)];
-  const moov = top.find((one) => one.name === "moov");
-  const all = top.filter((one) => one.name === "mdat");
-  if (!moov || !all.length || inside(bytes, moov, "mvex").length) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
-  const trak = inside(bytes, moov, "trak").find((one) => {
-    const [mdia] = inside(bytes, one, "mdia");
-    const [hdlr] = mdia ? inside(bytes, mdia, "hdlr") : [];
-    return hdlr && String.fromCharCode(...bytes.subarray(hdlr.from + 8, hdlr.from + 12)) === "soun";
-  });
-  const [head] = inside(bytes, moov, "mvhd");
-  const [tkhd] = trak ? inside(bytes, trak, "tkhd") : [];
-  if (!tkhd || !head) return null;
-  const long = bytes[head.from] === 1 ? 20 : 12;
-  const scale = view.getUint32(head.from + long);
-  const total = view.getUint32(head.from + long + 4 + (long === 20 ? 4 : 0));
-  if (!scale || !total || total / scale > 7200) return null;
-  const id = view.getUint32(tkhd.from + (bytes[tkhd.from] === 1 ? 20 : 12)) === 1 ? 2 : 1;
+  const moov = [...boxes(bytes, 0, bytes.length)].find((one) => one.name === "moov");
+  if (!moov || inside(bytes, moov, "mvex").length) return null;
+  const down = (from, ...names) =>
+    names.reduce((one, name) => one && inside(bytes, one, name)[0], from);
+  const mdia = inside(bytes, moov, "trak")
+    .map((one) => down(one, "mdia"))
+    .find((one) => {
+      const hdlr = down(one, "hdlr");
+      return (
+        hdlr && String.fromCharCode(...bytes.subarray(hdlr.from + 8, hdlr.from + 12)) === "soun"
+      );
+    });
+  const table = down(mdia, "minf", "stbl");
+  const [mdhd, stsd, stts, stsc, stsz, stco, co64] = [
+    down(mdia, "mdhd"),
+    ...["stsd", "stts", "stsc", "stsz", "stco", "co64"].map((name) => down(table, name)),
+  ];
+  if (!mdhd || !stsd || !stts || !stsc || !stsz || !(stco || co64)) return null;
 
-  // where the sound's pieces are, all in the parts that are taken over
-  const path = ["mdia", "minf", "stbl"].reduce(
-    (one, name) => one && inside(bytes, one, name)[0],
-    trak
-  );
-  const [stco] = path ? inside(bytes, path, "stco") : [];
-  if (!stco) return null;
-  const count = view.getUint32(stco.from + 4);
-  if (stco.from + 8 + count * 4 > stco.to) return null;
-
-  const frame = unpack(FRAME);
-  const data = join([box("mdat", frame), ...all.map((one) => bytes.subarray(one.at, one.to))]);
-  const make = (start) => {
-    const copy = bytes.slice(trak.at, trak.to);
-    const set = new DataView(copy.buffer);
-    for (let i = 0; i < count; i++) {
-      const at = stco.from + 8 + i * 4;
-      const old = view.getUint32(at);
-      let now = start + frame.length;
-      const part = all.find((one) => {
-        if (old >= one.at && old < one.to) return true;
-        now += one.to - one.at;
-        return false;
-      });
-      set.setUint32(at - trak.at, part ? now + old - part.at : 0);
+  const scale = view.getUint32(mdhd.from + (bytes[mdhd.from] === 1 ? 20 : 12));
+  const same = view.getUint32(stsz.from + 4);
+  const count = view.getUint32(stsz.from + 8);
+  if (!scale || !count || count > 500000) return null;
+  const lengths = [];
+  for (let i = 0; i < view.getUint32(stts.from + 4) && lengths.length < count; i++) {
+    const many = view.getUint32(stts.from + 8 + i * 8);
+    const ticks = view.getUint32(stts.from + 12 + i * 8);
+    for (let n = 0; n < many && lengths.length < count; n++) lengths.push(ticks);
+  }
+  const samples = [];
+  const places = view.getUint32((stco || co64).from + 4);
+  const groups = view.getUint32(stsc.from + 4);
+  for (let chunk = 1, group = 0; chunk <= places && samples.length < count; chunk++) {
+    while (group + 1 < groups && view.getUint32(stsc.from + 8 + (group + 1) * 12) <= chunk) group++;
+    let from = stco
+      ? view.getUint32(stco.from + 4 + chunk * 4)
+      : view.getUint32(co64.from + chunk * 8) * 4294967296 +
+        view.getUint32(co64.from + 4 + chunk * 8);
+    const many = view.getUint32(stsc.from + 12 + group * 12);
+    for (let n = 0; n < many && samples.length < count; n++) {
+      const size = same || view.getUint32(stsz.from + 12 + samples.length * 4);
+      if (from + size > bytes.length) return null;
+      samples.push({ from, size, ticks: lengths[samples.length] || 1024 });
+      from += size;
     }
-    return box("moov", mvhd(scale, total), picture(id, scale, total, start, frame), copy);
-  };
-  return { moov: make, data };
+  }
+  const [entry] = boxes(bytes, stsd.from + 8, stsd.to);
+  if (!entry || !samples.length) return null;
+  return mux(bytes, { scale, entry: bytes.subarray(entry.at, entry.to), samples });
 }
 
 /* The mp4 of a sound, or null */
 export function clip(bytes, type) {
-  const made =
-    type === "audio/mp4" ? fromM4a(bytes) : canClip(type) ? fromFrames(bytes, type) : null;
-  if (!made) return null;
-  const ftyp = box("ftyp", text("isom"), u32(512), text("isomiso2avc1mp41"));
-  // its size doesn't depend on where the data starts
-  const size = made.moov(0).length;
-  return join([ftyp, made.moov(ftyp.length + size + 8), made.data]);
+  if (type === "audio/mp4") return fromM4a(bytes);
+  return canClip(type) ? fromFrames(bytes, type) : null;
 }
 
 async function fileOf(env, id) {

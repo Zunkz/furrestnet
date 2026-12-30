@@ -204,6 +204,17 @@
     return "";
   }
 
+  // the same for the card of an artist
+  function ownArtist(text) {
+    var find =
+      /https?:\/\/([^\s\/]+)\/(?:artist\/[^\s\/?#<>"]+\/?|music\/index\/?\?artist=[^\s&#<>"]+)/gi;
+    var match;
+    while ((match = find.exec(text)))
+      if (/^(www\.)?furrest\.net$/i.test(match[1]) || match[1] === location.host)
+        return trimmed(match[0]);
+    return "";
+  }
+
   function whoFrom(now) {
     return {
       name: now.name,
@@ -1252,7 +1263,9 @@
     function look() {
       var own = quote ? "" : ownLink(text.value);
       if (refused[own]) own = "";
-      var now = own || (added ? "" : firstLink(text.value));
+      var card = own || added || link ? "" : ownArtist(text.value);
+      if (refused[card]) card = "";
+      var now = own || card || (added ? "" : firstLink(text.value));
       if (loading && loading === now) return;
       if (loading) loaded(loading);
       if (own)
@@ -1261,6 +1274,16 @@
           text.value = text.value.replace(own, "").replace(/ {2,}/g, " ").trim();
           putQuote(got.quote);
           look();
+          return true;
+        });
+      // like picking the artist with the button
+      if (card)
+        return load(card, 700, function (got) {
+          if (!got.artist || added || text.value.indexOf(card) < 0) return false;
+          text.value = text.value.replace(card, "").replace(/ {2,}/g, " ").trim();
+          added = { artist: got.artist.name };
+          show(A.artistCard(got.artist), clear);
+          room();
           return true;
         });
       if (now === link) return;

@@ -75,6 +75,7 @@ import {
 import { forgetVotes, pollKeys, pollOf, readPoll, startPoll, vote } from "./polls.js";
 import { loadProfiles, songKey } from "./profiles.js";
 import { imageSize, isLight, sanitizeImage } from "./sanitize.js";
+import { slugOf } from "./slug.js";
 import { addToSearch, dropFromSearch, search } from "./search.js";
 import { serveThumb, videoAt } from "./link-videos.js";
 import { readSound, saveSound, serveSound, soundKey, soundOf } from "./sounds.js";
@@ -249,6 +250,15 @@ const endFollows = (env) => (a, b) => Promise.all([endFollow(env, a, b), endFoll
 
 /* ---- Showing posts ---- */
 
+const artistCard = (row, profile) => ({
+  name: row[0],
+  pic: profile.pic || profile.img || "",
+  genres: String(row[1] || "")
+    .split(",")
+    .map((genre) => genre.trim())
+    .filter(Boolean),
+});
+
 // Everything a page of posts needs, each thing read once
 async function reader(env, request, me, admin) {
   const url = request.url;
@@ -342,16 +352,7 @@ async function reader(env, request, me, admin) {
       artists: artistsIn(post, rows, cleanText),
       by: who(user),
       to: to ? { id: post.to.id, num: toNum, name: to.name } : undefined,
-      artist: row
-        ? {
-            name: row[0],
-            pic: profile.pic || profile.img || "",
-            genres: String(row[1] || "")
-              .split(",")
-              .map((genre) => genre.trim())
-              .filter(Boolean),
-          }
-        : undefined,
+      artist: row ? artistCard(row, profile) : undefined,
       song:
         (post.song && pinned({ pin: { artist: post.artist, song: post.song } }, rows, profiles)) ||
         undefined,
@@ -723,16 +724,41 @@ const tidy = (text, most) => {
     : plain;
 };
 
+// an address on this site, or null
+function siteAddress(request, raw) {
+  const at = webAddress(raw) || (URL.canParse(String(raw)) && new URL(raw));
+  const ours =
+    at && [new URL(request.url).host, "furrest.net", "www.furrest.net"].includes(at.host);
+  return ours ? at : null;
+}
+
 // the id of the post an address on this site leads to, or ""
 async function ownPost(env, request, raw) {
-  const at = webAddress(raw) || (URL.canParse(String(raw)) && new URL(raw));
-  if (!at || ![new URL(request.url).host, "furrest.net", "www.furrest.net"].includes(at.host))
-    return "";
+  const at = siteAddress(request, raw);
+  if (!at) return "";
   const match = /^\/(?:profile\/(?:[\w-]+\/)?status|user\/status|feed)\/([0-9a-z]{8,13})\/?$/.exec(
     at.pathname
   );
   const id = match ? await idOf(env, match[1]) : "";
   return id && (await loadPost(env, id)) ? id : "";
+}
+
+// the card of the artist an address on this site leads to, or null
+async function ownArtist(env, request, raw) {
+  const at = siteAddress(request, raw);
+  const path = at && /^\/artist\/([^/]+)\/?$/i.exec(at.pathname);
+  let name = at && /^\/music\/index\/?$/.test(at.pathname) ? at.searchParams.get("artist") : "";
+  try {
+    if (path) name = decodeURIComponent(path[1]);
+  } catch (_) {}
+  if (!name) return null;
+  const rows = await liveRows(env, request.url);
+  const slug = slugOf(name);
+  const row =
+    rows.get(lower(name.trim())) || (slug && [...rows.values()].find((r) => slugOf(r[0]) === slug));
+  if (!row) return null;
+  const profiles = await loadProfiles(env).catch(() => ({}));
+  return artistCard(row, profiles[lower(row[0])] || {});
 }
 
 // { url, site, title, text }: only words, no picture. Null for a page that says nothing.
@@ -1302,6 +1328,8 @@ export async function onFeed(request, env, isAdmin) {
   if (action === "preview") {
     const own = await ownPost(env, request, body.url);
     if (own) return json({ quote: await (await reader(env, request, me, admin)).brief(own) });
+    const artist = await ownArtist(env, request, body.url);
+    if (artist) return json({ artist });
     return json({ link: withSong(await readLink(body.url), await liveRows(env, request.url)) });
   }
 

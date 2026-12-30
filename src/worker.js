@@ -103,7 +103,7 @@ const handle = {
     }
     if (/^\/api\/(account(\/[a-z]+)?|user(\/(icon|banner))?)$/.test(url.pathname))
       return onAccount(request, env, isAdmin);
-    if (/^\/api\/feed(\/[a-z]+|\/clip\/[0-9a-z]{24}\.mp4)?$/.test(url.pathname))
+    if (/^\/api\/feed(\/[a-z]+|\/clip\/[0-9a-z]{24}(-\d)?\.mp4)?$/.test(url.pathname))
       return onFeed(request, env, isAdmin);
     if (url.pathname === "/api/takedown") {
       return request.method === "POST"
