@@ -4826,7 +4826,14 @@ button.mx-takedown {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* logged in: your picture in the frame */
+/* logged in: your picture in the frame, a bright one on your own profile */
+.pill:has(.nav-me.act) .bubble {
+  visibility: hidden;
+}
+.navlink.nav-me.act::after {
+  opacity: 1;
+  background: rgb(var(--tc-hi2));
+}
 .navlink.nav-me {
   --q: polygon(3% 5%, 100% 0, 96% 97%, 0 100%);
   flex: none;
@@ -5303,60 +5310,6 @@ button.mx-takedown {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
-.usr-badges {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.usr-badge {
-  max-width: 100%;
-  padding: 6px 12px 4px;
-  border: 2px solid var(--badge);
-  border-left-width: 6px;
-  background: rgba(var(--tc-night), 0.75);
-  color: #fff;
-  font:
-    400 16px/1.1 "Digitalt",
-    "Figtree",
-    sans-serif;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-button.usr-badge {
-  cursor: pointer;
-}
-button.usr-badge:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-.usr-note {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 3;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(360px, 100%);
-  padding: 10px 14px;
-  border: 3px solid rgb(var(--tc-edge));
-  background: rgb(var(--tc-panel));
-  font-size: 15px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.usr-badge:is(:hover, :focus) + .usr-note {
-  visibility: visible;
-  opacity: 1;
-}
-/* only one at a time: the one under the pointer */
-.usr-badges:has(.usr-badge:hover) .usr-badge:focus:not(:hover) + .usr-note {
-  visibility: hidden;
-}
 .usr-page .qbtn {
   min-height: 46px;
   padding: 0 18px;
@@ -5474,6 +5427,37 @@ button.usr-badge:focus-visible {
 }
 .usr-meta .usr-at {
   margin-right: 4px;
+}
+.usr-pron {
+  margin-right: 4px;
+  color: rgb(var(--tc-soft));
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+input.usr-pron {
+  box-sizing: border-box;
+  width: 230px;
+  max-width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: 2px dashed rgba(var(--tc-hi), 0.7);
+  border-radius: 0;
+  background: rgba(var(--tc-night), 0.5);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+input.usr-pron::placeholder {
+  color: rgb(var(--tc-mute));
+  opacity: 1;
+}
+input.usr-pron:focus {
+  border-style: solid;
+  outline: none;
+}
+.usr-editing .usr-meta {
+  margin: 8px 0 14px;
 }
 .usr-type {
   padding: 6px 12px 4px;
@@ -5657,7 +5641,7 @@ button.usr-badge:focus-visible {
   aspect-ratio: 16/9;
 }
 
-/* ---- Favorites and stamps ---- */
+/* ---- Favorites ---- */
 
 .usr-tiles {
   display: grid;
@@ -5762,45 +5746,6 @@ button.usr-badge:focus-visible {
   background: rgba(var(--tc-night), 0.8);
   touch-action: none;
 }
-.usr-stamps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-.usr-stamp {
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
-  width: 84px;
-  height: 84px;
-  padding: 0;
-  border: 3px solid rgba(var(--tc-edge), 0.75);
-  outline: 2px dashed rgba(var(--tc-hi), 0.4);
-  outline-offset: -11px;
-  background: rgba(var(--tc-night), 0.6);
-  color: rgb(var(--tc-hi));
-  transform: rotate(-2deg);
-}
-.usr-stamp:nth-child(even) {
-  color: rgb(var(--tc-cyan));
-  transform: rotate(2deg);
-}
-.usr-stamp svg {
-  width: 38px;
-  height: 38px;
-}
-button.usr-stamp {
-  cursor: pointer;
-}
-button.usr-stamp[aria-pressed="false"] {
-  border-style: dashed;
-  outline-color: transparent;
-  color: rgba(var(--tc-soft), 0.4);
-}
-button.usr-stamp:is(:hover, :focus-visible) {
-  border-color: #fff;
-}
-
 /* ---- A listener's page: picture on the left, the banner behind ---- */
 
 .usr-fan,
@@ -5867,13 +5812,6 @@ button.usr-stamp:is(:hover, :focus-visible) {
   margin: 0;
   border: 3px solid rgba(var(--tc-edge), 0.6);
   transform: none;
-}
-.usr-card .usr-badges {
-  margin-top: 14px;
-}
-.usr-card .usr-badge {
-  flex: 1 1 auto;
-  text-align: center;
 }
 .usr-fan .usr-head {
   align-items: flex-start;
@@ -5950,7 +5888,7 @@ button.usr-stamp:is(:hover, :focus-visible) {
   left: 100%;
   margin-top: -24px;
 }
-.usr-poster :is(.usr-meta, .usr-links, .usr-kinds, .usr-badges, .usr-tools) {
+.usr-poster :is(.usr-meta, .usr-links, .usr-kinds, .usr-tools) {
   justify-content: center;
 }
 .usr-poster .usr-meta {
@@ -6469,15 +6407,8 @@ button.usr-stamp:is(:hover, :focus-visible) {
     padding-top: 26px;
   }
   .usr-card {
-    display: grid;
-    grid-template-columns: 104px 1fr;
-    gap: 8px 14px;
-    align-content: start;
-    padding: 12px;
-  }
-  .usr-card .usr-badges {
-    align-self: start;
-    margin: 0;
+    width: 148px;
+    padding: 10px;
   }
   .usr-fan .usr-top {
     display: none;
@@ -6512,10 +6443,6 @@ button.usr-stamp:is(:hover, :focus-visible) {
   }
   .usr-tickets .mx-ev:first-child .ev-day strong {
     font-size: 64px;
-  }
-  .usr-stamp {
-    width: 68px;
-    height: 68px;
   }
   .usr-set:has(.usr-who) {
     flex-wrap: wrap;

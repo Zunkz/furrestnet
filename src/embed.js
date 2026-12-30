@@ -161,7 +161,8 @@ export async function addEmbed(res, request, env, event) {
       } catch (_) {}
     }
 
-    if (/^\/(login|feed|profile\/status)(\/|$)/.test(url.pathname)) search.missing = true;
+    if (/^\/(login|feed|notifications|profile\/status)(\/|$)/.test(url.pathname))
+      search.missing = true;
 
     const postLink = /^\/profile\/status\/([1-9]\d{7,11})\/?$/.exec(url.pathname);
     const shared =
@@ -175,6 +176,11 @@ export async function addEmbed(res, request, env, event) {
       size = false;
       const kind = shared.user.icon ? "icon" : "";
       image = kind ? origin + picUrl(shared.user, kind) : origin + DEFAULT_IMAGE;
+      if (shared.pic) {
+        image = origin + shared.pic;
+        card = "summary_large_image";
+      }
+      if (!desc) noDesc = true;
     }
 
     // people's profiles stay out of search engines, but a shared link shows whose it is

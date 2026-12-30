@@ -1,0 +1,237 @@
+/* The Feed's own menu. Script: js/features/feed-nav.js */
+
+/* ---- Beside the column ---- */
+
+.fn {
+  position: fixed;
+  z-index: 8;
+  top: 122px;
+  left: calc(50% - 546px);
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  width: 202px;
+}
+.fn-to {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 16px 0 12px;
+  color: rgb(var(--tc-soft));
+  font:
+    400 21px/1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition:
+    color 0.2s,
+    transform 0.2s;
+}
+.fn-to:is(:hover, :focus-visible) {
+  color: #fff;
+  transform: translateX(3px);
+}
+.fn-to:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.fn-to[aria-current] {
+  color: #fff;
+}
+/* the page you are on, like the line under the tabs */
+.fn-to[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 5px;
+  background: linear-gradient(rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+}
+.fn-i {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+.fn-i svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fn-word {
+  padding-top: 3px;
+}
+.fn-count {
+  position: absolute;
+  top: -7px;
+  left: 14px;
+  min-width: 20px;
+  padding: 4px 4px 2px;
+  box-sizing: border-box;
+  background: rgb(var(--tc-cyan));
+  clip-path: polygon(0 6%, 100% 0, 96% 100%, 4% 94%);
+  color: rgb(var(--tc-night));
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 14px;
+  letter-spacing: 0;
+  text-align: center;
+}
+.fn-count:empty {
+  display: none;
+}
+/* only phones show it */
+.fn-face {
+  display: none;
+}
+.fn-new.fn-new {
+  min-height: 50px;
+  margin: 12px 0 0 4px;
+  padding: 0 22px 0 18px;
+  gap: 10px;
+  font-size: 20px;
+}
+.fn-new .fn-i {
+  width: 22px;
+  height: 22px;
+}
+.fn-new .fn-word {
+  padding-top: 2px;
+}
+
+/* the column starts at the top as well then */
+#feed.fd-up .fn {
+  top: 34px;
+}
+
+/* only the icons when there is no room for the words */
+@media (max-width: 1119px) {
+  .fn {
+    left: max(12px, calc(50% - 388px));
+    justify-items: center;
+    width: 52px;
+  }
+  .fn-to {
+    justify-content: center;
+    width: 52px;
+    padding: 0;
+  }
+  .fn-to:is(:hover, :focus-visible) {
+    transform: translateY(-1px);
+  }
+  .fn-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .fn-new.fn-new {
+    width: 52px;
+    margin-left: 0;
+    padding: 0;
+  }
+}
+@media (max-width: 803px) {
+  #feed > .fd-wrap.fd-col {
+    width: min(640px, calc(100% - 100px));
+    margin-right: 20px;
+    margin-left: 80px;
+  }
+}
+/* phones on their side */
+@media (max-height: 500px) {
+  .fn {
+    top: 108px;
+    gap: 0;
+  }
+  .fn-to {
+    min-height: 40px;
+  }
+  .fn-new.fn-new {
+    min-height: 42px;
+    margin-top: 4px;
+  }
+}
+
+/* ---- Phones: at the bottom ---- */
+
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  .fn {
+    z-index: 30;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    justify-items: stretch;
+    gap: 0;
+    width: auto;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-top: 2px solid rgba(var(--tc-edge), 0.6);
+    background: rgb(var(--tc-night));
+  }
+  .fn-to {
+    width: auto;
+    min-height: 56px;
+  }
+  .fn-to:is(:hover, :focus-visible) {
+    transform: none;
+  }
+  .fn-to[aria-current]::before {
+    top: -2px;
+    bottom: auto;
+    left: calc(50% - 26px);
+    width: 52px;
+    height: 5px;
+    background: linear-gradient(90deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+  }
+  .fn-face {
+    display: block;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    border: 2px solid rgba(var(--tc-edge), 0.8);
+    background: rgb(var(--tc-surface));
+    transform: rotate(-2deg);
+  }
+  .fn-face :is(img, svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .fn-face + .fn-i {
+    display: none;
+  }
+  .fn-new.fn-new {
+    position: fixed;
+    right: 14px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    width: 58px;
+    min-height: 58px;
+    margin: 0;
+  }
+  .fn-new .fn-i {
+    width: 27px;
+    height: 27px;
+  }
+  /* the last post stays clear of the bar and the button */
+  #feed > .fd-wrap.fd-col {
+    width: 100%;
+    margin-right: 0;
+    margin-left: 0;
+    padding-bottom: calc(146px + env(safe-area-inset-bottom, 0px));
+  }
+  #feed.fn-guest > .fd-wrap.fd-col {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+}

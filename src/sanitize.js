@@ -135,7 +135,28 @@ function png(bytes) {
   return null;
 }
 
-function webp(bytes) {
+// one picture of an animation: its place and time, then the picture itself
+function webpFrame(chunk) {
+  const view = new DataView(chunk.buffer, chunk.byteOffset, chunk.length);
+  const parts = [chunk.slice(0, 24)];
+  let data = false;
+  for (let i = 24; i + 8 <= chunk.length;) {
+    const name = ascii(chunk, i, 4);
+    const len = view.getUint32(i + 4, true);
+    const end = i + 8 + len + (len & 1);
+    if (end > chunk.length) return null;
+    if (name === "VP8 " || name === "VP8L") data = true;
+    if (data || name === "ALPH") parts.push(chunk.subarray(i, end));
+    if (data) break;
+    i = end;
+  }
+  if (!data) return null;
+  const frame = join(parts);
+  new DataView(frame.buffer).setUint32(4, frame.length - 8, true);
+  return frame;
+}
+
+function webp(bytes, animated) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
   const parts = [];
   const stop = view.getUint32(4, true) + 8;
@@ -151,8 +172,8 @@ function webp(bytes) {
     const chunk = bytes.slice(i, end);
     const chunkView = new DataView(chunk.buffer);
     if (name === "VP8X") {
-      if (len !== 10 || chunk[8] & 2) return null; // no animations
-      chunk[8] &= 0x10; // keep only "has see-through parts"
+      if (len !== 10 || (chunk[8] & 2 && !animated)) return null;
+      chunk[8] &= 0x12; // keep only "has see-through parts" and "moves"
       if (
         !sized(
           1 + (chunkView.getUint32(12, true) & 0xffffff),
@@ -176,6 +197,13 @@ function webp(bytes) {
       parts.push(chunk);
       data = true;
     } else if (name === "ALPH") parts.push(chunk);
+    else if (name === "ANIM" && animated) parts.push(chunk);
+    else if (name === "ANMF" && animated) {
+      const frame = len >= 24 && webpFrame(chunk);
+      if (!frame) return null;
+      parts.push(frame);
+      data = true;
+    }
 
     i = end;
   }
@@ -223,8 +251,70 @@ function gif(bytes) {
   return null;
 }
 
-// { type, ext, bytes } for a picture that could be rebuilt, or null
-export function sanitizeImage(bytes) {
+// [width, height] of a picture that sanitizeImage has rebuilt, the way it is shown
+export function imageSize(bytes, type) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  if (type === "image/png") return [view.getUint32(16), view.getUint32(20)];
+  if (type === "image/gif") return [view.getUint16(6, true), view.getUint16(8, true)];
+  if (type === "image/webp") {
+    const first = ascii(bytes, 12, 4);
+    if (first === "VP8X")
+      return [1 + (view.getUint32(24, true) & 0xffffff), 1 + (view.getUint32(26, true) >>> 8)];
+    if (first === "VP8 ")
+      return [view.getUint16(26, true) & 0x3fff, view.getUint16(28, true) & 0x3fff];
+    const bits = view.getUint32(21, true);
+    return [1 + (bits & 0x3fff), 1 + ((bits >>> 14) & 0x3fff)];
+  }
+  // a jpeg on its side says so right at the start (see orientationOnly)
+  const turned = bytes[3] === 0xe1 && bytes[31] > 4;
+  for (let at = 2; at + 9 < bytes.length; at += 2 + view.getUint16(at + 2)) {
+    const mark = bytes[at + 1];
+    if (mark < 0xc0 || mark > 0xcf || mark === 0xc4 || mark === 0xc8 || mark === 0xcc) continue;
+    const size = [view.getUint16(at + 7), view.getUint16(at + 5)];
+    return turned ? size.reverse() : size;
+  }
+  return null;
+}
+
+// Whether a rebuilt picture is light enough to be shown many times on one page: a small file can
+// unpack into a lot. "size" is what imageSize() says.
+export function isLight(bytes, type, [width, height]) {
+  if (width > 8192 || height > 8192 || width * height > 4096 * 4096) return false;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  let frames = 0;
+  const fits = (left, top, w, h) => left + w <= width && top + h <= height;
+
+  if (type === "image/webp") {
+    const three = (at) => view.getUint32(at, true) & 0xffffff;
+    for (let at = 12; at + 8 <= bytes.length;) {
+      const len = view.getUint32(at + 4, true);
+      if (ascii(bytes, at, 4) === "ANMF") {
+        frames++;
+        if (!fits(2 * three(at + 8), 2 * three(at + 11), 1 + three(at + 14), 1 + three(at + 17)))
+          return false;
+      }
+      at += 8 + len + (len & 1);
+    }
+  }
+  if (type === "image/gif") {
+    const table = (flags) => (flags & 0x80 ? 3 * (2 << (flags & 7)) : 0);
+    for (let at = 13 + table(bytes[10]); at < bytes.length && bytes[at] !== 0x3b;) {
+      if (bytes[at] === 0x2c) {
+        frames++;
+        const side = (n) => view.getUint16(at + n, true);
+        if (!fits(side(1), side(3), side(5), side(7))) return false;
+        at += 11 + table(bytes[at + 9]);
+      } else at += 2;
+      while (at < bytes.length && bytes[at]) at += bytes[at] + 1;
+      at++;
+    }
+  }
+  return frames <= 600 && frames * width * height <= 150e6;
+}
+
+// { type, ext, bytes } for a picture that could be rebuilt, or null.
+// A webp that moves is only taken with { animated: true }.
+export function sanitizeImage(bytes, { animated } = {}) {
   const kind =
     bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
       ? ["image/jpeg", "jpg", jpeg]
@@ -239,7 +329,7 @@ export function sanitizeImage(bytes) {
   if (!kind) return null;
   let clean = null;
   try {
-    clean = kind[2](bytes);
+    clean = kind[2](bytes, animated);
   } catch (_) {}
   return clean && { type: kind[0], ext: kind[1], bytes: clean };
 }

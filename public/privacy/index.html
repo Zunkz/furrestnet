@@ -11,9 +11,9 @@
     <link rel="icon" type="image/png" href="/assets/icons/favicon.png" />
     <!-- Same fonts and stylesheets as the rest of the site, so design and theme changes carry over -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" />
-    <link rel="stylesheet" href="/css/themes.css?v=b5069d22" />
-    <link rel="stylesheet" href="/css/main.css?v=b5069d22" />
-    <link rel="stylesheet" href="/css/mobile-menu.css?v=b5069d22" />
+    <link rel="stylesheet" href="/css/themes.css?v=96172d0f" />
+    <link rel="stylesheet" href="/css/main.css?v=96172d0f" />
+    <link rel="stylesheet" href="/css/mobile-menu.css?v=96172d0f" />
     <style>
       .pv {
         box-sizing: border-box;
@@ -73,11 +73,11 @@
 
         <h2>Saved with your account</h2>
         <ul>
-          <li>Current and old usernames, display name</li>
+          <li>Current and old usernames, display name, pronouns</li>
           <li>Pictures, links, pinned song, page settings</li>
           <li>Favorites, artists and events you manage, requests</li>
-          <li>Posts, replies, likes, reposts, reports, who you follow</li>
-          <li>Account type, badges, stamps</li>
+          <li>Posts, their pictures, replies, likes, reposts, reports, who you follow, notifications</li>
+          <li>Account type</li>
           <li>Join date, last username change, invite use, ban status</li>
           <li>Recovery code, encrypted</li>
           <li>A login code for each browser, for 30 days</li>
@@ -86,9 +86,8 @@
         <h2>Who can see it</h2>
         <ul>
           <li>Everyone: your profile page. Links with an old username and the cards of artists you manage lead to it</li>
-          <li>Everyone: your posts, replies and reposts, and how many people like a post or follow you. Who they are is not shown</li>
+          <li>Everyone: your posts, replies and reposts, and how many people like a post, follow you or are followed by you. Only the author, or the person followed, sees who they are</li>
           <li>Only you and admins: sections set to Only me</li>
-          <li>Staff: stamps, unless they are turned on for everyone</li>
           <li>Admins: everything saved with your account, and what you send in request forms</li>
         </ul>
         <p>If an admin made your recovery code, they have seen it. You can make a new one in Settings.</p>
@@ -115,7 +114,7 @@
     </main>
 
     <!-- Shared logo data and the site's starfield -->
-    <script src="/js/data/logo.js?v=b5069d22"></script>
+    <script src="/js/data/logo.js?v=96172d0f"></script>
     <script>document.getElementById("pvLogo").src = window.FURREST_LOGO;</script>
     <script>
       document.getElementById("menuBtn").addEventListener("click", function () {
@@ -123,6 +122,6 @@
         this.setAttribute("aria-expanded", open);
       });
     </script>
-    <script src="/js/features/stars.js?v=b5069d22"></script>
+    <script src="/js/features/stars.js?v=96172d0f"></script>
   </body>
 </html>

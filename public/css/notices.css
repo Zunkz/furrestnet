@@ -1,0 +1,226 @@
+/* Notifications. Script: js/features/notices.js. The column and the posts in it: feed.css */
+
+.nt-like svg path {
+  fill: currentColor;
+}
+.nt-list {
+  display: grid;
+}
+.nt-part {
+  margin: 0;
+  padding: 16px 18px 9px;
+  border-bottom: 2px solid var(--line2);
+  color: #fff;
+  font:
+    400 19px/1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+/* ---- One line ---- */
+
+.nt-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  gap: 0 13px;
+  padding: 14px 18px 13px;
+  border-bottom: 2px solid var(--line2);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.nt-new,
+.fd-post.nt-new:not(.fd-big) {
+  background: rgba(var(--tc-cyan), 0.1);
+}
+.nt-row:hover,
+.fd-post.nt-new:not(.fd-big):hover {
+  background: rgba(var(--tc-hi), 0.08);
+}
+.nt-new:is(.nt-row, .fd-post):hover {
+  background: rgba(var(--tc-cyan), 0.16);
+}
+.nt-sign {
+  justify-self: end;
+  width: 30px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: rgb(var(--tc-cyan));
+}
+.nt-sign svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+.nt-like {
+  color: #ff5c8a;
+}
+.nt-who {
+  position: relative;
+  align-self: start;
+}
+.nt-who .nt-sign {
+  position: absolute;
+  right: -7px;
+  bottom: -6px;
+  width: 25px;
+  height: 25px;
+  border: 2px solid rgb(var(--tc-panel));
+  background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+  color: #fff;
+  transform: rotate(3deg);
+}
+.nt-who .nt-sign svg {
+  width: 17px;
+  height: 17px;
+}
+.nt-main {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.nt-faces {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-bottom: 2px;
+}
+.nt-faces .fd-face {
+  width: 34px;
+  height: 34px;
+  border-width: 2px;
+}
+.nt-faces .fd-face:nth-child(even) {
+  transform: rotate(2deg);
+}
+.nt-fold {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: -2px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--tc-soft));
+  cursor: pointer;
+}
+.nt-fold svg {
+  width: 17px;
+  height: 17px;
+  transition: transform 0.2s;
+}
+.nt-fold[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.nt-fold:is(:hover, :focus-visible) {
+  color: #fff;
+}
+.nt-line {
+  margin: 0;
+  color: rgb(var(--tc-soft));
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.nt-name,
+.nt-line strong,
+.nt-one strong {
+  color: #fff;
+  font:
+    400 17px/1.1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.nt-name:hover {
+  color: rgb(var(--tc-hi));
+}
+.nt-about {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: rgb(var(--tc-mute));
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.nt-time {
+  color: rgb(var(--tc-mute));
+  font-size: 14px;
+}
+.nt-back.qbtn {
+  align-self: start;
+  min-height: 40px;
+  padding: 0 15px;
+  font-size: 16px;
+}
+.nt-back.qbtn::before {
+  inset: 3px;
+}
+
+/* everyone, folded out */
+.nt-all {
+  display: grid;
+  margin-bottom: 4px;
+}
+.nt-all[hidden] {
+  display: none;
+}
+.nt-one {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  color: rgb(var(--tc-mute));
+  font-size: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nt-one .fd-pic {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+.nt-one :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nt-one:is(:hover, :focus-visible) strong {
+  color: rgb(var(--tc-hi));
+}
+.nt-rest {
+  padding: 6px 0;
+  color: rgb(var(--tc-mute));
+  font-size: 15px;
+}
+.fd-wrap > .fd-say {
+  margin: 14px 18px;
+}
+
+@media (max-width: 640px) {
+  .nt-part {
+    padding: 15px 14px 8px;
+  }
+  .nt-row {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: 0 11px;
+    padding: 13px 14px 12px;
+  }
+  .nt-back.qbtn {
+    padding: 0 11px;
+    font-size: 15px;
+  }
+}

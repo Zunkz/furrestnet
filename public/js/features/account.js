@@ -50,18 +50,28 @@
   }
 
   function api(path, body) {
+    var form = window.FormData && body instanceof FormData; // with pictures
     return fetch("/api/" + path, {
       method: body ? "POST" : "GET",
       cache: "no-store",
-      headers: body ? { "Content-Type": "application/json", "X-Account": "1" } : {},
-      body: body ? JSON.stringify(body) : undefined,
+      headers: form
+        ? { "X-Account": "1" }
+        : body
+          ? { "Content-Type": "application/json", "X-Account": "1" }
+          : {},
+      body: form ? body : body ? JSON.stringify(body) : undefined,
     }).then(function (res) {
-      return res.json().then(function (data) {
-        if (res.ok) return data;
-        var err = new Error(data.error || "Something went wrong.");
-        err.status = res.status;
-        throw err;
-      });
+      return res
+        .json()
+        .catch(function () {
+          return {}; // an error page of the network
+        })
+        .then(function (data) {
+          if (res.ok) return data;
+          var err = new Error(data.error || "Something went wrong.");
+          err.status = res.status;
+          throw err;
+        });
     });
   }
 
@@ -106,6 +116,10 @@
       box.addEventListener("cancel", function (e) {
         e.preventDefault();
         if (!box.dataset.keep) close();
+      });
+      // however the browser closed it
+      box.addEventListener("close", function () {
+        if (pop === box) close();
       });
       document.body.appendChild(box);
       box.showModal();
@@ -631,7 +645,19 @@
     if (window.__markMine) window.__markMine();
     var fav = document.querySelector(".mx-fav[data-for]");
     if (fav && window.__heart) window.__heart(fav.dataset.for, fav);
-    window.dispatchEvent(new Event("furrest-account"));
+    // the address is /login until closing has gone back
+    var tell = function () {
+      window.dispatchEvent(new Event("furrest-account"));
+    };
+    if (onLogin())
+      window.addEventListener(
+        "popstate",
+        function () {
+          setTimeout(tell, 0);
+        },
+        { once: true }
+      );
+    else tell();
     if (!page) return;
     if (!unsaved()) return void reload();
     // the session had run out while editing: go on, unless it is another account now
@@ -991,23 +1017,23 @@
   var ICONS = {
     play: '<path d="M7 4v16l13-8z" fill="currentColor"/>',
     note: '<path d="M9 5l12-2v14a3.5 3.5 0 1 1-2-3.2V7.5l-8 1.3V19a3.5 3.5 0 1 1-2-3.2z" fill="currentColor"/>',
-    paw: '<g fill="currentColor"><circle cx="4.5" cy="11" r="2.3"/><circle cx="9" cy="6" r="2.4"/><circle cx="15" cy="6" r="2.4"/><circle cx="19.5" cy="11" r="2.3"/><path d="M12 10.5c4 0 7 4.5 6.3 7.7-.7 2.7-3.8 1.7-6.3 1.7s-5.6 1-6.3-1.7C5 15 8 10.5 12 10.5z"/></g>',
-    star: '<path d="m12 2 3 7 7.5.6-5.7 5 1.7 7.4-6.5-4-6.5 4 1.7-7.4-5.7-5L9 9z" fill="currentColor"/>',
-    heart:
-      '<path d="M12 21C5 15.5 2.5 12 2.5 8.5a5 5 0 0 1 9.5-2 5 5 0 0 1 9.5 2C21.5 12 19 15.5 12 21z" fill="currentColor"/>',
-    moon: '<path d="M15 2.5A10 10 0 1 0 21.5 15 8.5 8.5 0 0 1 15 2.5z" fill="currentColor"/>',
-    bolt: '<path d="M14 1.5 4 14h6.5L9 22.5 20 9.5h-7z" fill="currentColor"/>',
     settings:
       '<g fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></g>',
     grip: '<path d="M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01" stroke="currentColor" stroke-width="4" stroke-linecap="square"/>',
     plus: '<path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="4"/>',
     reply:
       '<path d="M4 4.5h16v11.5h-9l-5 4.5V16H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+    refresh:
+      '<path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7L20 9M20 3.5V9h-5.5" fill="none" stroke="currentColor" stroke-width="2.4"/>',
+    quote: '<path d="M5 6h6v7l-3 5H5l2-5H5zM14 6h6v7l-3 5h-3l2-5h-2z" fill="currentColor"/>',
     repost:
       '<path d="M4 12V7h13M14 3.5 17.5 7 14 10.5M20 12v5H7M10 13.5 6.5 17 10 20.5" fill="none" stroke="currentColor" stroke-width="2.2"/>',
     like: '<path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
     link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1-1" fill="none" stroke="currentColor" stroke-width="2.2"/>',
     flag: '<path d="M6 21V4h12l-2.5 4L18 12H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
+    picture:
+      '<path d="M3.5 4.5h17v15h-17zM4 17l5-5.5 4 4 3-3 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="15.5" cy="9" r="1.7" fill="currentColor"/>',
+    date: '<path d="M4 6h16v14.5H4zM4 10.5h16M8 3v5M16 3v5" fill="none" stroke="currentColor" stroke-width="2.2"/>',
     trash:
       '<path d="M4 6.5h16M9 6V3.5h6V6M6 6.5 7 20.5h10l1-14M10 10.5v6M14 10.5v6" fill="none" stroke="currentColor" stroke-width="2"/>',
     ok: '<path d="m4.5 12.5 5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.8"/>',
@@ -1055,50 +1081,6 @@
     }
     play.insertBefore(icon("play"), play.firstChild);
     box.appendChild(play);
-    return box;
-  }
-
-  /* ---- Stamps ---- */
-
-  // only the admin, on a staff account, can put them on or take them off
-  var STAMPS = ["paw", "star", "heart", "note", "moon", "bolt"];
-
-  function stamps(user) {
-    var box = el("div", "usr-stamps");
-    STAMPS.forEach(function (name) {
-      var on = user.stamps.indexOf(name) > -1;
-      if (!on && !user.stamping) return;
-      var one = el(user.stamping ? "button" : "span", "usr-stamp");
-      one.appendChild(icon(name));
-      if (user.stamping) {
-        one.type = "button";
-        one.setAttribute("aria-pressed", String(on));
-        one.setAttribute("aria-label", "Stamp: " + name);
-        one.addEventListener("click", function () {
-          one.disabled = true;
-          api("account/stamp", { name: user.name, stamp: name }).then(
-            function () {
-              on = !on;
-              one.disabled = false;
-              one.setAttribute("aria-pressed", String(on));
-              user.stamps = user.stamps
-                .filter(function (had) {
-                  return had !== name;
-                })
-                .concat(on ? name : []);
-            },
-            function (err) {
-              one.disabled = false;
-              say(err.message);
-            }
-          );
-        });
-      } else {
-        one.setAttribute("role", "img");
-        one.setAttribute("aria-label", name);
-      }
-      box.appendChild(one);
-    });
     return box;
   }
 
@@ -1291,6 +1273,7 @@
     }
     var more = {};
     if (draft.display.trim() !== user.display) more.display = draft.display;
+    if (draft.pronouns.trim() !== user.pronouns) more.pronouns = draft.pronouns;
     if (draft.links) more.links = draft.links;
     if (draft.favorites) more.favorites = draft.favorites;
     if (draft.pin !== undefined) more.pin = draft.pin;
@@ -1322,30 +1305,6 @@
       .then(function () {
         busy(false);
       });
-  }
-
-  // given out by the admin; the message shows on hover, focus or tap
-  function badges(list) {
-    var row = el("div", "usr-badges");
-    list.forEach(function (badge) {
-      var node = el(badge.note ? "button" : "span", "usr-badge", badge.text);
-      node.style.setProperty("--badge", badge.color);
-      if (badge.note) {
-        node.type = "button";
-        node.addEventListener("click", function () {
-          node.focus(); // Safari doesn't focus a clicked button
-        });
-      }
-      row.appendChild(node);
-      if (badge.note) {
-        var note = el("span", "usr-note", badge.note);
-        note.setAttribute("role", "tooltip");
-        note.id = "usrNote" + row.childNodes.length;
-        node.setAttribute("aria-describedby", note.id);
-        row.appendChild(note);
-      }
-    });
-    return row;
   }
 
   /* ---- Drawing the page ---- */
@@ -1536,12 +1495,6 @@
         box.appendChild(list.node);
       });
     },
-
-    stamps: function (user, box, secret) {
-      if (!user.stamps.length && !user.stamping) return;
-      box.appendChild(heading("Stamps", user.stamps.length, null, secret));
-      box.appendChild(stamps(user));
-    },
   };
 
   /* ---- The editor's own fields ---- */
@@ -1716,7 +1669,26 @@
     return row;
   }
 
-  // the head: name, @username, type, badges and links. With a "draft" it is the editor.
+  function pronounField(user, draft) {
+    var input = el("input", "usr-pron");
+    input.type = "text";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.value = draft.pronouns;
+    input.placeholder = "Pronouns";
+    input.setAttribute("aria-label", "Pronouns");
+    input.addEventListener("input", function () {
+      var letters = Array.from(input.value);
+      if (letters.length > 20) input.value = letters.slice(0, 20).join("");
+      draft.pronouns = input.value;
+    });
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") saveProfile(user, draft);
+    });
+    return input;
+  }
+
+  // the head: name, @username, pronouns, type and links. With a "draft" it is the editor.
   function titleOf(user, draft) {
     var title = el("div", "usr-title");
     var meta = el("div", "usr-meta");
@@ -1738,6 +1710,7 @@
         if (e.key === "Enter") saveProfile(user, draft);
       });
       title.appendChild(name);
+      title.appendChild(meta);
       if (user.kind !== STAFF) {
         title.appendChild(
           kinds(
@@ -1757,6 +1730,8 @@
       window.__copyLink(head, location.origin + "/profile/" + user.name, user.display);
     }
     meta.appendChild(el("span", "usr-at", "@" + user.name));
+    if (draft) meta.appendChild(pronounField(user, draft));
+    else if (user.pronouns) meta.appendChild(el("span", "usr-pron", user.pronouns));
     if (!draft) meta.appendChild(fans(user));
     if (!draft || user.kind === STAFF) {
       meta.appendChild(
@@ -1767,8 +1742,7 @@
         )
       );
     }
-    title.appendChild(meta);
-    if (user.badges.length && look(user) !== "fan") meta.appendChild(badges(user.badges));
+    if (!draft) title.appendChild(meta);
     if (user.links.length && !draft) title.appendChild(links(user));
     return title;
   }
@@ -1872,7 +1846,7 @@
     } else if (user.mine) {
       tools.appendChild(
         button("Edit profile", true, function () {
-          drawUser(user, { display: user.display, kind: user.kind });
+          drawUser(user, { display: user.display, pronouns: user.pronouns, kind: user.kind });
           window.scrollTo(0, 0);
           if (matchMedia("(hover: hover)").matches)
             page.querySelector(".usr-name").focus({ preventScroll: true });
@@ -1890,11 +1864,10 @@
 
     var title = titleOf(user, draft);
     if (style === "fan") {
-      // the picture with the badges stands to the left of everything
+      // the picture stands to the left of everything
       var side = el("div", "usr-side");
       var frame = el("div", "usr-card");
       frame.appendChild(face);
-      if (user.badges.length) frame.appendChild(badges(user.badges));
       side.appendChild(frame);
       var genres = topGenres(user.favorites);
       if (genres) side.appendChild(genres);
@@ -1940,7 +1913,6 @@
     events: "Upcoming events",
     favorites: "Favorite artists",
     posts: "Posts",
-    stamps: "Stamps",
   };
   var COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"];
 
@@ -1975,7 +1947,6 @@
   // "kept" is what was changed here before the page had to be drawn again
   function settings(user, kept) {
     var order = user.order.filter(function (name) {
-      if (name === "stamps") return user.hasStamps;
       return name !== "artists" || user.kind !== "listener";
     });
     var hidden = user.hidden.slice();
@@ -2303,7 +2274,9 @@
     artistCard: artistCard,
     artistField: artistField,
     button: button,
+    close: close,
     cover: cover,
+    dialog: card,
     el: el,
     hinted: hinted,
     icon: icon,
@@ -2352,7 +2325,9 @@
 
   function drawFace() {
     if (!hinted()) return;
-    api("account/me").then(
+    var mine = api("account/me");
+    window.__account.mine = mine;
+    mine.then(
       function (me) {
         var face = label.querySelector(".nav-face");
         if (!face) return;

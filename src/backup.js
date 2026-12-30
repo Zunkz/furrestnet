@@ -40,14 +40,21 @@ const FILES = [
   { is: /^accounts\/names\/[a-z0-9_-]{3,20}$/, json: true, max: 200 },
   { is: /^accounts\/logins\/(discord|google)-\d{1,64}$/, json: true, max: 200 },
   {
-    is: /^accounts\/feed\/(posts\/[0-9a-z]{13}|nums\/\d{8,12}|follows\/[0-9a-f-]{36}|reports|settings)\.json$/,
+    is: /^accounts\/feed\/(posts\/[0-9a-z]{13}|nums\/\d{8,12}|(follows|seen)\/[0-9a-f-]{36}|reports|settings)\.json$/,
     json: true,
     max: 2 * MB,
   },
   {
-    is: /^accounts\/feed\/(all|by\/[0-9a-f-]{36}|threads\/[0-9a-z]{13}|fans\/[0-9a-f-]{36})\/[0-9a-z-]{13,36}$/,
+    is: /^accounts\/feed\/(all|(by|notes)\/[0-9a-f-]{36}|threads\/[0-9a-z]{13}|fans\/[0-9a-f-]{36})\/[0-9a-z-]{13,36}$/,
     json: true,
     max: 10,
+  },
+  {
+    is: /^accounts\/feed\/pics\/[0-9a-z]{24}$/,
+    kinds: PICTURE,
+    max: 3 * MB,
+    clean: true,
+    animated: true,
   },
   { is: /^banners\/[0-9a-f]{20}\.jpg$/, kinds: ["jpg"], max: 2 * MB },
   { is: /^event-(banner|icon)s\/[0-9a-f-]{36}$/, kinds: PICTURE, max: 2 * MB, clean: true },
@@ -80,9 +87,12 @@ const META = [
   "waiting",
   "kind",
   "display",
+  "pronouns",
   "b",
   "p",
   "r",
+  "k",
+  "o",
 ]; // the details the site keeps with a file
 const META_MAX = 1000;
 
@@ -191,7 +201,7 @@ export async function restoreFile(request, env, { assets, typeOf }) {
   if (!type) return json({ error: "That file is damaged." }, 415);
 
   // unchanged for every picture that was cleaned when it came in
-  const clean = rule.clean && sanitizeImage(bytes);
+  const clean = rule.clean && sanitizeImage(bytes, { animated: rule.animated });
   if (clean) bytes = clean.bytes;
 
   const customMetadata = readMeta(request.headers.get("x-meta"));

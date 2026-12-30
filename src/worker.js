@@ -51,7 +51,9 @@ const handle = {
     // /Music/Index -> /music/index: the files are all lower case
     if (
       (request.method === "GET" || request.method === "HEAD") &&
-      /^\/(music|feed|rules|home|events|admin|index\.html)(\/|$)/i.test(url.pathname) &&
+      /^\/(music|feed|notifications|rules|home|events|admin|index\.html)(\/|$)/i.test(
+        url.pathname
+      ) &&
       /[A-Z]/.test(url.pathname)
     ) {
       url.pathname = url.pathname.toLowerCase();
@@ -133,13 +135,15 @@ const handle = {
     // the home page with the login window open
     const loginPath = isLoginPage(url);
     // the Feed with one post open
+    const feedPath = /^\/notifications\/?$/.test(url.pathname);
     const postPath = /^\/profile\/status\/[1-9]\d{7,11}\/?$/.test(url.pathname);
     const oldPost = /^\/feed\/([0-9a-z]{13})\/?$/.exec(url.pathname);
     if (oldPost && request.method === "GET" && env.ASSET_STORE) {
       const now = await newAddress(env, oldPost[1]).catch(() => "");
       if (now) return Response.redirect(url.origin + now, 301);
     }
-    const deepPath = artistPath || userPath || eventPath || askPath || loginPath || postPath;
+    const deepPath =
+      artistPath || userPath || eventPath || askPath || loginPath || postPath || feedPath;
     let assetReq = embedRequest(request);
     if (deepPath && (request.method === "GET" || request.method === "HEAD")) {
       const page = new URL(request.url);
@@ -147,7 +151,7 @@ const handle = {
         ? "/home/"
         : artistPath || userPath
           ? "/music/index/"
-          : postPath
+          : postPath || feedPath
             ? "/feed/"
             : "/music/events/";
       page.search = "";

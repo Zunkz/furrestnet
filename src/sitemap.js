@@ -28,6 +28,7 @@ const PAGES = {
   "music/events": ["Furry Music Events", "/music/events/"],
   "music/events/request": ["Request an event", "/music/events/"],
   feed: ["Feed", "/feed/"],
+  notifications: ["Notifications", "/notifications"],
   rules: ["Community Rules", "/rules/"],
   privacy: ["Privacy", "/privacy/"],
   login: ["Log in", "/login"],
@@ -165,7 +166,7 @@ export async function serveSitemap(request, env) {
 
   const urls = new Map(); // address -> last change, "" if not known
   for (const [, path] of Object.values(PAGES))
-    if (!/^\/(login|feed)/.test(path)) urls.set(path, ""); // these stay out of search
+    if (!/^\/(login|feed|notifications)/.test(path)) urls.set(path, ""); // these stay out of search
   for (const event of events.published) {
     if (over(event)) continue;
     if (event.tourNum) urls.set("/music/events/" + event.tourNum, "");
@@ -203,6 +204,7 @@ export function serveRobots(request) {
     "Allow: /api/events",
     "Allow: /api/artist",
     "Allow: /api/playlist",
+    "Allow: /api/feed/pic",
     "Disallow: /api/",
     "Disallow: /admin",
     "",

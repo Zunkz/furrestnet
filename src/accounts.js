@@ -10,7 +10,7 @@
 //   POST /api/account/unlink                 { artist }  stops managing it
 //   POST /api/account/picture                { kind, data }  kind: icon or banner; no data removes it
 //   POST /api/account/claim                  { artist }  asks to manage an artist in the index
-//   POST /api/account/profile                { display, sections, color, links, pin, favorites }  only what
+//   POST /api/account/profile                { display, pronouns, sections, color, links, pin, favorites }  only what
 //                                            is sent changes; an empty display goes back to the username
 //   POST /api/account/rename                 { name }  a new username; the old one keeps leading here
 //   POST /api/account/unlogin                { p }  removes a login, never the last way in
@@ -19,7 +19,6 @@
 //   POST /api/account/show                   { artist }  a label asks to have an artist on its page
 //   POST /api/account/unshow                 { artist, label }  ends that, from either side
 //   POST /api/account/allow                  { artist, label, ok }  the artist's answer
-//   POST /api/account/stamp                  { name, stamp }  on or off; for the admin on a staff account
 //   GET  /join/<code>                        an invite link: one new account, even while closed
 //   GET  /login                              the login window, also for people without the button
 //   GET  /api/user/icon, /api/user/banner    ?name=&v=  their pictures
@@ -32,15 +31,14 @@
 //
 // Nothing personal is kept: only the provider's account number, never a name, email or picture.
 // In R2, all under accounts/:
-//   settings.json         { open, stamps }   stamps: everyone sees them, not only staff
+//   settings.json         { open }
 //   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }],
-//                           sections, color, links, pin, code, renamed, was, stamps }
+//                           sections, color, links, pin, code, renamed, was, pronouns }
 //   pics/<id>-<kind>      their pictures, as jpeg
 //   pics/<id>-<kind>-<v>  a new one the admin has not looked at yet ("waiting" holds its v)
 //   names/<name>          { id }   one file per username, so nobody can get one twice
 //   logins/<p>-<number>   { id }
 //   owners.json           { "<artist, lower case>": { id, name } }
-//   badges.json           { list: [{ id, text, note, color, auto }], given: { "<account>": ["<badge>"] } }
 //   kinds.json            { "<account>": { kind, at } }   asked to become an artist or a label
 //   favs/<id>.json        { list: [artist] }   newest first
 //   shown.json            { "<artist, lower case>": { "<label's account>": 0 while asked, 1 once allowed } }
@@ -63,10 +61,6 @@ const NAMES = ACCOUNTS + "names/";
 const LOGINS = ACCOUNTS + "logins/";
 export const SESSIONS = ACCOUNTS + "sessions/";
 export const INVITES = ACCOUNTS + "invites/";
-const BADGES = ACCOUNTS + "badges.json";
-const BADGES_EACH = 8;
-const BADGES_MAX = 100;
-const NO_BADGE = ["That badge is gone.", 404];
 const KIND_ASKS = ACCOUNTS + "kinds.json";
 const favKey = (id) => ACCOUNTS + "favs/" + id + ".json";
 const FAVS_EACH = 300;
@@ -233,13 +227,13 @@ export function onlyLogins(res, env) {
     .transform(res);
 }
 
-let settings = { at: 0, open: false, stamps: false };
+let settings = { at: 0, open: false };
 
 async function isOpen(env, force) {
   if (force || Date.now() - settings.at > 15000) {
     const saved = await readJson(env, SETTINGS).catch(() => null);
     const data = (saved && saved.data) || {};
-    settings = { at: Date.now(), open: data.open === true, stamps: data.stamps === true };
+    settings = { at: Date.now(), open: data.open === true };
   }
   return settings.open;
 }
@@ -821,106 +815,6 @@ const orderFavs = (env, id, names) =>
     data.list = list;
   });
 
-/* ---- Badges ---- */
-
-// Before the shared list, the file was { "<account>": [{ id, text, note, color }] }.
-// Equal badges become one, under the first one's id, so reading it twice gives the same ids.
-function asShared(data) {
-  if (Array.isArray(data.list) && data.given) return data;
-  const list = [];
-  const given = {};
-  for (const [account, badges] of Object.entries(data)) {
-    const ids = badges.map(({ id, text, note = "", color }) => {
-      let same = list.find((b) => b.text === text && b.note === note && b.color === color);
-      if (!same) list.push((same = { id, text, note, color }));
-      return same.id;
-    });
-    if (ids.length) given[account] = [...new Set(ids)];
-  }
-  return { list, given };
-}
-
-const loadBadges = async (env) => asShared(((await readJson(env, BADGES)) || { data: {} }).data);
-
-const changeBadges = (env, fn) =>
-  change(env, BADGES, {}, (data) => {
-    const shared = asShared(data);
-    if (fn(shared) === false) return false;
-    if (shared === data) return;
-    for (const key of Object.keys(data)) delete data[key];
-    Object.assign(data, shared);
-  });
-
-const badgesOf = ({ list, given }, id) =>
-  list.filter((badge) => (given[id] || []).includes(badge.id));
-
-// on a profile the default ones ("auto": everyone, or one account type) come first
-const badgesFor = (badges, id, kind) => {
-  const auto = badges.list.filter((badge) => badge.auto === "all" || badge.auto === kind);
-  return [...auto, ...badgesOf(badges, id).filter((badge) => !auto.includes(badge))];
-};
-
-// These three return [error to show, status], or null when it worked
-
-// makes a badge, or with "id" changes one
-async function saveBadge(env, body) {
-  const text = cleanDisplay(body.text);
-  const note = cleanDisplay(body.note);
-  const color = lower(body.color);
-  if (!text) return ["Give the badge a name.", 400];
-  if ([...text].length > 24) return ["Use 24 characters or fewer for the badge.", 400];
-  if ([...note].length > 160) return ["Use 160 characters or fewer for the message.", 400];
-  if (!/^#[0-9a-f]{6}$/.test(color)) return ["Pick a color.", 400];
-  const auto = body.auto === "all" || ALL_KINDS.includes(body.auto) ? body.auto : "";
-  let problem = null;
-  await changeBadges(env, ({ list }) => {
-    problem = null;
-    if (body.id) {
-      const badge = list.find((had) => had.id === body.id);
-      if (badge) return void Object.assign(badge, { text, note, color, auto });
-      problem = NO_BADGE;
-    } else if (list.length >= BADGES_MAX) {
-      problem = ["There are " + BADGES_MAX + " badges already.", 400];
-    } else return void list.push({ id: random().slice(0, 8), text, note, color, auto });
-    return false;
-  });
-  return problem;
-}
-
-// takes it off every account too
-async function deleteBadge(env, id) {
-  const done = await changeBadges(env, (badges) => {
-    const at = badges.list.findIndex((badge) => badge.id === id);
-    if (at < 0) return false;
-    badges.list.splice(at, 1);
-    for (const [account, ids] of Object.entries(badges.given)) {
-      badges.given[account] = ids.filter((had) => had !== id);
-      if (!badges.given[account].length) delete badges.given[account];
-    }
-  });
-  return done ? null : NO_BADGE;
-}
-
-async function giveBadge(env, account, id, on) {
-  let problem = null;
-  await changeBadges(env, ({ list, given }) => {
-    problem = list.some((badge) => badge.id === id) ? null : NO_BADGE;
-    const mine = given[account] || [];
-    if (problem || mine.includes(id) === on) return false;
-    if (on && mine.length >= BADGES_EACH) {
-      problem = ["That account has " + BADGES_EACH + " badges already.", 400];
-      return false;
-    }
-    given[account] = on ? [...mine, id] : mine.filter((had) => had !== id);
-    if (!given[account].length) delete given[account];
-  });
-  return problem;
-}
-
-// for an account that gets deleted
-const dropBadge = (env, account) =>
-  changeBadges(env, ({ given }) => (given[account] ? void delete given[account] : false));
-
 /* ---- The visitor's side ---- */
 
 async function nameProblem(env, name) {
@@ -1118,7 +1012,6 @@ const removeAll = (env, keys) => (keys.length ? env.ASSET_STORE.delete(keys) : n
 async function deleteUser(env, user) {
   await forgetPosts(env, user);
   await forgetSender(env, user.id);
-  await dropBadge(env, user.id);
   await dropKindAsk(env, user.id);
   await forgetOwner(env, user.id);
   await change(env, CLAIMS, {}, (claims) => {
@@ -1155,9 +1048,7 @@ export async function onAccount(request, env, isAdmin) {
   // profiles are open to everyone, also while accounts are closed
   if (url.pathname.startsWith("/api/user")) {
     if (!works(env)) return json({ error: "Not found" }, 404);
-    return url.pathname === "/api/user"
-      ? publicProfile(request, env, url, isAdmin)
-      : servePicture(env, url);
+    return url.pathname === "/api/user" ? publicProfile(request, env, url) : servePicture(env, url);
   }
 
   // logging out and deleting work even while accounts are closed
@@ -1179,6 +1070,7 @@ export async function onAccount(request, env, isAdmin) {
     if (!user) return json({ out: true });
     return json({
       name: user.name,
+      display: shownName(user),
       icon: picUrl({ name: user.name, ...user.waiting }, "icon") || picUrl(user, "icon"),
     });
   }
@@ -1198,6 +1090,7 @@ export async function onAccount(request, env, isAdmin) {
     return json({
       name: user.name,
       display: shownName(user),
+      pronouns: user.pronouns || "",
       kind: kindOf(user.kind, mine.length),
       logins: user.logins.map((login) => PROVIDERS[login.p].label),
       events,
@@ -1236,11 +1129,6 @@ export async function onAccount(request, env, isAdmin) {
   }
 
   if (action === "recover") return recover(request, env, session, body, isAdmin);
-  if (action === "stamp") {
-    const me = await signedIn(request, env);
-    if (!me || me.kind !== STAFF || !(await isAdmin())) return json({ error: "Not allowed." }, 403);
-    return stamp(env, body, me);
-  }
   if (action === "create") return create(request, env, session, body, isAdmin);
 
   const user = await signedIn(request, env);
@@ -1302,9 +1190,8 @@ const OWN_ACTIONS = {
 
 /* ---- What someone sets on their profile ---- */
 
-const SECTIONS = ["song", "artists", "events", "favorites", "posts", "stamps"];
+const SECTIONS = ["song", "artists", "events", "favorites", "posts"];
 const COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"]; // names of theme colors
-export const STAMPS = ["paw", "star", "heart", "note", "moon", "bolt"];
 
 // site -> address before the name
 const SITES = {
@@ -1352,7 +1239,7 @@ const linksOf = (user) =>
         : SITES[link.site] + encodeURIComponent(link.name),
     }));
 
-const sectionsOf = (user) => {
+export const sectionsOf = (user) => {
   const { order = [], hidden = [] } = user.sections || {};
   return {
     order: [...order.filter((one) => SECTIONS.includes(one)), ...SECTIONS].filter(
@@ -1375,6 +1262,13 @@ async function saveProfile(request, env, user, body, isAdmin) {
     if (problem || [...text].length > 30)
       return json({ error: problem || "Use 30 characters or fewer." }, 400);
     if (!plain) set.display = text;
+  }
+  if (typeof body.pronouns === "string") {
+    set.pronouns = cleanDisplay(body.pronouns);
+    if ([...set.pronouns].length > 20)
+      return json({ error: "Use 20 characters or fewer for your pronouns." }, 400);
+    if (set.pronouns && !(await isAdmin()) && (await blockChecker(env))(set.pronouns))
+      return json({ error: "Those pronouns can't be used." }, 400);
   }
   if (body.sections) {
     const list = (raw) => (Array.isArray(raw) ? raw.filter((one) => SECTIONS.includes(one)) : []);
@@ -1408,6 +1302,7 @@ async function saveProfile(request, env, user, body, isAdmin) {
   await changeUser(env, user, (data) => {
     Object.assign(data, set);
     if (data.pin === null) delete data.pin;
+    if (!data.pronouns) delete data.pronouns;
     if (plain) delete data.display;
   });
   if (Array.isArray(body.favorites)) await orderFavs(env, user.id, body.favorites);
@@ -1423,19 +1318,6 @@ function pinned(user, rows, profiles) {
   if (!song) return null;
   const { n, ...rest } = song;
   return { ...rest, name: n, artist: rows.get(pin.artist)[0], key: pin.song };
-}
-
-async function stamp(env, body, me) {
-  const user = await userNamed(env, String(body.name || ""));
-  if (!user || user.banned) return json({ error: "Not found" }, 404);
-  if (!STAMPS.includes(body.stamp)) return json({ error: "Bad request." }, 400);
-  await changeUser(env, user, (data) => {
-    const all = data.stamps || [];
-    const rest = all.filter((one) => one.k !== body.stamp);
-    if (rest.length === all.length) rest.push({ k: body.stamp, by: me.id });
-    data.stamps = rest;
-  });
-  return json({ ok: true });
 }
 
 /* ---- Username, logins and the recovery code ---- */
@@ -1603,7 +1485,7 @@ async function create(request, env, session, body, isAdmin) {
   return res;
 }
 
-async function publicProfile(request, env, url, isAdmin) {
+async function publicProfile(request, env, url) {
   const name = lower(url.searchParams.get("name") || "");
   const [found, viewer] = await Promise.all([
     LOOKUP.test(name) ? readJson(env, NAMES + name) : null,
@@ -1618,11 +1500,10 @@ async function publicProfile(request, env, url, isAdmin) {
   const user = found && (await loadUser(env, found.data.id));
   if (!user || user.banned) return json({ error: "Not found" }, 404);
 
-  const [own, rows, profiles, badges, events, favs, shown, fans] = await Promise.all([
+  const [own, rows, profiles, events, favs, shown, fans] = await Promise.all([
     artistsOf(env, url.href, user.id),
     liveRows(env, url.href),
     loadProfiles(env).catch(() => ({})),
-    loadBadges(env),
     eventsOf(env, user.id),
     loadFavs(env, user.id),
     user.kind === "label" ? loadShown(env) : {},
@@ -1639,10 +1520,6 @@ async function publicProfile(request, env, url, isAdmin) {
   const { order, hidden } = sectionsOf(user);
   // hidden parts are only sent to the owner
   const see = (section) => mine || !hidden.includes(section);
-  // stamps are for staff accounts, until they are turned on for everyone
-  const staff = !!viewer && viewer.kind === STAFF;
-  await isOpen(env);
-  const showStamps = settings.stamps || staff;
   const card = (artist) => {
     const profile = profiles[lower(artist)] || {};
     const genres = String((rows.get(lower(artist)) || [])[1] || "");
@@ -1659,6 +1536,7 @@ async function publicProfile(request, env, url, isAdmin) {
     name: user.name,
     events: see("events") ? events.flatMap((event) => event.nums) : [],
     display: shownName(user),
+    pronouns: user.pronouns || "",
     kind: kindOf(user.kind, own.length),
     order,
     // visitors only hear about these, so the page doesn't say there is nothing
@@ -1667,15 +1545,8 @@ async function publicProfile(request, env, url, isAdmin) {
     color: user.color || COLORS[0],
     links: linksOf(user),
     song: see("song") ? pinned(user, rows, profiles) : null,
-    stamps: showStamps && see("stamps") ? (user.stamps || []).map((one) => one.k) : [],
-    // undefined parts are left out of the answer
-    hasStamps: showStamps || undefined,
-    stamping: (staff && (await isAdmin())) || undefined,
     icon: picUrl(user, "icon"),
     banner: picUrl(user, "banner"),
-    badges: badgesFor(badges, user.id, kindOf(user.kind, own.length)).map(
-      ({ text, note, color }) => ({ text, note, color })
-    ),
     artists: see("artists") ? names.map(card) : [],
     favorites: (see("favorites") ? favs : [])
       .map((artist) => rows.get(lower(artist)))
@@ -1701,6 +1572,7 @@ const listing = (user) => ({
   waiting: PICS.map((kind) => (user.waiting || {})[kind] || "").join(","),
   kind: user.kind || "",
   display: encodeURIComponent(user.display || ""),
+  pronouns: encodeURIComponent(user.pronouns || ""),
 });
 
 // the ones still waiting to be used; old ones are thrown away
@@ -1716,12 +1588,11 @@ async function listInvites(env) {
 }
 
 async function describe(env, url) {
-  const [owners, open, claims, invites, badges, kindAsks, shown, rows] = await Promise.all([
+  const [owners, open, claims, invites, kindAsks, shown, rows] = await Promise.all([
     loadOwners(env),
     isOpen(env, true),
     loadClaims(env),
     listInvites(env),
-    loadBadges(env),
     loadKindAsks(env),
     loadShown(env),
     liveRows(env, url),
@@ -1745,8 +1616,8 @@ async function describe(env, url) {
         shows: shownBy(shown, id, 1).map((artist) => (rows.get(artist) || [artist])[0]),
         waiting: (info.waiting || ",").split(","),
         kind: info.kind || "",
-        badges: badgesOf(badges, id),
         display: decodeURIComponent(info.display || ""),
+        pronouns: decodeURIComponent(info.pronouns || ""),
         artists: Object.values(owners)
           .filter((owner) => owner.id === id)
           .map((owner) => owner.name)
@@ -1760,7 +1631,6 @@ async function describe(env, url) {
   const nameOf = (id) => (users.find((user) => user.id === id) || {}).name || "";
   return {
     open,
-    stamps: settings.stamps,
     invites,
     picAsks: users
       .filter((user) => !user.banned)
@@ -1792,7 +1662,6 @@ async function describe(env, url) {
             .map((id) => ({ id, user: nameOf(id), artist: (rows.get(artist) || [artist])[0] }))
     ),
     ready: available(env).map((p) => PROVIDERS[p].label),
-    badges: badges.list,
     users,
   };
 }
@@ -1807,7 +1676,6 @@ export async function adminAccounts(route, request, env) {
   if (route === "accounts/open") {
     await change(env, SETTINGS, {}, (data) => {
       if (typeof body.open === "boolean") data.open = body.open;
-      if (typeof body.stamps === "boolean") data.stamps = body.stamps;
     });
     return json(await describe(env, request.url));
   }
@@ -1857,15 +1725,6 @@ export async function adminAccounts(route, request, env) {
     await dropClaim(env, body.key);
     return json(await describe(env, request.url));
   }
-  if (route === "accounts/badge/save" || route === "accounts/badge/delete") {
-    const problem = await (route === "accounts/badge/save"
-      ? saveBadge(env, body)
-      : deleteBadge(env, body.id));
-    return problem
-      ? json({ error: problem[0] }, problem[1])
-      : json(await describe(env, request.url));
-  }
-
   const user = await loadUser(env, body.id);
   if (!user) return json({ error: "That account is gone." }, 404);
   if (route === "accounts/ban") {
@@ -1882,14 +1741,13 @@ export async function adminAccounts(route, request, env) {
     await dropKindAsk(env, user.id);
   } else if (route === "accounts/undisplay") {
     await changeUser(env, user, (data) => void delete data.display);
+  } else if (route === "accounts/unpronoun") {
+    await changeUser(env, user, (data) => void delete data.pronouns);
   } else if (route === "accounts/code") {
     // whoever was logged in with the old one is out
     await changeUser(env, user, (data) => void data.epoch++);
     const fresh = { name: user.name, code: await saveCode(env, user) };
     return json({ ...(await describe(env, request.url)), fresh });
-  } else if (route === "accounts/badge/give") {
-    const problem = await giveBadge(env, user.id, body.badge, body.on === true);
-    if (problem) return json({ error: problem[0] }, problem[1]);
   } else if (route === "accounts/unlinks") {
     await changeUser(env, user, (data) => void delete data.links);
   } else if (route === "accounts/show") {

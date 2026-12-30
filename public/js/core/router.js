@@ -86,7 +86,9 @@ window.TA = function (key, fallback, values) {
   }
 
   if (
-    ["home", "music", "feed", "rules", "login"].indexOf(parts[parts.length - 1].toLowerCase()) > -1
+    ["home", "music", "feed", "notifications", "rules", "login"].indexOf(
+      parts[parts.length - 1].toLowerCase()
+    ) > -1
   )
     parts.pop();
   var base = parts.join("/") + "/";
@@ -108,7 +110,7 @@ window.TA = function (key, fallback, values) {
     if (path === "music" || path === "music/request") return "radio";
     if (path === "music/index" || path === "music/index/request") return "music";
     if (/^music\/events(\/(\d+|request))?$/.test(path)) return "events";
-    if (/^(feed|profile\/status\/[1-9]\d{7,11})$/.test(path)) return "feed";
+    if (/^(feed|notifications|profile\/status\/[1-9]\d{7,11})$/.test(path)) return "feed";
     return path === "rules" ? path : "home";
   }
 

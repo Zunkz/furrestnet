@@ -10,12 +10,18 @@
   var LETTERS = 300;
   var home = document.getElementById("fdHome");
   var single = document.getElementById("fdPost");
+  var notes = document.getElementById("fdNotes");
+  var N = window.__feedNav;
   var me = null; // { name, display, icon } once the server said so
 
   // the number of the post that is open
   function postNum() {
     var match = /\/profile\/status\/([1-9]\d{7,11})\/?$/.exec(location.pathname);
     return match ? match[1] : "";
+  }
+
+  function onNotes() {
+    return /\/notifications\/?$/.test(location.pathname);
   }
 
   function onFeed() {
@@ -79,9 +85,11 @@
       if (word[0] === "@") {
         if (/[\w@.\/]/.test(text[match.index - 1] || "")) continue; // part of an address or mail
         var name = word.slice(1);
-        if (tags && !(name = tags[name.toLowerCase()])) continue;
+        if (tags && !(name = Object.hasOwn(tags, name.toLowerCase()) && tags[name.toLowerCase()]))
+          continue;
         link = el("a", "", word);
         link.href = "/profile/" + name;
+        link.dataset.person = name;
       } else {
         word = trimmed(word);
         var short = word.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
@@ -110,6 +118,170 @@
     return card;
   }
 
+  /* ---- Quotes ---- */
+
+  // "still": in a writer it leads nowhere
+  function quoteCard(quote, still) {
+    if (quote.gone) return el("p", "fd-quote fd-gone", "This post was deleted.");
+    var path = "/profile/status/" + quote.num;
+    var card = el(still ? "div" : "a", "fd-quote");
+    var head = el("span", "fd-qhead");
+    head.appendChild(A.picture("fd-pic", quote.by.icon, A.cover(quote.by.name)));
+    head.appendChild(el("strong", "", quote.by.display));
+    head.appendChild(el("span", "", "@" + quote.by.name));
+    head.appendChild(el("span", "fd-qtime", when(quote.at)));
+    card.appendChild(head);
+    if (quote.pic) {
+      var pic = card.appendChild(A.picture("fd-qpic", quote.pic));
+      card.classList.add("fd-haspic");
+      pic.querySelector("img").alt = "";
+    }
+    if (quote.text) card.appendChild(el("span", "fd-qtext", quote.text));
+    if (quote.has) card.appendChild(el("span", "fd-qhas", quote.has));
+    if (!still) {
+      card.href = path;
+      card.addEventListener("click", open(path));
+    }
+    return card;
+  }
+
+  // what a post looks like in the frame of the one that quotes it
+  function asQuote(post) {
+    var has = post.song ? post.song.name + " \u00b7 " + post.song.artist : "";
+    if (!has && post.artist) has = post.artist.name;
+    return {
+      num: post.num,
+      at: post.at,
+      by: post.by,
+      text: post.text,
+      has: has,
+      pic: post.pics && post.pics[0] && post.pics[0].src,
+    };
+  }
+
+  // an address of a post on this site in a text, or ""
+  function ownLink(text) {
+    var find =
+      /https?:\/\/([^\s\/]+)\/(?:profile\/status|user\/status|feed)\/[0-9a-z]{8,13}\b\/?/gi;
+    var match;
+    while ((match = find.exec(text)))
+      if (/^(www\.)?furrest\.net$/i.test(match[1]) || match[1] === location.host) return match[0];
+    return "";
+  }
+
+  // the window to write in, from anywhere on the site
+  function compose(opts) {
+    opts = opts || {};
+    if (!A.hinted()) return A.show();
+    if (!me)
+      return api("account/me").then(function (now) {
+        if (now.out || !now.name) return A.show();
+        me = { name: now.name, display: now.display || now.name, icon: now.icon };
+        compose(opts);
+      });
+    var box = A.dialog(opts.quote ? "Quote post" : "New post");
+    box.classList.add("fd-compose");
+    var form = writer(
+      null,
+      function (post) {
+        // closed while it was sent
+        if (!box.isConnected) {
+          if (post && feed) feed.add(post);
+          return;
+        }
+        // closing goes one step back in the history first
+        window.addEventListener(
+          "popstate",
+          function () {
+            if (post && onFeed() && !postNum() && feed && !home.hidden) feed.add(post);
+            else if (post) visit("/profile/status/" + post.num);
+          },
+          { once: true }
+        );
+        A.close();
+      },
+      {
+        quote: opts.quote,
+        text: opts.text,
+        // a click beside it doesn't throw away what is written, only the x does
+        full: function (on) {
+          if (on) box.dataset.keep = "1";
+          else delete box.dataset.keep;
+        },
+      }
+    );
+    form.classList.add("fd-open");
+    box.appendChild(form);
+    form.querySelector("textarea").focus();
+  }
+
+  // written when the login had run out; it comes back after logging in
+  var lost = null;
+
+  // Repost or Quote post
+  var menu = null;
+
+  function closeMenu(focus) {
+    if (!menu) return;
+    var old = menu;
+    menu = null;
+    old.node.remove();
+    old.btn.setAttribute("aria-expanded", "false");
+    if (focus) old.btn.focus();
+  }
+
+  function repostMenu(btn, post) {
+    var was = menu && menu.btn === btn;
+    closeMenu();
+    if (was) return;
+    var node = el("div", "mx-menu fd-menu");
+    node.setAttribute("role", "menu");
+    [
+      [
+        post.reposted ? "Undo repost" : "Repost",
+        function () {
+          toggle(post, "reposted", "reposts", "repost");
+        },
+      ],
+      [
+        "Quote post",
+        function () {
+          compose({ quote: asQuote(post) });
+        },
+      ],
+    ].forEach(function (item) {
+      var link = el("a", "", item[0]);
+      link.href = "#";
+      link.setAttribute("role", "menuitem");
+      link.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeMenu();
+        item[1]();
+      });
+      node.appendChild(link);
+    });
+    btn.setAttribute("aria-expanded", "true");
+    btn.parentNode.appendChild(node);
+    menu = { btn: btn, node: node };
+    if (node.getBoundingClientRect().bottom > innerHeight - 90) node.classList.add("fd-menu-up");
+    if (btn.matches(":focus-visible")) node.firstChild.focus();
+  }
+
+  document.addEventListener("click", function (e) {
+    if (menu && !menu.btn.contains(e.target)) closeMenu();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (!menu) return;
+    if (e.key === "Escape") closeMenu(true);
+    var step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    var links = [].slice.call(menu.node.children);
+    var at = links.indexOf(document.activeElement);
+    links[(at + step + links.length) % links.length].focus();
+  });
+
   function eventCard(num) {
     var box = el("div", "usr-events fd-event");
     if (window.__numberedEvents)
@@ -128,6 +300,7 @@
   function face(person) {
     var link = el("a", "fd-face");
     link.href = "/profile/" + person.name;
+    link.dataset.person = person.name;
     link.setAttribute("aria-hidden", "true");
     link.tabIndex = -1;
     link.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
@@ -194,7 +367,9 @@
   function toggle(post, key, counter, path) {
     if (stranger()) return;
     var on = !post[key];
+    var turn = (post.turn = (post.turn || 0) + 1);
     function set(value, count) {
+      if (post.turn !== turn) return; // pressed again since
       tell(post.id, function (one) {
         one.post[key] = value;
         one.post[counter] = count;
@@ -216,6 +391,202 @@
     );
   }
 
+  /* ---- Pictures ---- */
+
+  var PICS = 4; // in one post
+  var PIC_MAX = 2 * 1024 * 1024;
+  var PIC_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+
+  function picGrid(pics) {
+    var box = el("div", "fd-pics fd-pics" + pics.length);
+    pics.forEach(function (pic, at) {
+      var btn = el("button", "fd-shot");
+      var img = new Image();
+      btn.type = "button";
+      btn.setAttribute("aria-label", "Picture" + (pics[1] ? " " + (at + 1) : ""));
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.width = pic.w;
+      img.height = pic.h;
+      img.src = pic.src;
+      if (!pics[1]) {
+        // its own shape, but no endless strips
+        var shape = Math.min(4, Math.max(0.5, pic.w / pic.h));
+        btn.style.aspectRatio = shape;
+        btn.style.width =
+          "min(100%, " + Math.round(Math.min(520 * shape, Math.max(pic.w, 200))) + "px)";
+      }
+      btn.appendChild(img);
+      btn.addEventListener("click", function () {
+        lookAt(pics, at);
+      });
+      box.appendChild(btn);
+    });
+    return box;
+  }
+
+  // the pictures of a post, one at a time and as big as they fit
+  function lookAt(pics, at) {
+    var box = el("dialog", "fd-view");
+    var img = new Image();
+    var gone = null;
+    box.setAttribute("aria-label", "Picture");
+
+    function close() {
+      box.close();
+      box.remove();
+      if (gone) gone();
+    }
+    function go(step) {
+      at = (at + step + pics.length) % pics.length;
+      img.width = pics[at].w;
+      img.height = pics[at].h;
+      img.src = pics[at].src;
+    }
+    function btn(cls, label, run) {
+      var node = A.button("", false, run);
+      node.className += " " + cls;
+      node.setAttribute("aria-label", label);
+      box.appendChild(node);
+      return node;
+    }
+
+    img.alt = "";
+    box.appendChild(img);
+    if (pics[1]) {
+      btn("fd-prev", "Previous", function () {
+        go(-1);
+      }).appendChild(el("span", "arw arw-l"));
+      btn("fd-next", "Next", function () {
+        go(1);
+      }).appendChild(el("span", "arw"));
+      box.addEventListener("keydown", function (e) {
+        var step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        go(step);
+      });
+    }
+    btn("fd-shut", "Close", close).textContent = "\u00d7";
+    var since = Date.now();
+    box.addEventListener("click", function (e) {
+      if (e.target === box && Date.now() - since > 400) close(); // not by a double click
+    });
+    box.addEventListener("cancel", function (e) {
+      e.preventDefault();
+      close();
+    });
+    go(0);
+    document.body.appendChild(box);
+    box.showModal();
+    if (window.__layer)
+      gone = window.__layer(function () {
+        gone = null;
+        close();
+      });
+  }
+
+  // The pictures of a post that is being written: { node, files(), add(files), clear() }.
+  // "changed" runs with an error to show, or "".
+  function picPicker(changed) {
+    var box = el("div", "fd-picked");
+    var list = [];
+
+    function add(files) {
+      var wrong = "";
+      [].forEach.call(files, function (file) {
+        if (PIC_TYPES.indexOf(file.type) < 0) wrong = "Use PNG, JPG, WebP or GIF.";
+        else if (file.size > PIC_MAX) wrong = "Pictures can be 2 MB at most.";
+        else if (list.length >= PICS) wrong = PICS + " pictures at most.";
+        else show(file);
+      });
+      changed(wrong);
+    }
+
+    function show(file) {
+      var one = { file: file, node: el("div", "fd-thumb"), url: URL.createObjectURL(file) };
+      var img = new Image();
+      var drop = A.button("\u00d7", false, function () {
+        take(one);
+        changed("");
+      });
+      img.alt = "";
+      img.src = one.url;
+      drop.classList.add("usr-x", "usr-red");
+      drop.setAttribute("aria-label", "Remove picture");
+      one.node.appendChild(img);
+      one.node.appendChild(drop);
+      box.appendChild(one.node);
+      list.push(one);
+    }
+
+    function take(one) {
+      list.splice(list.indexOf(one), 1);
+      one.node.remove();
+      URL.revokeObjectURL(one.url);
+    }
+
+    return {
+      node: box,
+      add: add,
+      files: function () {
+        return list.map(function (one) {
+          return one.file;
+        });
+      },
+      clear: function () {
+        while (list.length) take(list[0]);
+      },
+    };
+  }
+
+  // picking, pasting and dropping pictures into a writer
+  function takesPics(box, text, picker) {
+    var input = el("input");
+    input.type = "file";
+    input.accept = PIC_TYPES.join(",");
+    input.multiple = true;
+    input.hidden = true;
+    input.addEventListener("change", function () {
+      picker.add(input.files);
+      input.value = "";
+    });
+    box.appendChild(input);
+
+    text.addEventListener("paste", function (e) {
+      var data = e.clipboardData;
+      // copied from a document there is a picture of the text as well
+      if (!data || !data.files.length || data.getData("text/plain")) return;
+      e.preventDefault();
+      picker.add(data.files);
+    });
+
+    function drags(e) {
+      return !!e.dataTransfer && [].indexOf.call(e.dataTransfer.types, "Files") > -1;
+    }
+    ["dragenter", "dragover"].forEach(function (type) {
+      box.addEventListener(type, function (e) {
+        if (!drags(e)) return;
+        e.preventDefault();
+        box.classList.add("fd-drop");
+      });
+    });
+    box.addEventListener("dragleave", function (e) {
+      if (!box.contains(e.relatedTarget)) box.classList.remove("fd-drop");
+    });
+    box.addEventListener("drop", function (e) {
+      if (!drags(e)) return;
+      e.preventDefault();
+      box.classList.remove("fd-drop");
+      box.classList.add("fd-open");
+      picker.add(e.dataTransfer.files);
+    });
+    return function () {
+      input.click();
+    };
+  }
+
   // "big": the one a page is about. "under": what is said in reply to it isn't repeated.
   function postCard(post, opts) {
     opts = opts || {};
@@ -235,6 +606,7 @@
     var head = el("div", "fd-head");
     var name = el("a", "fd-name");
     name.href = "/profile/" + post.by.name;
+    name.dataset.person = post.by.name;
     name.appendChild(el("strong", "", post.by.display));
     name.appendChild(el("span", "", "@" + post.by.name));
     var time = el("a", "fd-time");
@@ -259,10 +631,12 @@
       main.appendChild(to);
     }
     if (post.text) main.appendChild(written(post.text, post.tags));
+    if (post.pics) main.appendChild(picGrid(post.pics));
     if (post.song) main.appendChild(A.songBox(post.song));
     else if (post.artist) main.appendChild(A.artistCard(post.artist));
     if (post.event) main.appendChild(eventCard(post.event));
     if (post.link) main.appendChild(linkCard(post.link));
+    if (post.quote) main.appendChild(quoteCard(post.quote));
 
     var stats = el("p", "fd-stats");
     if (opts.big) {
@@ -283,6 +657,7 @@
       row.innerHTML = "";
       stats.innerHTML = "";
       stat(post.reposts, "repost");
+      stat(post.quotes, "quote");
       stat(post.likes, "like");
       row.appendChild(
         act("reply", post.replies, "Reply", function () {
@@ -292,16 +667,15 @@
           visit(path);
         })
       );
-      var again = act(
-        "repost",
-        post.reposts,
-        post.reposted ? "Undo repost" : "Repost",
-        function () {
-          toggle(post, "reposted", "reposts", "repost");
-        }
-      );
+      var again = act("repost", post.reposts, "Repost", function () {
+        if (!stranger()) repostMenu(again, post);
+      });
       again.setAttribute("aria-pressed", String(post.reposted));
-      row.appendChild(again);
+      again.setAttribute("aria-haspopup", "menu");
+      again.setAttribute("aria-expanded", "false");
+      var around = el("span", "fd-around");
+      around.appendChild(again);
+      row.appendChild(around);
       var like = act("like", post.likes, post.liked ? "Unlike" : "Like", function () {
         toggle(post, "liked", "likes", "like");
       });
@@ -344,6 +718,11 @@
               tell(post.id, function (one) {
                 one.node.remove();
               });
+              if (post.to)
+                tell(post.to.id, function (one) {
+                  one.post.replies = Math.max(0, one.post.replies - 1);
+                  one.paint();
+                });
               if (opts.big) visit("/feed");
             },
             function (err) {
@@ -383,7 +762,7 @@
   /* ---- Writing ---- */
 
   // the box to write in; "to" is the post it answers, "done" gets what was posted
-  function writer(to, done) {
+  function writer(to, done, start) {
     var box = el("form", "fd-new");
     var main = el("div", "fd-main");
     var text = el("textarea");
@@ -393,9 +772,16 @@
     var send = A.button(to ? "Reply" : "Post", true, function () {});
     var added = null; // { artist, song? } or { event }
     var link = ""; // the address the preview below is for
+    var quote = null; // the post in its frame, with a way to take it off
+    var quoted = el("div", "fd-extra");
     var refused = {};
     var timer = 0;
     var busy = false;
+    var pics = picPicker(function (wrong) {
+      say(main, wrong);
+      room();
+    });
+    var pickPics = takesPics(box, text, pics);
 
     text.rows = 1;
     text.placeholder = to ? "Write your reply" : "What are you listening to?";
@@ -407,14 +793,29 @@
       left.textContent = rest;
       left.classList.toggle("fd-over", rest < 0);
       left.hidden = rest > 60;
-      send.disabled = busy || rest < 0 || (!text.value.trim() && !added);
+      send.disabled =
+        busy || rest < 0 || (!text.value.trim() && !added && !quote && !pics.files().length);
+      if (start && start.full) start.full(!!(text.value.trim() || added || pics.files().length));
       text.style.height = "auto";
       text.style.height = text.scrollHeight + 4 + "px";
     }
 
+    function putQuote(post) {
+      quote = post;
+      show(
+        post && quoteCard(post, true),
+        function () {
+          putQuote(null);
+        },
+        quoted
+      );
+      room();
+    }
+
     // what is attached, with a way to take it off
-    function show(node, off) {
-      extra.innerHTML = "";
+    function show(node, off, place) {
+      var into = place || extra;
+      into.innerHTML = "";
       if (!node) return;
       var row = el("div", "fd-added");
       var drop = A.button("\u00d7", false, off);
@@ -422,7 +823,7 @@
       drop.setAttribute("aria-label", "Remove");
       row.appendChild(node);
       row.appendChild(drop);
-      extra.appendChild(row);
+      into.appendChild(row);
     }
 
     function clear() {
@@ -436,6 +837,22 @@
     // a preview for the first address in the text
     function look() {
       clearTimeout(timer);
+      var own = quote ? "" : ownLink(text.value);
+      if (own && !refused[own]) {
+        timer = setTimeout(function () {
+          api("feed/preview", { url: own }).then(
+            function (got) {
+              if (!got.quote || quote || text.value.indexOf(own) < 0)
+                return void (refused[own] = true);
+              text.value = text.value.replace(own, "").replace(/ {2,}/g, " ").trim();
+              putQuote(got.quote);
+              look();
+            },
+            function () {}
+          );
+        }, 250);
+        return;
+      }
       var now = added ? "" : firstLink(text.value);
       if (now === link) return;
       if (link) {
@@ -538,7 +955,7 @@
 
     /* a list of people while a name is typed after an @ */
     var tags = el("div", "fd-tag");
-    var asked = {};
+    var asked = Object.create(null);
     var typed = null; // what is after the @, null when the cursor isn't at one
     var picked = 0;
     var later = 0;
@@ -600,6 +1017,7 @@
       var now = (typed = match[1]);
       var key = now.toLowerCase();
       clearTimeout(later);
+      tags.hidden = true; // what it shows is for the letters before
       if (asked[key]) return listTags(asked[key]);
       later = setTimeout(function () {
         api("feed/people", { name: key }).then(
@@ -657,18 +1075,32 @@
       say(main, "");
       var body = Object.assign({ text: text.value }, added);
       if (link) body.link = link;
+      if (quote) body.quote = quote.num;
       if (to) body.to = to.id;
+      if (pics.files().length) {
+        var form = new FormData();
+        form.append("data", JSON.stringify(body));
+        pics.files().forEach(function (file) {
+          form.append("pics", file);
+        });
+        body = form;
+      }
       api("feed/post", body)
         .then(
           function (got) {
             text.value = "";
+            pics.clear();
             clear();
+            putQuote(null);
             if (document.activeElement) document.activeElement.blur();
             box.classList.remove("fd-open");
             done(got.post);
           },
           function (err) {
-            if (err.status === 401) A.show();
+            if (err.status === 401) {
+              if (start) lost = { text: text.value, quote: quote };
+              A.show();
+            }
             say(main, err.message);
           }
         )
@@ -680,11 +1112,13 @@
     }
 
     [
-      ["Artist", pickArtist],
-      ["Event", pickEvent],
+      ["Picture", pickPics, "picture"],
+      ["Artist", pickArtist, "note"],
+      ["Event", pickEvent, "date"],
     ].forEach(function (item) {
-      var btn = A.button(item[0], false, item[1]);
-      btn.insertBefore(A.icon("plus"), btn.firstChild);
+      var btn = A.button("", false, item[1]);
+      btn.appendChild(A.icon(item[2]));
+      btn.appendChild(el("span", "fd-word", item[0]));
       btn.setAttribute("aria-label", "Add " + item[0].toLowerCase());
       bar.appendChild(btn);
     });
@@ -693,12 +1127,14 @@
     var field = el("div", "fd-field");
     field.appendChild(text);
     field.appendChild(tags);
-    [field, extra, bar].forEach(function (node) {
+    [field, pics.node, extra, quoted, bar].forEach(function (node) {
       main.appendChild(node);
     });
     box.appendChild(face(me));
     box.appendChild(main);
     requestAnimationFrame(room);
+    if (start && start.text) text.value = start.text;
+    if (start && start.quote) putQuote(start.quote);
     return box;
   }
 
@@ -717,10 +1153,17 @@
   function drawHome() {
     home.innerHTML = "";
     var list = el("div", "fd-list");
+    var again = el("button", "fd-again-all");
+    again.type = "button";
+    again.title = "Refresh";
+    again.setAttribute("aria-label", "Refresh");
+    again.appendChild(A.icon("refresh"));
+    again.addEventListener("click", refresh);
     var bar = el("div", "fd-title", "Feed");
     var mine = { list: list, next: "", busy: false, at: 0 };
     var top = el("div", "fd-top");
     feed = mine;
+    bar.appendChild(again);
     home.appendChild(bar);
     home.appendChild(top);
     home.appendChild(list);
@@ -728,6 +1171,9 @@
     var more = A.button("More", false, function () {
       load();
     });
+    var empty = 0; // answers in a row without a post
+    var tabs = null;
+    var made = []; // written here: an answer from before that doesn't have them yet
     more.classList.add("fd-more");
     more.hidden = true;
     home.appendChild(more);
@@ -739,9 +1185,13 @@
         { rootMargin: "600px" }
       ).observe(more);
 
-    function tops() {
+    // what is above the posts. "early": the visitor is logged in, but who it is isn't known yet
+    function tops(early) {
       top.innerHTML = "";
-      if (!me) {
+      if (!me && !early) {
+        if (tabs) tabs.replaceWith(bar);
+        tabs = null;
+        bar.appendChild(again);
         if (A.offered)
           top.appendChild(
             A.button("Log in to post", true, function () {
@@ -750,14 +1200,19 @@
           );
         return;
       }
-      top.appendChild(
-        writer(null, function (post) {
-          var empty = list.querySelector(".fd-none");
-          if (empty) empty.remove();
-          if (post) list.insertBefore(postCard(post), list.firstChild);
-        })
-      );
-      var tabs = el("div", "fd-title fd-tabs");
+      if (me)
+        top.appendChild(
+          writer(null, function (post) {
+            if (post) mine.add(post);
+          })
+        );
+      else {
+        var soon = waiting(1);
+        soon.classList.add("fd-soon");
+        top.appendChild(soon);
+      }
+      if (tabs) return;
+      tabs = el("div", "fd-title fd-tabs");
       tabs.setAttribute("role", "group");
       tabs.setAttribute("aria-label", "Show posts by");
       [
@@ -770,17 +1225,31 @@
         btn.addEventListener("click", function () {
           if (view === item[0]) return;
           view = item[0];
-          [].forEach.call(tabs.children, function (other) {
-            other.setAttribute("aria-pressed", String(other === btn));
+          tabs.querySelectorAll("[aria-pressed]").forEach(function (one) {
+            one.setAttribute("aria-pressed", String(one === btn));
           });
-          again();
+          other();
         });
         tabs.appendChild(btn);
       });
+      tabs.appendChild(again);
       bar.replaceWith(tabs);
     }
 
-    function again() {
+    mine.add = function (post) {
+      var empty = list.querySelector(".fd-none");
+      if (empty) empty.remove();
+      made.unshift(post);
+      list.insertBefore(postCard(post), list.firstChild);
+    };
+    // what is there stays until the new posts are
+    mine.refresh = function (still) {
+      if (!still) window.scrollTo({ top: 0, behavior: "smooth" });
+      again.classList.add("fd-spin");
+      load(true);
+    };
+
+    function other() {
       list.innerHTML = "";
       mine.next = "";
       mine.at = 0;
@@ -788,28 +1257,44 @@
       load();
     }
 
-    function load() {
+    function load(fresh) {
       if (mine.busy) return;
       mine.busy = true;
       var asked = view;
       var wait = list.firstChild ? null : waiting(5);
       if (wait) list.appendChild(wait);
       list.setAttribute("aria-busy", "true");
-      api("feed?view=" + view + (mine.next ? "&before=" + mine.next : ""))
+      api("feed?view=" + view + (mine.next && !fresh ? "&before=" + mine.next : ""))
         .then(
           function (got) {
             if (wait) wait.remove();
             if (feed !== mine) return;
             if (asked !== view) return;
             if (got.off) {
+              if (tabs) tabs.replaceWith(bar);
               top.innerHTML = "";
               list.innerHTML = "";
               list.appendChild(none(got.error));
+              more.hidden = true;
               return;
+            }
+            say(home, "");
+            if (fresh) {
+              list.innerHTML = "";
+              got.posts = made
+                .filter(function (post) {
+                  return (
+                    Date.now() - post.at < 20000 &&
+                    !got.posts.some(function (one) {
+                      return one.id === post.id;
+                    })
+                  );
+                })
+                .concat(got.posts);
             }
             var first = !mine.at;
             mine.at = Date.now();
-            if (first && !top.firstChild) {
+            if (first && (!top.firstChild || top.querySelector(".fd-soon"))) {
               me = got.me;
               tops();
             }
@@ -818,6 +1303,15 @@
             });
             mine.next = got.next;
             more.hidden = !got.next;
+            // few or none on this stretch: look on while the end is in sight
+            empty = got.posts.length ? 0 : empty + 1;
+            if (
+              got.next &&
+              empty < 20 &&
+              !home.hidden &&
+              more.getBoundingClientRect().top < innerHeight + 600
+            )
+              setTimeout(load, 0);
             if (!list.firstChild && !got.next)
               list.appendChild(
                 none(view === "following" ? "Nobody you follow has posted yet." : "No posts yet.")
@@ -832,16 +1326,39 @@
         )
         .then(function () {
           mine.busy = false;
+          again.classList.remove("fd-spin");
           list.removeAttribute("aria-busy");
           fit();
           if (feed === mine && asked !== view) load();
         });
     }
+    if (me || (A.hinted() && A.offered)) tops(true);
     load();
   }
 
-  function drawPost(num) {
-    single.innerHTML = "";
+  function refresh() {
+    if (feed && !home.hidden) feed.refresh();
+    else drawHome();
+  }
+
+  // beside the menu instead of under it, where it fits between the logo and the buttons
+  function place() {
+    var logo = document.getElementById("navLogo");
+    var pill = document.getElementById("pill");
+    var middle = document.documentElement.clientWidth / 2;
+    root.classList.toggle(
+      "fd-up",
+      window.innerWidth > 1000 &&
+        logo.getBoundingClientRect().right < middle - 340 &&
+        pill.getBoundingClientRect().left > middle + 340
+    );
+  }
+  window.addEventListener("resize", place);
+  window.addEventListener("load", place);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+
+  // a title with an arrow: back, or to this address for someone who came here directly
+  function backBar(text, path) {
     var bar = el("div", "fd-title");
     var back = el("button", "fd-back");
     back.type = "button";
@@ -849,11 +1366,16 @@
     back.appendChild(el("span", "arw arw-l"));
     back.addEventListener("click", function () {
       if (history.state && history.state.fromHere) history.back();
-      else visit("/feed");
+      else visit(path);
     });
     bar.appendChild(back);
-    bar.appendChild(el("span", "", "Post"));
-    single.appendChild(bar);
+    bar.appendChild(el("span", "", text));
+    return bar;
+  }
+
+  function drawPost(num) {
+    single.innerHTML = "";
+    single.appendChild(backBar("Post", "/feed"));
 
     var above = el("div", "fd-list");
     var under = el("div", "fd-list");
@@ -934,13 +1456,17 @@
         if (!big) put(got.post);
         else
           tell(got.post.id, function (one) {
-            ["likes", "reposts", "replies", "liked", "reposted"].forEach(function (key) {
+            ["likes", "reposts", "quotes", "replies", "liked", "reposted"].forEach(function (key) {
               one.post[key] = got.post[key];
             });
             one.paint();
           });
         got.replies.forEach(function (post) {
-          replies.appendChild(postCard(post, { under: got.post.id }));
+          // one that was written while this was on its way
+          var there = (drawn[post.id] || []).some(function (one) {
+            return replies.contains(one.node);
+          });
+          if (!there) replies.appendChild(postCard(post, { under: got.post.id }));
         });
         lead(got.above);
         fit();
@@ -960,14 +1486,62 @@
     if (window.__scrollFit) requestAnimationFrame(window.__scrollFit);
   }
 
+  /* ---- Notifications ---- */
+
+  function drawNotes() {
+    if (window.__pageTitle) window.__pageTitle("Notifications");
+    if (A.hinted() && A.offered) {
+      if (window.__notices) window.__notices.draw(notes);
+      return;
+    }
+    notes.innerHTML = "";
+    notes.appendChild(el("div", "fd-title", "Notifications"));
+    var top = el("div", "fd-top");
+    notes.appendChild(top);
+    if (A.offered)
+      top.appendChild(
+        A.button("Log in", true, function () {
+          A.show();
+        })
+      );
+  }
+
+  window.__feed = {
+    compose: function (opts) {
+      compose(opts);
+    },
+    face: face,
+    fit: fit,
+    known: function (post) {
+      known[post.num] = post;
+    },
+    none: none,
+    postCard: postCard,
+    refresh: function () {
+      refresh();
+    },
+    renew: function () {
+      drawNotes();
+    },
+    say: say,
+    visit: visit,
+    waiting: waiting,
+    when: when,
+    written: written,
+  };
+
   function draw() {
     if (!onFeed()) {
       last = "";
       return;
     }
+    place();
     var num = postNum();
+    var other = onNotes() ? "notes" : "";
+    N.draw(num ? "" : other || "home");
     single.hidden = !num;
-    home.hidden = !!num;
+    notes.hidden = !other;
+    home.hidden = !!(num || other);
     root.classList.toggle("fd-one", !!num);
     if (num) {
       if (last === num) return;
@@ -977,14 +1551,26 @@
       return drawPost(num);
     }
     single.innerHTML = "";
+    if (other) {
+      if (last === other) return;
+      if (!last) spot = feed ? window.pageYOffset : 0;
+      last = other;
+      window.scrollTo(0, 0);
+      drawNotes();
+      return fit();
+    }
     // back from a post: right where it was
     if (last && feed) {
       last = "";
-      window.scrollTo(0, spot);
+      window.scrollTo({ top: spot, behavior: "instant" });
+      if (!feed.at) feed.refresh(true);
       return fit();
     }
+    if (last) window.scrollTo(0, 0);
     last = "";
-    if (!feed || Date.now() - feed.at > 60000) drawHome();
+    // what is being written stays
+    if (!feed) drawHome();
+    else if (Date.now() - feed.at > 60000) feed.refresh(true);
   }
 
   window.addEventListener("hashchange", draw);
@@ -995,10 +1581,31 @@
     feed = null;
     last = "";
     view = "all";
+    whoAmI();
     draw();
+    if (lost && A.hinted()) {
+      var again = lost;
+      lost = null;
+      setTimeout(function () {
+        compose(again);
+      }, 60);
+    }
   });
+
+  // for the pages that don't ask for posts first
+  function whoAmI() {
+    if (A.mine)
+      A.mine.then(
+        function (now) {
+          if (!me && now.name && A.hinted())
+            me = { name: now.name, display: now.display || now.name, icon: now.icon };
+        },
+        function () {}
+      );
+  }
+  whoAmI();
   window.addEventListener("furrest-follow", function () {
-    if (view === "following") feed = null;
+    if (view === "following" && feed) feed.at = 0;
   });
 
   /* ---- On a profile ---- */
