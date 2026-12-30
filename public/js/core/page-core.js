@@ -62,6 +62,15 @@ window.FURREST_MOBILE_MQ =
   var logoTimer = null;
   var topbar = document.querySelector(".top");
 
+  // on the feed it is right above the menu there, when that has room for words (feed-nav.css)
+  function overMenu() {
+    return (
+      document.getElementById("feed").classList.contains("on") &&
+      !mobileLogo() &&
+      matchMedia("(min-width: 1120px) and (min-height: 501px)").matches
+    );
+  }
+
   function modeNow() {
     var nav = document.getElementById("navLogo").getBoundingClientRect();
     if (document.getElementById("home").classList.contains("on")) {
@@ -70,7 +79,7 @@ window.FURREST_MOBILE_MQ =
       if (heroPos.y - window.pageYOffset > nav.top) return "hero";
     }
 
-    return "nav";
+    return overMenu() ? "feed" : "nav";
   }
 
   function mobileLogo() {
@@ -93,6 +102,11 @@ window.FURREST_MOBILE_MQ =
         newMode = "hero";
         spot = { x: heroPos.x - window.pageXOffset, y: heroY, w: hero.offsetWidth };
       }
+    }
+
+    if (overMenu()) {
+      newMode = "feed";
+      spot.x = document.documentElement.clientWidth / 2 - 542;
     }
 
     topbar.classList.toggle("sc", window.pageYOffset > 8);

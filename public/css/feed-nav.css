@@ -105,11 +105,6 @@
   padding-top: 2px;
 }
 
-/* the column starts at the top as well then */
-#feed.fd-up .fn {
-  top: 34px;
-}
-
 /* only the icons when there is no room for the words */
 @media (max-width: 1119px) {
   .fn {
