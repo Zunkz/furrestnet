@@ -108,10 +108,14 @@
 .soc {
   display: none;
 }
+/* three and two, in the middle under New post */
 .fn .soc {
   display: flex;
-  gap: 13px;
-  margin: 24px 0 0 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 22px;
+  width: 134px;
+  margin: 24px 0 0 15px;
 }
 .soc a {
   display: block;
@@ -126,8 +130,8 @@
 }
 .soc img {
   display: block;
-  width: 27px;
-  height: 27px;
+  width: 30px;
+  height: 30px;
   object-fit: contain;
 }
 /* on the Feed they have the menu's colors */
@@ -160,9 +164,8 @@ body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
 /* only the icons when there is no room for the words */
 @media (max-width: 1119px) {
   .fn .soc {
-    display: grid;
-    grid-template-columns: 24px 24px;
     gap: 10px 8px;
+    width: 56px;
     margin: 18px 0 0;
   }
   .soc img {
