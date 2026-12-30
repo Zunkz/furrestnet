@@ -39,6 +39,7 @@
 //   names/<name>          { id }   one file per username, so nobody can get one twice
 //   logins/<p>-<number>   { id }
 //   owners.json           { "<artist, lower case>": { id, name } }
+//   badges.json           { list: [{ id, text, note, color, auto }], given: { "<account>": ["<badge>"] } }
 //   kinds.json            { "<account>": { kind, at } }   asked to become an artist or a label
 //   favs/<id>.json        { list: [artist] }   newest first
 //   shown.json            { "<artist, lower case>": { "<label's account>": 0 while asked, 1 once allowed } }
@@ -61,6 +62,10 @@ const NAMES = ACCOUNTS + "names/";
 const LOGINS = ACCOUNTS + "logins/";
 export const SESSIONS = ACCOUNTS + "sessions/";
 export const INVITES = ACCOUNTS + "invites/";
+const BADGES = ACCOUNTS + "badges.json";
+const BADGES_EACH = 8;
+const BADGES_MAX = 100;
+const NO_BADGE = ["That badge is gone.", 404];
 const KIND_ASKS = ACCOUNTS + "kinds.json";
 const favKey = (id) => ACCOUNTS + "favs/" + id + ".json";
 const FAVS_EACH = 300;
@@ -827,6 +832,106 @@ const orderFavs = (env, id, names) =>
     data.list = list;
   });
 
+/* ---- Badges ---- */
+
+// Before the shared list, the file was { "<account>": [{ id, text, note, color }] }.
+// Equal badges become one, under the first one's id, so reading it twice gives the same ids.
+function asShared(data) {
+  if (Array.isArray(data.list) && data.given) return data;
+  const list = [];
+  const given = {};
+  for (const [account, badges] of Object.entries(data)) {
+    const ids = badges.map(({ id, text, note = "", color }) => {
+      let same = list.find((b) => b.text === text && b.note === note && b.color === color);
+      if (!same) list.push((same = { id, text, note, color }));
+      return same.id;
+    });
+    if (ids.length) given[account] = [...new Set(ids)];
+  }
+  return { list, given };
+}
+
+const loadBadges = async (env) => asShared(((await readJson(env, BADGES)) || { data: {} }).data);
+
+const changeBadges = (env, fn) =>
+  change(env, BADGES, {}, (data) => {
+    const shared = asShared(data);
+    if (fn(shared) === false) return false;
+    if (shared === data) return;
+    for (const key of Object.keys(data)) delete data[key];
+    Object.assign(data, shared);
+  });
+
+const badgesOf = ({ list, given }, id) =>
+  list.filter((badge) => (given[id] || []).includes(badge.id));
+
+// on a profile the default ones ("auto": everyone, or one account type) come first
+const badgesFor = (badges, id, kind) => {
+  const auto = badges.list.filter((badge) => badge.auto === "all" || badge.auto === kind);
+  return [...auto, ...badgesOf(badges, id).filter((badge) => !auto.includes(badge))];
+};
+
+// These three return [error to show, status], or null when it worked
+
+// makes a badge, or with "id" changes one
+async function saveBadge(env, body) {
+  const text = cleanDisplay(body.text);
+  const note = cleanDisplay(body.note);
+  const color = lower(body.color);
+  if (!text) return ["Give the badge a name.", 400];
+  if ([...text].length > 24) return ["Use 24 characters or fewer for the badge.", 400];
+  if ([...note].length > 160) return ["Use 160 characters or fewer for the message.", 400];
+  if (!/^#[0-9a-f]{6}$/.test(color)) return ["Pick a color.", 400];
+  const auto = body.auto === "all" || ALL_KINDS.includes(body.auto) ? body.auto : "";
+  let problem = null;
+  await changeBadges(env, ({ list }) => {
+    problem = null;
+    if (body.id) {
+      const badge = list.find((had) => had.id === body.id);
+      if (badge) return void Object.assign(badge, { text, note, color, auto });
+      problem = NO_BADGE;
+    } else if (list.length >= BADGES_MAX) {
+      problem = ["There are " + BADGES_MAX + " badges already.", 400];
+    } else return void list.push({ id: random().slice(0, 8), text, note, color, auto });
+    return false;
+  });
+  return problem;
+}
+
+// takes it off every account too
+async function deleteBadge(env, id) {
+  const done = await changeBadges(env, (badges) => {
+    const at = badges.list.findIndex((badge) => badge.id === id);
+    if (at < 0) return false;
+    badges.list.splice(at, 1);
+    for (const [account, ids] of Object.entries(badges.given)) {
+      badges.given[account] = ids.filter((had) => had !== id);
+      if (!badges.given[account].length) delete badges.given[account];
+    }
+  });
+  return done ? null : NO_BADGE;
+}
+
+async function giveBadge(env, account, id, on) {
+  let problem = null;
+  await changeBadges(env, ({ list, given }) => {
+    problem = list.some((badge) => badge.id === id) ? null : NO_BADGE;
+    const mine = given[account] || [];
+    if (problem || mine.includes(id) === on) return false;
+    if (on && mine.length >= BADGES_EACH) {
+      problem = ["That account has " + BADGES_EACH + " badges already.", 400];
+      return false;
+    }
+    given[account] = on ? [...mine, id] : mine.filter((had) => had !== id);
+    if (!given[account].length) delete given[account];
+  });
+  return problem;
+}
+
+// for an account that gets deleted
+const dropBadge = (env, account) =>
+  changeBadges(env, ({ given }) => (given[account] ? void delete given[account] : false));
+
 /* ---- The visitor's side ---- */
 
 async function nameProblem(env, name) {
@@ -1024,6 +1129,7 @@ const removeAll = (env, keys) => (keys.length ? env.ASSET_STORE.delete(keys) : n
 async function deleteUser(env, user) {
   await forgetPosts(env, user);
   await forgetSender(env, user.id);
+  await dropBadge(env, user.id);
   await dropKindAsk(env, user.id);
   await forgetOwner(env, user.id);
   await change(env, CLAIMS, {}, (claims) => {
@@ -1512,10 +1618,11 @@ async function publicProfile(request, env, url) {
   const user = found && (await loadUser(env, found.data.id));
   if (!user || user.banned) return json({ error: "Not found" }, 404);
 
-  const [own, rows, profiles, events, favs, shown, fans] = await Promise.all([
+  const [own, rows, profiles, badges, events, favs, shown, fans] = await Promise.all([
     artistsOf(env, url.href, user.id),
     liveRows(env, url.href),
     loadProfiles(env).catch(() => ({})),
+    loadBadges(env),
     eventsOf(env, user.id),
     loadFavs(env, user.id),
     user.kind === "label" ? loadShown(env) : {},
@@ -1559,6 +1666,9 @@ async function publicProfile(request, env, url) {
     song: see("song") ? pinned(user, rows, profiles) : null,
     icon: picUrl(user, "icon"),
     banner: picUrl(user, "banner"),
+    badges: badgesFor(badges, user.id, kindOf(user.kind, own.length)).map(
+      ({ text, note, color }) => ({ text, note, color })
+    ),
     artists: see("artists") ? names.map(card) : [],
     favorites: (see("favorites") ? favs : [])
       .map((artist) => rows.get(lower(artist)))
@@ -1626,11 +1736,12 @@ const details = (user) => ({
 });
 
 async function describe(env, url) {
-  const [owners, open, claims, invites, kindAsks, shown, rows] = await Promise.all([
+  const [owners, open, claims, invites, badges, kindAsks, shown, rows] = await Promise.all([
     loadOwners(env),
     isOpen(env, true),
     loadClaims(env),
     listInvites(env),
+    loadBadges(env),
     loadKindAsks(env),
     loadShown(env),
     liveRows(env, url),
@@ -1654,6 +1765,7 @@ async function describe(env, url) {
         logins: (info.logins || "").replace(/(, )?Password$/, ""), // there were passwords once
         banned: info.banned === "1",
         invited: info.invited === "1",
+        badges: badgesOf(badges, id),
         pics: info.pics === "1",
         icon: info.icon === "-" ? "" : info.icon,
         links: info.links === "1",
@@ -1707,6 +1819,7 @@ async function describe(env, url) {
             .map((id) => ({ id, user: nameOf(id), artist: (rows.get(artist) || [artist])[0] }))
     ),
     ready: available(env).map((p) => PROVIDERS[p].label),
+    badges: badges.list,
     users,
   };
 }
@@ -1774,6 +1887,15 @@ export async function adminAccounts(route, request, env) {
     await dropClaim(env, body.key);
     return json(await describe(env, request.url));
   }
+  if (route === "accounts/badge/save" || route === "accounts/badge/delete") {
+    const problem = await (route === "accounts/badge/save"
+      ? saveBadge(env, body)
+      : deleteBadge(env, body.id));
+    return problem
+      ? json({ error: problem[0] }, problem[1])
+      : json(await describe(env, request.url));
+  }
+
   const user = await loadUser(env, body.id);
   if (!user) return json({ error: "That account is gone." }, 404);
   if (route === "accounts/ban") {
@@ -1797,6 +1919,9 @@ export async function adminAccounts(route, request, env) {
     await changeUser(env, user, (data) => void data.epoch++);
     const fresh = { name: user.name, code: await saveCode(env, user) };
     return json({ ...(await describe(env, request.url)), fresh });
+  } else if (route === "accounts/badge/give") {
+    const problem = await giveBadge(env, user.id, body.badge, body.on === true);
+    if (problem) return json({ error: problem[0] }, problem[1]);
   } else if (route === "accounts/unlinks") {
     await changeUser(env, user, (data) => void delete data.links);
   } else if (route === "accounts/show") {

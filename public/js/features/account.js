@@ -1311,6 +1311,30 @@
       });
   }
 
+  // given out by the admin; the message shows on hover, focus or tap
+  function badges(list) {
+    var row = el("div", "usr-badges");
+    list.forEach(function (badge) {
+      var node = el(badge.note ? "button" : "span", "usr-badge", badge.text);
+      node.style.setProperty("--badge", badge.color);
+      if (badge.note) {
+        node.type = "button";
+        node.addEventListener("click", function () {
+          node.focus(); // Safari doesn't focus a clicked button
+        });
+      }
+      row.appendChild(node);
+      if (badge.note) {
+        var note = el("span", "usr-note", badge.note);
+        note.setAttribute("role", "tooltip");
+        note.id = "usrNote" + row.childNodes.length;
+        node.setAttribute("aria-describedby", note.id);
+        row.appendChild(note);
+      }
+    });
+    return row;
+  }
+
   /* ---- Drawing the page ---- */
 
   // Everything a profile page is made from. "self" is your own account, {} when signed out.
@@ -1820,6 +1844,7 @@
       );
     }
     if (!draft) title.appendChild(meta);
+    if (user.badges.length && look(user) !== "fan") title.appendChild(badges(user.badges));
     if (user.links.length && !draft) title.appendChild(links(user));
     return title;
   }
@@ -1956,6 +1981,7 @@
       var side = el("div", "usr-side");
       var frame = el("div", "usr-card");
       frame.appendChild(face);
+      if (user.badges.length) frame.appendChild(badges(user.badges));
       side.appendChild(frame);
       body.appendChild(side);
     } else head.appendChild(face);

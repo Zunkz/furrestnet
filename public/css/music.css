@@ -5311,6 +5311,60 @@ button.mx-takedown {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
+.usr-badges {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.usr-badge {
+  max-width: 100%;
+  padding: 6px 12px 4px;
+  border: 2px solid var(--badge);
+  border-left-width: 6px;
+  background: rgba(var(--tc-night), 0.75);
+  color: #fff;
+  font:
+    400 16px/1.1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+button.usr-badge {
+  cursor: pointer;
+}
+button.usr-badge:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.usr-note {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(360px, 100%);
+  padding: 10px 14px;
+  border: 3px solid rgb(var(--tc-edge));
+  background: rgb(var(--tc-panel));
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.usr-badge:is(:hover, :focus) + .usr-note {
+  visibility: visible;
+  opacity: 1;
+}
+/* only one at a time: the one under the pointer */
+.usr-badges:has(.usr-badge:hover) .usr-badge:focus:not(:hover) + .usr-note {
+  visibility: hidden;
+}
 .usr-page .qbtn {
   min-height: 46px;
   padding: 0 18px;
@@ -5835,6 +5889,13 @@ input.usr-pron:focus {
   border: 3px solid rgba(var(--tc-edge), 0.6);
   transform: none;
 }
+.usr-card .usr-badges {
+  margin-top: 14px;
+}
+.usr-card .usr-badge {
+  flex: 1 1 auto;
+  text-align: center;
+}
 .usr-fan .usr-head {
   align-items: flex-start;
   min-height: 0;
@@ -5980,8 +6041,11 @@ input.usr-pron:focus {
   left: 100%;
   margin-top: -24px;
 }
-.usr-poster :is(.usr-meta, .usr-links, .usr-kinds, .usr-tools) {
+.usr-poster :is(.usr-meta, .usr-links, .usr-kinds, .usr-badges, .usr-tools) {
   justify-content: center;
+}
+.usr-poster .usr-badges {
+  margin-top: 14px;
 }
 .usr-poster .usr-meta {
   margin-top: 14px;
@@ -6504,6 +6568,17 @@ input.usr-pron:focus {
   .usr-card {
     width: 148px;
     padding: 10px;
+  }
+  .usr-card:has(.usr-badges) {
+    display: grid;
+    grid-template-columns: 124px 1fr;
+    gap: 14px;
+    width: auto;
+  }
+  .usr-card .usr-badges {
+    align-self: start;
+    align-content: start;
+    margin: 0;
   }
   .usr-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
