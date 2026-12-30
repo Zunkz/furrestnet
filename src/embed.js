@@ -22,7 +22,7 @@ const DEFAULT_IMAGE = "/assets/icons/embed.png"; // 1200 x 630
 
 // These get the site's accent colour as theme-color, which is the coloured stripe on the card.
 const PREVIEW_BOT =
-  /discordbot|twitterbot|slackbot|telegrambot|whatsapp|facebookexternalhit|facebot|linkedinbot|mastodon|bluesky|cardyb|embedly|skypeuripreview|pinterest|redditbot|iframely|vkshare/i;
+  /discordbot|fluxerbot|twitterbot|slackbot|telegrambot|whatsapp|facebookexternalhit|facebot|linkedinbot|mastodon|bluesky|cardyb|embedly|skypeuripreview|pinterest|redditbot|iframely|vkshare/i;
 
 const esc = (s) =>
   String(s)
@@ -114,6 +114,8 @@ export async function addEmbed(res, request, env, event) {
     const url = new URL(request.url);
     const origin = url.origin;
     const agent = request.headers.get("user-agent") || "";
+    // browsers say they are opening a page, apps that make a preview don't
+    const forApp = PREVIEW_BOT.test(agent) || !request.headers.get("sec-fetch-mode");
 
     // "Privacy | The Furrest": the site is the last part
     const siteName = squash(unesc((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || ""))
@@ -188,7 +190,7 @@ export async function addEmbed(res, request, env, event) {
     const shared =
       postLink &&
       env.ASSET_STORE &&
-      (await postPreview(env, postLink[1], request, PREVIEW_BOT.test(agent)).catch(() => null));
+      (await postPreview(env, postLink[1], request, forApp).catch(() => null));
     if (shared && shared.post) {
       const { post } = shared;
       title = search.name = shared.title;

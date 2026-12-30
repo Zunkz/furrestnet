@@ -2,6 +2,7 @@
 // of the Artist Index. songAt() goes by the address alone, so nothing is loaded for it.
 import { songLink } from "./profiles.js";
 import { songTitle } from "./songtitle.js";
+import { videoAt, watchPage } from "./link-videos.js";
 
 const SPOTIFY =
   /^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(track|album|playlist)\/([0-9A-Za-z]{22})(?:[/?#]|$)/;
@@ -41,8 +42,14 @@ async function spotifyTitle({ id, t }) {
   return { title: String(data.title || ""), text: "" };
 }
 
-/* The name of the song and who made it, for a link that is one. "page" is what readLink() found */
+/* The name of the song or video and who made it, for a link to one. "page": what readLink() found */
 export async function nameSong(address, page) {
+  const video = videoAt(address);
+  if (video) {
+    const found = await songTitle(video.id ? watchPage(video.id) : address);
+    const name = found.n || (page ? page.title.replace(/ - YouTube$/, "") : "");
+    return name && !/^YouTube$/.test(name) ? { name, by: found.by.replace(/ - Topic$/, "") } : null;
+  }
   const song = songAt(address);
   if (!song) return null;
   let name = "";
@@ -68,6 +75,8 @@ export async function nameSong(address, page) {
 
 /* A post's link the way the page gets it */
 export function withSong(link, rows) {
+  const video = link && videoAt(link.url);
+  if (video) return { url: link.url, video: { ...video, name: link.title, by: link.by || "" } };
   const at = link && songAt(link.url);
   if (!at) return link;
   const row = link.by && rows && rows.get(link.by.toLowerCase());

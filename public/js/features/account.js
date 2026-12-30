@@ -2529,6 +2529,7 @@
     icon: icon,
     offered: !!offered,
     picture: picture,
+    quiet: quiet,
     show: show,
     songBox: songBox,
     songList: songList,

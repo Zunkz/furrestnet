@@ -1,0 +1,75 @@
+/* A YouTube video in a post. Script: js/features/videos.js */
+
+.fv-box {
+  margin-top: 8px;
+  border: 3px solid rgba(var(--tc-edge), 0.6);
+  background: rgba(var(--tc-night), 0.45);
+}
+.fv-tall {
+  width: min(100%, 300px);
+}
+.fv-screen {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 16/9;
+  padding: 0;
+  border: 0;
+  background: rgb(var(--tc-night));
+  cursor: pointer;
+  overflow: hidden;
+}
+.fv-tall .fv-screen {
+  aspect-ratio: 9/16;
+}
+.fv-screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fv-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 56px;
+  border: 3px solid rgb(var(--tc-hi));
+  background: rgba(var(--tc-night), 0.85);
+  color: #fff;
+  transform: translate(-50%, -50%) skew(-4deg, 1deg);
+  transition: background 0.2s;
+}
+.fv-play .usr-i,
+.fv-play svg {
+  display: block;
+  width: 26px;
+  height: 26px;
+}
+.fv-screen:is(:hover, :focus-visible) .fv-play {
+  background: rgb(var(--tc-edge));
+}
+.fv-screen:focus-visible {
+  outline: 3px solid rgb(var(--tc-hi));
+  outline-offset: -3px;
+}
+.fv-words {
+  display: grid;
+  gap: 3px;
+  padding: 11px 14px 12px;
+  color: rgb(var(--tc-soft));
+  font-size: 15px;
+  line-height: 1.35;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.fv-words strong {
+  color: #fff;
+  font-size: 16px;
+}
+.fv-words:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+}

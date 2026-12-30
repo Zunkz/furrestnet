@@ -17,6 +17,7 @@
   var P = window.__feedPoll;
   var G = window.__gifs;
   var S = window.__sounds;
+  var V = window.__videos;
   var me = null; // { name, display, icon } once the server said so
 
   // the number of the post that is open
@@ -130,6 +131,8 @@
   }
 
   function linkCard(link) {
+    if (link.video) return V.box(link);
+    if (link.song) return A.songBox(link.song);
     var card = el("a", "fd-link");
     card.href = link.url;
     card.target = "_blank";
@@ -692,7 +695,7 @@
     }
     // the player says it already, so its address is left out
     var words = post.text;
-    if (post.link && post.link.song) {
+    if (post.link && (post.link.song || post.link.video)) {
       var address = firstLink(words);
       try {
         if (new URL(address).href === post.link.url) words = words.replace(address, "").trim();
@@ -709,8 +712,7 @@
     if (post.song) main.appendChild(A.songBox(post.song));
     else if (post.artist) main.appendChild(A.artistCard(post.artist));
     if (post.event) main.appendChild(eventCard(post.event));
-    if (post.link)
-      main.appendChild(post.link.song ? A.songBox(post.link.song) : linkCard(post.link));
+    if (post.link) main.appendChild(linkCard(post.link));
     if (post.quote) main.appendChild(quoteCard(post.quote));
 
     var stats = el("p", "fd-stats");
@@ -968,7 +970,7 @@
           function (got) {
             if (!got.link || added || firstLink(text.value) !== now) return;
             link = now;
-            show(got.link.song ? A.songBox(got.link.song) : linkCard(got.link), function () {
+            show(linkCard(got.link), function () {
               refused[now] = true;
               link = "";
               extra.innerHTML = "";

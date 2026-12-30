@@ -72,6 +72,7 @@ import { forgetVotes, pollKeys, pollOf, readPoll, startPoll, vote } from "./poll
 import { loadProfiles, songKey } from "./profiles.js";
 import { imageSize, isLight, sanitizeImage } from "./sanitize.js";
 import { addToSearch, dropFromSearch, search } from "./search.js";
+import { serveThumb } from "./link-videos.js";
 import { readSound, saveSound, serveSound, soundKey, soundOf } from "./sounds.js";
 
 const FEED = "accounts/feed/"; // under ACCOUNTS, which isn't ready yet when this file loads
@@ -1132,6 +1133,7 @@ export async function onFeed(request, env, isAdmin) {
     return servePic(env, url.searchParams.get("id"));
   if (request.method === "GET" && action === "sound" && (!(await isOff(env)) || (await isAdmin())))
     return serveSound(request, env, url.searchParams.get("id"));
+  if (request.method === "GET" && action === "thumb") return serveThumb(url.searchParams.get("v"));
   const [me, admin, off] = await Promise.all([
     accountOf(request, env, isAdmin),
     isAdmin(),

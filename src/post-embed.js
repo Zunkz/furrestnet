@@ -5,6 +5,7 @@
 //                 docs.discord.com/developers/link-previews/component-embeds
 // A layout Discord doesn't like is ignored there, and the usual tags are used.
 
+import { thumbOf } from "./link-videos.js";
 import { artistPathOf } from "./slug.js";
 
 const MOST_BYTES = 3000; // Discord's limit for the whole layout
@@ -23,10 +24,10 @@ const cut = (text, most) => {
 const songOf = (post) => post.song || (post.link && post.link.song);
 const many = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
-// the song is shown below, so its address is left out, like on the page
+// the song or video is shown below, so its address is left out, like on the page
 function textOf(post) {
   const text = post.text || "";
-  if (!post.link || !post.link.song) return text;
+  if (!post.link || !(post.link.song || post.link.video)) return text;
   return text
     .replace(/https?:\/\/[^\s<>"]+/i, (address) => {
       try {
@@ -41,9 +42,9 @@ function textOf(post) {
 /* ---- For every app ---- */
 
 export function wordsOf(post, event) {
-  const song = songOf(post);
+  const song = songOf(post) || (post.link && post.link.video);
   const more = [
-    song && [song.name, song.artist].filter(Boolean).join(" \u00b7 "),
+    song && [song.name, song.artist || song.by].filter(Boolean).join(" \u00b7 "),
     !song && post.artist && post.artist.name,
     event && event.title,
     post.sound && post.sound.name,
@@ -60,7 +61,7 @@ export function picturesOf(post, origin, agent, banner) {
   if (post.gif) {
     const { url, still, share, w, h, alt } = post.gif;
     // the rest show one picture, and the small still loads faster
-    const src = /discordbot/i.test(agent)
+    const src = /discordbot|fluxerbot/i.test(agent)
       ? share || url
       : (/telegrambot|slackbot/i.test(agent) && share) || still;
     return [{ src, w, h, alt: alt || "GIF" }];
@@ -68,6 +69,8 @@ export function picturesOf(post, origin, agent, banner) {
   if (post.pics && post.pics.length)
     return post.pics.slice(0, 4).map(({ src, w, h }) => ({ src: origin + src, w, h }));
   if (banner) return [{ src: banner }];
+  if (post.link && post.link.video && post.link.video.id)
+    return [{ src: origin + thumbOf(post.link.video.id) }];
   const quoted = post.quote && post.quote.pic;
   return quoted ? [{ src: new URL(quoted, origin).href }] : [];
 }
@@ -178,6 +181,11 @@ function build(post, { origin, link, event, pics, color }, { links, quote }) {
     const where = [when, event.place && plain(event.place)].filter(Boolean).join(" \u00b7 ");
     inside.push(say("\ud83d\udcc5 **" + name + "**" + (where && "\n" + where)));
   }
+  const video = post.link && post.link.video;
+  if (video) {
+    const name = "\u25b6 **" + linkTo(video.name, post.link.url) + "**";
+    inside.push(say(video.by ? name + "\n" + plain(video.by) : name));
+  }
   if (post.link && !post.link.song && post.link.title)
     inside.push(
       say("**" + linkTo(post.link.title, post.link.url) + "**\n-# " + plain(post.link.site))
@@ -192,7 +200,7 @@ function build(post, { origin, link, event, pics, color }, { links, quote }) {
     })),
   };
   // the picture of a quoted post goes under it
-  const theirs = !post.gif && !(post.pics && post.pics.length) && !event;
+  const theirs = !post.gif && !(post.pics && post.pics.length) && !event && !video;
   if (gallery && !theirs) inside.push(gallery);
   const quoted = post.quote && quoteLines(post.quote, origin, quote);
   if (quoted) inside.push(say(quoted));
