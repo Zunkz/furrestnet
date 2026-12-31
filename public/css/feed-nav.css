@@ -316,6 +316,9 @@ body .fn .soc a:is(:hover, :focus-visible) img {
     min-height: 58px;
     margin: 0;
   }
+  .on-profile .fn-new.fn-new {
+    display: none;
+  }
   .fn-new .fn-i {
     width: 27px;
     height: 27px;

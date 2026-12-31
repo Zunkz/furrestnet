@@ -130,7 +130,6 @@
         function () {}
       );
 
-    if (there) return;
     write = A.button("New post", true, function () {
       window.__feed.compose();
     });
