@@ -321,6 +321,67 @@ body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
     width: 27px;
     height: 27px;
   }
+  /* the way to answer the open post: above the bar, in place of the button and the box */
+  .fd-ask:not([hidden]) {
+    position: fixed;
+    z-index: 29;
+    right: 0;
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+    left: 0;
+    display: block;
+    padding: 9px 12px;
+    border: 0;
+    border-top: 2px solid rgba(var(--tc-edge), 0.6);
+    background: rgb(var(--tc-night));
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  /* it stays when the bar goes, at the end of the screen */
+  html.bar-down .fd-ask {
+    transform: translateY(58px);
+  }
+  .fd-askin {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 48px;
+    padding: 0 12px 0 9px;
+    color: rgb(var(--tc-mute));
+    font-size: 17px;
+  }
+  .fd-askin::before,
+  .fd-askin::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: rgba(var(--tc-edge), 0.8);
+    clip-path: polygon(0 4%, 100% 0, 99.4% 100%, 0.6% 95%);
+  }
+  .fd-askin::after {
+    inset: 3px;
+    z-index: -1;
+    background: rgb(var(--tc-panel));
+  }
+  .fd-ask:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+  }
+  .fd-askin .fd-pic {
+    flex: none;
+    width: 32px;
+    height: 32px;
+  }
+  .fd-big + .fd-reply {
+    display: none;
+  }
+  #feed.fd-one .fn-new.fn-new {
+    display: none;
+  }
   /* the last post stays clear of the bar and the button */
   #feed > .fd-wrap.fd-col {
     width: 100%;

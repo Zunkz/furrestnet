@@ -302,11 +302,16 @@
         me = whoFrom(now);
         compose(opts);
       });
-    var box = A.dialog(opts.quote ? "Quote post" : "New post");
+    var box = A.dialog(opts.to ? "Reply" : opts.quote ? "Quote post" : "New post");
     box.classList.add("fd-compose");
     var form = writer(
-      null,
+      opts.to || null,
       function (post) {
+        if (opts.to) {
+          if (post && talk && talk.about(opts.to)) talk.add(post);
+          if (box.isConnected) A.close();
+          return;
+        }
         // closed while it was sent
         if (!box.isConnected) {
           if (post && feed) feed.add(post);
@@ -336,8 +341,32 @@
       }
     );
     form.classList.add("fd-open");
+    // whom it answers, where it isn't the open post
+    if (opts.to && talk && !talk.is(opts.to))
+      box.appendChild(el("p", "fd-to", "Replying to " + opts.to.by.display));
     box.appendChild(form);
     form.querySelector("textarea").focus();
+  }
+
+  function phone() {
+    return !!window.matchMedia && matchMedia(window.FURREST_MOBILE_MQ).matches;
+  }
+
+  // on phones: always at the bottom of an open post, and opens the window to write in
+  var ask = el("button", "fd-ask");
+  ask.type = "button";
+  ask.hidden = true;
+  root.appendChild(ask);
+  function askFor(post) {
+    ask.hidden = !post || !me;
+    if (ask.hidden) return;
+    ask.innerHTML = "";
+    var line = ask.appendChild(el("span", "fd-askin"));
+    line.appendChild(A.picture("fd-pic", me.icon, A.cover(me.name)));
+    line.appendChild(el("span", "", "Write your reply"));
+    ask.onclick = function () {
+      compose({ to: post });
+    };
   }
 
   // written when the login had run out; it comes back after logging in
@@ -1150,6 +1179,7 @@
       row.appendChild(
         act("reply", post.replies, "Reply", function () {
           if (stranger()) return;
+          if (phone() && (opts.big || opts.talk)) return compose({ to: post });
           if (opts.big) return single.querySelector(".fd-new textarea").focus();
           if (opts.talk) return opts.talk.write(post);
           answer = true;
@@ -1326,6 +1356,15 @@
     text.placeholder = to ? "Write your reply" : "What are you listening to?";
     text.setAttribute("aria-label", to ? "Reply" : "Post");
     send.type = "submit";
+
+    // an answer is written with the whole box on the screen, clear of the menu there on phones
+    function inView() {
+      var at = box.getBoundingClientRect();
+      var nav = root.querySelector(".fn").getBoundingClientRect();
+      var end = nav.width > window.innerWidth - 40 ? nav.height : 0;
+      var by = Math.min(at.bottom + end + 16 - window.innerHeight, at.top - 16);
+      if (by > 0) window.scrollBy({ top: by, behavior: window.__lowfx() ? "instant" : "smooth" });
+    }
 
     function room() {
       var rest = LETTERS - lettersOf(text.value.trim());
@@ -1604,6 +1643,12 @@
       });
     }
 
+    // above the text when there is no room below it
+    function side() {
+      var end = tags.parentNode.getBoundingClientRect().bottom + tags.offsetHeight;
+      tags.classList.toggle("fd-up", end > window.innerHeight - 6);
+    }
+
     function listTags(people) {
       tags.innerHTML = "";
       tags.setAttribute("aria-label", "People and artists");
@@ -1638,7 +1683,9 @@
         tags.appendChild(row);
       });
       tags.hidden = !tags.children.length;
-      if (!tags.hidden) mark(0);
+      if (tags.hidden) return;
+      side();
+      mark(0);
     }
 
     function putTag(name) {
@@ -1687,7 +1734,9 @@
         tags.setAttribute("aria-label", "Emoji");
         tags.hidden = !tags.children.length;
         tags.scrollTop = 0;
-        if (!tags.hidden) mark(0);
+        if (tags.hidden) return;
+        side();
+        mark(0);
       });
     }
 
@@ -1757,7 +1806,12 @@
     // one line until someone wants to write
     box.addEventListener("focusin", function () {
       box.classList.add("fd-open");
+      if (to && !start) inView();
     });
+    if (to && !start && window.ResizeObserver)
+      new ResizeObserver(function () {
+        if (box.contains(document.activeElement)) inView();
+      }).observe(box);
     box.addEventListener("submit", function (e) {
       e.preventDefault();
       if (!send.disabled) post();
@@ -1810,7 +1864,8 @@
           },
           function (err) {
             if (err.status === 401) {
-              if (start) lost = { text: text.value, quote: quote, artists: artists, gif: gif };
+              if (start)
+                lost = { to: to, text: text.value, quote: quote, artists: artists, gif: gif };
               A.show();
             }
             say(main, err.message);
@@ -2300,6 +2355,12 @@
       node: node,
       bar: bar,
       add: add,
+      is: function (post) {
+        return post.id === open.id;
+      },
+      about: function (post) {
+        return post.id === open.id || has(post.id);
+      },
       put: function (list) {
         list.forEach(function (post) {
           if (!has(post.id)) posts.push(post);
@@ -2320,9 +2381,6 @@
         draw();
         if (writing) {
           text.focus({ preventScroll: true });
-          // clear of the bar at the bottom on phones
-          if (box.getBoundingClientRect().bottom > window.innerHeight - 90)
-            box.scrollIntoView({ block: "center" });
         }
         fit();
       },
@@ -2406,7 +2464,11 @@
         );
       under.appendChild(talk.node);
       if (window.__pageTitle) window.__pageTitle(post.by.display);
-      if (focus && me) under.querySelector(".fd-new textarea").focus();
+      askFor(post);
+      if (focus && me) {
+        if (phone()) compose({ to: post });
+        else under.querySelector(".fd-new textarea").focus();
+      }
     }
 
     // what the page knows already is there at once, the rest follows
@@ -2678,6 +2740,7 @@
     found.hidden = other !== "search";
     home.hidden = !!(num || act || other);
     root.classList.toggle("fd-one", !!num);
+    if (!num || last !== num) askFor(null);
     if (num) {
       if (last === num) return;
       if (!last) spot = feed ? window.pageYOffset : 0;

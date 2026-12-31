@@ -628,6 +628,10 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   background: rgb(var(--tc-night));
   box-shadow: 0 16px 34px -8px rgba(0, 0, 0, 0.7);
 }
+.fd-tag.fd-up {
+  top: auto;
+  bottom: 100%;
+}
 .fd-who {
   display: flex;
   align-items: center;
@@ -1015,6 +1019,13 @@ a.fd-quote:is(:hover, :focus-visible) {
 }
 .fd-around {
   position: relative;
+}
+/* phones only (feed-nav.css) */
+.fd-ask {
+  display: none;
+}
+.fd-compose .fd-to {
+  margin: 4px 0 0;
 }
 .fd-menu {
   position: absolute;
