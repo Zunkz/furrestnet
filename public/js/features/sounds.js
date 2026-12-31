@@ -155,5 +155,5 @@
     return node;
   }
 
-  window.__sounds = { box: box, max: 2 * 1024 * 1024 };
+  window.__sounds = { box: box };
 })();

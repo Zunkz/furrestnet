@@ -8,12 +8,12 @@
 import { GUARD } from "./guard.js";
 import { INVITES, SESSIONS, sweepSessions } from "./accounts.js";
 import { logChange } from "./history.js";
+import { MB, TYPES } from "./limits.js";
 import { namelessPoll, VOTED } from "./polls.js";
 import { sanitizeImage } from "./sanitize.js";
 import { soundType } from "./sounds.js";
-import { VIDEO_MAX, videoType } from "./videos.js";
+import { videoType } from "./videos.js";
 
-const MB = 1024 * 1024;
 const MAX_KEY = 200;
 const MAX_FILES = 60000; // a plain ZIP holds 65535
 const JSON_MAX = 20 * MB;
@@ -61,12 +61,16 @@ const FILES = [
   {
     is: /^accounts\/feed\/pics\/[0-9a-z]{24}$/,
     kinds: PICTURE,
-    max: 3 * MB,
+    max: (TYPES.pics.most + 1) * MB,
     clean: true,
     animated: true,
   },
-  { is: /^accounts\/feed\/sounds\/[0-9a-z]{24}$/, sound: true, max: 2 * MB },
-  { is: /^accounts\/feed\/videos\/[0-9a-z]{24}\.(mp4|webm)$/, video: true, max: VIDEO_MAX },
+  { is: /^accounts\/feed\/sounds\/[0-9a-z]{24}$/, sound: true, max: TYPES.audio.most * MB },
+  {
+    is: /^accounts\/feed\/videos\/[0-9a-z]{24}\.(mp4|webm)$/,
+    video: true,
+    max: TYPES.video.most * MB,
+  },
   { is: /^banners\/[0-9a-f]{20}\.jpg$/, kinds: ["jpg"], max: 2 * MB },
   { is: /^event-(banner|icon)s\/[0-9a-f-]{36}$/, kinds: PICTURE, max: 2 * MB, clean: true },
   {

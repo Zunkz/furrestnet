@@ -20,6 +20,7 @@
   var G = window.__gifs;
   var S = window.__sounds;
   var V = window.__videos;
+  var T = window.__mediaTags;
   var me = null; // { name, display, icon } once the server said so
 
   // the number of the post that is open
@@ -289,8 +290,7 @@
       name: now.name,
       display: now.display || now.name,
       icon: now.icon,
-      gifs: now.gifs,
-      videos: now.videos,
+      may: now.may, // what can be posted, see limitsFor() in src/limits.js
     };
   }
 
@@ -576,7 +576,6 @@
   /* ---- Pictures ---- */
 
   var PICS = 10; // in one post
-  var PIC_MAX = 2 * 1024 * 1024;
   var PIC_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
   function picGrid(pics) {
@@ -843,17 +842,19 @@
   }
 
   // The pictures of a post that is being written: { node, files(), add(files), clear() }.
-  // "changed" runs with an error to show, or "".
-  function picPicker(changed) {
+  // "changed" runs with an error to show, or ""; "misfit" gives what is wrong with a file, or "".
+  function picPicker(changed, misfit) {
     var box = el("div", "fd-picked");
     var list = [];
 
     function add(files) {
       var wrong = "";
       [].forEach.call(files, function (file) {
-        if (PIC_TYPES.indexOf(file.type) < 0) wrong = "Use a PNG, JPG, WebP, GIF or audio file.";
-        else if (file.size > PIC_MAX) wrong = "Pictures can be 2 MB at most.";
-        else if (list.length >= PICS) wrong = PICS + " pictures at most.";
+        var problem = "";
+        if (PIC_TYPES.indexOf(file.type) < 0) problem = usable();
+        else if (me.may.pics && list.length >= PICS) problem = PICS + " pictures at most.";
+        else problem = misfit(file, "pics");
+        if (problem) wrong = problem;
         else show(file);
       });
       changed(wrong);
@@ -896,16 +897,32 @@
     };
   }
 
+  // "Use a PNG, JPG, WebP, GIF or audio file."
+  function usable() {
+    var may = me.may;
+    var kinds = (may.pics ? ["PNG", "JPG", "WebP", "GIF"] : [])
+      .concat(may.audio ? "audio" : [])
+      .concat(may.video ? "video" : []);
+    var last = kinds.pop();
+    if (!last) return "You can't post files.";
+    var first = kinds[0] || last;
+    var words = kinds.length ? kinds.join(", ") + " or " + last : last;
+    return "Use " + (first === "audio" ? "an " : "a ") + words + " file.";
+  }
+
   // picking, pasting and dropping pictures into a writer
   function isAudio(file) {
     return /^audio\//.test(file.type) || /\.(mp3|m4a|aac|ogg|opus|wav|flac)$/i.test(file.name);
   }
 
-  function takesPics(box, text, picker, videos) {
+  function takesPics(box, text, picker) {
     var input = el("input");
     input.type = "file";
-    input.accept = PIC_TYPES.join(",") + ",audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac";
-    if (videos) input.accept += ",video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm";
+    input.accept = []
+      .concat(me.may.pics ? PIC_TYPES : [])
+      .concat(me.may.audio ? "audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" : [])
+      .concat(me.may.video ? "video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm" : [])
+      .join(",");
     input.multiple = true;
     input.hidden = true;
     input.addEventListener("change", function () {
@@ -1157,6 +1174,7 @@
       drawMedia();
       main.appendChild(media);
     }
+    if (post.people) main.appendChild(T.line(post.people));
     if (post.sound) main.appendChild(S.box(post.sound));
     if (post.poll) {
       var poll = P.box(post, { stranger: stranger, tell: tell });
@@ -1326,14 +1344,14 @@
     var pics = picPicker(function (wrong) {
       say(main, wrong);
       room();
-    });
+    }, misfit);
     var film = null; // the video, see V.ready
     var filming = null; // the file that is being looked at
     var filmSpot = el("div", "fd-extra");
     var picker = {
       add: function (files) {
         var rest = [].filter.call(files, function (one) {
-          if (me.videos && !/^audio/.test(one.type) && V.is(one)) putFilm(one);
+          if (me.may.video && !/^audio/.test(one.type) && V.is(one)) putFilm(one);
           else if (isAudio(one)) putFile(one);
           else return true;
         });
@@ -1341,10 +1359,10 @@
         pics.add(rest);
       },
     };
-    var pickPics = takesPics(box, text, picker, me.videos);
+    var pickPics = takesPics(box, text, picker);
     var gif = null;
     var gifSpot = el("div", "fd-extra");
-    var gifPanel = me.gifs && G.panel(putGif, say);
+    var gifPanel = me.may.gifs && G.panel(putGif, say);
     var video = false; // the preview below is one
     var warned = el("div", "fd-warn");
     var warnBtn = A.button("Content warning", false, function () {
@@ -1352,12 +1370,27 @@
       if (!warnText.hidden) warnText.focus();
     });
     var warnText = el("input");
+    var inIt = T.picker(); // who is in the pictures or video
 
     function warnOn(on) {
       warnText.hidden = !on;
       warnBtn.setAttribute("aria-pressed", String(on));
       warnBtn.classList.toggle("fd-on", on);
       if (!on) warnText.value = "";
+    }
+    // what is wrong with a picture or an audio file, or ""
+    function misfit(one, type) {
+      var limit = me.may[type];
+      var name = type === "pics" ? "Pictures" : "Audio";
+      if (!limit) return "You can't post " + name.toLowerCase() + ".";
+      if (one.size > limit.max) return name + " can be " + V.size(limit.max) + " at most.";
+      var whole = pics.files().concat(type === "pics" && file ? file : [], one);
+      var bytes = whole.reduce(function (sum, each) {
+        return sum + each.size;
+      }, 0);
+      return bytes > me.may.all
+        ? "All files together can be " + V.size(me.may.all) + " at most."
+        : "";
     }
     function covers() {
       return !!(pics.files().length || gif || film || (link && video));
@@ -1371,6 +1404,7 @@
     warnText.addEventListener("keydown", function (e) {
       if (e.key === "Enter") e.preventDefault();
     });
+    warned.appendChild(inIt.btn);
     warned.appendChild(warnBtn);
     warned.appendChild(warnText);
     warned.hidden = true;
@@ -1411,6 +1445,7 @@
           !!(text.value.trim() || added || gif || file || film || filming || pics.files()[0])
         );
       warned.hidden = !covers();
+      inIt.room(!!(pics.files().length || film), !!filming);
       text.style.height = "auto";
       text.style.height = text.scrollHeight + 4 + "px";
     }
@@ -1565,7 +1600,7 @@
       room();
       if (!one) return;
       filmSpot.appendChild(el("div", "fd-pending shine"));
-      V.ready(one).then(
+      V.ready(one, me.may.video).then(
         function (got) {
           if (filming !== one || !box.isConnected) return URL.revokeObjectURL(got.url);
           filming = null;
@@ -1590,7 +1625,8 @@
 
     // null takes it away
     function putFile(one) {
-      if (one && one.size > S.max) return say(main, "Audio can be 2 MB at most.");
+      var wrong = one && misfit(one, "audio");
+      if (wrong) return say(main, wrong);
       say(main, "");
       file = one;
       fileSpot.innerHTML = "";
@@ -1930,6 +1966,7 @@
       if (gif) body.gif = gif;
       if (to) body.to = to.id;
       if (covers() && !warnText.hidden) body.warn = warnText.value.trim() || true;
+      if (inIt.names().length) body.people = inIt.names();
       var named = AT.used(text.value, artists);
       if (named.length) body.artists = named;
       filmed()
@@ -1984,7 +2021,8 @@
       btn.title = item[0];
       bar.appendChild(btn);
     });
-    if (gifPanel) bar.insertBefore(gifPanel.btn, bar.children[1]);
+    if (!me.may.pics && !me.may.audio && !me.may.video) bar.firstChild.remove(); // Media
+    if (gifPanel) bar.insertBefore(gifPanel.btn, bar.querySelector("[title=Artist]"));
     bar.appendChild(left);
     bar.appendChild(send);
     var field = el("div", "fd-field");
@@ -2793,6 +2831,7 @@
     },
     none: none,
     people: people,
+    personRow: personRow,
     postCard: postCard,
     refresh: function () {
       refresh();

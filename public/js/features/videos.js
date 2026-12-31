@@ -56,7 +56,6 @@
   /* ---- Uploaded ones ---- */
 
   var LOUD = 0.15; // at first
-  var MAX = 95 * 1024 * 1024;
   var TALL = 560; // pixels
   var playing = null;
 
@@ -240,9 +239,14 @@
     return /^video\//.test(file.type) || /\.(mp4|m4v|mov|webm)$/i.test(file.name);
   }
 
-  // a picked file, ready to be sent: { file, type, url, w, h, s, poster }
-  function ready(file) {
-    if (file.size > MAX) return wrong("Videos can be 95 MB at most.");
+  function size(bytes) {
+    return Math.floor((bytes / 1048576) * 10) / 10 + " MB";
+  }
+
+  // a picked file, ready to be sent: { file, type, url, w, h, s, poster }.
+  // "limit": { max, seconds }, bytes and 0 for any length
+  function ready(file, limit) {
+    if (file.size > limit.max) return wrong("Videos can be " + size(limit.max) + " at most.");
     return part(file, 0, 12)
       .then(function (head) {
         if (head[0] === 0x1a && head[1] === 0x45) return { file: file, type: "webm" };
@@ -256,8 +260,10 @@
       .then(function (video) {
         video.url = URL.createObjectURL(video.file);
         return measure(video.url).then(
-          function (size) {
-            return Object.assign(video, size);
+          function (found) {
+            if (!limit.seconds || found.s <= limit.seconds) return Object.assign(video, found);
+            URL.revokeObjectURL(video.url);
+            return wrong("Videos can be " + time(limit.seconds) + " long at most.");
           },
           function (err) {
             URL.revokeObjectURL(video.url);
@@ -294,5 +300,5 @@
     });
   }
 
-  window.__videos = { box: box, own: own, is: isVideo, ready: ready, send: send };
+  window.__videos = { box: box, own: own, is: isVideo, ready: ready, send: send, size: size };
 })();

@@ -34,7 +34,8 @@
 // In R2, all under accounts/:
 //   settings.json         { open }
 //   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }],
-//                           sections, color, links, pin, code, renamed, was, pronouns, bio, verified }
+//                           sections, color, links, pin, code, renamed, was, pronouns, bio, verified,
+//                           media: see limits.js }
 //   pics/<id>-<kind>      their pictures, as jpeg
 //   pics/<id>-<kind>-gif  the same one moving, for their profile ("moves" says if there is one)
 //   pics/<id>-<kind>-<v>  a new one the admin has not looked at yet ("waiting" holds its v)
@@ -50,8 +51,9 @@
 //   sessions/<hash>.json  { user, epoch, until } or { signup, until }
 import { blockChecker } from "./blocklist.js";
 import { sameSite } from "./forms.js";
-import { gifsOn } from "./gifs.js";
 import { clear, take, waitText } from "./guard.js";
+import { logChange, whoFrom } from "./history.js";
+import { changeMedia, describeMedia, limitsFor, readChange, TYPES } from "./limits.js";
 import { liveRows } from "./artists.js";
 import { oddIn, tidyBio, tidyName } from "./names.js";
 import { imageSize, isLight, sanitizeImage } from "./sanitize.js";
@@ -1300,8 +1302,7 @@ export async function onAccount(request, env, isAdmin) {
       name: user.name,
       display: shownName(user),
       icon: picUrl({ name: user.name, ...user.waiting }, "icon") || picUrl(user, "icon"),
-      gifs: gifsOn(env),
-      videos: staff(user) || (await isAdmin()) || undefined, // may post them
+      may: await limitsFor(env, user, await isAdmin()), // what they can post
       ask: user.adult ? undefined : true, // for the birthday
     });
   }
@@ -2037,7 +2038,9 @@ export async function adminAccounts(route, request, env) {
     return json(await describe(env, request.url));
   if (route === "accounts/user" && request.method === "GET") {
     const user = await loadUser(env, new URL(request.url).searchParams.get("id"));
-    return user ? json(details(user)) : json({ error: "That account is gone." }, 404);
+    return user
+      ? json({ ...details(user), media: await describeMedia(env, user) })
+      : json({ error: "That account is gone." }, 404);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const body = (await request.json().catch(() => null)) || {};
@@ -2145,6 +2148,13 @@ export async function adminAccounts(route, request, env) {
       if (body.on === true) data.verified = true;
       else delete data.verified;
     });
+  } else if (route === "accounts/media") {
+    const wanted = readChange(body, true);
+    if (wanted.error) return json({ error: wanted.error }, 400);
+    const news = await changeUser(env, user, (data) => changeMedia(data, wanted, true));
+    const summary = TYPES[wanted.type].name + " of @" + user.name + " changed";
+    if (news)
+      await logChange(env, { kind: "accounts", summary, details: news, from: whoFrom(request) });
   } else if (route === "accounts/unpronoun") {
     await changeUser(env, user, (data) => void delete data.pronouns);
   } else if (route === "accounts/unbio") {

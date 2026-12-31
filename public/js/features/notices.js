@@ -11,6 +11,12 @@
     '<path d="M1 21c0-5 3.6-7.6 8.5-7.6S18 16 18 21zM18.2 5.5h2.6v3h3v2.6h-3v3h-2.6v-3h-3V8.5h3z"/></g></svg>';
   var DID = { like: " liked your post", repost: " reposted your post", follow: " followed you" };
 
+  // the words after the names
+  function did(note) {
+    if (note.kind !== "in") return DID[note.kind];
+    return " tagged you in a " + (note.post.pics ? "picture" : "video");
+  }
+
   /* ---- Parts feed.js has too ---- */
 
   function feed(name) {
@@ -96,7 +102,7 @@
     var box = el("span", "nt-sign nt-" + kind);
     box.setAttribute("aria-hidden", "true");
     if (kind === "follow") box.innerHTML = PERSON;
-    else box.appendChild(A.icon(kind));
+    else box.appendChild(A.icon(kind === "in" ? "person" : kind));
     return box;
   }
 
@@ -146,7 +152,7 @@
       line.appendChild(document.createTextNode(" and "));
       line.appendChild(el("strong", "", others + (others === 1 ? " other" : " others")));
     }
-    line.appendChild(document.createTextNode(DID[note.kind]));
+    line.appendChild(document.createTextNode(did(note)));
     return line;
   }
 
@@ -230,6 +236,8 @@
 
     main.appendChild(sentence(note));
     var about = note.about;
+    if (note.kind === "in")
+      about = { name: note.post.by.name, num: note.post.num, text: note.post.text };
     if (about && (about.text || about.has))
       main.appendChild(el("p", "nt-about", about.text || about.has));
     main.appendChild(ago(note.at));
@@ -247,7 +255,8 @@
   }
 
   function line(note) {
-    if (!DID[note.kind]) return note.post ? feed("postCard")(note.post) : null;
+    if (!DID[note.kind] && note.kind !== "in")
+      return note.post ? feed("postCard")(note.post) : null;
     return note.by && note.by.length ? grouped(note) : null;
   }
 

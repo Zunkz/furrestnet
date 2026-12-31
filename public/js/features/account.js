@@ -1151,6 +1151,8 @@
     trash:
       '<path d="M4 6.5h16M9 6V3.5h6V6M6 6.5 7 20.5h10l1-14M10 10.5v6M14 10.5v6" fill="none" stroke="currentColor" stroke-width="2"/>',
     ok: '<path d="m4.5 12.5 5 5 10-11" fill="none" stroke="currentColor" stroke-width="2.8"/>',
+    person:
+      '<path d="M4 20.5c.4-4.6 3.8-6 8-6s7.6 1.4 8 6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="2.2"/>',
     pin: '<path d="M8 3.5h8M9.5 4v6.5L6 14.5h12l-3.5-4V4M12 14.5V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
     warn: '<path d="M12 4 2.8 20h18.4zM12 10v5M12 17.2v.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
     up: '<path d="m5 15 7-7 7 7" fill="none" stroke="currentColor" stroke-width="3"/>',

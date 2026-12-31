@@ -5,13 +5,14 @@
 // others can't be in one, or don't play from it (canClip).
 import { loadUser } from "./accounts.js";
 import { FRAMES, SETUP, SIZES } from "./clip-cover.js";
-import { SOUND_MAX, soundKey } from "./sounds.js";
+import { soundKey } from "./sounds.js";
 
 export const CLIP_W = 640;
 export const CLIP_H = 144; // a strip, so it looks like a player
 const TICKS = 1000; // of the whole file and the picture, a second
 const RATE = 5; // frames a second
 const KEEP = 3600; // seconds
+const MOST = 8 * 1024 * 1024; // a larger one takes too much memory: no player for it then
 const LOOK = 2; // counts up when the files change: apps keep the ones they know
 
 /* Its address for the audio of a post, "" when it can't be made */
@@ -406,7 +407,7 @@ async function fileOf(env, id, origin) {
 async function make(env, id) {
   const obj = await env.ASSET_STORE.get(soundKey(id));
   const user = obj && (await loadUser(env, (obj.customMetadata || {}).b || ""));
-  if (!user || user.banned || obj.size > SOUND_MAX) return null;
+  if (!user || user.banned || obj.size > MOST) return null;
   try {
     return clip(new Uint8Array(await obj.arrayBuffer()), obj.httpMetadata.contentType);
   } catch (_) {

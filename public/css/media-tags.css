@@ -1,0 +1,226 @@
+/* Tagging people in pictures and videos. Script: js/features/media-tags.js */
+
+.tg-btn[hidden] {
+  display: none;
+}
+.tg-btn.qbtn {
+  max-width: 100%;
+  min-width: 0;
+}
+.tg-btn .usr-i {
+  flex: none;
+}
+.tg-word {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* both buttons in one row on phones */
+@media (max-width: 640px) {
+  .fd-warn {
+    gap: 8px;
+  }
+  .fd-compose .fd-warn {
+    margin-left: -53px;
+  }
+  .fd-warn .qbtn {
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 15px;
+  }
+}
+
+/* ---- The window ---- */
+
+.tg-box {
+  width: min(520px, calc(100vw - 24px));
+  /* its top stays where it is while the list gets longer or shorter */
+  margin: min(11dvh, 96px) auto auto;
+}
+.tg-box[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tg-box > :not(.tg-list, .mx-prof-bg) {
+  flex: none;
+}
+.tg-box .mx-prof-x {
+  display: block !important;
+}
+.tg-bar {
+  display: flex;
+  gap: 10px;
+}
+.tg-bar input {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px dashed rgba(var(--tc-edge), 0.6);
+  border-radius: 0;
+  background: rgba(var(--tc-night), 0.5);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+.tg-bar input::placeholder {
+  color: rgb(var(--tc-mute));
+  opacity: 1;
+}
+.tg-bar input:focus {
+  border-style: solid;
+  outline: none;
+}
+.tg-bar .qbtn {
+  min-height: 46px;
+  padding: 0 20px;
+}
+.tg-picked {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tg-picked[hidden] {
+  display: none;
+}
+.tg-chip.qbtn {
+  max-width: min(220px, 100%);
+  min-height: 38px;
+  padding: 0 11px;
+  gap: 8px;
+  font-size: 16px;
+}
+.tg-chip.qbtn::before {
+  inset: 2px;
+}
+.tg-off {
+  flex: none;
+  font:
+    400 19px/1 "Figtree",
+    sans-serif;
+}
+.tg-list {
+  --line2: rgba(var(--tc-edge), 0.35);
+  min-height: 0;
+  max-height: 440px;
+  margin-top: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tg-list:empty {
+  display: none;
+}
+.tg-row {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 60px;
+  border: 0;
+  border-bottom: 2px solid var(--line2);
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+.tg-row:last-child {
+  border-bottom: 0;
+}
+.tg-row .fd-pic {
+  width: 42px;
+  height: 42px;
+}
+.tg-row:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.tg-row:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.tg-row:disabled:hover {
+  background: none;
+}
+.tg-who {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.tg-who > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tg-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 2px solid rgba(var(--tc-edge), 0.6);
+  color: #fff;
+  transform: rotate(2deg);
+}
+.tg-tick .usr-i,
+.tg-tick svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.tg-row[aria-pressed="false"] .tg-tick .usr-i {
+  visibility: hidden;
+}
+.tg-row[aria-pressed="true"] .tg-tick {
+  border-color: rgb(var(--tc-hi));
+  background: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+}
+.tg-box > .fd-say {
+  margin-top: 12px;
+}
+
+/* ---- Under a post ---- */
+
+.tg-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  color: rgb(var(--tc-mute));
+  font-size: 15px;
+  line-height: 1.35;
+}
+.tg-line .usr-i {
+  flex: none;
+}
+.tg-line > .usr-i svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+}
+.tg-line > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tg-line :is(a, button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--tc-cyan));
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.tg-line :is(a, button):is(:hover, :focus-visible) {
+  color: #fff;
+  text-decoration: underline;
+}
+@media (pointer: coarse) {
+  .tg-line {
+    padding: 4px 0;
+  }
+}
