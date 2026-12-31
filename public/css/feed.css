@@ -450,6 +450,25 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
 .fd-big .fd-text {
   font-size: 20px;
 }
+.fd-text > span:focus {
+  outline: none;
+}
+.fd-unfold {
+  justify-self: start;
+  min-height: 32px;
+  margin-top: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--tc-cyan));
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.fd-unfold:is(:hover, :focus-visible) {
+  color: #fff;
+  text-decoration: underline;
+}
 .fd-text a {
   color: rgb(var(--tc-cyan));
 }

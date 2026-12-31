@@ -99,7 +99,7 @@ const PINS = FEED + "pins/";
 const REPORTS = FEED + "reports.json";
 const SETTINGS = FEED + "settings.json";
 
-const LETTERS = 300;
+const LETTERS = 700;
 const PAGE = 20;
 const REPLIES = 100; // shown under one post
 const FOLLOWS_EACH = 1000;

@@ -96,7 +96,7 @@ const linkTo = (name, address) =>
     : "[" + plain(name) + "](" + address.replace(/\(/g, "%28").replace(/\)/g, "%29") + ")";
 
 // addresses stay as they are, tagged people and artists lead to their page
-function written(post, origin, links) {
+function written(post, origin, links, most) {
   const artists = post.artists || {};
   const tags = post.tags || {};
   const known = new Map(Object.keys(artists).map((name) => [name.toLowerCase(), artists[name]]));
@@ -109,7 +109,7 @@ function written(post, origin, links) {
       ")(?![\\p{L}\\p{M}\\p{N}_])",
     "giu"
   );
-  const text = textOf(post);
+  const text = cut(textOf(post), most);
   let out = "";
   let at = 0;
   for (const match of text.matchAll(parts)) {
@@ -161,11 +161,15 @@ function quoteLines(quote, origin, most) {
     .join("\n");
 }
 
-function build(post, { origin, link, event, pics, clip, color }, { links, quote, most }) {
+function build(
+  post,
+  { origin, link, event, pics, clip, color },
+  { links, quote, most, text = 1000 }
+) {
   const full = (path) => (path ? new URL(path, origin).href : "");
   const by = post.by;
   const inside = [];
-  const head = [nameOf(by, origin + "/profile/" + by.name), written(post, origin, links)];
+  const head = [nameOf(by, origin + "/profile/" + by.name), written(post, origin, links, text)];
   if (post.to) head[0] += "\n-# Replying to @" + plain(post.to.name);
   inside.push(...beside(head.filter(Boolean), full(by.icon)));
 
@@ -236,6 +240,7 @@ export function componentsOf(post, about) {
     { links: true, quote: 80, most: 10 },
     { links: true, quote: 80, most: 4 },
     { links: false, quote: 40, most: 4 },
+    { links: false, quote: 40, most: 4, text: 300 },
   ]) {
     const component = build(post, about, size);
     const text = JSON.stringify({ component }).replace(

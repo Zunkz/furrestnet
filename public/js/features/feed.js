@@ -7,7 +7,8 @@
 
   var el = A.el;
   var api = A.api;
-  var LETTERS = 300;
+  var LETTERS = 700;
+  var FOLD = 400; // more than this is behind "Show more" in a list
   var home = document.getElementById("fdHome");
   var single = document.getElementById("fdPost");
   var notes = document.getElementById("fdNotes");
@@ -158,6 +159,44 @@
     }
     box.appendChild(document.createTextNode(text.slice(from)));
     return box;
+  }
+
+  // hides what comes after the first letters, never in the middle of a word or link
+  function fold(box, post) {
+    var room = FOLD;
+    var rest = el("span");
+    [].slice.call(box.childNodes).forEach(function (part) {
+      var size = lettersOf(part.textContent);
+      if (room > 0 && size <= room) room -= size;
+      else {
+        if (room > 0 && part.nodeType === 3) {
+          var start = Array.from(part.data)
+            .slice(0, room + 1)
+            .join("");
+          var at = start.search(/\s\S*$/);
+          // one endless word is cut anyway
+          part = part.splitText(at < 0 ? (part.previousSibling ? 0 : start.length) : at);
+        }
+        rest.appendChild(part);
+        room = 0;
+      }
+    });
+    var dots = el("span", "", "\u2026");
+    var more = el("button", "fd-unfold", "Show more");
+    rest.hidden = true;
+    more.type = "button";
+    more.addEventListener("click", function () {
+      post.unfolded = true;
+      dots.remove();
+      more.remove();
+      rest.hidden = false;
+      rest.tabIndex = -1;
+      rest.focus({ preventScroll: true });
+      fit();
+    });
+    box.appendChild(rest);
+    box.appendChild(dots);
+    box.after(more);
   }
 
   function linkCard(link) {
@@ -1035,7 +1074,10 @@
         if (new URL(address).href === post.link.url) words = words.replace(address, "").trim();
       } catch (_) {}
     }
-    if (words) main.appendChild(written(words, post.tags, post.artists));
+    if (words) {
+      var said = main.appendChild(written(words, post.tags, post.artists));
+      if (!opts.big && !post.unfolded && lettersOf(words) > FOLD) fold(said, post);
+    }
     var media = el("div", "fd-media");
     function drawMedia() {
       media.innerHTML = "";
