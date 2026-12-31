@@ -57,6 +57,14 @@
   z-index: -1;
   background: rgb(var(--tc-panel));
 }
+/* the posts on a profile */
+.fd-inside {
+  max-height: calc(100dvh - 150px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--tc-edge), 0.7) transparent;
+}
 .fd-title {
   display: flex;
   align-items: center;

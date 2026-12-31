@@ -13,6 +13,21 @@
   }
 
   // items: [text, run], without "run" it can't be chosen
+  // upwards when there is no room below; in a box that scrolls, when there is none in it
+  function turn(node, btn) {
+    var box = node.getBoundingClientRect();
+    var around = node.closest(".fd-inside");
+    var edge = around && around.getBoundingClientRect();
+    if (
+      edge
+        ? box.bottom > Math.min(edge.bottom, innerHeight) - 6 &&
+          btn.getBoundingClientRect().top - box.height > edge.top
+        : box.bottom > innerHeight - 90
+    )
+      node.classList.add("fd-menu-up");
+    return box;
+  }
+
   function show(btn, items) {
     var was = open && open.btn === btn;
     close();
@@ -37,8 +52,7 @@
     btn.setAttribute("aria-expanded", "true");
     btn.parentNode.appendChild(node);
     open = { btn: btn, node: node };
-    var box = node.getBoundingClientRect();
-    if (box.bottom > innerHeight - 90) node.classList.add("fd-menu-up");
+    var box = turn(node, btn);
     if (box.left < 8) node.classList.add("bl-left");
     if (btn.matches(":focus-visible")) node.firstChild.focus();
   }
@@ -173,5 +187,5 @@
     load();
   }
 
-  window.__block = { around: around, items: items, people: people, set: set };
+  window.__block = { around: around, items: items, people: people, set: set, turn: turn };
 })();

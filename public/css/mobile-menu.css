@@ -180,16 +180,17 @@
     z-index: 60;
   }
 
-  /* on the Feed and on profiles the logo and the button stay at the top of the page */
-  body:is(:has(#feed.on), .on-profile *) .top,
-  body:is(:has(#feed.on), .on-profile *) .menubtn,
+  /* the logo and the buttons stay at the top of the page */
+  body .top,
+  body .menubtn,
+  body #sfxBtn,
   #logo.logo-still {
     position: absolute;
   }
-  body:is(:has(#feed.on), .on-profile *) .menubtn {
+  body .menubtn {
     top: 34px;
   }
-  html body:is(:has(#feed.on), .on-profile *) #pill#pill {
+  html body #pill#pill {
     position: absolute !important;
     top: 84px !important;
   }
@@ -210,17 +211,23 @@
   }
   /* the search of the Artist Index stops below it */
   .mx-barwrap {
+    top: env(safe-area-inset-top, 0px);
+  }
+  html.top-back .mx-barwrap {
     top: calc(env(safe-area-inset-top, 0px) + 104px);
   }
-  /* on the Feed it goes away with them. Only its end stays, so what scrolls by isn't under the
+  html:is(.top-back, .top-out) .mx-barwrap {
+    transition: top 0.2s;
+  }
+  /* it goes away with them. Only its end stays, so what scrolls by isn't under the
      clock of an iPhone */
-  body:is(:has(#feed.on), .on-profile *)::after {
+  body::after {
     border-color: transparent;
     transform: translateY(-106px);
   }
   /* the same at the top of the page */
-  #feed.on::before,
-  .on-profile #music::before {
+  .view.on::before,
+  body:not(:has(.view)) .top::before {
     content: "";
     position: absolute;
     z-index: 0;
@@ -232,26 +239,30 @@
     border-bottom: 2px solid rgba(var(--tc-edge), 0.6);
     background: rgb(var(--tc-night));
   }
-  html.top-pin body:is(:has(#feed.on), .on-profile *) .top,
+  html.top-pin body .top,
+  html.top-pin body #sfxBtn,
   html.top-pin #logo.logo-still {
     position: fixed;
   }
-  html.top-far body:is(:has(#feed.on), .on-profile *) .top,
+  html.top-far body .top,
+  html.top-far body #sfxBtn,
   html.top-far #logo.logo-still {
     position: fixed;
     transform: translateY(-140px);
   }
-  html.top-back body:is(:has(#feed.on), .on-profile *) .top,
+  html.top-back body .top,
+  html.top-back body #sfxBtn,
   html.top-back #logo.logo-still,
-  html:is(.top-back, .top-pin) body:is(:has(#feed.on), .on-profile *)::after {
+  html:is(.top-back, .top-pin) body::after {
     transform: none;
   }
-  html:is(.top-back, .top-pin) body:is(:has(#feed.on), .on-profile *)::after {
+  html:is(.top-back, .top-pin) body::after {
     border-color: rgba(var(--tc-edge), 0.6);
   }
-  html:is(.top-back, .top-out) body:is(:has(#feed.on), .on-profile *) .top,
+  html:is(.top-back, .top-out) body .top,
+  html:is(.top-back, .top-out) body #sfxBtn,
   html:is(.top-back, .top-out) #logo.logo-still,
-  html:is(.top-back, .top-out) body:is(:has(#feed.on), .on-profile *)::after {
+  html:is(.top-back, .top-out) body::after {
     transition: transform 0.2s;
   }
 }

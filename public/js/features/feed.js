@@ -443,7 +443,7 @@
     btn.setAttribute("aria-expanded", "true");
     btn.parentNode.appendChild(node);
     menu = { btn: btn, node: node };
-    if (node.getBoundingClientRect().bottom > innerHeight - 90) node.classList.add("fd-menu-up");
+    window.__block.turn(node, btn);
     if (btn.matches(":focus-visible")) node.firstChild.focus();
   }
 
@@ -3010,7 +3010,11 @@
   // { count, node }: someone's latest posts, or null while the Feed is closed
   window.__postsOf = function (name) {
     var path = "feed?view=user&name=" + encodeURIComponent(name);
-    var list = el("div", "fd-list fd-col");
+    // with much in it the box itself scrolls, on phones the page does
+    var frame = el("div", "fd-col");
+    var inside = frame.appendChild(el("div"));
+    var list = inside.appendChild(el("div", "fd-list"));
+    var wide = window.matchMedia("(min-width: 641px)");
     var wait = [];
     var next = "";
     var more = A.button("More", false, function () {
@@ -3021,6 +3025,21 @@
       });
     });
     more.classList.add("fd-more");
+
+    function onward() {
+      var left = inside.scrollHeight - inside.scrollTop - inside.clientHeight;
+      if (inside.classList.contains("fd-inside") && left < 600 && !more.hidden) more.click();
+    }
+    function measure() {
+      var on = wide.matches && list.offsetHeight > window.innerHeight - 150;
+      inside.classList.toggle("fd-inside", on);
+    }
+    inside.addEventListener("scroll", onward, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(measure).observe(list);
+    window.addEventListener("resize", function again() {
+      if (frame.isConnected) measure();
+      else window.removeEventListener("resize", again);
+    });
 
     function add(posts) {
       posts.forEach(function (post) {
@@ -3050,10 +3069,11 @@
             function () {}
           );
         });
-        wait = got.posts.slice(3);
+        var first = wide.matches ? got.posts.length : 3;
+        wait = got.posts.slice(first);
         next = got.next;
-        add(got.posts.slice(0, 3));
-        return { count: got.posts.length, node: list };
+        add(got.posts.slice(0, first));
+        return { count: got.posts.length, node: frame };
       },
       function () {
         return null;

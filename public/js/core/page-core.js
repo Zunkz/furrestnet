@@ -64,53 +64,11 @@ window.FURREST_MOBILE_MQ =
     return !!(window.matchMedia && matchMedia(window.FURREST_MOBILE_MQ).matches);
   }
 
-  // the Feed and the profiles, on phones
-  function goesAway() {
-    return (
-      mobileLogo() &&
-      (document.getElementById("feed").classList.contains("on") ||
-        document.documentElement.classList.contains("on-profile"))
-    );
-  }
-
-  // There on phones the top goes away with the page. Scrolling up brings it back over the
-  // posts, until the next scroll down (mobile-menu.css).
-  var lastY = 0;
-  function barState(still) {
-    var de = document.documentElement;
-    var y = Math.max(0, window.pageYOffset);
-    var by = y - lastY;
-    var menu = document.getElementById("pill").classList.contains("open");
-    var back = de.classList.contains("top-back");
-    if (!still || y < (back ? 1 : 106)) {
-      de.classList.remove("top-far", "top-back", "top-out", "bar-down");
-      // pulled down further than the top, everything moves but this
-      de.classList.toggle("top-pin", !!still && y === 0);
-      lastY = y;
-      return;
-    }
-    de.classList.remove("top-pin");
-    de.classList.add("top-far");
-    if (menu || (by < 6 && by > -10)) return; // a finger is never quite still
-    lastY = y;
-    if (by < 0) {
-      de.classList.add("top-back");
-      de.classList.remove("top-out", "bar-down");
-      return;
-    }
-    if (back) {
-      de.classList.remove("top-back");
-      de.classList.add("top-out");
-    }
-    // the bar at the bottom too, but not when Back jumps to where the page was
-    if (by < 400) de.classList.add("bar-down");
-  }
-
   function placeLogo(instant) {
     if (phys) return;
     if (window.__lowfx()) instant = true;
-    var still = goesAway();
-    barState(still);
+    var still = mobileLogo();
+    window.__topBar(still);
 
     var nav = document.getElementById("navLogo").getBoundingClientRect();
     var newMode = "nav";
