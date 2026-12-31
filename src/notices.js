@@ -254,4 +254,6 @@ const added = (post) =>
             ? "Poll"
             : post.sound
               ? "Audio"
-              : "";
+              : post.video
+                ? "Video"
+                : "";

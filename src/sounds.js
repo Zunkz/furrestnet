@@ -66,15 +66,19 @@ export const saveSound = (env, me, { id, type, bytes }) =>
     customMetadata: { b: me.id },
   });
 
-export async function serveSound(request, env, id) {
+export const serveSound = (request, env, id) =>
+  serveParts(request, env, /^[0-9a-z]{24}$/.test(id || "") ? soundKey(id) : "");
+
+/* A stored file, or the part of it that is asked for; also for videos.js */
+export async function serveParts(request, env, key) {
   const none = () =>
     new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
-  if (!/^[0-9a-z]{24}$/.test(id || "")) return none();
+  if (!key) return none();
   const wanted = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") || "");
   const part = wanted && (wanted[1] || wanted[2]);
   let obj = null;
   try {
-    obj = await env.ASSET_STORE.get(soundKey(id), part ? { range: request.headers } : {});
+    obj = await env.ASSET_STORE.get(key, part ? { range: request.headers } : {});
   } catch (_) {
     return new Response(null, { status: 416 }); // a part that isn't there
   }
@@ -88,11 +92,16 @@ export async function serveSound(request, env, id) {
     "x-robots-tag": "noindex",
     "content-security-policy": "default-src 'none'; sandbox",
   };
-  if (!part) return new Response(obj.body, { headers });
+  const bare = request.method === "HEAD";
+  if (bare && obj.body) await obj.body.cancel();
+  if (!part) {
+    headers["content-length"] = String(obj.size);
+    return new Response(bare ? null : obj.body, { headers });
+  }
   const from = wanted[1] ? Number(wanted[1]) : Math.max(0, obj.size - Number(wanted[2]));
   const to = wanted[1] && wanted[2] ? Math.min(Number(wanted[2]), obj.size - 1) : obj.size - 1;
   if (from > to) return new Response(null, { status: 416 });
   headers["content-range"] = `bytes ${from}-${to}/${obj.size}`;
   headers["content-length"] = String(to - from + 1);
-  return new Response(obj.body, { status: 206, headers });
+  return new Response(bare ? null : obj.body, { status: 206, headers });
 }

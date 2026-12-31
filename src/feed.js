@@ -6,11 +6,13 @@
 //   GET  /api/feed/fans?name=&list=followers|following&before=  the people behind the two numbers
 //   GET  /api/feed/search?q=&in=posts|people&before=  see search.js
 //   GET  /api/feed/pic?id=  a picture from a post       GET /api/feed/sound?id=  see sounds.js
+//   POST /api/feed/video, GET /api/feed/video/<id>      see videos.js
 //   GET  /api/feed/gifs?q=&page=    GIFs to pick from, see gifs.js
 //   POST /api/feed/post     { text, to?, artist?, song?, event?, link?, quote?, artists?, poll?, gif? },
 //                           "warn": true or what is in the pictures, they are covered then;
 //                           or a form with that as "data" and up to ten pictures as "pics",
-//                           one audio file as "sound"
+//                           one audio file as "sound"; "video": { id, w, h, s } with its
+//                           first picture as "poster"
 //   POST /api/feed/vote     { id, answer }, see polls.js
 //   GET  /api/feed/activity?post=<number>&list=quotes|reposts   who shared a post
 //   POST /api/feed/like     { id, on }      POST /api/feed/repost { id, on }
@@ -86,6 +88,7 @@ import { slugOf } from "./slug.js";
 import { addToSearch, dropFromSearch, search } from "./search.js";
 import { serveThumb, videoAt } from "./link-videos.js";
 import { readSound, saveSound, serveSound, soundKey, soundOf } from "./sounds.js";
+import { mayVideo, readVideo, serveVideo, takeVideo, videoAddress, videoKey } from "./videos.js";
 
 const FEED = "accounts/feed/"; // under ACCOUNTS, which isn't ready yet when this file loads
 const POSTS = FEED + "posts/";
@@ -330,14 +333,16 @@ async function reader(env, request, me, admin) {
               ? "Poll"
               : post.sound
                 ? post.sound.name
-                : post.warn || "",
+                : post.video
+                  ? "Video"
+                  : post.warn || "",
       pic: post.warn
         ? undefined
         : post.gif
           ? post.gif.still
           : post.pics && post.pics.length
             ? picOf(post.pics[0]).src
-            : undefined,
+            : (post.video && videoOf(post.video).pic) || undefined,
       moves: !post.gif && !!post.pics && post.pics.length > 0 && !!post.pics[0].a,
     };
   }
@@ -379,6 +384,7 @@ async function reader(env, request, me, admin) {
       quotes: post.quotes || 0,
       pics: post.pics && post.pics.map(picOf),
       sound: soundOf(post.sound),
+      video: videoOf(post.video),
       gif: post.gif,
       warn: post.warn,
       pinned: await isPinned(post),
@@ -534,7 +540,7 @@ async function activity(env, request, url, me, admin) {
   return json({
     posts: posts.filter(Boolean),
     next: page.truncated ? ids[ids.length - 1] : "",
-    me: mineOf(me, env),
+    me: mineOf(me, env, admin),
   });
 }
 
@@ -581,7 +587,7 @@ const warningOf = (raw) =>
 
 // what a warning covers
 const hasPictures = (one) =>
-  !!((one.pics && one.pics.length) || one.gif || (one.link && videoAt(one.link.url)));
+  !!((one.pics && one.pics.length) || one.gif || one.video || (one.link && videoAt(one.link.url)));
 
 async function warn(env, me, body, one, admin) {
   if (one.by !== me.id && !admin) return json({ error: "Not allowed." }, 403);
@@ -645,9 +651,15 @@ async function people(env, me, body) {
   });
 }
 
-const mineOf = (me, env) =>
+const mineOf = (me, env, admin) =>
   me
-    ? { name: me.name, display: shownName(me), icon: picUrl(me, "icon"), gifs: gifsOn(env) }
+    ? {
+        name: me.name,
+        display: shownName(me),
+        icon: picUrl(me, "icon"),
+        gifs: gifsOn(env),
+        videos: mayVideo(me, admin) || undefined,
+      }
     : null;
 
 async function timeline(env, request, url, me, admin) {
@@ -665,7 +677,7 @@ async function timeline(env, request, url, me, admin) {
     if (!user || user.banned) return json({ error: "Not found" }, 404);
     const own = !!me && me.id === user.id;
     if (!own && !admin && sectionsOf(user).hidden.includes("posts"))
-      return json({ posts: [], next: "", me: mineOf(me, env) });
+      return json({ posts: [], next: "", me: mineOf(me, env, admin) });
     prefix = BY + user.id + "/";
     pinned = await pinOf(env, user.id);
   }
@@ -733,7 +745,7 @@ async function timeline(env, request, url, me, admin) {
     posts,
     first,
     next: more && after ? after.slice(prefix.length) : "",
-    me: mineOf(me, env),
+    me: mineOf(me, env, admin),
   });
 }
 
@@ -778,7 +790,7 @@ async function thread(env, request, ref, me, admin) {
           .map(read.show)
       )
     ).filter(Boolean),
-    me: mineOf(me, env),
+    me: mineOf(me, env, admin),
   });
 }
 
@@ -789,12 +801,16 @@ export async function postPreview(env, num, request, full) {
   const user = post && (await loadUser(env, post.by));
   if (!user || user.banned) return null;
   const read = full && (await reader(env, request, null, false));
-  const clip =
-    full && post.sound
+  // apps only play an mp4
+  const video = full && post.video && !post.warn && /mp4$/.test(post.video.id) && post.video;
+  const clip = video
+    ? videoAddress(video)
+    : full && post.sound
       ? await clipOf(env, post.sound, new URL(request.url).origin).catch(() => "")
       : "";
   return {
     clip,
+    size: video ? [video.w, video.h] : undefined,
     user,
     title: shownName(user) + " (@" + user.name + ")",
     post: read ? await read.show(post) : { text: post.text },
@@ -935,16 +951,25 @@ async function readLink(raw) {
 
 const PICS_EACH = 10; // in one post
 const PIC_MAX = 2 * 1024 * 1024;
-const FORM_MAX = (PICS_EACH + 1) * PIC_MAX + 50000; // and an audio file, 2 MB as well
+const FORM_MAX = (PICS_EACH + 2) * PIC_MAX + 50000; // and an audio file and a poster, 2 MB as well
 
 const picKey = (id) => PICS + id;
 // "moves": an animation
 const picOf = ({ id, w, h, a }) => ({ src: "/api/feed/pic?id=" + id, w, h, moves: !!a });
 
+const videoOf = (video) =>
+  video && {
+    src: videoAddress(video),
+    w: video.w,
+    h: video.h,
+    s: video.s,
+    pic: video.p ? "/api/feed/pic?id=" + video.p : "",
+  };
+
 const newPicId = () =>
   [...crypto.getRandomValues(new Uint8Array(24))].map((b) => (b % 36).toString(36)).join("");
 
-// { body, files, sound } from a post that comes with files, or { error }
+// { body, files, sound, poster } from a post that comes with files, or { error }
 async function readForm(request) {
   const size = Number(request.headers.get("content-length"));
   if (!size) return { error: json({ error: "Bad request." }, 400) };
@@ -954,7 +979,8 @@ async function readForm(request) {
     const data = String(form.get("data") || "");
     const files = form.getAll("pics").filter((file) => typeof file !== "string");
     const sound = form.getAll("sound").filter((file) => typeof file !== "string")[0];
-    return { body: data.length < 10000 ? JSON.parse(data) : null, files, sound };
+    const poster = form.getAll("poster").filter((file) => typeof file !== "string")[0];
+    return { body: data.length < 10000 ? JSON.parse(data) : null, files, sound, poster };
   } catch (_) {
     return { error: json({ error: "Bad request." }, 400) };
   }
@@ -1022,7 +1048,7 @@ function cleanText(raw) {
     .trim();
 }
 
-async function post(env, request, me, body, admin, files, file) {
+async function post(env, request, me, body, admin, { files, sound: file, poster }) {
   const text = cleanText(body.text);
   if ([...text].length > LETTERS)
     return json({ error: "Use " + LETTERS + " characters or fewer." }, 400);
@@ -1066,7 +1092,13 @@ async function post(env, request, me, body, admin, files, file) {
     made.gif = await checkGif(env, body.gif);
     if (!made.gif) return json({ error: "That GIF can't be used." }, 400);
   }
-  if (!text && !made.artist && !made.event && !made.quote && !made.gif && !files.length && !file)
+  if (body.video) {
+    if (!mayVideo(me, admin)) return json({ error: "Not allowed." }, 403);
+    made.video = await readVideo(env, me, body.video);
+    if (!made.video) return json({ error: "That video can't be used." }, 400);
+  }
+  const attached = made.artist || made.event || made.quote || made.gif || made.video;
+  if (!text && !attached && !files.length && !file)
     return json({ error: "Write something first." }, 400);
 
   const artists = await findArtists(env, request.url, text, body.artists, cleanText);
@@ -1096,6 +1128,8 @@ async function post(env, request, me, body, admin, files, file) {
 
   const { pics, error } = await readPics(files);
   if (error) return json({ error }, 400);
+  const still = made.video && poster ? (await readPics([poster])).pics || [] : [];
+  if (still.length) made.video.p = still[0].id;
   if (pics.length && !admin) {
     const tries = await take(env, request, "feed-pics", { max: 20, minutes: 60 });
     if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
@@ -1121,17 +1155,17 @@ async function post(env, request, me, body, admin, files, file) {
     (await heardBy(env, artists.keys)).filter((who) => !blocked.has(who))
   );
   if (made.poll) await startPoll(env, id);
-  if (pics.length || sound) {
+  if (pics.length || sound || still.length) {
     if (pics.length)
       made.pics = pics.map(({ id, w, h, a }) => ({ id, w, h, ...(a ? { a: 1 } : {}) }));
     try {
-      await savePics(env, me, pics);
+      await savePics(env, me, [...pics, ...still]);
       if (sound) await saveSound(env, me, sound);
       await write(env, postKey(id), made);
     } catch (err) {
       await removeAll(env, [
         NUMS + made.num + ".json",
-        ...pics.map((pic) => picKey(pic.id)),
+        ...[...pics, ...still].map((pic) => picKey(pic.id)),
         ...(sound ? [soundKey(sound.id)] : []),
       ]);
       throw err;
@@ -1214,6 +1248,8 @@ const linesOf = (one) => [
   ...(one.num ? [NUMS + one.num + ".json"] : []),
   ...(one.pics || []).map((pic) => picKey(pic.id)),
   ...(one.sound ? [soundKey(one.sound.id)] : []),
+  ...(one.video ? [videoKey(one.video.id)] : []),
+  ...(one.video && one.video.p ? [picKey(one.video.p)] : []),
   ALL + one.id,
   BY + one.by + "/" + one.id,
   ...(one.root ? [threadKey(one.root, one.id)] : []),
@@ -1361,6 +1397,10 @@ export async function onFeed(request, env, isAdmin) {
     return servePic(env, url.searchParams.get("id"));
   if (request.method === "GET" && action === "sound" && (!(await isOff(env)) || (await isAdmin())))
     return serveSound(request, env, url.searchParams.get("id"));
+  if (/^(GET|HEAD)$/.test(request.method) && action.startsWith("video/"))
+    return (await isOff(env)) && !(await isAdmin())
+      ? new Response("Not found", { status: 404 })
+      : serveVideo(request, env, action.slice(6));
   if (/^(GET|HEAD)$/.test(request.method) && action.startsWith("clip/"))
     return (await isOff(env))
       ? new Response("Not found", { status: 404 })
@@ -1402,7 +1442,7 @@ export async function onFeed(request, env, isAdmin) {
     return listNotes(env, url, me, await reader(env, request, me, admin), {
       follows: await followsOf(env, me.id),
       loadPost: (id) => loadPost(env, id),
-      mine: mineOf(me, env),
+      mine: mineOf(me, env, admin),
     });
   }
   if (request.method === "GET" && action === "hidden")
@@ -1412,9 +1452,14 @@ export async function onFeed(request, env, isAdmin) {
     return json({ error: "Not allowed." }, 403);
   if (!me) return json({ error: "Please log in." }, 401);
   if (!me.adult) return json({ error: UNASKED }, 403);
+  if (action === "video") {
+    if (!mayVideo(me, admin)) return json({ error: "Not allowed." }, 403);
+    const tries = await take(env, request, "feed-videos", { max: 30, minutes: 60 });
+    if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+    return takeVideo(request, env, me, newPicId());
+  }
   let body = null;
-  let files = [];
-  let sound = null;
+  let sent = { files: [] };
   const pictures = /^multipart\/form-data/i.test(request.headers.get("content-type") || "");
   if (!pictures && Number(request.headers.get("content-length") || 0) > 40000)
     return json({ error: "Bad request." }, 413);
@@ -1429,7 +1474,8 @@ export async function onFeed(request, env, isAdmin) {
   ) {
     const form = await readForm(request);
     if (form.error) return form.error;
-    ({ body, files, sound } = form);
+    body = form.body;
+    sent = form;
   } else {
     const raw = await request.text().catch(() => "");
     try {
@@ -1438,7 +1484,7 @@ export async function onFeed(request, env, isAdmin) {
   }
   if (!body || typeof body !== "object") return json({ error: "Bad request." }, 400);
 
-  if (action === "post") return post(env, request, me, body, admin, files, sound);
+  if (action === "post") return post(env, request, me, body, admin, sent);
   if (!Object.hasOwn(LIMITS, action)) return json({ error: "Not found" }, 404);
   const tries = await take(env, request, "feed-" + action, { max: LIMITS[action], minutes: 60 });
   if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
@@ -1488,7 +1534,12 @@ async function describe(env, request) {
     const one = await loadPost(env, id);
     const shown = await read.show(one);
     // the panel shows a GIF like a picture
-    const pics = shown && shown.gif ? [{ src: shown.gif.url }] : shown && shown.pics;
+    const still = shown && shown.video && shown.video.pic;
+    const pics = still
+      ? [{ src: still }, ...(shown.pics || [])]
+      : shown && shown.gif
+        ? [{ src: shown.gif.url }]
+        : shown && shown.pics;
     return shown && { ...shown, pics, account: one.by, ...extra };
   };
   const [reports, off, page] = await Promise.all([

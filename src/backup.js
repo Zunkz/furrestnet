@@ -11,6 +11,7 @@ import { logChange } from "./history.js";
 import { namelessPoll, VOTED } from "./polls.js";
 import { sanitizeImage } from "./sanitize.js";
 import { soundType } from "./sounds.js";
+import { VIDEO_MAX, videoType } from "./videos.js";
 
 const MB = 1024 * 1024;
 const MAX_KEY = 200;
@@ -65,6 +66,7 @@ const FILES = [
     animated: true,
   },
   { is: /^accounts\/feed\/sounds\/[0-9a-z]{24}$/, sound: true, max: 2 * MB },
+  { is: /^accounts\/feed\/videos\/[0-9a-z]{24}\.(mp4|webm)$/, video: true, max: VIDEO_MAX },
   { is: /^banners\/[0-9a-f]{20}\.jpg$/, kinds: ["jpg"], max: 2 * MB },
   { is: /^event-(banner|icon)s\/[0-9a-f-]{36}$/, kinds: PICTURE, max: 2 * MB, clean: true },
   {
@@ -213,7 +215,9 @@ export async function restoreFile(request, env, { assets, typeOf }) {
     ? isData(bytes) && "application/json"
     : rule.sound
       ? soundType(bytes)
-      : typeOf(bytes, rule.kinds);
+      : rule.video
+        ? videoType(bytes) && key.endsWith(videoType(bytes)) && "video/" + videoType(bytes)
+        : typeOf(bytes, rule.kinds);
   if (!type) return json({ error: "That file is damaged." }, 415);
 
   // unchanged for every picture that was cleaned when it came in

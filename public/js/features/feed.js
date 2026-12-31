@@ -246,6 +246,7 @@
     if (!has && post.artist) has = post.artist.name;
     if (!has && post.poll) has = "Poll";
     if (!has && post.sound) has = post.sound.name;
+    if (!has && post.video) has = "Video";
     if (!has && post.warn) has = post.warn;
     return {
       num: post.num,
@@ -257,7 +258,7 @@
         ? undefined
         : post.gif
           ? post.gif.still
-          : post.pics && post.pics[0] && post.pics[0].src,
+          : (post.pics && post.pics[0] && post.pics[0].src) || (post.video && post.video.pic),
       moves: !post.gif && !!post.pics && !!post.pics[0] && post.pics[0].moves,
     };
   }
@@ -289,6 +290,7 @@
       display: now.display || now.name,
       icon: now.icon,
       gifs: now.gifs,
+      videos: now.videos,
     };
   }
 
@@ -309,6 +311,7 @@
       function (post) {
         if (opts.to) {
           if (post && talk && talk.about(opts.to)) talk.add(post);
+          else if (post) recount(opts.to.id, 1);
           if (box.isConnected) A.close();
           return;
         }
@@ -341,11 +344,29 @@
       }
     );
     form.classList.add("fd-open");
-    // whom it answers, where it isn't the open post
-    if (opts.to && talk && !talk.is(opts.to))
-      box.appendChild(el("p", "fd-to", "Replying to " + opts.to.by.display));
+    if (opts.to) box.appendChild(answered(opts.to));
     box.appendChild(form);
     form.querySelector("textarea").focus();
+  }
+
+  // the post that is answered, above what is written
+  function answered(post) {
+    var is = asQuote(post);
+    var node = el("div", "fd-upon");
+    var words = el("div", "fd-uponin");
+    var head = el("span", "fd-uponwho");
+    head.appendChild(A.check(el("strong", "", post.by.display), post.by));
+    head.appendChild(el("span", "", "@" + post.by.name));
+    words.appendChild(head);
+    if (is.text) words.appendChild(el("p", "fd-upontext", is.text));
+    if (is.has) words.appendChild(el("span", "fd-qhas", is.has));
+    node.appendChild(face(post.by));
+    node.appendChild(words);
+    if (is.pic) {
+      var pic = node.appendChild(A.picture("fd-qpic", is.pic));
+      if (is.moves) G.freeze(pic.querySelector("img"));
+    }
+    return node;
   }
 
   function phone() {
@@ -880,10 +901,11 @@
     return /^audio\//.test(file.type) || /\.(mp3|m4a|aac|ogg|opus|wav|flac)$/i.test(file.name);
   }
 
-  function takesPics(box, text, picker) {
+  function takesPics(box, text, picker, videos) {
     var input = el("input");
     input.type = "file";
     input.accept = PIC_TYPES.join(",") + ",audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac";
+    if (videos) input.accept += ",video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm";
     input.multiple = true;
     input.hidden = true;
     input.addEventListener("change", function () {
@@ -929,13 +951,13 @@
 
   // what a warning covers
   function pictured(post) {
-    return !!(post.pics || post.gif || (post.link && post.link.video));
+    return !!(post.pics || post.gif || post.video || (post.link && post.link.video));
   }
 
   // in place of the pictures; nothing of them is loaded before the click
   function curtain(post, open) {
     var btn = el("button", "fd-cw");
-    var one = post.gif || (post.pics && post.pics[0]) || { w: 16, h: 9 };
+    var one = post.gif || (post.pics && post.pics[0]) || post.video || { w: 16, h: 9 };
     btn.type = "button";
     btn.style.aspectRatio = Math.min(2.4, Math.max(1.2, one.w / one.h));
     btn.appendChild(A.icon("warn"));
@@ -1128,6 +1150,7 @@
         );
       if (post.pics) media.appendChild(picGrid(post.pics));
       if (post.gif) media.appendChild(G.box(post.gif));
+      if (post.video) media.appendChild(V.own(post.video));
       if (post.link && post.link.video) media.appendChild(linkCard(post.link));
     }
     if (pictured(post)) {
@@ -1179,11 +1202,10 @@
       row.appendChild(
         act("reply", post.replies, "Reply", function () {
           if (stranger()) return;
-          if (phone() && (opts.big || opts.talk)) return compose({ to: post });
+          // where the box to write in isn't on the page, in a window
+          if (phone() || !(opts.big || opts.talk)) return compose({ to: post });
           if (opts.big) return single.querySelector(".fd-new textarea").focus();
-          if (opts.talk) return opts.talk.write(post);
-          answer = true;
-          visit(path);
+          opts.talk.write(post);
         })
       );
       var again = act("repost", post.reposts, "Repost", function () {
@@ -1305,16 +1327,21 @@
       say(main, wrong);
       room();
     });
-    var pickPics = takesPics(box, text, {
+    var film = null; // the video, see V.ready
+    var filming = null; // the file that is being looked at
+    var filmSpot = el("div", "fd-extra");
+    var picker = {
       add: function (files) {
         var rest = [].filter.call(files, function (one) {
-          if (!isAudio(one)) return true;
-          putFile(one);
+          if (me.videos && !/^audio/.test(one.type) && V.is(one)) putFilm(one);
+          else if (isAudio(one)) putFile(one);
+          else return true;
         });
         if (!rest.length) return;
         pics.add(rest);
       },
-    });
+    };
+    var pickPics = takesPics(box, text, picker, me.videos);
     var gif = null;
     var gifSpot = el("div", "fd-extra");
     var gifPanel = me.gifs && G.panel(putGif, say);
@@ -1333,7 +1360,7 @@
       if (!on) warnText.value = "";
     }
     function covers() {
-      return !!(pics.files().length || gif || (link && video));
+      return !!(pics.files().length || gif || film || (link && video));
     }
     warnBtn.insertBefore(A.icon("warn"), warnBtn.firstChild);
     warnText.type = "text";
@@ -1374,12 +1401,15 @@
       send.disabled =
         busy ||
         !!loading ||
+        !!filming ||
         rest < 0 ||
-        (!text.value.trim() && !added && !quote && !gif && !file && !pics.files().length);
+        (!text.value.trim() && !added && !quote && !gif && !file && !film && !pics.files().length);
       if (added && added.poll && (!text.value.trim() || added.poll.answers.length < 2))
         send.disabled = true;
       if (start && start.full)
-        start.full(!!(text.value.trim() || added || gif || file || pics.files().length));
+        start.full(
+          !!(text.value.trim() || added || gif || file || film || filming || pics.files()[0])
+        );
       warned.hidden = !covers();
       text.style.height = "auto";
       text.style.height = text.scrollHeight + 4 + "px";
@@ -1523,6 +1553,39 @@
         room();
         return true;
       });
+    }
+
+    // null takes it away
+    function putFilm(one) {
+      if (film) URL.revokeObjectURL(film.url);
+      film = null;
+      filming = one;
+      say(main, "");
+      filmSpot.innerHTML = "";
+      room();
+      if (!one) return;
+      filmSpot.appendChild(el("div", "fd-pending shine"));
+      V.ready(one).then(
+        function (got) {
+          if (filming !== one || !box.isConnected) return URL.revokeObjectURL(got.url);
+          filming = null;
+          film = got;
+          var pic = got.poster ? URL.createObjectURL(got.poster) : "";
+          show(
+            V.own({ src: got.url, pic: pic, w: got.w, h: got.h, s: got.s }),
+            function () {
+              putFilm(null);
+            },
+            filmSpot
+          );
+          room();
+        },
+        function (err) {
+          if (filming !== one) return;
+          putFilm(null);
+          say(main, err.message);
+        }
+      );
     }
 
     // null takes it away
@@ -1821,6 +1884,41 @@
       if (e.key === "Enter" && e.target.tagName === "INPUT") e.preventDefault();
     });
 
+    // the video goes first and on its own, only once when the post has to be tried again
+    function filmed() {
+      if (!film || film.id) return Promise.resolve();
+      var word = send.textContent;
+      function over() {
+        send.textContent = word;
+      }
+      return V.send(film, function (percent) {
+        send.textContent = percent + "%";
+      }).then(
+        function (id) {
+          film.id = id;
+          over();
+        },
+        function (err) {
+          over();
+          throw err;
+        }
+      );
+    }
+
+    // with its files, when there are any
+    function whole(body) {
+      if (film) body.video = { id: film.id, w: film.w, h: film.h, s: film.s };
+      if (!pics.files().length && !file && !film) return body;
+      var form = new FormData();
+      form.append("data", JSON.stringify(body));
+      pics.files().forEach(function (file) {
+        form.append("pics", file);
+      });
+      if (file) form.append("sound", file);
+      if (film && film.poster) form.append("poster", film.poster, "poster.jpg");
+      return form;
+    }
+
     function post() {
       busy = true;
       box.inert = true;
@@ -1834,16 +1932,10 @@
       if (covers() && !warnText.hidden) body.warn = warnText.value.trim() || true;
       var named = AT.used(text.value, artists);
       if (named.length) body.artists = named;
-      if (pics.files().length || file) {
-        var form = new FormData();
-        form.append("data", JSON.stringify(body));
-        pics.files().forEach(function (file) {
-          form.append("pics", file);
-        });
-        if (file) form.append("sound", file);
-        body = form;
-      }
-      api("feed/post", body)
+      filmed()
+        .then(function () {
+          return api("feed/post", whole(body));
+        })
         .then(
           function (got) {
             text.value = "";
@@ -1852,6 +1944,7 @@
             pics.clear();
             warnOn(false);
             putFile(null);
+            putFilm(null);
             clear();
             putQuote(null);
             if (gifPanel) {
@@ -1897,7 +1990,7 @@
     var field = el("div", "fd-field");
     field.appendChild(text);
     field.appendChild(tags);
-    [field, pics.node, gifSpot, fileSpot, extra, pending, warned, quoted, bar].forEach(
+    [field, pics.node, gifSpot, filmSpot, fileSpot, extra, pending, warned, quoted, bar].forEach(
       function (node) {
         main.appendChild(node);
       }
@@ -1917,7 +2010,6 @@
   var view = "all";
   var feed = null; // { list, next, busy, at }
   var talk = null; // the replies on the open post's page
-  var answer = false; // the Reply button was pressed: start writing right away
   var spot = 0; // where the Feed was scrolled to when a post was opened
   var last = ""; // the post that was open
 
@@ -2355,9 +2447,6 @@
       node: node,
       bar: bar,
       add: add,
-      is: function (post) {
-        return post.id === open.id;
-      },
       about: function (post) {
         return post.id === open.id || has(post.id);
       },
@@ -2416,9 +2505,7 @@
     var above = el("div", "fd-list");
     var under = el("div", "fd-list");
     var wait = null;
-    var focus = answer;
     var big = null;
-    answer = false;
     single.appendChild(above);
     single.appendChild(under);
 
@@ -2465,10 +2552,6 @@
       under.appendChild(talk.node);
       if (window.__pageTitle) window.__pageTitle(post.by.display);
       askFor(post);
-      if (focus && me) {
-        if (phone()) compose({ to: post });
-        else under.querySelector(".fd-new textarea").focus();
-      }
     }
 
     // what the page knows already is there at once, the rest follows

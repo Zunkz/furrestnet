@@ -136,7 +136,8 @@ export async function addEmbed(res, request, env, event) {
     let card = "summary_large_image";
     let size = true;
     let pics = []; // a post's pictures, instead of the one image
-    let clip = ""; // its audio as a video
+    let clip = ""; // its video, or its audio as one
+    let clipSize = [CLIP_W, CLIP_H];
     let layout = ""; // a post's own layout on Discord
     const search = pageInfo(url.pathname); // title and address for search engines
 
@@ -212,6 +213,7 @@ export async function addEmbed(res, request, env, event) {
         card = "summary_large_image";
       }
       if (shared.clip) clip = origin + shared.clip;
+      if (shared.size) clipSize = shared.size;
       if (/discordbot/i.test(agent))
         layout = componentsOf(post, {
           origin,
@@ -287,8 +289,8 @@ export async function addEmbed(res, request, env, event) {
           ]),
       clip && tag("property", "og:video", clip),
       clip && tag("property", "og:video:type", "video/mp4"),
-      clip && tag("property", "og:video:width", CLIP_W),
-      clip && tag("property", "og:video:height", CLIP_H),
+      clip && tag("property", "og:video:width", clipSize[0]),
+      clip && tag("property", "og:video:height", clipSize[1]),
       tag("name", "twitter:card", card),
       tag("name", "twitter:title", title),
       desc && tag("name", "twitter:description", desc),

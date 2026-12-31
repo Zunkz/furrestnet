@@ -1024,8 +1024,52 @@ a.fd-quote:is(:hover, :focus-visible) {
 .fd-ask {
   display: none;
 }
-.fd-compose .fd-to {
-  margin: 4px 0 0;
+.fd-upon {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  margin: 6px 0 8px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid rgba(var(--tc-edge), 0.35);
+}
+.fd-upon .fd-face {
+  flex: none;
+  pointer-events: none; /* a click would throw away what is written */
+}
+.fd-uponin {
+  flex: 1;
+  min-width: 0;
+}
+.fd-uponwho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  color: rgb(var(--tc-mute));
+  font-size: 15px;
+}
+.fd-uponwho strong {
+  color: #fff;
+  font:
+    400 17px/1.2 "Digitalt",
+    "Figtree",
+    sans-serif;
+  text-transform: uppercase;
+}
+.fd-upontext {
+  max-height: 160px;
+  margin: 3px 0 0;
+  overflow-y: auto;
+  font-size: 16px;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.fd-upon .fd-qpic,
+.fd-upon .fd-qpic img {
+  flex: none;
+  width: 72px;
+  height: 72px;
 }
 .fd-menu {
   position: absolute;

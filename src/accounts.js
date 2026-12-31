@@ -970,6 +970,7 @@ const KINDS = ["listener", "artist", "label"]; // people read "User" for listene
 // only the admin hands this one out
 const STAFF = "staff";
 const ALL_KINDS = [...KINDS, STAFF];
+export const staff = (user) => user.kind === STAFF;
 const LIMITS = { listener: 0, artist: 2, label: 20, staff: 20 };
 const LABEL_SHOWS = 40; // its own artists included
 const TOO_MANY = {
@@ -1300,6 +1301,7 @@ export async function onAccount(request, env, isAdmin) {
       display: shownName(user),
       icon: picUrl({ name: user.name, ...user.waiting }, "icon") || picUrl(user, "icon"),
       gifs: gifsOn(env),
+      videos: staff(user) || (await isAdmin()) || undefined, // may post them
       ask: user.adult ? undefined : true, // for the birthday
     });
   }

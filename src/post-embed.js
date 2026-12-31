@@ -73,6 +73,9 @@ export function picturesOf(post, origin, agent, banner) {
       : (/telegrambot|slackbot/i.test(agent) && share) || still;
     own.push({ src, w, h, alt: alt || "GIF" });
   }
+  // "still": the first picture of the video, for apps that don't play it
+  if (post.video && post.video.pic && own.length < most)
+    own.push({ src: origin + post.video.pic, w: post.video.w, h: post.video.h, still: true });
   if (own.length) return own;
   if (banner) return [{ src: banner }];
   if (post.link && post.link.video && post.link.video.id)
@@ -202,6 +205,7 @@ function build(
       say("**" + linkTo(post.link.title, post.link.url) + "**\n-# " + plain(post.link.site))
     );
 
+  if (clip) pics = pics.filter((pic) => !pic.still);
   const gallery = pics.length && {
     type: 12,
     items: pics.slice(0, most).map(({ src, alt }) => ({

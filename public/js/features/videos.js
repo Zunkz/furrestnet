@@ -1,5 +1,6 @@
-// A YouTube video in a post: its picture, and the player once Play is pressed. feed.js uses
-// window.__videos. The picture comes from this site, see src/link-videos.js.
+// Videos in posts: their picture, and the player once Play is pressed. feed.js uses
+// window.__videos. "box" is for YouTube, its picture comes from this site (src/link-videos.js);
+// the rest for uploaded ones (src/videos.js).
 (function () {
   var A = window.__account;
   if (!A) return;
@@ -52,5 +53,246 @@
     return node;
   }
 
-  window.__videos = { box: box };
+  /* ---- Uploaded ones ---- */
+
+  var LOUD = 0.15; // at first
+  var MAX = 95 * 1024 * 1024;
+  var TALL = 560; // pixels
+  var playing = null;
+
+  function time(seconds) {
+    var parts = [Math.floor(seconds / 60), seconds % 60];
+    if (parts[0] > 59) parts.splice(0, 1, Math.floor(parts[0] / 60), parts[0] % 60);
+    return parts
+      .map(function (n, at) {
+        return at ? ("0" + n).slice(-2) : n;
+      })
+      .join(":");
+  }
+
+  // { src, pic, w, h, s }
+  function own(video) {
+    var node = el("div", "fv-box fv-own");
+    var screen = el("button", "fv-screen");
+    var play = el("span", "fv-play");
+    node.style.width = "min(100%, " + Math.round((TALL * video.w) / video.h) + "px)";
+    screen.style.aspectRatio = video.w + "/" + video.h;
+    screen.type = "button";
+    screen.setAttribute("aria-label", "Play video");
+    if (video.pic) {
+      var img = new Image();
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.src = video.pic;
+      screen.appendChild(img);
+    }
+    play.appendChild(A.icon("play"));
+    screen.appendChild(play);
+    if (video.s) screen.appendChild(el("span", "fv-time", time(video.s)));
+    screen.addEventListener("click", function () {
+      var film = el("video", "fv-screen");
+      film.controls = true;
+      film.playsInline = true;
+      film.volume = LOUD;
+      if (video.pic) film.poster = video.pic;
+      film.style.aspectRatio = video.w + "/" + video.h;
+      film.addEventListener("play", function () {
+        if (playing && playing !== film) playing.pause();
+        playing = film;
+      });
+      // the page was changed
+      film.addEventListener("timeupdate", function () {
+        if (!film.offsetParent && !document.fullscreenElement && !film.paused) film.pause();
+      });
+      film.addEventListener("error", function () {
+        if (!film.parentNode) return;
+        film.replaceWith(el("p", "fv-wrong", "This video can't be played here."));
+      });
+      film.src = video.src;
+      screen.replaceWith(film);
+      film.focus();
+      var started = film.play();
+      if (started) started.catch(function () {});
+    });
+    node.appendChild(screen);
+    // the box lies in a post that opens on a click
+    node.addEventListener("click", function (e) {
+      e.stopPropagation();
+    });
+    return node;
+  }
+
+  function wrong(text) {
+    return Promise.reject(new Error(text));
+  }
+  function part(file, from, to) {
+    return new Response(file.slice(from, to)).arrayBuffer().then(function (buffer) {
+      return new Uint8Array(buffer);
+    });
+  }
+  function letters(bytes, at, length) {
+    return String.fromCharCode.apply(null, bytes.subarray(at, at + length));
+  }
+
+  // An mp4 without the place it was filmed at. Phones write that next to the pictures' index,
+  // so only that part is read. Gives { file, old }, "old" for a kind most browsers can't play.
+  function withoutPlace(file) {
+    var parts = [];
+    var old = false;
+    function step(at) {
+      if (at + 8 > file.size) {
+        parts.push(file.slice(at));
+        return { file: new Blob(parts, { type: "video/mp4" }), old: old };
+      }
+      return part(file, at, at + 16).then(function (head) {
+        var view = new DataView(head.buffer);
+        var size = view.getUint32(0);
+        var name = letters(head, 4, 4);
+        if (size === 1 && head.length > 15)
+          size = view.getUint32(8) * 4294967296 + view.getUint32(12);
+        if (size === 0) size = file.size - at;
+        if (size < 8) return wrong("That video can't be used.");
+        if (["moov", "udta", "meta", "uuid"].indexOf(name) < 0 || size > 60e6) {
+          parts.push(file.slice(at, at + size));
+          return step(at + size);
+        }
+        return part(file, at, at + size).then(function (bytes) {
+          var CHUNK = 32768;
+          for (var i = 0; i < bytes.length; i += CHUNK) {
+            var text = letters(bytes, i, CHUNK + 40); // one can lie across two pieces
+            if (/hvc1|hev1|dvh1|dvhe/.test(text)) old = true;
+            text.replace(/[+-]\d{1,3}\.\d{2,8}[+-]\d{1,3}\.\d{2,8}/g, function (all, spot) {
+              for (var n = 0; n < all.length; n++) if (/\d/.test(all[n])) bytes[i + spot + n] = 48; // "0"
+            });
+            text.replace(/loci/g, function (all, spot) {
+              var start = i + spot - 4;
+              if (start < 0) return;
+              var length = new DataView(bytes.buffer).getUint32(start);
+              if (length > 8 && length < 1000 && start + length <= bytes.length)
+                bytes.fill(0, start + 8, start + length);
+            });
+          }
+          parts.push(bytes);
+          return step(at + size);
+        });
+      });
+    }
+    return Promise.resolve(step(0));
+  }
+
+  // its size, length and a picture from the start, by playing it out of sight
+  function measure(url) {
+    return new Promise(function (ok, no) {
+      var film = el("video");
+      var late = setTimeout(function () {
+        end(film.videoWidth ? null : new Error("That video can't be used."));
+      }, 15000);
+      var got = null;
+      var over = false;
+      function end(err) {
+        if (over) return;
+        over = true;
+        clearTimeout(late);
+        film.removeAttribute("src");
+        film.load();
+        if (err) no(err);
+        else ok(got);
+      }
+      film.muted = true;
+      film.playsInline = true;
+      film.preload = "auto";
+      film.addEventListener("error", function () {
+        end(new Error("That video can't be used. Try an mp4."));
+      });
+      film.addEventListener("loadedmetadata", function () {
+        if (!film.videoWidth) return end(new Error("That video can't be used. Try an mp4."));
+        var length = isFinite(film.duration) ? film.duration : 0;
+        got = { w: film.videoWidth, h: film.videoHeight, s: Math.round(length), poster: null };
+        film.currentTime = Math.min(1, length / 4) || 0.01;
+      });
+      film.addEventListener("seeked", function () {
+        if (over || !got) return;
+        var sheet = el("canvas");
+        var by = Math.min(1, 1280 / Math.max(got.w, got.h));
+        sheet.width = Math.max(1, Math.round(got.w * by));
+        sheet.height = Math.max(1, Math.round(got.h * by));
+        try {
+          sheet.getContext("2d").drawImage(film, 0, 0, sheet.width, sheet.height);
+          sheet.toBlob(
+            function (blob) {
+              got.poster = blob;
+              end();
+            },
+            "image/jpeg",
+            0.85
+          );
+        } catch (_) {
+          end();
+        }
+      });
+      film.src = url;
+      film.load();
+    });
+  }
+
+  function isVideo(file) {
+    return /^video\//.test(file.type) || /\.(mp4|m4v|mov|webm)$/i.test(file.name);
+  }
+
+  // a picked file, ready to be sent: { file, type, url, w, h, s, poster }
+  function ready(file) {
+    if (file.size > MAX) return wrong("Videos can be 95 MB at most.");
+    return part(file, 0, 12)
+      .then(function (head) {
+        if (head[0] === 0x1a && head[1] === 0x45) return { file: file, type: "webm" };
+        if (letters(head, 4, 4) !== "ftyp") return wrong("Use an mp4, mov or webm video.");
+        return withoutPlace(file).then(function (got) {
+          if (got.old)
+            return wrong("That video is HEVC, which many browsers can't play. Use H.264.");
+          return { file: got.file, type: "mp4" };
+        });
+      })
+      .then(function (video) {
+        video.url = URL.createObjectURL(video.file);
+        return measure(video.url).then(
+          function (size) {
+            return Object.assign(video, size);
+          },
+          function (err) {
+            URL.revokeObjectURL(video.url);
+            throw err;
+          }
+        );
+      });
+  }
+
+  // "tell" gets the percent that is done
+  function send(video, tell) {
+    return new Promise(function (ok, no) {
+      var ask = new XMLHttpRequest();
+      ask.open("POST", "/api/feed/video?type=" + video.type);
+      ask.setRequestHeader("X-Account", "1");
+      ask.setRequestHeader("Content-Type", "application/octet-stream");
+      ask.upload.onprogress = function (e) {
+        if (e.lengthComputable) tell(Math.floor((e.loaded / e.total) * 100));
+      };
+      ask.onload = function () {
+        var got = {};
+        try {
+          got = JSON.parse(ask.responseText);
+        } catch (_) {}
+        if (ask.status === 200 && got.id) return ok(got.id);
+        var err = new Error(got.error || "Something went wrong.");
+        err.status = ask.status;
+        no(err);
+      };
+      ask.onerror = function () {
+        no(new Error("The upload was cut off. Try again."));
+      };
+      ask.send(video.file);
+    });
+  }
+
+  window.__videos = { box: box, own: own, is: isVideo, ready: ready, send: send };
 })();

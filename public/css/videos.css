@@ -29,6 +29,29 @@
   height: 100%;
   object-fit: cover;
 }
+.fv-own {
+  box-sizing: border-box;
+}
+.fv-own video {
+  background: #000;
+  cursor: auto;
+  object-fit: contain;
+}
+.fv-time {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 2px 8px;
+  background: rgba(var(--tc-night), 0.85);
+  color: #fff;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.fv-wrong {
+  margin: 0;
+  padding: 22px 14px;
+  color: rgb(var(--tc-soft));
+}
 .fv-play {
   position: absolute;
   top: 50%;
