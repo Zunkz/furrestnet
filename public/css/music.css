@@ -3105,7 +3105,7 @@ html:has(.mx-prof[open]) {
 /* beside the panel of a profile, not over it */
 @media (min-width: 1121px) {
   .on-profile .mx-top {
-    --wide: min(100vw - 48px, max(1120px, 150dvh - 128px));
+    --wide: 1060px;
     right: max(16px, calc(50vw - var(--wide) / 2 - 68px));
   }
 }
@@ -5048,9 +5048,6 @@ button.mx-takedown {
   border: 4px solid rgba(var(--tc-edge), 0.6);
   text-align: left;
 }
-#music.usr-on {
-  --wide: min(100vw - 128px, max(1120px, 150dvh - 128px)); /* like an event's page */
-}
 /* the same shape everywhere, so what was cropped is what shows */
 .usr-cover {
   position: relative;
@@ -5794,7 +5791,7 @@ input.usr-pron:focus {
 
 .usr-wall {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 .usr-tile {
@@ -6129,6 +6126,13 @@ input.usr-pron:focus {
 .usr-cropping.usr-fan .usr-head {
   padding-top: 16px;
 }
+/* the name fits beside the buttons */
+@media (min-width: 1001px) {
+  .usr-fan h1,
+  .usr-cropping.usr-fan .usr-name {
+    font-size: clamp(38px, calc(min(640px, 100vw - 470px) / var(--len, 12)), 76px);
+  }
+}
 @media (max-width: 640px) {
   /* the card would cover nearly all of it */
   .usr-page.usr-page.usr-fan .usr-body {
@@ -6435,9 +6439,6 @@ input.usr-pron:focus {
     grid-template-columns: 220px minmax(0, 1fr);
     column-gap: 26px;
   }
-  .usr-wall {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 @media (max-width: 640px) {
   .usr-page h2 {
@@ -6522,7 +6523,7 @@ input.usr-pron:focus {
 /* wide screens: equal gap above and below, like the event pages */
 @media (min-width: 1121px) {
   #music.usr-on {
-    --wide: min(100vw - 48px, max(1120px, 150dvh - 128px));
+    --wide: 1060px; /* posts are as wide as in the Feed */
     --left: calc((100vw - var(--wide)) / 2);
     --gap: clamp(22px, 22px + (250px - var(--left)) * 100, 40px);
     box-sizing: border-box;

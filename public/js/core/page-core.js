@@ -27,8 +27,7 @@ window.FURREST_MOBILE_MQ =
     Array.prototype.forEach.call(document.querySelectorAll(".navlink"), function (link) {
       if (
         !link.hasAttribute("data-scroll") &&
-        (link.getAttribute("data-v") || link.getAttribute("href")) ===
-          (view === "music" || view === "events" ? "radio" : view)
+        (link.getAttribute("data-v") || link.getAttribute("href")) === tabOf(view)
       ) {
         link.setAttribute("aria-current", "page");
       } else {
@@ -161,10 +160,23 @@ window.FURREST_MOBILE_MQ =
   var links = document.querySelectorAll(".navlink");
   var currentPage = "feed";
 
+  // the button a page belongs to: someone's profile to the Feed, also under an artist's card
+  function tabOf(page) {
+    var path = location.pathname;
+    if (
+      page === "music" &&
+      (/\/profile\/[\w-]+\/?$/.test(path) ||
+        (/\/artist\//.test(path) && document.documentElement.classList.contains("on-profile")))
+    )
+      return "feed";
+    return page === "music" || page === "events" ? "radio" : page;
+  }
+
   function moveBubble(page) {
     currentPage = page;
-    var tab = page === "music" || page === "events" ? "radio" : page;
-    var own = tab === "radio" && document.documentElement.classList.contains("on-own");
+    var tab = tabOf(page);
+    var own =
+      page !== "feed" && page !== "rules" && document.documentElement.classList.contains("on-own");
     document.querySelectorAll(".navlink").forEach(function (link) {
       var on = own ? link.classList.contains("nav-acct") : link.dataset.v === tab;
       link.classList.toggle("act", on);
@@ -577,7 +589,7 @@ window.FURREST_MOBILE_MQ =
 
     var link = null;
     links.forEach(function (item) {
-      if (item.dataset.v === (page === "music" || page === "events" ? "radio" : page)) link = item;
+      if (item.dataset.v === tabOf(page)) link = item;
     });
     var start = parseFloat(getComputedStyle(bubble).left) || 0;
     moveBubble(page);
