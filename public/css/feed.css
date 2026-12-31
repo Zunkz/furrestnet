@@ -403,14 +403,15 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   gap: 2px 8px;
   min-width: 0;
   color: rgb(var(--tc-mute));
-  font-size: 15px;
+  font-size: 16px;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
+/* 18px of this is as high as 16px of the other */
 .fd-name strong {
   color: #fff;
   font:
-    400 19px/1.05 "Digitalt",
+    400 18px/1.05 "Digitalt",
     "Figtree",
     sans-serif;
   letter-spacing: 0.02em;
@@ -422,7 +423,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
 .fd-time {
   flex: none;
   color: rgb(var(--tc-mute));
-  font-size: 14px;
+  font-size: 16px;
   text-decoration: none;
 }
 .fd-head .fd-time::before {

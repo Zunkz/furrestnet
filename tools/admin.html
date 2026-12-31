@@ -6086,7 +6086,6 @@ summary.acc-h:focus-visible,
   <select class="field" id="accKind" aria-label="Account type">
     <option value="listener">User</option>
     <option value="artist">Musician</option>
-    <option value="label">Label</option>
     <option value="staff">Staff</option>
   </select>
   <button class="btn sm pri" type="submit">Create</button>
@@ -6106,7 +6105,6 @@ summary.acc-h:focus-visible,
     <button class="btn sm" type="button" role="tab" data-filter="all" aria-controls="accList" aria-selected="true">All <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="listener" aria-controls="accList" aria-selected="false">Users <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="artist" aria-controls="accList" aria-selected="false">Musicians <span class="acc-n"></span></button>
-    <button class="btn sm" type="button" role="tab" data-filter="label" aria-controls="accList" aria-selected="false">Labels <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="staff" aria-controls="accList" aria-selected="false">Staff <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="banned" aria-controls="accList" aria-selected="false">Banned <span class="acc-n"></span></button>
   </div>
@@ -19162,7 +19160,7 @@ summary.acc-h:focus-visible,
       .filter(function (user) {
         if (!accFits(user, accFilter)) return false;
         var text = lc(
-          [user.name, user.display, user.pronouns, accKindName(user.kind), user.verified ? "verified" : ""].concat(user.artists, user.shows, user.badges.map(function (badge) {
+          [user.name, user.display, user.pronouns, accKindName(user.kind), user.verified ? "verified" : ""].concat(user.artists, user.badges.map(function (badge) {
             return badge.text;
           })).join(" ")
         );
@@ -19437,7 +19435,7 @@ summary.acc-h:focus-visible,
     var tabs = el("div", "tabs accd-type");
     tabs.setAttribute("role", "group");
     tabs.setAttribute("aria-label", "Account type of @" + user.name);
-    ["listener", "artist", "label", "staff"].forEach(function (kind) {
+    ["listener", "artist", "staff"].forEach(function (kind) {
       var name = accKindName(kind);
       var btn = accButton(name, "", function () {
         if (kind !== user.kind) accDo(user, "/kind", { kind: kind }, "Changed to " + name.toLowerCase() + ".");
@@ -19477,26 +19475,6 @@ summary.acc-h:focus-visible,
         );
       }
       box.appendChild(artists);
-    }
-
-    if (user.kind === "label" && (user.shows.length || !user.banned)) {
-      var shows = accGroup("On their page");
-      if (user.shows.length) {
-        shows.appendChild(
-          accNameChips(user.shows, "Remove", function (artist) {
-            if (!confirm("Take " + artist + " off the page of " + user.name + "?")) return;
-            accDo(user, "/show", { artist: artist, on: false }, "Removed.");
-          })
-        );
-      }
-      if (!user.banned) {
-        shows.appendChild(
-          accNameForm(user, "show", "Add", "Artist to show on the page of @" + user.name, function (artist) {
-            return accDo(user, "/show", { artist: artist, on: true }, "Added.");
-          })
-        );
-      }
-      box.appendChild(shows);
     }
 
     /* names */
@@ -19749,17 +19727,6 @@ summary.acc-h:focus-visible,
   // every open request in one shape: { user, want, at, pic, key, send(ok) }
   function accAskList() {
     var asks = [];
-    accData.showAsks.forEach(function (ask) {
-      asks.push({
-        user: ask.user,
-        want: "Show " + ask.artist + " on their page",
-        at: ask.at,
-        key: "show/" + ask.id + "/" + ask.artist,
-        send: function (ok) {
-          return accSend("/show", { id: ask.id, artist: ask.artist, on: ok }, ok ? "Approved." : "Declined.");
-        },
-      });
-    });
     accData.picAsks.forEach(function (ask) {
       asks.push({
         user: ask.user,
@@ -19776,9 +19743,8 @@ summary.acc-h:focus-visible,
       asks.push({
         user: ask.user,
         want:
-          "Become " +
-          (ask.kind === "artist" ? "a musician" : "a label") +
-          (ask.artist ? " \u00b7 " + ask.artist + (ask.owner ? " (now @" + ask.owner + ")" : "") : ask.kind === "artist" ? " \u00b7 Not listed" : "") +
+          "Become a musician" +
+          (ask.artist ? " \u00b7 " + ask.artist + (ask.owner ? " (now @" + ask.owner + ")" : "") : " \u00b7 Not listed") +
           " \u00b7 Now: " +
           accKindName(ask.now),
         at: ask.at,
@@ -20004,7 +19970,6 @@ summary.acc-h:focus-visible,
     ["all", "Default: everyone"],
     ["listener", "Default: users"],
     ["artist", "Default: musicians"],
-    ["label", "Default: labels"],
     ["staff", "Default: staff"],
   ];
 

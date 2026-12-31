@@ -310,7 +310,7 @@
     return { input: input, list: list, known: known };
   }
 
-  // asks for an artist that is in the index already: to manage it, or only to show it as a label
+  // asks for an artist that is in the index already: to manage it
   function askArtist(title, path, taken) {
     var box = card(title);
     var form = el("form");
@@ -359,39 +359,6 @@
       row.appendChild(btn);
     });
     return row;
-  }
-
-  // the labels that show, or want to show, one of your artists
-  function labelRows(me, only, done, fail) {
-    var list = el("div", "acct-artists");
-    function send(path, one, ok) {
-      api(path, { artist: one.artist, label: one.label, ok: ok }).then(done, fail);
-    }
-    me.labels.filter(only).forEach(function (one) {
-      var no = function () {
-        if (!one.ok) send("account/allow", one, false);
-        else if (confirm("Take " + one.artist + " off the page of @" + one.label + "?"))
-          send("account/unshow", one);
-      };
-      list.appendChild(
-        listRow(
-          one.artist + " \u00b7 @" + one.label,
-          one.ok
-            ? [["\u00d7", no, "Take " + one.artist + " off the page of " + one.label]]
-            : [
-                [
-                  "Allow",
-                  function () {
-                    send("account/allow", one, true);
-                  },
-                ],
-                ["Decline", no],
-              ],
-          "/profile/" + one.label
-        )
-      );
-    });
-    return list;
   }
 
   /* ---- Your account ---- */
@@ -485,7 +452,7 @@
     if (problem) message(box, problem);
   }
 
-  var KINDS = { listener: "User", artist: "Musician", label: "Label" };
+  var KINDS = { listener: "User", artist: "Musician" };
   // the admin gives this one, so it is never among the ones to pick
   var STAFF = "staff";
 
@@ -672,45 +639,11 @@
     });
   }
 
-  // the lists in Settings: artists, labels, events and what was asked for
+  // the lists in Settings: artists, events and what was asked for
   function accountLists(box, me, again, failed) {
-    function labels(title, only) {
-      if (!me.labels.some(only)) return;
-      box.appendChild(el("h3", "", title));
-      box.appendChild(labelRows(me, only, again, failed));
-    }
-    labels("Labels asking", function (one) {
-      return !one.ok;
-    });
     artists(box, me.artists, again, failed);
-    labels("On a label's page", function (one) {
-      return one.ok;
-    });
-    if (me.shows.length) {
-      var list = el("div", "acct-artists");
-      me.shows.forEach(function (name) {
-        list.appendChild(
-          listRow(
-            name,
-            [
-              [
-                "\u00d7",
-                function () {
-                  if (!confirm("Take " + name + " off your page?")) return;
-                  api("account/unshow", { artist: name }).then(again, failed);
-                },
-                "Take " + name + " off your page",
-              ],
-            ],
-            "/artist/" + encodeURIComponent(name)
-          )
-        );
-      });
-      box.appendChild(el("h3", "", "On your page"));
-      box.appendChild(list);
-    }
     linked(box, me.events);
-    var waiting = me.asked.concat(me.showAsks);
+    var waiting = me.asked;
     if (waiting.length) {
       box.appendChild(el("h3", "", "Requested"));
       box.appendChild(el("p", "acct-asked", waiting.join(", ")));
@@ -731,12 +664,7 @@
         askArtist("Manage artist", "account/claim", me.artists.concat(me.asked));
       });
     }
-    if (me.kind === "label") add("Show artist", showArtist);
     box.appendChild(row);
-  }
-
-  function showArtist() {
-    askArtist("Show artist", "account/show", self.artists.concat(self.shows, self.showAsks));
   }
 
   function leave(path, body, failed) {
@@ -902,15 +830,15 @@
 
   // Favorites are pictures, on a listener's page with their genres. While editing ("moved" gets
   // the names in their new order) they can be put in another order.
-  function favoriteTiles(list, wall, moved) {
-    var box = el("div", (wall ? "usr-wall" : "usr-tiles") + (moved ? " usr-sort" : ""));
+  function favoriteTiles(list, moved) {
+    var box = el("div", "usr-wall" + (moved ? " usr-sort" : ""));
     var first = list.length > 14 && !moved ? 12 : list.length;
     function add(artist) {
       var tile = moved ? el("div", "usr-tile") : artistLink("usr-tile", artist.name);
       var text = el("span", "usr-cap");
       tile.appendChild(picture("usr-tilepic", artist.pic, cover(artist.name)));
       text.appendChild(el("strong", "", artist.name));
-      if (wall && artist.genres.length) text.appendChild(genresOf(artist, 2));
+      if (artist.genres.length) text.appendChild(genresOf(artist, 2));
       tile.appendChild(text);
       if (moved) {
         tile.dataset.name = artist.name;
@@ -1010,21 +938,17 @@
     });
   }
 
-  // the coming shows of all their artists, each one once, and per artist the first
+  // the coming shows of all their artists, each one once
   function loadShows(user) {
     var names = user.artists.map(function (artist) {
       return artist.name;
     });
-    if (!window.__artistEvents) return Promise.resolve({ rows: [], next: {} });
+    if (!window.__artistEvents) return Promise.resolve({ rows: [] });
     return Promise.all(
       names.map(window.__artistEvents).concat(window.__numberedEvents(user.events))
     ).then(
       function (lists) {
         var seen = {};
-        var next = {};
-        names.forEach(function (name, at) {
-          if (lists[at].length) next[name] = lists[at][0];
-        });
         var rows = [].concat.apply([], lists).filter(function (event) {
           if (seen[event.num]) return false;
           return (seen[event.num] = true);
@@ -1033,45 +957,12 @@
           return a.start - b.start;
         });
         // who hides their events hides them everywhere on the page
-        return user.hidden.indexOf("events") > -1 && !user.mine
-          ? { rows: [], next: {} }
-          : { rows: rows, next: next };
+        return user.hidden.indexOf("events") > -1 && !user.mine ? { rows: [] } : { rows: rows };
       },
       function () {
-        return { rows: [], next: {} };
+        return { rows: [] };
       }
     );
-  }
-
-  // a label's artists as a festival poster: who plays next comes first and biggest
-  function lineup(user, next) {
-    var box = el("div", "usr-lineup");
-    var order = user.artists.slice().sort(function (a, b) {
-      var one = next[a.name] ? next[a.name].start : Infinity;
-      var two = next[b.name] ? next[b.name].start : Infinity;
-      return one === two ? a.name.localeCompare(b.name) : one - two;
-    });
-    [order.slice(0, 3), order.slice(3, 7), order.slice(7)].forEach(function (artists, at) {
-      if (!artists.length) return;
-      var line = el("div", "usr-line usr-line" + (at + 1));
-      artists.forEach(function (artist) {
-        var link = artistLink("", artist.name);
-        var show = next[artist.name];
-        link.appendChild(el("strong", "", artist.name));
-        if (show) {
-          link.appendChild(
-            el(
-              "small",
-              "",
-              show.day.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-            )
-          );
-        }
-        line.appendChild(link);
-      });
-      box.appendChild(line);
-    });
-    return box;
   }
 
   /* ---- The pinned song ---- */
@@ -1657,10 +1548,6 @@
     );
   }
 
-  function look(user) {
-    return user.kind === "label" ? "poster" : "fan";
-  }
-
   // a heading with a count, and on your own page with buttons
   function heading(text, count, buttons, secret) {
     var row = el("div", "usr-hd");
@@ -1740,29 +1627,20 @@
       if (user.song) box.appendChild(songBox(user.song));
     },
 
-    artists: function (user, box, secret, shows) {
+    artists: function (user, box, secret) {
       var own = user.mine && user.kind !== "listener";
       if (!user.artists.length) return;
       var buttons = [];
       if (own) {
         if (self.artists.length) buttons.push(button("Edit", false, editArtists));
-        if (user.kind === "label") buttons.push(button("Show artist", false, showArtist));
         buttons.push(requestButton("/music/index/request/", "artist"));
       }
-      if (look(user) !== "poster") {
-        box.appendChild(heading("Artist profiles", user.artists.length, buttons, secret));
-        var grid = el("div", "usr-grid");
-        user.artists.forEach(function (artist) {
-          grid.appendChild(artistCard(artist));
-        });
-        box.appendChild(grid);
-        return;
-      }
-      if (own || secret)
-        box.appendChild(heading("Artist profiles", user.artists.length, buttons, secret));
-      shows.then(function (found) {
-        box.appendChild(lineup(user, found.next));
+      box.appendChild(heading("Artist profiles", user.artists.length, buttons, secret));
+      var grid = el("div", "usr-grid");
+      user.artists.forEach(function (artist) {
+        grid.appendChild(artistCard(artist));
       });
+      box.appendChild(grid);
     },
 
     events: function (user, box, secret, shows) {
@@ -1771,7 +1649,7 @@
       shows.then(function (found) {
         if (!found.rows.length) return;
         box.appendChild(heading("Upcoming events", found.rows.length, buttons, secret));
-        var list = el("div", look(user) === "poster" ? "usr-events usr-tickets" : "usr-events");
+        var list = el("div", "usr-events");
         box.appendChild(list);
         found.rows.slice(0, 12).forEach(function (event) {
           event.row(list);
@@ -1788,7 +1666,7 @@
         function (names) {
           draft.favorites = names;
         };
-      box.appendChild(favoriteTiles(user.favorites, look(user) === "fan", moved));
+      box.appendChild(favoriteTiles(user.favorites, moved));
     },
 
     posts: function (user, box, secret, shows, draft) {
@@ -1820,7 +1698,7 @@
     var boxes = {};
     var names = user.order.concat("genres").filter(function (name) {
       // artists stand under the picture, where there is room for them
-      return name !== "song" && (name !== "artists" || look(user) === "poster");
+      return name !== "song" && name !== "artists";
     });
     if (tabbed.user !== user.name) tabbed = { user: user.name, name: "" };
     if (draft && user.favorites.length) tabbed.name = "favorites";
@@ -1951,7 +1829,7 @@
     return box;
   }
 
-  // Your own artists' songs first, then a box for any other artist. A label can have too many
+  // Your own artists' songs first, then a box for any other artist. Staff can have too many
   // artists to load all of their songs.
   function songPicker(pick) {
     var box = el("div", "usr-pin");
@@ -2175,25 +2053,8 @@
       bio.className = "usr-bio";
       title.appendChild(bio);
     }
-    if (hasBadges(user) && look(user) !== "fan") title.appendChild(badges(user));
     if (user.links.length && !draft) title.appendChild(links(user));
     return title;
-  }
-
-  // labels that want to show one of your artists
-  function asks(user) {
-    var waits = function (one) {
-      return !one.ok;
-    };
-    if (!user.mine || !self.labels.some(waits)) return null;
-    var box = el("div", "usr-asks");
-    box.appendChild(heading("Labels asking"));
-    box.appendChild(
-      labelRows(self, waits, reload, function (err) {
-        say(err.message);
-      })
-    );
-    return box;
   }
 
   function followButton(user) {
@@ -2272,7 +2133,6 @@
   }
 
   function drawUser(user, draft) {
-    var style = look(user);
     if (cropping) cropping.stop();
     setting = null;
     editing = draft ? { draft: draft, start: JSON.stringify(draft) } : null;
@@ -2280,7 +2140,7 @@
     markMine(user.mine);
     page.inert = false;
     page.innerHTML = "";
-    page.className = "wrap usr-page usr-" + style + (draft ? " usr-editing" : "");
+    page.className = "wrap usr-page usr-fan" + (draft ? " usr-editing" : "");
     page.dataset.name = user.name;
     setColor(user.color);
     page.appendChild(own("banner", user, draft));
@@ -2344,21 +2204,19 @@
     }
 
     var title = titleOf(user, draft);
-    if (style === "fan") {
-      // the picture stands to the left of everything
-      var side = el("div", "usr-side");
-      var frame = el("div", "usr-card");
-      frame.appendChild(face);
-      if (hasBadges(user)) frame.appendChild(badges(user));
-      side.appendChild(frame);
-      var theirs = el("section", "usr-part usr-part-artists");
-      var alone = user.mine && user.hidden.indexOf("artists") > -1;
-      if (alone) theirs.classList.add("usr-hidden");
-      theirs.inert = !!draft;
-      if (!user.blocked) PARTS.artists(user, theirs, alone);
-      if (theirs.firstChild) side.appendChild(theirs);
-      body.appendChild(side);
-    } else head.appendChild(face);
+    // the picture stands to the left of everything
+    var side = el("div", "usr-side");
+    var frame = el("div", "usr-card");
+    frame.appendChild(face);
+    if (hasBadges(user)) frame.appendChild(badges(user));
+    side.appendChild(frame);
+    var theirs = el("section", "usr-part usr-part-artists");
+    var alone = user.mine && user.hidden.indexOf("artists") > -1;
+    if (alone) theirs.classList.add("usr-hidden");
+    theirs.inert = !!draft;
+    if (!user.blocked) PARTS.artists(user, theirs, alone);
+    if (theirs.firstChild) side.appendChild(theirs);
+    body.appendChild(side);
     head.appendChild(title);
     if (tools.firstChild) head.appendChild(tools);
     body.appendChild(head);
@@ -2376,9 +2234,6 @@
       fields.appendChild(songField(user, draft));
       body.appendChild(fields);
     }
-    var waiting = !draft && asks(user);
-    if (waiting) body.appendChild(waiting);
-
     body.appendChild(rest);
     var shows = loadShows(user);
     if (!draft) {
@@ -2450,7 +2305,7 @@
 
     // these have their own place on the page, so only the tabs can be moved
     function fixed(name) {
-      return name === "song" || (name === "artists" && look(user) !== "poster");
+      return name === "song" || name === "artists";
     }
     order = order.filter(fixed).concat(
       order.filter(function (name) {

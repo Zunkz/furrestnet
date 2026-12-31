@@ -5,7 +5,7 @@
 //   POST /api/account/create                 { name, old }  picks the username, makes the account
 //   POST /api/account/logout                 { all }
 //   POST /api/account/delete
-//   POST /api/account/kind                   { kind, artist? }  listener, artist or label; moving up is a request,
+//   POST /api/account/kind                   { kind, artist? }  listener or artist; moving up is a request,
 //                                             "artist" is the card of someone who becomes one
 //   POST /api/account/favorite               { artist, on }
 //   POST /api/account/unlink                 { artist }  stops managing it
@@ -17,9 +17,6 @@
 //   POST /api/account/unlogin                { p }  removes a login, never the last way in
 //   POST /api/account/code                   makes a new recovery code, shown this once
 //   POST /api/account/recover                { name, code }  logs in with it, until there is a new one
-//   POST /api/account/show                   { artist }  a label asks to have an artist on its page
-//   POST /api/account/unshow                 { artist, label }  ends that, from either side
-//   POST /api/account/allow                  { artist, label, ok }  the artist's answer
 //   GET  /join/<code>                        an invite link: one new account, even while closed
 //   GET  /login                              the login window, also for people without the button
 //   GET  /api/user/icon, /api/user/banner    ?name=&v=  their pictures
@@ -43,9 +40,8 @@
 //   logins/<p>-<number>   { id }
 //   owners.json           { "<artist, lower case>": { id, name } }
 //   badges.json           { list: [{ id, text, note, color, auto }], given: { "<account>": ["<badge>"] } }
-//   kinds.json            { "<account>": { kind, at, artist? } }   asked to become an artist or a label
+//   kinds.json            { "<account>": { kind, at, artist? } }   asked to become an artist
 //   favs/<id>.json        { list: [artist] }   newest first
-//   shown.json            { "<artist, lower case>": { "<label's account>": 0 while asked, 1 once allowed } }
 //   claims.json           { "<account>|<artist>": { id, artist, at } }   waiting for an answer
 //   invites/<hash>.json   { until, used }   the code itself is only in the link
 //   sessions/<hash>.json  { user, epoch, until } or { signup, until }
@@ -77,7 +73,6 @@ const KIND_ASKS = ACCOUNTS + "kinds.json";
 const favKey = (id) => ACCOUNTS + "favs/" + id + ".json";
 const FAVS_EACH = 300;
 const CLAIMS = ACCOUNTS + "claims.json";
-const SHOWN = ACCOUNTS + "shown.json";
 const OWNERS = ACCOUNTS + "owners.json";
 const SETTINGS = ACCOUNTS + "settings.json";
 
@@ -630,14 +625,6 @@ export async function setOwner(env, url, artist, id) {
     else if (owners[lower(artist)]) delete owners[lower(artist)];
     else return false;
   });
-  // the artist took over from their label: the label goes on showing them
-  if (linked && before && before !== id) {
-    const label = await loadUser(env, before);
-    if (label && label.kind === "label")
-      await change(env, SHOWN, {}, (shown) => {
-        shown[lower(artist)] = { ...shown[lower(artist)], [before]: 1 };
-      });
-  }
   return linked;
 }
 
@@ -649,11 +636,6 @@ export async function renameArtist(env, from, to) {
     if (!owners[old]) return false;
     if (!owners[now]) owners[now] = { ...owners[old], name: to };
     delete owners[old];
-  });
-  await change(env, SHOWN, {}, (shown) => {
-    if (!shown[old]) return false;
-    shown[now] = { ...shown[old], ...shown[now] };
-    delete shown[old];
   });
   let cursor;
   do {
@@ -723,65 +705,12 @@ const claimsOf = async (env, id) =>
     .filter((ask) => ask.id === id)
     .map((ask) => ask.artist);
 
-/* ---- Artists on a label's page ---- */
+/* ---- Listener or artist ---- */
 
-// The artist's own account keeps the card; the label only shows it. Whoever manages the artist
-// answers, or the admin when nobody does.
-
-const loadShown = async (env) => ((await readJson(env, SHOWN)) || { data: {} }).data;
-
-const setShown = (env, artist, label, to) =>
-  change(env, SHOWN, {}, (shown) => {
-    const key = lower(artist);
-    const had = (shown[key] || {})[label];
-    if (had === to) return false;
-    if (to === undefined) delete shown[key][label];
-    else shown[key] = { ...shown[key], [label]: to };
-    if (!Object.keys(shown[key]).length) delete shown[key];
-  });
-
-const shownBy = (shown, label, value) =>
-  Object.keys(shown).filter((artist) => shown[artist][label] === value);
-
-async function askToShow(request, env, user, wanted) {
-  if (user.kind !== "label") return json({ error: "Only a label can do this." }, 403);
-  const row = (await liveRows(env, request.url)).get(lower(String(wanted || "").trim()));
-  if (!row) return json({ error: "That artist isn't in the index." }, 404);
-  const shown = await loadShown(env);
-  const had = (shown[lower(row[0])] || {})[user.id];
-  if (had !== undefined || (await owns(env, user, row[0]))) return json({ ok: true });
-  const tries = await take(env, request, "claim", { max: 20, minutes: 60 });
-  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
-  const count = (await artistsOf(env, request.url, user.id)).length;
-  const more = Object.values(shown).filter((labels) => user.id in labels).length;
-  if (count + more >= LABEL_SHOWS)
-    return json({ error: "A label can show up to " + LABEL_SHOWS + " artists." }, 400);
-  await setShown(env, row[0], user.id, 0);
-  return json({ ok: true });
-}
-
-// what an account is told about this: its own page as a label, and the labels of its artists
-async function showing(env, user, artists) {
-  const shown = await loadShown(env);
-  const rows = artists.rows;
-  const names = (value) =>
-    shownBy(shown, user.id, value)
-      .filter((artist) => rows.has(artist))
-      .map((artist) => rows.get(artist)[0]);
-  const labels = [];
-  for (const artist of artists.names) {
-    for (const [id, value] of Object.entries(shown[lower(artist)] || {})) {
-      const label = await loadUser(env, id);
-      if (label && !label.banned && label.kind === "label")
-        labels.push({ artist, label: label.name, display: shownName(label), ok: value === 1 });
-    }
-  }
-  return { shows: names(1), showAsks: names(0), labels };
-}
-
-/* ---- Listener, artist or label ---- */
-
-const loadKindAsks = async (env) => ((await readJson(env, KIND_ASKS)) || { data: {} }).data;
+const loadKindAsks = async (env) => {
+  const { data } = (await readJson(env, KIND_ASKS)) || { data: {} };
+  return Object.fromEntries(Object.entries(data).filter(([, ask]) => KINDS.includes(ask.kind)));
+};
 
 const dropKindAsk = (env, id) =>
   change(env, KIND_ASKS, {}, (asks) => (asks[id] ? void delete asks[id] : false));
@@ -862,7 +791,10 @@ const orderFavs = (env, id, names) =>
 // Before the shared list, the file was { "<account>": [{ id, text, note, color }] }.
 // Equal badges become one, under the first one's id, so reading it twice gives the same ids.
 function asShared(data) {
-  if (Array.isArray(data.list) && data.given) return data;
+  if (Array.isArray(data.list) && data.given) {
+    for (const badge of data.list) if (badge.auto === "label") badge.auto = "";
+    return data;
+  }
   const list = [];
   const given = {};
   for (const [account, badges] of Object.entries(data)) {
@@ -968,23 +900,22 @@ async function nameProblem(env, name) {
 }
 
 /* What someone is here, lowest first, and how many artists each can manage */
-const KINDS = ["listener", "artist", "label"]; // people read "User" for listener
+const KINDS = ["listener", "artist"]; // people read "User" for listener
 // only the admin hands this one out
 const STAFF = "staff";
 const ALL_KINDS = [...KINDS, STAFF];
 export const staff = (user) => user.kind === STAFF;
-const LIMITS = { listener: 0, artist: 2, label: 20, staff: 20 };
-const LABEL_SHOWS = 40; // its own artists included
+const LIMITS = { listener: 0, artist: 2, staff: 20 };
 const TOO_MANY = {
   listener: "A user can't manage artists.",
   artist: "A musician can manage up to 2 artists.",
-  label: "A label can manage up to 20 artists.",
   staff: "Staff can manage up to 20 artists.",
 };
 
-// accounts from before there were types go by the artists they have
+// There were labels once; they are artists now and keep the cards they manage.
+// Accounts from before there were types go by the artists they have
 const kindOf = (kind, count = 0) =>
-  ALL_KINDS.includes(kind) ? kind : KINDS.find((one) => count <= LIMITS[one]) || "label";
+  ALL_KINDS.includes(kind) ? kind : kind === "label" || count ? "artist" : "listener";
 
 /* The shown name: anything readable, and not unique, so the @username always stands next to it */
 // One from before there were rules for it (names.js) isn't shown when it breaks them
@@ -1001,7 +932,7 @@ const oddProblem = (text) => {
 export const checked = (user) => user.verified === true || user.kind === STAFF || undefined;
 
 // the music note next to a name: for whom the admin made an artist
-export const musician = (user) => user.kind === "artist" || undefined;
+export const musician = (user) => kindOf(user.kind) === "artist" || undefined;
 
 function cleanDisplay(raw) {
   return String(raw || "")
@@ -1249,14 +1180,6 @@ async function deleteUser(env, user) {
     if (!mine.length) return false;
     for (const key of mine) delete claims[key];
   });
-  await change(env, SHOWN, {}, (shown) => {
-    const mine = Object.keys(shown).filter((key) => user.id in shown[key]);
-    if (!mine.length) return false;
-    for (const key of mine) {
-      delete shown[key][user.id];
-      if (!Object.keys(shown[key]).length) delete shown[key];
-    }
-  });
   await change(env, OWNERS, {}, (owners) => {
     const mine = Object.keys(owners).filter((key) => owners[key].id === user.id);
     if (!mine.length) return false;
@@ -1328,7 +1251,6 @@ export async function onAccount(request, env, isAdmin) {
       logins: user.logins.map((login) => PROVIDERS[login.p].label),
       events,
       artists: mine,
-      ...(await showing(env, user, { names: mine, rows })),
       asked,
       waiting: Object.fromEntries(
         PICS.map((kind) => [kind, picUrl({ name: user.name, ...user.waiting }, kind)])
@@ -1402,31 +1324,10 @@ export async function onAccount(request, env, isAdmin) {
 
 const OWN_ACTIONS = {
   claim: (request, env, user, body) => askFor(request, env, user, body.artist),
-  show: (request, env, user, body) => askToShow(request, env, user, body.artist),
   profile: saveProfile,
   rename,
   unlogin,
   code: newCode,
-
-  // the label takes it off its page, or the artist takes it back
-  async unshow(request, env, user, body) {
-    const artist = String(body.artist || "");
-    const label = body.label ? await userNamed(env, String(body.label)) : user;
-    if (label && (label.id === user.id || (await owns(env, user, artist))))
-      await setShown(env, artist, label.id, undefined);
-    return json({ ok: true });
-  },
-
-  async allow(request, env, user, body) {
-    const artist = String(body.artist || "");
-    const label = await userNamed(env, String(body.label || ""));
-    if (!label || !(await owns(env, user, artist)))
-      return json({ error: "That request is gone." }, 404);
-    const asked = ((await loadShown(env))[lower(artist)] || {})[label.id];
-    if (asked === undefined) return json({ error: "That request is gone." }, 404);
-    await setShown(env, artist, label.id, body.ok === true ? 1 : undefined);
-    return json({ ok: true });
-  },
 };
 
 /* ---- What someone sets on their profile ---- */
@@ -1813,22 +1714,16 @@ async function publicProfile(request, env, url) {
   const sides = await sidesOf(env, mine ? null : viewer);
   if (sides.blocked.has(user.id)) return json(closedProfile(user, sides.block.has(user.id)));
 
-  const [own, rows, profiles, badges, events, favs, shown, fans] = await Promise.all([
+  const [own, rows, profiles, badges, events, favs, fans] = await Promise.all([
     artistsOf(env, url.href, user.id),
     liveRows(env, url.href),
     loadProfiles(env).catch(() => ({})),
     loadBadges(env),
     eventsOf(env, user.id),
     loadFavs(env, user.id),
-    user.kind === "label" ? loadShown(env) : {},
     fansOf(env, user.id, viewer),
   ]);
-  const names = [
-    ...own,
-    ...shownBy(shown, user.id, 1)
-      .filter((artist) => rows.has(artist))
-      .map((artist) => rows.get(artist)[0]),
-  ]
+  const names = own
     .filter((name, at, all) => all.indexOf(name) === at)
     .sort((a, b) => a.localeCompare(b));
   const { order, hidden } = sectionsOf(user);
@@ -1938,14 +1833,13 @@ const details = (user) => ({
 });
 
 async function describe(env, url) {
-  const [owners, open, claims, invites, badges, kindAsks, shown, rows] = await Promise.all([
+  const [owners, open, claims, invites, badges, kindAsks, rows] = await Promise.all([
     loadOwners(env),
     isOpen(env, true),
     loadClaims(env),
     listInvites(env),
     loadBadges(env),
     loadKindAsks(env),
-    loadShown(env),
     liveRows(env, url),
   ]);
   const artists = new Map(); // account: its artists
@@ -1972,7 +1866,6 @@ async function describe(env, url) {
         pics: info.pics === "1",
         icon: info.icon === "-" ? "" : info.icon,
         links: info.links === "1",
-        shows: shownBy(shown, id, 1).map((artist) => (rows.get(artist) || [artist])[0]),
         waiting: (info.waiting || ",").split(","),
         kind: info.kind || "",
         display: decodeURIComponent(info.display || ""),
@@ -2018,14 +1911,6 @@ async function describe(env, url) {
       }))
       .filter((ask) => ask.user)
       .sort((a, b) => a.at - b.at),
-    // only the ones nobody else can answer
-    showAsks: Object.entries(shown).flatMap(([artist, labels]) =>
-      owners[artist]
-        ? []
-        : Object.keys(labels)
-            .filter((id) => labels[id] === 0 && nameOf(id))
-            .map((id) => ({ id, user: nameOf(id), artist: (rows.get(artist) || [artist])[0] }))
-    ),
     ready: available(env).map((p) => PROVIDERS[p].label),
     badges: badges.list,
     users,
@@ -2169,12 +2054,6 @@ export async function adminAccounts(route, request, env) {
     if (problem) return json({ error: problem[0] }, problem[1]);
   } else if (route === "accounts/unlinks") {
     await changeUser(env, user, (data) => void delete data.links);
-  } else if (route === "accounts/show") {
-    const row = (await liveRows(env, request.url)).get(lower(body.artist || ""));
-    if (body.on === true && !row) return json({ error: "That artist isn't in the index." }, 404);
-    if (body.on === true && user.kind !== "label")
-      return json({ error: "Only a label can show other artists." }, 400);
-    await setShown(env, row ? row[0] : body.artist, user.id, body.on === true ? 1 : undefined);
   } else if (route === "accounts/unpicture") {
     await changeUser(env, user, (data) => {
       delete data.icon;

@@ -12,6 +12,7 @@
   const WORTH = 0.85; // of the first size: with less gained it stays the first video
   const SPEED = 0; // 0 to 10, 0 packs best
   const BITS = 0.1; // for each dot of each picture: below this a video is small enough already
+  const GROUP = 4; // seconds from one whole picture to the next
   const LEAST = 350000; // bits a second, below that it is only blocks
   const OFF = 14; // of 255: how much the dots may differ from the first video, on average
 
@@ -111,8 +112,8 @@
 
   /* ---- All of them ---- */
 
-  // the pictures alone, as an mp4
-  async function pack(M, track, about, job) {
+  // the pictures alone, as an mp4; "part": [from, to] in seconds for only some of them
+  async function pack(M, track, about, job, part) {
     const { width, height, length, fps, fast, kbps } = about;
     const sink = new M.VideoSampleSink(track);
     let encoder = null;
@@ -120,7 +121,7 @@
     let first = 0;
     let next = -Infinity;
     try {
-      for await (const sample of sink.samples()) {
+      for await (const sample of part ? sink.samples(...part) : sink.samples()) {
         try {
           if (job.over) return null;
           // a fast video loses pictures
@@ -135,7 +136,7 @@
               height,
               frameRate: fps,
               speed: SPEED,
-              groupOfPictures: Math.round(fps * 4),
+              groupOfPictures: Math.round(fps * GROUP),
               colorSpace: raw && old ? "bt601" : "bt709",
               ...(kbps ? { kbps } : { quantizationParameter: about.quality }),
             });
@@ -150,7 +151,7 @@
               { ...picture, transfer: true },
               { duration: Math.max(0.001, (end || last) - at) }
             );
-          job.tell(Math.min(99, Math.floor(((at - first) / length) * 100)));
+          if (!part) job.tell(Math.min(99, Math.floor(((at - first) / length) * 100)));
         } finally {
           sample.close();
         }
@@ -162,6 +163,27 @@
     } finally {
       if (encoder) encoder.delete();
     }
+  }
+
+  // how many bytes all of them take, about, from a few seconds of it
+  async function guess(M, track, about, job) {
+    const { length, fps } = about;
+    const long = Math.min(2, length / 3);
+    const sums = { key: [0, 0], delta: [0, 0] }; // [bytes, pictures]
+    for (const place of [0.05, 0.45, 0.8]) {
+      const from = (await track.getFirstTimestamp()) + place * length;
+      const made = await pack(M, track, about, job, [from, from + long]);
+      if (!made) return Infinity;
+      const input = new M.Input({ source: new M.BlobSource(made.file), formats: [M.MP4] });
+      const sink = new M.EncodedPacketSink(await input.getPrimaryVideoTrack());
+      for await (const packet of sink.packets()) {
+        sums[packet.type][0] += packet.byteLength;
+        sums[packet.type][1]++;
+      }
+    }
+    const usual = ([bytes, count]) => bytes / Math.max(1, count);
+    const keys = Math.ceil(length / GROUP);
+    return keys * usual(sums.key) + (length * fps - keys) * usual(sums.delta);
   }
 
   // puts the sound of the first file to it, as it is
@@ -312,14 +334,26 @@
     // the first video can be sent as it is
     const fine = common && file.size <= limit.max;
     const most = fine ? file.size * WORTH : limit.max;
-    let made = null;
-    for (const quality of QUALITY) {
-      made = await pack(M, track, { ...about, quality }, job);
-      if (!made || job.over || made.file.size + extra <= most) break;
+    job.tell(0);
+    // the first quality that takes little enough, so the work itself is done once
+    let quality = 0;
+    for (const one of QUALITY) {
+      const bytes = await guess(M, track, { ...about, quality: one }, job);
+      if (job.over) return null;
+      if (bytes + extra > most) continue;
+      quality = one;
+      break;
     }
-    if (made && !job.over && made.file.size + extra > most) {
+    if (!quality && fine) return null;
+    const fitted = { ...about, kbps: Math.floor(room / 1000) };
+    let made = await pack(M, track, quality ? { ...about, quality } : fitted, job);
+    // it was only a guess
+    if (made && !job.over && made.file.size + extra > (fine ? file.size : limit.max)) {
       if (fine) return null;
-      made = await pack(M, track, { ...about, kbps: Math.floor(room / 1000) }, job);
+      const tell = job.tell;
+      job.tell = () => {}; // the bar stays where it is
+      made = await pack(M, track, fitted, job);
+      job.tell = tell;
     }
     if (!made || job.over) return null;
     const whole = await join(M, made.file, made.first, sound);
