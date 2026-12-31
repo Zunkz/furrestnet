@@ -52,6 +52,7 @@ import { sameSite } from "./forms.js";
 import { gifsOn } from "./gifs.js";
 import { clear, take, waitText } from "./guard.js";
 import { liveRows } from "./artists.js";
+import { oddIn, tidyName } from "./names.js";
 import { sanitizeImage } from "./sanitize.js";
 import { loadProfiles, songKey } from "./profiles.js";
 import { forgetSender } from "./submissions.js";
@@ -982,7 +983,14 @@ const kindOf = (kind, count = 0) =>
   ALL_KINDS.includes(kind) ? kind : KINDS.find((one) => count <= LIMITS[one]) || "label";
 
 /* The shown name: anything readable, and not unique, so the @username always stands next to it */
-export const shownName = (user) => user.display || user.name;
+// One from before there were rules for it (names.js) isn't shown when it breaks them
+export const shownName = (user) =>
+  user.display && !oddIn(user.display).length ? user.display : user.name;
+
+const oddProblem = (text) => {
+  const odd = oddIn(text);
+  return odd.length ? "These characters can't be used: " + odd.slice(0, 6).join(" ") : "";
+};
 
 // the check next to a name in the Feed: given by the admin, and for all staff.
 // Left out of an answer when there is none
@@ -1427,9 +1435,10 @@ async function saveProfile(request, env, user, body, isAdmin) {
   let plain = false; // the username is the shown name again
 
   if (typeof body.display === "string") {
-    const text = cleanDisplay(body.display);
+    const text = tidyName(body.display);
     plain = !text || text === user.name;
-    const problem = plain || (await isAdmin()) ? "" : await displayProblem(env, text);
+    const problem =
+      oddProblem(text) || (plain || (await isAdmin()) ? "" : await displayProblem(env, text));
     if (problem || [...text].length > 30)
       return json({ error: problem || "Use 30 characters or fewer." }, 400);
     if (!plain) set.display = text;
@@ -2049,8 +2058,10 @@ export async function adminAccounts(route, request, env) {
     const res = await rename(request, env, user, body, async () => true);
     if (!res.ok) return res;
   } else if (route === "accounts/display") {
-    const text = cleanDisplay(body.display);
-    if ([...text].length > 30) return json({ error: "Use 30 characters or fewer." }, 400);
+    const text = tidyName(body.display);
+    const problem = oddProblem(text);
+    if (problem || [...text].length > 30)
+      return json({ error: problem || "Use 30 characters or fewer." }, 400);
     await changeUser(env, user, (data) => {
       if (text && text !== data.name) data.display = text;
       else delete data.display;

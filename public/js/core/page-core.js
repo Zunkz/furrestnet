@@ -77,6 +77,13 @@ window.FURREST_MOBILE_MQ =
       newMode = "feed";
       spot.x = document.documentElement.clientWidth / 2 - 542;
     }
+    // on phones it is in the middle there and goes away with the page (mobile-menu.css)
+    var still = mobileLogo() && document.getElementById("feed").classList.contains("on");
+    logo.classList.toggle("logo-still", still);
+    if (still) {
+      spot.x = (document.documentElement.clientWidth - spot.w) / 2;
+      spot.y += window.pageYOffset;
+    }
 
     topbar.classList.toggle("sc", window.pageYOffset > 8);
     var changed = mode !== null && newMode !== mode;

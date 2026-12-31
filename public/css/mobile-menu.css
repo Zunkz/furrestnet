@@ -179,4 +179,30 @@
   body:has(#pill.open) #sfxBtn {
     z-index: 60;
   }
+
+  /* on the Feed the logo and the button stay at the top of the page */
+  body:has(#feed.on) .top,
+  body:has(#feed.on) .menubtn,
+  #logo.logo-still {
+    position: absolute;
+  }
+  body:has(#feed.on) .menubtn {
+    top: 34px;
+  }
+  body:has(#feed.on) .top::before {
+    display: none;
+  }
+  html body:has(#feed.on) #pill#pill {
+    position: absolute !important;
+    top: 84px !important;
+  }
+  /* what scrolls by isn't under the clock of an iPhone */
+  body:has(#feed.on)::after {
+    content: "";
+    position: fixed;
+    z-index: 9;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    background: rgb(var(--tc-night));
+  }
 }
