@@ -1,6 +1,6 @@
 // What may be put into Feed posts, and how large it can be: for the whole site (Feed tab) and for
 // one account (Accounts tab). Only what differs from the usual is kept:
-//   accounts/feed/settings.json   { off, media }
+//   accounts/feed/settings.json   { off, media, hide }, "hide" see HIDE
 //   accounts/users/<id>.json      { ..., media }
 //   "media": { pics, gifs, audio, video }, each { on, mb, s, shrink, side, fps } with any of them
 //     left out.
@@ -24,6 +24,10 @@ export const TYPES = {
 };
 const FORM_MOST = 40 * MB; // of one post: it is held in memory more than once, and there are 128 MB
 const LONGEST = 86400; // seconds
+// how many people have to report a post until it is hidden, 0 for never
+const HIDE = 3;
+export const HIDE_MOST = 100;
+export const goodHide = (n) => Number.isInteger(n) && n >= 0 && n <= HIDE_MOST;
 const SIDES = [360, 480, 720, 1080, 1440]; // of the shorter side
 const RATES = [24, 30, 60];
 const USUAL = { side: 720, fps: 30 };
@@ -68,15 +72,20 @@ function read(media, type) {
   };
 }
 
-let state = { at: 0, off: false, media: {} };
+let state = { at: 0, off: false, media: {}, hide: HIDE };
 
-/* { off, media }. Up to 15 seconds old, unless "fresh" */
+/* { off, media, hide }. Up to 15 seconds old, unless "fresh" */
 export async function feedSettings(env, fresh) {
   if (fresh || Date.now() - state.at > 15000) {
     const saved = await readJson(env, SETTINGS).catch(() => undefined);
     if (saved === undefined) return state; // it can't be read right now
     const data = (saved && saved.data) || {};
-    state = { at: Date.now(), off: data.off === true, media: data.media || {} };
+    state = {
+      at: Date.now(),
+      off: data.off === true,
+      media: data.media || {},
+      hide: goodHide(data.hide) ? data.hide : HIDE,
+    };
   }
   return state;
 }

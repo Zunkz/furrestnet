@@ -1111,6 +1111,12 @@
       top.appendChild(el("span", "", "Pinned"));
       card.appendChild(top);
     }
+    if (post.held) {
+      var held = el("p", "fd-again");
+      held.appendChild(A.icon("flag"));
+      held.appendChild(el("span", "", "Hidden after reports"));
+      card.appendChild(held);
+    }
     card.appendChild(face(post.by));
 
     var head = el("div", "fd-head");

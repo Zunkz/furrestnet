@@ -37,7 +37,8 @@
 //   pins/<account>.json          { p: <id> }, the post on top of their profile
 //   top.json                     { p: <id>, at }, the post on top of everyone's Feed
 //   reports.json                 { "<post>": { at, by: [accounts], kept } }
-//   settings.json                { off, media }, see limits.js
+//                                enough of them hide a post ("held" in it) until an admin looked
+//   settings.json                { off, media, hide }, see limits.js
 //   notes/, seen/                notifications, see notices.js
 //   blocks/                      who blocks and mutes whom, see blocks.js
 //   search/                      the words of all posts, see search.js
@@ -57,6 +58,7 @@ import {
   checked,
   musician,
   shownName,
+  staff,
   UNASKED,
   userNamed,
   write,
@@ -75,6 +77,8 @@ import {
   changeMedia,
   describeMedia,
   feedSettings,
+  goodHide,
+  HIDE_MOST,
   limitsFor,
   notAllowed,
   PICS_EACH,
@@ -315,11 +319,13 @@ async function reader(env, request, me, admin) {
     return (await mine) === post.id || undefined;
   };
 
+  const isMine = (post) => !!me && post.by === me.id;
+
   // the post in the frame of one that quotes it
   async function brief(id) {
     const post = await loadPost(env, id);
     const user = post && (await person(post.by));
-    if (!user || user.banned) return { gone: true };
+    if (!user || user.banned || (post.held && !isMine(post))) return { gone: true };
     if (sides.blocked.has(post.by)) return { gone: true, hidden: true };
     const row = post.artist && rows.get(post.artist);
     const song =
@@ -358,8 +364,12 @@ async function reader(env, request, me, admin) {
   // only the admin sees which one it is
   const first = admin ? await topOf(env) : null;
 
-  // null when it can't be shown: deleted, by someone who was banned, or blocked
+  // null when it can't be shown: deleted, by someone who was banned, blocked, or hidden after
+  // reports. Hidden ones are there for who wrote them, and for the admin who opens one
   async function show(post) {
+    return post && post.held && !isMine(post) ? null : open(post);
+  }
+  async function open(post) {
     if (post && sides.blocked.has(post.by)) return null;
     const user = post && (await person(post.by));
     if (!user || user.banned) return null;
@@ -405,11 +415,12 @@ async function reader(env, request, me, admin) {
       liked: !!me && post.likes.includes(me.id),
       reposted: !!me && me.id in post.reposts,
       mine: !!me && post.by === me.id,
+      held: post.held,
       muted: sides.mute.has(post.by) || undefined,
       del: (!!me && post.by === me.id) || admin,
     };
   }
-  return { show, person, who, brief, sides };
+  return { show, open: admin ? open : show, person, who, brief, sides };
 }
 
 /* ---- The card over a picture ---- */
@@ -516,7 +527,8 @@ async function activity(env, request, url, me, admin) {
   const post = await loadPost(env, await idOf(env, url.searchParams.get("post") || ""));
   if (post && read.sides.blocked.has(post.by)) return notAvailable();
   const by = post && (await loadUser(env, post.by));
-  if (!by || by.banned) return json({ error: "Not found" }, 404);
+  if (!by || by.banned || (post.held && !admin && !(me && me.id === post.by)))
+    return json({ error: "Not found" }, 404);
   const before = url.searchParams.get("before") || "";
 
   if (url.searchParams.get("list") === "reposts") {
@@ -762,7 +774,7 @@ async function thread(env, request, ref, me, admin) {
   const read = await reader(env, request, me, admin);
   const post = await loadPost(env, id);
   if (post && read.sides.blocked.has(post.by)) return notAvailable();
-  const shown = await read.show(post);
+  const shown = await read.open(post);
   if (!shown) return json({ error: "Not found" }, 404);
   // someone muted is only there under and above their own posts
   const quiet = (one) => one.by !== post.by && read.sides.hidden.has(one.by);
@@ -807,7 +819,7 @@ async function thread(env, request, ref, me, admin) {
 export async function postPreview(env, num, request, full) {
   const post = !(await isOff(env)) && (await loadPost(env, await idOf(env, num)));
   const user = post && (await loadUser(env, post.by));
-  if (!user || user.banned) return null;
+  if (!user || user.banned || post.held) return null;
   const read = full && (await reader(env, request, null, false));
   // apps only play an mp4
   const video = full && post.video && !post.warn && /mp4$/.test(post.video.id) && post.video;
@@ -1401,6 +1413,39 @@ export async function forgetPosts(env, user) {
   ]);
 }
 
+/* ---- Reports ---- */
+
+// posts by staff stay, and so does what an admin has kept
+async function hold(env, id) {
+  const one = await loadPost(env, id);
+  const user = one && (await loadUser(env, one.by));
+  if (!user || staff(user)) return;
+  await changePost(env, id, (post) => (post.held ? false : void (post.held = true)));
+}
+
+async function report(env, me, one) {
+  let count = 0;
+  await change(env, REPORTS, {}, (reports) => {
+    const had = reports[one.id] || (reports[one.id] = { at: Date.now(), by: [] });
+    if (had.by.includes(me.id)) return false;
+    had.by.push(me.id);
+    count = had.kept ? 0 : had.by.length;
+  });
+  const { hide } = await feedSettings(env, true);
+  if (hide && count >= hide) await hold(env, one.id);
+  return json({ ok: true });
+}
+
+// a new number also counts for what was reported before; hidden posts wait for "Unhide"
+async function setHide(env, at) {
+  await change(env, SETTINGS, {}, (data) => void (data.hide = at));
+  const reports = at ? ((await readJson(env, REPORTS)) || { data: {} }).data : {};
+  const enough = Object.keys(reports).filter(
+    (id) => !reports[id].kept && reports[id].by.length >= at
+  );
+  await Promise.all(enough.slice(0, 200).map((id) => hold(env, id)));
+}
+
 /* ---- The site's side ---- */
 
 const LIMITS = {
@@ -1555,12 +1600,7 @@ export async function onFeed(request, env, isAdmin) {
     await dropPost(env, one);
     return json({ ok: true });
   }
-  await change(env, REPORTS, {}, (reports) => {
-    const had = reports[one.id] || (reports[one.id] = { at: Date.now(), by: [] });
-    if (had.by.includes(me.id)) return false;
-    had.by.push(me.id);
-  });
-  return json({ ok: true });
+  return report(env, me, one);
 }
 
 /* ---- The Feed tab ---- */
@@ -1569,7 +1609,7 @@ async function describe(env, request) {
   const read = await reader(env, request, null, true);
   const full = async (id, extra) => {
     const one = await loadPost(env, id);
-    const shown = await read.show(one);
+    const shown = await read.open(one);
     // the panel shows a GIF like a picture
     const still = shown && shown.video && shown.video.pic;
     const pics = still
@@ -1579,9 +1619,9 @@ async function describe(env, request) {
         : shown && shown.pics;
     return shown && { ...shown, pics, account: one.by, ...extra };
   };
-  const [reports, off, media, page] = await Promise.all([
+  const [reports, { off, hide }, media, page] = await Promise.all([
     readJson(env, REPORTS),
-    isOff(env, true),
+    feedSettings(env, true),
     describeMedia(env),
     env.ASSET_STORE.list({ prefix: ALL, limit: 60, include: ["customMetadata"] }),
   ]);
@@ -1592,6 +1632,7 @@ async function describe(env, request) {
   return {
     off,
     media,
+    hide,
     reports: (
       await Promise.all(waiting.map(([id, report]) => full(id, { reported: report.by.length })))
     ).filter(Boolean),
@@ -1623,9 +1664,25 @@ export async function adminFeed(route, request, env) {
   } else if (route === "feed/delete") {
     const one = await loadPost(env, String(body.id || ""));
     if (one) await dropPost(env, one);
+  } else if (route === "feed/hide") {
+    if (!goodHide(body.at)) return json({ error: "Use 0 to " + HIDE_MOST + "." }, 400);
+    const { hide } = await feedSettings(env, true);
+    await setHide(env, body.at);
+    const said = (n) => (n ? "after " + n + (n === 1 ? " report" : " reports") : "never");
+    if (hide !== body.at)
+      await logChange(env, {
+        kind: "feed",
+        summary: "Hiding reported posts changed",
+        details: [said(hide) + " \u2192 " + said(body.at)],
+        from: whoFrom(request),
+      });
   } else if (route === "feed/keep") {
+    // kept first, so that a report right now doesn't hide it again
     await change(env, REPORTS, {}, (reports) =>
       reports[body.id] ? void (reports[body.id].kept = true) : false
+    );
+    await changePost(env, String(body.id || ""), (post) =>
+      post.held ? void delete post.held : false
     );
   } else return json({ error: "Not found" }, 404);
   return json(await describe(env, request));

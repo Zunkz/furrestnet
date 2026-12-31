@@ -5012,6 +5012,7 @@ body:has(#vBar:not([hidden])) .vside {
   align-items: center;
   gap: 10px 18px;
 }
+#feedHide,
 #feedMedia .media-row {
   padding: 12px 18px;
 }
@@ -6129,7 +6130,16 @@ summary.acc-h:focus-visible,
       </div>
       <h3>Media</h3>
       <div class="alist rows" id="feedMedia"></div>
-      <h3 id="feedAsksTitle" hidden>Reported</h3>
+      <h3>Reports</h3>
+      <div class="alist rows">
+        <form class="media-row fsec" id="feedHide">
+          <div class="media-name">Hide posts</div>
+          <div class="media-max">
+            <label>After <input class="field" id="feedHideAt" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Reports until a post is hidden, 0 for never" /> reports</label>
+            <button class="btn sm" type="submit" disabled>Save</button>
+          </div>
+        </form>
+      </div>
       <div class="alist rows" id="feedAsks"></div>
       <h3>Latest posts</h3>
       <div class="alist rows" id="feedList"></div>
@@ -20276,7 +20286,11 @@ summary.acc-h:focus-visible,
     $("#feedShut").setAttribute("aria-selected", String(data.off));
     $("#feedBadge").textContent = data.reports.length;
     $("#feedBadge").hidden = !data.reports.length;
-    $("#feedAsksTitle").hidden = !data.reports.length;
+    var hideAt = $("#feedHideAt");
+    // not while a new number is being typed
+    if (!hideAt.value || hideAt.value === hideAt.getAttribute("data-saved")) hideAt.value = data.hide;
+    hideAt.setAttribute("data-saved", data.hide);
+    hideCheck();
     mediaRows($("#feedMedia"), data.media, "site", "whole site", function (body) {
       return feedSend("/media", body, "Saved.");
     });
@@ -20300,8 +20314,8 @@ summary.acc-h:focus-visible,
       ];
       if (post.reported)
         buttons.push(
-          accButton("Keep", "", function () {
-            feedSend("/keep", { id: post.id }, "Kept.");
+          accButton(post.held ? "Unhide" : "Keep", "", function () {
+            feedSend("/keep", { id: post.id }, post.held ? "The post is back." : "Kept.");
           })
         );
       buttons.push(
@@ -20321,7 +20335,8 @@ summary.acc-h:focus-visible,
         new Date(post.at).toLocaleString() +
           (post.reported
             ? " \u00b7 " + post.reported + (post.reported === 1 ? " report" : " reports")
-            : ""),
+            : "") +
+          (post.held ? " \u00b7 Hidden" : ""),
         buttons
       );
       line.querySelector(".ai").appendChild(el("div", "feed-text", what));
@@ -20372,6 +20387,21 @@ summary.acc-h:focus-visible,
       return data;
     }, feedFailed);
   }
+
+  function hideCheck() {
+    var at = $("#feedHideAt");
+    $("#feedHide .btn").disabled = at.value.trim() === at.getAttribute("data-saved");
+  }
+  $("#feedHideAt").addEventListener("input", hideCheck);
+  $("#feedHide").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var text = $("#feedHideAt").value.trim();
+    if (!/^\d+$/.test(text)) return toast("Use a number.", true);
+    feedSend("/hide", { at: Number(text) }, "Saved.").then(function (data) {
+      if (data) $("#feedHideAt").value = data.hide;
+      hideCheck();
+    });
+  });
 
   function loadFeed() {
     return api("/api/admin/feed").then(renderFeed, feedFailed);
