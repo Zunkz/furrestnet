@@ -27,13 +27,11 @@
   letter-spacing: 0.03em;
   text-transform: uppercase;
   text-decoration: none;
-  transition:
-    color 0.2s,
-    transform 0.2s;
+  transition: color 0.2s;
 }
+/* only the color changes: letters that move look shaky */
 .fn-to:is(:hover, :focus-visible) {
   color: #fff;
-  transform: translateX(3px);
 }
 .fn-to:focus-visible {
   outline: 2px solid #fff;
@@ -96,6 +94,9 @@
   padding: 0 22px 0 18px;
   gap: 10px;
   font-size: 20px;
+}
+.fn-new.fn-new:is(:hover, :focus-visible):not(:active) {
+  transform: rotate(var(--tilt));
 }
 .fn-new .fn-i {
   width: 22px;
@@ -186,9 +187,6 @@ body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
     justify-content: center;
     width: 52px;
     padding: 0;
-  }
-  .fn-to:is(:hover, :focus-visible) {
-    transform: translateY(-1px);
   }
   .fn-word {
     position: absolute;
