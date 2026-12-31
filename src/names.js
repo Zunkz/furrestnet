@@ -1,5 +1,6 @@
 // What can be in a display name: every written language, numbers, common signs and emoji.
 //   tidyName  the name as it is kept: letters in a fancy font become normal ones
+//   tidyBio   a text of a few lines, any characters but hidden ones
 //   oddIn     what can't be in it: small capitals, upside-down letters, boxes, ornaments,
 //             dead scripts and the like
 
@@ -47,6 +48,25 @@ export function tidyName(raw) {
       .replace(/\s+/g, " ")
       .trim()
   );
+}
+
+const BIO_LINES = 8;
+
+export function tidyBio(raw) {
+  const lines = String(raw || "")
+    .normalize("NFC")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\n\P{C}]|[\u115F\u1160\u3164\uFFA0\u2800]/gu, (c) =>
+      /[\u200C\u200D]/.test(c) ? c : ""
+    )
+    .replace(/\p{M}{4,}/gu, "")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+    .split("\n");
+  // the rest goes on in the last line, so nobody makes the page endless
+  return [...lines.slice(0, BIO_LINES - 1), lines.slice(BIO_LINES - 1).join(" ")].join("\n").trim();
 }
 
 const held = (text, at) =>

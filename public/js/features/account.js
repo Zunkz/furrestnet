@@ -1452,6 +1452,7 @@
     var more = {};
     if (draft.display.trim() !== user.display) more.display = draft.display;
     if (draft.pronouns.trim() !== user.pronouns) more.pronouns = draft.pronouns;
+    if (draft.bio.trim() !== (user.bio || "")) more.bio = draft.bio;
     if (draft.links) more.links = draft.links;
     if (draft.favorites) more.favorites = draft.favorites;
     if (draft.pin !== undefined) more.pin = draft.pin;
@@ -1975,7 +1976,35 @@
     return input;
   }
 
-  // the head: name, @username, pronouns, type and links. With a "draft" it is the editor.
+  function bioField(draft) {
+    var MOST = 240;
+    var box = el("div", "usr-bioedit");
+    var text = el("textarea", "usr-bio");
+    var left = el("span", "usr-left");
+    text.rows = 3;
+    text.value = draft.bio;
+    text.placeholder = "Bio";
+    text.setAttribute("aria-label", "Bio");
+    function fit() {
+      var letters = Array.from(text.value);
+      if (letters.length > MOST) {
+        var at = text.selectionStart;
+        text.value = letters.slice(0, MOST).join("");
+        text.selectionStart = text.selectionEnd = Math.min(at, text.value.length);
+      }
+      draft.bio = text.value;
+      left.textContent = Math.min(letters.length, MOST) + " / " + MOST;
+      text.style.height = "auto";
+      text.style.height = text.scrollHeight + 4 + "px";
+    }
+    text.addEventListener("input", fit);
+    requestAnimationFrame(fit);
+    box.appendChild(text);
+    box.appendChild(left);
+    return box;
+  }
+
+  // the head: name, @username, pronouns, bio, type and links. With a "draft" it is the editor.
   function titleOf(user, draft) {
     var title = el("div", "usr-title");
     var meta = el("div", "usr-meta");
@@ -1998,6 +2027,7 @@
       });
       title.appendChild(name);
       title.appendChild(meta);
+      title.appendChild(bioField(draft));
       if (user.kind !== STAFF) {
         var which = null;
         var types = null;
@@ -2006,7 +2036,8 @@
           var ask = draft.touched && draft.kind === "artist" && user.kind === "listener";
           if (ask && !which) types.after((which = whichCard()).node);
           if (which) which.node.hidden = !ask;
-          draft.which = ask ? which : null;
+          if (ask) draft.which = which;
+          else delete draft.which;
         };
         title.appendChild(
           (types = kinds(
@@ -2041,6 +2072,12 @@
       );
     }
     if (!draft) title.appendChild(meta);
+    if (!draft && user.bio) {
+      // addresses and #words are links, like in a post
+      var bio = window.__feed ? window.__feed.written(user.bio, {}) : el("p", "", user.bio);
+      bio.className = "usr-bio";
+      title.appendChild(bio);
+    }
     if (hasBadges(user) && look(user) !== "fan") title.appendChild(badges(user));
     if (user.links.length && !draft) title.appendChild(links(user));
     return title;
@@ -2177,7 +2214,12 @@
     } else if (user.mine) {
       tools.appendChild(
         button("Edit profile", true, function () {
-          drawUser(user, { display: user.display, pronouns: user.pronouns, kind: user.kind });
+          drawUser(user, {
+            display: user.display,
+            pronouns: user.pronouns,
+            bio: user.bio || "",
+            kind: user.kind,
+          });
           window.scrollTo(0, 0);
           if (matchMedia("(hover: hover)").matches)
             page.querySelector(".usr-name").focus({ preventScroll: true });

@@ -19477,6 +19477,7 @@ summary.acc-h:focus-visible,
     if (user.pics) tool("Remove pictures", "/unpicture", "Pictures removed.");
     if (user.links) tool("Remove links", "/unlinks", "Links removed.");
     if (user.pronouns) tool("Remove pronouns", "/unpronoun", "Pronouns removed.");
+    if (user.bio) tool("Remove bio", "/unbio", "Bio removed.");
     profile.appendChild(pics);
     profile.appendChild(facts);
     profile.appendChild(tools);
@@ -19542,6 +19543,7 @@ summary.acc-h:focus-visible,
       if (more.was && more.was.length) {
         facts.appendChild(el("div", "accd-text", "Was @" + more.was.join(", @")));
       }
+      if (more.bio) facts.appendChild(el("div", "accd-text", more.bio));
       if (more.logins && more.logins.length) methods.textContent = more.logins.join(", ");
     });
 

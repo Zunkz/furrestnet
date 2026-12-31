@@ -1123,6 +1123,18 @@ a.fd-quote:is(:hover, :focus-visible) {
 .fc-name:hover {
   color: rgb(var(--tc-hi));
 }
+.fc-bio {
+  display: -webkit-box;
+  margin: 10px 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .fc-at,
 .fc-count {
   display: flex;

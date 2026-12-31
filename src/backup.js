@@ -92,6 +92,7 @@ const META = [
   "kind",
   "display",
   "pronouns",
+  "bio",
   "b",
   "p",
   "r",

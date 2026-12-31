@@ -11,7 +11,7 @@
 //   POST /api/account/unlink                 { artist }  stops managing it
 //   POST /api/account/picture                { kind, data }  kind: icon or banner; no data removes it
 //   POST /api/account/claim                  { artist }  asks to manage an artist in the index
-//   POST /api/account/profile                { display, pronouns, sections, color, links, pin, favorites }  only what
+//   POST /api/account/profile                { display, pronouns, bio, sections, color, links, pin, favorites }  only what
 //                                            is sent changes; an empty display goes back to the username
 //   POST /api/account/rename                 { name }  a new username; the old one keeps leading here
 //   POST /api/account/unlogin                { p }  removes a login, never the last way in
@@ -34,7 +34,7 @@
 // In R2, all under accounts/:
 //   settings.json         { open }
 //   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }],
-//                           sections, color, links, pin, code, renamed, was, pronouns, verified }
+//                           sections, color, links, pin, code, renamed, was, pronouns, bio, verified }
 //   pics/<id>-<kind>      their pictures, as jpeg
 //   pics/<id>-<kind>-<v>  a new one the admin has not looked at yet ("waiting" holds its v)
 //   names/<name>          { id }   one file per username, so nobody can get one twice
@@ -52,7 +52,7 @@ import { sameSite } from "./forms.js";
 import { gifsOn } from "./gifs.js";
 import { clear, take, waitText } from "./guard.js";
 import { liveRows } from "./artists.js";
-import { oddIn, tidyName } from "./names.js";
+import { oddIn, tidyBio, tidyName } from "./names.js";
 import { sanitizeImage } from "./sanitize.js";
 import { loadProfiles, songKey } from "./profiles.js";
 import { forgetSender } from "./submissions.js";
@@ -1268,6 +1268,7 @@ export async function onAccount(request, env, isAdmin) {
       name: user.name,
       display: shownName(user),
       pronouns: user.pronouns || "",
+      bio: user.bio || "",
       kind: kindOf(user.kind, mine.length),
       logins: user.logins.map((login) => PROVIDERS[login.p].label),
       events,
@@ -1450,6 +1451,11 @@ async function saveProfile(request, env, user, body, isAdmin) {
     if (set.pronouns && !(await isAdmin()) && (await blockChecker(env))(set.pronouns))
       return json({ error: "Those pronouns can't be used." }, 400);
   }
+  if (typeof body.bio === "string") {
+    set.bio = tidyBio(body.bio);
+    if ([...set.bio].length > 240)
+      return json({ error: "Use 240 characters or fewer for your bio." }, 400);
+  }
   if (body.sections) {
     const list = (raw) => (Array.isArray(raw) ? raw.filter((one) => SECTIONS.includes(one)) : []);
     const order = [...new Set(list(body.sections.order))];
@@ -1483,6 +1489,7 @@ async function saveProfile(request, env, user, body, isAdmin) {
     Object.assign(data, set);
     if (data.pin === null) delete data.pin;
     if (!data.pronouns) delete data.pronouns;
+    if (!data.bio) delete data.bio;
     if (plain) delete data.display;
   });
   if (Array.isArray(body.favorites)) await orderFavs(env, user.id, body.favorites);
@@ -1784,6 +1791,7 @@ async function publicProfile(request, env, url) {
     display: shownName(user),
     verified: user.verified === true || undefined, // a badge there, staff have their own
     pronouns: user.pronouns || "",
+    bio: user.bio || "",
     kind: kindOf(user.kind, own.length),
     order,
     // visitors only hear about these, so the page doesn't say there is nothing
@@ -1826,6 +1834,7 @@ const listing = (user) => ({
   kind: user.kind || "",
   display: encodeURIComponent(user.display || ""),
   pronouns: encodeURIComponent(user.pronouns || ""),
+  ...(user.bio ? { bio: "1" } : {}),
 });
 
 // the ones still waiting to be used; old ones are thrown away
@@ -1861,6 +1870,7 @@ const details = (user) => ({
   links: linksOf(user),
   display: user.display || "",
   pronouns: user.pronouns || "",
+  bio: user.bio || "",
   logins: listing(user).logins.split(", ").filter(Boolean),
   was: user.was || [],
 });
@@ -1905,6 +1915,7 @@ async function describe(env, url) {
         kind: info.kind || "",
         display: decodeURIComponent(info.display || ""),
         pronouns: decodeURIComponent(info.pronouns || ""),
+        bio: info.bio === "1",
         artists: (artists.get(id) || []).sort(),
       });
     }
@@ -2075,6 +2086,8 @@ export async function adminAccounts(route, request, env) {
     });
   } else if (route === "accounts/unpronoun") {
     await changeUser(env, user, (data) => void delete data.pronouns);
+  } else if (route === "accounts/unbio") {
+    await changeUser(env, user, (data) => void delete data.bio);
   } else if (route === "accounts/code") {
     // whoever was logged in with the old one is out
     await changeUser(env, user, (data) => void data.epoch++);

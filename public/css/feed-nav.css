@@ -241,6 +241,11 @@ body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
     padding-bottom: env(safe-area-inset-bottom, 0px);
     border-top: 2px solid rgba(var(--tc-edge), 0.6);
     background: rgb(var(--tc-night));
+    transition: transform 0.2s;
+  }
+  /* while scrolling down it is out of the way, only New post stays (page-core.js) */
+  html.bar-down .fn:not(:has(:focus-visible)) {
+    transform: translateY(100%);
   }
   .fn .soc {
     display: none;

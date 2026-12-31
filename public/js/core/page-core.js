@@ -65,9 +65,41 @@ window.FURREST_MOBILE_MQ =
     return !!(window.matchMedia && matchMedia(window.FURREST_MOBILE_MQ).matches);
   }
 
+  // On the Feed on phones the top goes away with the page. Scrolling up brings it back over the
+  // posts, until the next scroll down (mobile-menu.css).
+  var lastY = 0;
+  function barState(still) {
+    var de = document.documentElement;
+    var y = Math.max(0, window.pageYOffset);
+    var by = y - lastY;
+    var menu = document.getElementById("pill").classList.contains("open");
+    var back = de.classList.contains("top-back");
+    if (!still || y < (back ? 1 : 106)) {
+      de.classList.remove("top-far", "top-back", "top-out", "bar-down");
+      lastY = y;
+      return;
+    }
+    de.classList.add("top-far");
+    if (menu || (by < 6 && by > -10)) return; // a finger is never quite still
+    lastY = y;
+    if (by < 0) {
+      de.classList.add("top-back");
+      de.classList.remove("top-out", "bar-down");
+      return;
+    }
+    if (back) {
+      de.classList.remove("top-back");
+      de.classList.add("top-out");
+    }
+    // the bar at the bottom too, but not when Back jumps to where the page was
+    if (by < 400) de.classList.add("bar-down");
+  }
+
   function placeLogo(instant) {
     if (phys) return;
     if (window.__lowfx()) instant = true;
+    var still = mobileLogo() && document.getElementById("feed").classList.contains("on");
+    barState(still);
 
     var nav = document.getElementById("navLogo").getBoundingClientRect();
     var newMode = "nav";
@@ -78,11 +110,15 @@ window.FURREST_MOBILE_MQ =
       spot.x = document.documentElement.clientWidth / 2 - 542;
     }
     // on phones it is in the middle there and goes away with the page (mobile-menu.css)
-    var still = mobileLogo() && document.getElementById("feed").classList.contains("on");
     logo.classList.toggle("logo-still", still);
     if (still) {
+      var far = document.documentElement.classList.contains("top-far");
       spot.x = (document.documentElement.clientWidth - spot.w) / 2;
-      spot.y += window.pageYOffset;
+      // from the bar, which can be on its way in or out
+      if (far)
+        spot.y +=
+          (parseFloat(getComputedStyle(topbar).top) || 0) - topbar.getBoundingClientRect().top;
+      else spot.y += window.pageYOffset;
     }
 
     topbar.classList.toggle("sc", window.pageYOffset > 8);

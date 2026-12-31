@@ -416,6 +416,7 @@ async function card(request, env, url, me) {
     icon: picUrl(user, "icon"),
     kind: kindOf(user.kind),
     pronouns: user.pronouns || "",
+    bio: user.bio || "",
     mine: !!me && me.id === user.id,
     ...fans,
   });

@@ -196,13 +196,35 @@
     position: absolute !important;
     top: 84px !important;
   }
-  /* what scrolls by isn't under the clock of an iPhone */
+  /* behind them when they come back. The rest of the time only its end shows, so what scrolls by
+     isn't under the clock of an iPhone */
   body:has(#feed.on)::after {
     content: "";
     position: fixed;
-    z-index: 9;
+    z-index: 11;
     inset: 0 0 auto;
-    height: env(safe-area-inset-top, 0px);
+    box-sizing: border-box;
+    height: calc(env(safe-area-inset-top, 0px) + 106px);
+    border-bottom: 2px solid transparent;
     background: rgb(var(--tc-night));
+    transform: translateY(-106px);
+  }
+  html.top-far body:has(#feed.on) .top,
+  html.top-far #logo.logo-still {
+    position: fixed;
+    transform: translateY(-140px);
+  }
+  html.top-back body:has(#feed.on) .top,
+  html.top-back #logo.logo-still,
+  html.top-back body:has(#feed.on)::after {
+    transform: none;
+  }
+  html.top-back body:has(#feed.on)::after {
+    border-color: rgba(var(--tc-edge), 0.6);
+  }
+  html:is(.top-back, .top-out) body:has(#feed.on) .top,
+  html:is(.top-back, .top-out) #logo.logo-still,
+  html:is(.top-back, .top-out) body:has(#feed.on)::after {
+    transition: transform 0.2s;
   }
 }

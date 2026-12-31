@@ -5534,6 +5534,62 @@ button.usr-badge:focus-visible {
   font-size: 16px;
   overflow-wrap: anywhere;
 }
+.usr-bio {
+  max-width: 640px;
+  margin: 14px 0 0;
+  color: #fff;
+  font-size: 17px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.usr-bio a {
+  color: rgb(var(--tc-ice));
+}
+.usr-poster p.usr-bio {
+  margin-inline: auto;
+  text-align: center;
+}
+.usr-bioedit {
+  position: relative;
+  max-width: 640px;
+  margin: 0 0 14px;
+}
+.usr-poster .usr-bioedit {
+  margin-inline: auto;
+}
+textarea.usr-bio {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 10px 12px 26px;
+  border: 2px dashed rgba(var(--tc-hi), 0.7);
+  border-radius: 0;
+  background: rgba(var(--tc-night), 0.5);
+  font: inherit;
+  font-size: 16px;
+  white-space: pre-wrap;
+  resize: none;
+  overflow: hidden;
+}
+textarea.usr-bio::placeholder {
+  color: rgb(var(--tc-mute));
+  opacity: 1;
+}
+textarea.usr-bio:focus {
+  border-style: solid;
+  outline: none;
+}
+.usr-left {
+  position: absolute;
+  right: 12px;
+  bottom: 7px;
+  color: rgb(var(--tc-mute));
+  font-size: 13px;
+  pointer-events: none;
+}
 input.usr-pron {
   box-sizing: border-box;
   width: 230px;

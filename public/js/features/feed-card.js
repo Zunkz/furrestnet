@@ -84,6 +84,7 @@
     line.appendChild(el("span", "", "@" + me.name));
     if (me.pronouns) line.appendChild(el("span", "", me.pronouns));
     node.appendChild(line);
+    if (me.bio) node.appendChild(el("p", "fc-bio", me.bio));
     var numbers = el("p", "fc-count");
     count(numbers, me, "following", "following");
     count(numbers, me, "followers", me.followers === 1 ? "follower" : "followers");
