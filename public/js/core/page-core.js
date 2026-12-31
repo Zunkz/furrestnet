@@ -109,11 +109,10 @@ window.FURREST_MOBILE_MQ =
       newMode = "feed";
       spot.x = document.documentElement.clientWidth / 2 - 542;
     }
-    // on phones it is in the middle there and goes away with the page (mobile-menu.css)
+    // on phones it goes away with the page there (mobile-menu.css)
     logo.classList.toggle("logo-still", still);
     if (still) {
       var far = document.documentElement.classList.contains("top-far");
-      spot.x = (document.documentElement.clientWidth - spot.w) / 2;
       // from the bar, which can be on its way in or out
       if (far)
         spot.y +=
