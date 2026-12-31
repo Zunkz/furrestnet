@@ -5005,6 +5005,91 @@ body:has(#vBar:not([hidden])) .vside {
 #feedPane h3 {
   margin: 22px 0 10px;
 }
+/* ---- What can be posted: Feed tab and an open account ---- */
+.media-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+#feedMedia .media-row {
+  padding: 12px 18px;
+}
+.media-row + .media-row {
+  border-top: 2px solid rgba(var(--tc-edge), 0.15);
+}
+.accd .media-row {
+  padding: 6px 0 14px;
+}
+.accd .media-row + .media-row {
+  padding-top: 14px;
+}
+.media-name {
+  flex: 0 0 84px;
+  color: #fff;
+  font: 400 17px/1.2 var(--disp);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.tabs.media-on {
+  flex: 0 0 auto;
+  margin: 0;
+}
+#feedMedia .tabs.media-on {
+  flex-basis: 250px;
+}
+.media-on .btn[aria-pressed="true"] {
+  --frame: rgb(var(--tc-cyan));
+  --fl: color-mix(in srgb, rgb(var(--tc-cyan)) 20%, rgb(var(--tc-panel)));
+  color: #fff;
+}
+.media-max {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.media-length {
+  display: inline-flex;
+  gap: 10px;
+}
+.media-max label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: rgb(var(--tc-soft));
+  font-size: 14px;
+}
+.media-max .field {
+  width: 62px;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 8px;
+  text-align: center;
+}
+.media-max .btn {
+  margin-left: auto;
+}
+@media (max-width: 900px) {
+  .media-row .btn,
+  .media-max .field {
+    min-height: 44px;
+  }
+}
+@media (max-width: 560px) {
+  .media-row {
+    gap: 8px 12px;
+  }
+  .media-name,
+  #feedMedia .tabs.media-on,
+  .media-max {
+    flex: 1 1 100%;
+  }
+  .media-max {
+    gap: 8px 12px;
+  }
+}
 #accAsks .an.acc-link {
   font: 14px/1.4 ui-monospace, monospace;
   text-transform: none;
@@ -6011,6 +6096,8 @@ summary.acc-h:focus-visible,
           <button class="btn sm" id="feedShut" type="button" role="tab" aria-selected="false">Closed</button>
         </div>
       </div>
+      <h3>Media</h3>
+      <div class="alist rows" id="feedMedia"></div>
       <h3 id="feedAsksTitle" hidden>Reported</h3>
       <div class="alist rows" id="feedAsks"></div>
       <h3>Latest posts</h3>
@@ -19292,6 +19379,7 @@ summary.acc-h:focus-visible,
   }
 
   // the rest of the account; asked again after every change
+  // draw() runs with what is known already, and again with the answer
   function accLoadMore(user, draw) {
     var from = accData;
     var had = accMore[user.id];
@@ -19483,6 +19571,12 @@ summary.acc-h:focus-visible,
     profile.appendChild(tools);
     box.appendChild(profile);
 
+    /* what they can post, filled below */
+    var media = accGroup("Media in posts");
+    var mediaBox = el("div");
+    media.appendChild(mediaBox);
+    box.appendChild(media);
+
     /* login */
     var login = accGroup("Login");
     var methods = el("div", "accd-text", user.logins);
@@ -19521,6 +19615,9 @@ summary.acc-h:focus-visible,
     box.appendChild(end);
 
     accLoadMore(user, function (more) {
+      mediaRows(mediaBox, more.media, id, "@" + user.name, function (body) {
+        return accDo(user, "/media", body, "Saved.");
+      });
       pics.textContent = "";
       facts.textContent = "";
       if (user.pics) {
@@ -20014,6 +20111,130 @@ summary.acc-h:focus-visible,
     );
   }
 
+  /* ---------- what can be posted (src/limits.js) ---------- */
+  var mediaDraft = {}; // what is typed and not saved: "<account or site> <type> <field>" -> text
+
+  // One row for each type. "id" is the account, or "site" for everyone; send(change) gives a promise
+  // with the new data, or with nothing when it failed.
+  function mediaRows(box, media, id, whose, send) {
+    var drawn = JSON.stringify(media);
+    if (box.getAttribute("data-drawn") === drawn) return;
+    box.setAttribute("data-drawn", drawn);
+    var focused = box.contains(document.activeElement) && document.activeElement.getAttribute("data-acckey");
+    box.textContent = "";
+    media.forEach(function (one) {
+      box.appendChild(mediaRow(one, id, whose, send));
+    });
+    if (!focused) return;
+    Array.prototype.forEach.call(box.querySelectorAll("[data-acckey]"), function (node) {
+      if (node.getAttribute("data-acckey") === focused) node.focus({ preventScroll: true });
+    });
+  }
+
+  function mediaRow(one, id, whose, send) {
+    var site = id === "site";
+    var key = id + " " + one.type + " ";
+    var row = el("div", "media-row" + (site ? " fsec" : ""));
+    var tabs = el("div", "tabs media-on");
+    row.appendChild(el("div", "media-name", one.name));
+    tabs.setAttribute("role", "group");
+    tabs.setAttribute("aria-label", one.name + ", " + whose);
+    (site
+      ? one.staff
+        ? [["Off", false], ["Staff", "staff"], ["Everyone", true]]
+        : [["Off", false], ["On", true]]
+      : [["Site default", null], ["On", true], ["Off", false]]
+    ).forEach(function (item) {
+      var btn = accButton(item[0], "", function () {
+        if (item[1] !== one.on) send({ type: one.type, on: item[1] });
+      });
+      btn.setAttribute("aria-pressed", String(item[1] === one.on));
+      tabs.appendChild(accKeep(btn, key + item[0]));
+    });
+    row.appendChild(tabs);
+    if (!one.most) return row;
+
+    var form = el("form", "media-max");
+    var save = el("button", "btn sm", "Save");
+    var inputs = {};
+    var saved = {
+      mb: one.mb === null ? "" : String(one.mb),
+      min: one.s === null ? "" : String(Math.floor(one.s / 60)),
+      sec: one.s === null ? "" : String(one.s % 60),
+    };
+    var usual = {
+      mb: one.usual.mb,
+      min: one.usual.s ? Math.floor(one.usual.s / 60) : "\u2013",
+      sec: one.usual.s ? one.usual.s % 60 : "\u2013",
+    };
+
+    function field(name, unit, says, into) {
+      var label = el("label", "", name === "sec" ? "" : "Max");
+      var input = el("input", "field");
+      input.type = "text";
+      input.inputMode = name === "mb" ? "decimal" : "numeric";
+      input.autocomplete = "off";
+      input.maxLength = 5;
+      input.placeholder = usual[name];
+      input.value = key + name in mediaDraft ? mediaDraft[key + name] : saved[name];
+      input.setAttribute("aria-label", one.name + ", " + says + ", " + whose);
+      input.addEventListener("input", function () {
+        mediaDraft[key + name] = input.value;
+        check();
+      });
+      inputs[name] = accKeep(input, key + name);
+      label.appendChild(input);
+      label.appendChild(el("span", "", unit));
+      (into || form).appendChild(label);
+    }
+    function check() {
+      save.disabled = Object.keys(inputs).every(function (name) {
+        return inputs[name].value.trim() === saved[name];
+      });
+    }
+    // null when empty, NaN for anything that isn't a number
+    function number(name) {
+      var text = inputs[name].value.trim().replace(",", ".");
+      if (!text) return null;
+      return /^\d*\.?\d+$/.test(text) && (name === "mb" || /^\d+$/.test(text)) ? Number(text) : NaN;
+    }
+
+    field("mb", "MB", "largest size in MB");
+    if (one.length) {
+      var length = el("span", "media-length");
+      field("min", "min", "longest, minutes", length);
+      field("sec", "sec", "longest, seconds", length);
+      form.appendChild(length);
+    }
+    save.type = "submit";
+    form.appendChild(accKeep(save, key + "save"));
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (save.disabled) return;
+      var change = { type: one.type, mb: number("mb") };
+      if (one.length) {
+        var min = number("min");
+        var sec = number("sec");
+        change.s = min * 60 + sec; // null counts as 0
+      }
+      if (isNaN(change.mb) || (one.length && isNaN(change.s))) return toast("Use a number.", true);
+      if (one.length) change.s = change.s || null; // no length at all
+      var typed = {};
+      Object.keys(inputs).forEach(function (name) {
+        typed[name] = inputs[name].value;
+      });
+      send(change).then(function (data) {
+        if (!data) return;
+        Object.keys(typed).forEach(function (name) {
+          if (mediaDraft[key + name] === typed[name]) delete mediaDraft[key + name];
+        });
+      });
+    });
+    check();
+    row.appendChild(form);
+    return row;
+  }
+
   /* ---------- feed (src/feed.js) ---------- */
   function renderFeed(data) {
     $("#feedOpen").setAttribute("aria-selected", String(!data.off));
@@ -20021,6 +20242,9 @@ summary.acc-h:focus-visible,
     $("#feedBadge").textContent = data.reports.length;
     $("#feedBadge").hidden = !data.reports.length;
     $("#feedAsksTitle").hidden = !data.reports.length;
+    mediaRows($("#feedMedia"), data.media, "site", "whole site", function (body) {
+      return feedSend("/media", body, "Saved.");
+    });
 
     function row(post) {
       var what = [
@@ -20110,6 +20334,7 @@ summary.acc-h:focus-visible,
     }).then(function (data) {
       renderFeed(data);
       toast(said);
+      return data;
     }, feedFailed);
   }
 
@@ -21674,6 +21899,8 @@ summary.acc-h:focus-visible,
     menus: "Radio menus",
     spotlight: "Spotlight",
     blacklist: "Blacklist",
+    feed: "Feed",
+    accounts: "Accounts",
   };
 
   function renderLog(entries) {

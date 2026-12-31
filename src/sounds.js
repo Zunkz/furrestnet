@@ -1,10 +1,10 @@
-// Audio files in posts: mp3, m4a, aac, ogg, wav or flac, 2 MB at most.
+// Audio files in posts: mp3, m4a, aac, ogg, wav or flac. How large: limits.js.
 //   GET /api/feed/sound?id=   the file, whole or a part of it (players ask for parts)
 // In R2: accounts/feed/sounds/<id>; metadata: { b: <account> }
 import { loadUser } from "./accounts.js";
+import { tooLarge } from "./limits.js";
 
 const SOUNDS = "accounts/feed/sounds/";
-export const SOUND_MAX = 2 * 1024 * 1024;
 const NAME = 60;
 
 export const soundKey = (id) => SOUNDS + id;
@@ -49,8 +49,8 @@ function withoutTags(bytes) {
 }
 
 /* { sound: { id, name, type, bytes } } or { error }. "clean" is the text clean-up of posts */
-export async function readSound(file, id, clean) {
-  if (file.size > SOUND_MAX) return { error: "Audio can be 2 MB at most." };
+export async function readSound(file, id, clean, max) {
+  if (file.size > max) return { error: tooLarge("audio", max) };
   const bytes = withoutTags(new Uint8Array(await file.arrayBuffer()));
   const type = bytes.length > 100 && soundType(bytes);
   if (!type) return { error: "That audio file can't be used." };

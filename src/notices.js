@@ -5,7 +5,8 @@
 //
 // In R2:
 //   accounts/feed/notes/<whose>/<id>   one empty file each, with
-//                                      k: follow, like, repost, quote, reply or tag, f: who did it,
+//                                      k: follow, like, repost, quote, reply, tag or in (tagged
+//                                      in its pictures or video), f: who did it,
 //                                      p: their post, o: the liked or reposted post
 //   accounts/feed/seen/<whose>.json    { at }
 // What causes a notice keeps "<whose>/<id>" of it under "noted", so undoing it finds the file, and
@@ -68,6 +69,7 @@ export function notesFor(post, managers = []) {
     post.to && [post.to.by, "reply"],
     post.quote && [post.quote.by, "quote"],
     ...Object.values(post.tags || {}).map((id) => [id, "tag"]),
+    ...(post.in || []).map((id) => [id, "in"]),
     ...managers.map((id) => [id, "tag"]), // of the artists in it
   ].filter(Boolean);
   const told = new Set();
