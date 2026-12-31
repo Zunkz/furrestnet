@@ -2902,7 +2902,7 @@
         out = sheet.toDataURL(spec.type, 0.85);
         if (out.length < 1200000 || width < 200) break;
       }
-      finish({ out: out, x: at.x, y: at.y, zoom: zoom.value });
+      finish({ out: out, x: at.x, y: at.y, zoom: zoom.value, crop: crop });
     };
 
     cancel.onclick = stop;

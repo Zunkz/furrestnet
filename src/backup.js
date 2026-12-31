@@ -39,6 +39,12 @@ const FILES = [
     max: 2 * MB,
     clean: true,
   },
+  {
+    is: /^accounts\/pics\/[0-9a-f-]{36}-(icon|banner)-gif$/,
+    kinds: ["gif"],
+    max: 2 * MB + 1000,
+    clean: true,
+  },
   { is: /^accounts\/names\/[a-z0-9_-]{3,20}$/, json: true, max: 200 },
   { is: /^accounts\/logins\/(discord|google|fluxer)-\d{1,64}$/, json: true, max: 200 },
   {

@@ -36,6 +36,7 @@
 //   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }],
 //                           sections, color, links, pin, code, renamed, was, pronouns, bio, verified }
 //   pics/<id>-<kind>      their pictures, as jpeg
+//   pics/<id>-<kind>-gif  the same one moving, for their profile ("moves" says if there is one)
 //   pics/<id>-<kind>-<v>  a new one the admin has not looked at yet ("waiting" holds its v)
 //   names/<name>          { id }   one file per username, so nobody can get one twice
 //   logins/<p>-<number>   { id }
@@ -53,7 +54,7 @@ import { gifsOn } from "./gifs.js";
 import { clear, take, waitText } from "./guard.js";
 import { liveRows } from "./artists.js";
 import { oddIn, tidyBio, tidyName } from "./names.js";
-import { sanitizeImage } from "./sanitize.js";
+import { imageSize, isLight, sanitizeImage } from "./sanitize.js";
 import { loadProfiles, songKey } from "./profiles.js";
 import { forgetSender } from "./submissions.js";
 import { eventsOf, forgetOwner, renameOwner } from "./events.js";
@@ -1071,6 +1072,8 @@ const picKey = (id, kind) => ACCOUNTS + "pics/" + id + "-" + kind;
 
 // "v" is a new random code for each picture. Without the right one there is no answer, so
 // asking for pictures doesn't tell which names exist.
+const gifKey = (id, kind) => picKey(id, kind) + "-gif";
+const GIF_MAX = 2 * 1024 * 1024;
 const waitKey = (id, kind, v) => picKey(id, kind) + "-" + v;
 const PICS = ["icon", "banner"];
 
@@ -1078,13 +1081,21 @@ const PICS = ["icon", "banner"];
 const picKeys = (user) =>
   PICS.flatMap((kind) => {
     const v = (user.waiting || {})[kind];
-    return [picKey(user.id, kind), ...(v ? [waitKey(user.id, kind, v)] : [])];
+    return [
+      picKey(user.id, kind),
+      gifKey(user.id, kind),
+      ...(v ? [waitKey(user.id, kind, v)] : []),
+    ];
   });
 
 export const picUrl = (user, kind) =>
   user[kind]
     ? "/api/user/" + kind + "?name=" + encodeURIComponent(user.name) + "&v=" + user[kind]
     : "";
+
+// the one that moves, only shown on the profile
+const gifUrl = (user, kind) =>
+  user[kind] && (user.moves || {})[kind] ? picUrl(user, kind) + "&gif=1" : "";
 
 // width and height from the jpeg's frame header; a small file can still unpack to a huge picture
 function jpegSize(bytes) {
@@ -1125,17 +1136,53 @@ async function setPicture(request, env, user, body) {
   }
   // one that was still waiting for an answer, from when they needed one
   const old = (user.waiting || {})[kind];
+  const moved = !!(user.moves || {})[kind];
   await changeUser(env, user, (data) => {
     if (data.waiting) delete data.waiting[kind];
+    if (data.moves) delete data.moves[kind]; // it follows on its own, see setGif
     if (v) data[kind] = v;
     else delete data[kind];
   });
   const gone = [
     ...(v ? [] : [picKey(user.id, kind)]),
+    ...(moved ? [gifKey(user.id, kind)] : []),
     ...(old ? [waitKey(user.id, kind, old)] : []),
   ];
   if (gone.length) await env.ASSET_STORE.delete(gone);
   return json({ ok: true, url: v ? picUrl({ name: user.name, [kind]: v }, kind) : "" });
+}
+
+// The GIF for the picture with that "v", which has to be there first.
+async function setGif(request, env, user) {
+  if (Number(request.headers.get("content-length") || 0) > GIF_MAX + 5000)
+    return json({ error: "GIFs can be 2 MB at most." }, 413);
+  let form = null;
+  try {
+    form = await request.formData();
+  } catch (_) {}
+  const file = form && form.get("gif");
+  const kind = form && form.get("kind") === "banner" ? "banner" : "icon";
+  const v = String((form && form.get("v")) || "");
+  if (!file || typeof file === "string" || file.size > GIF_MAX)
+    return json({ error: "That GIF can't be used." }, 400);
+  if (!v || user[kind] !== v) return json({ error: "That picture was changed." }, 409);
+  const tries = await take(env, request, "picture", { max: 20, minutes: 60 });
+  if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+  const clean = sanitizeImage(new Uint8Array(await file.arrayBuffer()));
+  const size = clean && clean.type === "image/gif" && imageSize(clean.bytes, clean.type);
+  if (!size || Math.max(...size) > PIC_SIDE || !isLight(clean.bytes, clean.type, size))
+    return json({ error: "That GIF can't be used." }, 400);
+  await env.ASSET_STORE.put(gifKey(user.id, kind), clean.bytes, {
+    httpMetadata: { contentType: "image/gif" },
+  });
+  await changeUser(env, user, (data) => {
+    if (data[kind] !== v) return false;
+    data.moves = { ...data.moves, [kind]: true };
+  });
+  return json({
+    ok: true,
+    url: gifUrl({ name: user.name, [kind]: v, moves: { [kind]: true } }, kind),
+  });
 }
 
 // The admin's answer to the picture with that "v". Returns false when it's not the newest any more.
@@ -1153,6 +1200,7 @@ async function answerPicture(env, user, kind, v, ok) {
     if (!data.waiting || data.waiting[kind] !== v) return false;
     delete data.waiting[kind];
     if (ok) data[kind] = v;
+    if (ok && data.moves) delete data.moves[kind];
   });
   if (done !== false) await env.ASSET_STORE.delete(key);
   return done !== false;
@@ -1169,11 +1217,15 @@ async function servePicture(env, url) {
   // only the owner and the admin know the code of one that is still waiting
   const waits = (user.waiting || {})[kind] === v;
   if (user[kind] !== v && !waits) return none;
-  const obj = await env.ASSET_STORE.get(waits ? waitKey(user.id, kind, v) : picKey(user.id, kind));
+  const gif = url.searchParams.get("gif") === "1";
+  if (gif && (waits || !(user.moves || {})[kind])) return none;
+  const obj = await env.ASSET_STORE.get(
+    gif ? gifKey(user.id, kind) : waits ? waitKey(user.id, kind, v) : picKey(user.id, kind)
+  );
   if (!obj) return none;
   return new Response(obj.body, {
     headers: {
-      "content-type": "image/jpeg",
+      "content-type": gif ? "image/gif" : "image/jpeg",
       "cache-control": "private, max-age=86400",
       "x-content-type-options": "nosniff",
       "content-security-policy": "default-src 'none'; sandbox",
@@ -1290,6 +1342,12 @@ export async function onAccount(request, env, isAdmin) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   if (!sameSite(request, env) || request.headers.get("x-account") !== "1")
     return json({ error: "Not allowed." }, 403);
+  if (action === "gif") {
+    const user = await accountOf(request, env, isAdmin);
+    if (!user) return json({ error: "Please log in." }, 401);
+    if (!user.adult) return json({ error: UNASKED }, 403);
+    return setGif(request, env, user);
+  }
   let body = null;
   try {
     const text = await request.text();
@@ -1803,6 +1861,7 @@ async function publicProfile(request, env, url) {
     song: see("song") ? pinned(user, rows, profiles) : null,
     icon: picUrl(user, "icon"),
     banner: picUrl(user, "banner"),
+    gifs: { icon: gifUrl(user, "icon"), banner: gifUrl(user, "banner") },
     badges: badgesFor(badges, user.id, kindOf(user.kind, own.length)).map(
       ({ text, note, color }) => ({ text, note, color })
     ),
@@ -2109,6 +2168,7 @@ export async function adminAccounts(route, request, env) {
       delete data.icon;
       delete data.banner;
       delete data.waiting;
+      delete data.moves;
     });
     await env.ASSET_STORE.delete(picKeys(user));
   } else if (route === "accounts/picture") {

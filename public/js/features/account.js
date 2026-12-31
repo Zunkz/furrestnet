@@ -1262,9 +1262,51 @@
   /* ---- Their picture and banner ---- */
 
   var PICS = {
-    icon: { w: 500, h: 500, out: 500, type: "image/jpeg", title: "Crop picture" },
-    banner: { w: 1600, h: 400, out: 1600, type: "image/jpeg", title: "Crop banner" },
+    icon: { w: 500, h: 500, out: 500, gif: 360, type: "image/jpeg", title: "Crop picture" },
+    banner: { w: 1600, h: 400, out: 1600, gif: 1200, type: "image/jpeg", title: "Crop banner" },
   };
+  var GIF_MAX = 2 * 1024 * 1024;
+
+  // the crop of a GIF, still moving (gif-crop.js); null when it has only one picture
+  function cropGif(file, crop, out) {
+    return new Promise(function (ok, no) {
+      var wrong = new Error("That GIF can't be used.");
+      var from = document.querySelector('script[src*="features/account.js"]').src;
+      var worker = new Worker(from.replace("account.js", "gif-crop.js"));
+      worker.onmessage = function (e) {
+        worker.terminate();
+        if (e.data.gif) ok(e.data.gif);
+        else if (e.data.still) ok(null);
+        else no(wrong);
+      };
+      worker.onerror = function () {
+        worker.terminate();
+        no(wrong);
+      };
+      worker.postMessage({
+        file: file,
+        x: crop.x,
+        y: crop.y,
+        w: crop.w,
+        h: crop.h,
+        out: out,
+        max: GIF_MAX,
+      });
+    });
+  }
+
+  // the still one is there first, and stays without animations
+  function moving(box, src) {
+    var img = box.querySelector("img");
+    if (!img || !src || window.__lowfx()) return;
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var gif = new Image();
+    gif.referrerPolicy = "no-referrer";
+    gif.onload = function () {
+      if (img.isConnected && !window.__lowfx()) img.src = src;
+    };
+    gif.src = src;
+  }
 
   // One of the two. While editing, "draft" holds what is new: a picked picture as a data: URL,
   // "" for a removed one. Nothing is sent before Save.
@@ -1283,6 +1325,9 @@
       }
       box.innerHTML = "";
       if (src || kind === "icon") box.appendChild(picture("usr-own", src, cover(user.name)));
+      if (draft && draft[kind] !== undefined) {
+        if (draft.gifs && draft.gifs[kind]) preview(draft.gifs[kind]);
+      } else if (!waits) moving(box, (user.gifs || {})[kind]);
       if (waits) box.appendChild(el("span", "usr-waits", "Waiting for approval"));
       if (!draft) return;
       var row = el("div", "usr-edit");
@@ -1303,6 +1348,7 @@
       if (src) {
         var remove = button("\u00d7", false, function () {
           draft[kind] = "";
+          if (draft.gifs) delete draft.gifs[kind];
           show();
         });
         remove.classList.add("usr-x", "usr-red");
@@ -1315,6 +1361,20 @@
         // the crop's own buttons are gone from the page by now
         if (!cropping && !row.contains(e.target) && !e.target.closest(".ev-crop-in")) pick.click();
       };
+    }
+
+    // once the crop is made
+    function preview(job) {
+      job.then(
+        function (gif) {
+          if (!gif || !draft.gifs || draft.gifs[kind] !== job) return;
+          if (!job.url) job.url = URL.createObjectURL(gif);
+          moving(box, job.url);
+        },
+        function (err) {
+          if (draft.gifs && draft.gifs[kind] === job && box.isConnected) say(err.message);
+        }
+      );
     }
 
     function load(file) {
@@ -1337,6 +1397,10 @@
             }
             if (!result) return;
             draft[kind] = result.out;
+            draft.gifs = draft.gifs || {};
+            delete draft.gifs[kind];
+            if (file.type === "image/gif" && window.Worker)
+              draft.gifs[kind] = cropGif(file, result.crop, PICS[kind].gif);
             show();
           },
           here ? box : null
@@ -1436,12 +1500,30 @@
       })
       .map(function (kind) {
         var data = draft[kind];
+        var job = data && draft.gifs && draft.gifs[kind];
         return function () {
-          return api("account/picture", { kind: kind, data: data }).then(function (now) {
-            user.waiting[kind] = "";
-            user[kind] = now.url;
-            delete draft[kind];
-            if (kind === "icon") drawFace();
+          // the GIF is made before anything is sent
+          return Promise.resolve(job).then(function (gif) {
+            return api("account/picture", { kind: kind, data: data })
+              .then(function (now) {
+                user.waiting[kind] = "";
+                user[kind] = now.url;
+                user.gifs = user.gifs || {};
+                user.gifs[kind] = "";
+                if (!gif) return;
+                var form = new FormData();
+                form.append("kind", kind);
+                form.append("v", new URL(now.url, location.origin).searchParams.get("v"));
+                form.append("gif", gif, "a.gif");
+                return api("account/gif", form).then(function (made) {
+                  user.gifs[kind] = made.url;
+                });
+              })
+              .then(function () {
+                delete draft[kind];
+                if (draft.gifs) delete draft.gifs[kind];
+                if (kind === "icon") drawFace();
+              });
           });
         };
       });
