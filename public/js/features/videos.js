@@ -238,8 +238,8 @@
 
   // a smaller one of it (shrink-video.js), or null when that isn't needed or doesn't work here
   function smaller(file, limit, job) {
-    if (!limit.shrink || !window.VideoEncoder) return Promise.resolve(null);
-    return script("mediabunny.js", "Mediabunny")
+    if (!limit.shrink || !window.VideoDecoder) return Promise.resolve(null);
+    return Promise.all([script("mediabunny.js", "Mediabunny"), script("h264-encoder.js", "HME")])
       .then(function () {
         return script("shrink-video.js", "__shrink");
       })

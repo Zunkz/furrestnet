@@ -1166,29 +1166,36 @@
     return box;
   }
 
-  // puts the check after a verified name, and the note after an artist's
+  var SEAL =
+    '<path d="M8.10 2.58A4.22 4.22 0 0 1 15.90 2.58A4.22 4.22 0 0 1 21.42 8.10A4.22 4.22 0 0 1 21.42 15.90A4.22 4.22 0 0 1 15.90 21.42A4.22 4.22 0 0 1 8.10 21.42A4.22 4.22 0 0 1 2.58 15.90A4.22 4.22 0 0 1 2.58 8.10A4.22 4.22 0 0 1 8.10 2.58Z"/>';
+
+  // puts the check after a verified name, and the note after a musician's
   function check(node, person) {
     if (person.verified)
-      sign(node, "", "Verified", "M6 12.6l1.7-1.7 2.6 2.6 5.6-6.1 1.7 1.6-7.3 7.9z");
+      sign(
+        node,
+        "",
+        "Verified",
+        SEAL + '<path class="ck-c" d="M6 12.6l1.7-1.7 2.6 2.6 5.6-6.1 1.7 1.6-7.3 7.9z"/>'
+      );
     if (person.artist)
       sign(
         node,
         " ck-note",
         "Musician",
-        "M9.3 7.4l7.6-1.7v8.6a2.4 2.2 0 1 1-1.7-2.1V9.1l-4.2.95v5.9a2.4 2.2 0 1 1-1.7-2.1z"
+        '<path d="M9.3 7.4l7.6-1.7v8.6a2.4 2.2 0 1 1-1.7-2.1V9.1l-4.2.95v5.9a2.4 2.2 0 1 1-1.7-2.1z"/>',
+        "5.2 5.3 13.4 13.4"
       );
     return node;
   }
 
-  function sign(node, cls, name, shape) {
+  function sign(node, cls, name, shape, view) {
     var box = el("span", "ck" + cls);
     box.setAttribute("role", "img");
     box.setAttribute("aria-label", name);
     box.title = name;
     box.innerHTML =
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.10 2.58A4.22 4.22 0 0 1 15.90 2.58A4.22 4.22 0 0 1 21.42 8.10A4.22 4.22 0 0 1 21.42 15.90A4.22 4.22 0 0 1 15.90 21.42A4.22 4.22 0 0 1 8.10 21.42A4.22 4.22 0 0 1 2.58 15.90A4.22 4.22 0 0 1 2.58 8.10A4.22 4.22 0 0 1 8.10 2.58Z"/><path class="ck-c" d="' +
-      shape +
-      '"/></svg>';
+      '<svg viewBox="' + (view || "0 0 24 24") + '" aria-hidden="true">' + shape + "</svg>";
     node.appendChild(document.createTextNode("\u00a0"));
     node.appendChild(box);
   }

@@ -5055,13 +5055,31 @@ body:has(#vBar:not([hidden])) .vside {
   align-items: center;
   margin: 0;
 }
-.media-shrink > span {
+.wrap .tabs.media-shrink {
+  flex-wrap: wrap;
+}
+.media-picks {
+  display: inline-flex;
+  gap: 8px;
+}
+.media-shrink > span:first-child {
   flex: 0 0 auto;
   margin-right: 6px;
   color: rgb(var(--tc-soft));
   font-size: 14px;
 }
-#feedMedia .media-shrink > span {
+.media-shrink .field {
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 8px;
+}
+@media (max-width: 900px) {
+  .media-shrink .field {
+    min-height: 44px;
+  }
+}
+#feedMedia .media-shrink > span:first-child {
   width: 84px;
   margin-right: 12px;
 }
@@ -20182,6 +20200,27 @@ summary.acc-h:focus-visible,
           small.appendChild(accKeep(btn, key + "shrink " + item[0]));
         }
       );
+      var picks = el("span", "media-picks");
+      [["side", one.sides, "p", "Size"], ["fps", one.rates, " fps", "Frame rate"]].forEach(function (item) {
+        var name = item[0];
+        var pick = el("select", "field");
+        pick.setAttribute("aria-label", "Shrink videos to, " + item[3].toLowerCase() + ", " + whose);
+        (site ? [] : [null]).concat(item[1]).forEach(function (value) {
+          var text = value === null ? "Site: " + one.usual[name] + item[2] : value + item[2];
+          var option = el("option", "", text);
+          option.value = value === null ? "" : value;
+          option.selected = value === one[name];
+          pick.appendChild(option);
+        });
+        pick.disabled = one.shrink === false;
+        pick.addEventListener("change", function () {
+          var change = { type: one.type };
+          change[name] = pick.value ? Number(pick.value) : null;
+          send(change);
+        });
+        picks.appendChild(accKeep(pick, key + name));
+      });
+      small.appendChild(picks);
     }
 
     var form = el("form", "media-max");
