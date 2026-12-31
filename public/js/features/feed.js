@@ -94,7 +94,7 @@
   }
 
   function firstLink(text) {
-    var match = WEB.exec(text);
+    var match = WEB.exec(window.__withHttps(text));
     return match ? trimmed(match[0]) : "";
   }
 
@@ -116,6 +116,7 @@
 
   // the text with its addresses, #words and @names as links; "tags" and "artists" say which there are
   function written(text, tags, artists) {
+    text = window.__withHttps(text);
     var box = el("p", "fd-text");
     var find = /https?:\/\/[^\s<>"]+|@[a-z0-9_]{3,20}\b|#[\p{L}\p{M}\p{N}_]+/giu;
     var from = 0;
@@ -1074,6 +1075,7 @@
     // the player says it already, so its address is left out
     var words = post.text;
     if (post.link && (post.link.song || post.link.video)) {
+      words = window.__withHttps(words);
       var address = firstLink(words);
       try {
         if (new URL(address).href === post.link.url) words = words.replace(address, "").trim();
@@ -1428,19 +1430,27 @@
       return true;
     }
 
+    // takes an address out of the text, also when it was typed without https://
+    function drop(address) {
+      var as = text.value.indexOf(address) < 0 ? address.replace(/^https:\/\//, "") : address;
+      if (text.value.indexOf(as) < 0) return false;
+      text.value = text.value.replace(as, "").replace(/ {2,}/g, " ").trim();
+      return true;
+    }
+
     // a preview for the first address in the text
     function look() {
-      var own = quote ? "" : ownLink(text.value);
+      var whole = window.__withHttps(text.value);
+      var own = quote ? "" : ownLink(whole);
       if (refused[own]) own = "";
-      var card = own || added || link ? "" : ownArtist(text.value);
+      var card = own || added || link ? "" : ownArtist(whole);
       if (refused[card]) card = "";
       var now = own || card || (added ? "" : firstLink(text.value));
       if (loading && loading === now) return;
       if (loading) loaded(loading);
       if (own)
         return load(own, 250, function (got) {
-          if (!got.quote || quote || text.value.indexOf(own) < 0) return false;
-          text.value = text.value.replace(own, "").replace(/ {2,}/g, " ").trim();
+          if (!got.quote || quote || !drop(own)) return false;
           putQuote(got.quote);
           look();
           return true;
@@ -1448,8 +1458,7 @@
       // like picking the artist with the button
       if (card)
         return load(card, 700, function (got) {
-          if (!got.artist || added || text.value.indexOf(card) < 0) return false;
-          text.value = text.value.replace(card, "").replace(/ {2,}/g, " ").trim();
+          if (!got.artist || added || !drop(card)) return false;
           added = { artist: got.artist.name };
           show(A.artistCard(got.artist), clear);
           room();

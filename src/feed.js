@@ -62,6 +62,7 @@ import { ARTISTS, artistsIn, findArtists, heardBy } from "./artist-tags.js";
 import { liveRows } from "./artists.js";
 import { forgetBlocks, listHidden, setHidden, sidesOf } from "./blocks.js";
 import { describeEvents } from "./events.js";
+import { withHttps } from "./addresses.js";
 import { sameSite } from "./forms.js";
 import { clipOf, serveClip } from "./clips.js";
 import { checkGif, findGifs, gifsOn, moves } from "./gifs.js";
@@ -1090,7 +1091,7 @@ async function post(env, request, me, body, admin, files, file) {
   // read here again: what the browser says about a page can't be trusted
   if (body.link && !made.song) {
     const link = await readLink(body.link);
-    if (link && text.includes(String(body.link).trim())) made.link = link;
+    if (link && withHttps(text).includes(String(body.link).trim())) made.link = link;
   }
 
   const { pics, error } = await readPics(files);

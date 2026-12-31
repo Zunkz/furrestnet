@@ -5,6 +5,7 @@
 //                 docs.discord.com/developers/link-previews/component-embeds
 // A layout Discord doesn't like is ignored there, and the usual tags are used.
 
+import { withHttps } from "./addresses.js";
 import { thumbOf } from "./link-videos.js";
 import { artistPathOf } from "./slug.js";
 
@@ -26,7 +27,7 @@ const many = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
 // the song or video is shown below, so its address is left out, like on the page
 function textOf(post) {
-  const text = post.text || "";
+  const text = withHttps(post.text);
   if (!post.link || !(post.link.song || post.link.video)) return text;
   return text
     .replace(/https?:\/\/[^\s<>"]+/i, (address) => {
