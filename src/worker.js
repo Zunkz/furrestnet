@@ -145,7 +145,9 @@ const handle = {
     const loginPath = isLoginPage(url);
     // the Feed with one post open
     const feedPath = /^\/(notifications|search)\/?$/.test(url.pathname);
-    const postPath = /^\/profile\/(?:[\w-]+\/)?status\/[1-9]\d{7,11}\/?$/.test(url.pathname);
+    const postPath = /^\/profile\/(?:[\w-]+\/)?status\/[1-9]\d{7,11}(\/(quotes|reposts))?\/?$/.test(
+      url.pathname
+    );
     const oldPost = /^\/(?:feed\/([0-9a-z]{13})|profile\/status\/([1-9]\d{7,11}))\/?$/.exec(
       url.pathname
     );

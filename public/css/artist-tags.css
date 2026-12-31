@@ -49,3 +49,25 @@
     max-height: 200px;
   }
 }
+
+/* emoji, by name (emoji.js) */
+.fd-emoji {
+  min-height: 38px;
+}
+.fd-emoji b {
+  flex: none;
+  width: 30px;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+  color: #fff;
+}
+.fd-emoji[aria-selected="true"] span {
+  color: #fff;
+}
+@media (pointer: coarse) {
+  .fd-emoji {
+    min-height: 44px;
+  }
+}

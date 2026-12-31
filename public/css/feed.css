@@ -272,8 +272,16 @@
 .fd-stats:empty {
   display: none;
 }
-.fd-stats strong:not(:first-child) {
+.fd-stats > :not(:first-child) {
   margin-left: 12px;
+}
+.fd-stats a {
+  color: inherit;
+  text-decoration: none;
+}
+.fd-stats a:is(:hover, :focus-visible) {
+  color: #fff;
+  text-decoration: underline;
 }
 .fd-stats strong {
   color: #fff;
@@ -847,6 +855,9 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
 }
 .fd-tabs {
   padding: 0 50px;
+}
+.fd-shares {
+  padding: 0;
 }
 .fd-title .fd-again-all {
   position: absolute;

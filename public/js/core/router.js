@@ -84,7 +84,8 @@ window.TA = function (key, fallback, values) {
     parts.splice(-2);
   }
 
-  // /profile/<name>/status/<number>: a post
+  // /profile/<name>/status/<number>: a post, with /quotes or /reposts who shared it
+  if (/\/status\/\d+\/(quotes|reposts)$/.test(parts.join("/"))) parts.pop();
   var post = /(^|\/)profile\/([\w-]+\/)?status\/[1-9]\d{7,11}$/.exec(parts.join("/"));
   if (post) parts.splice(post[2] ? -4 : -3);
 

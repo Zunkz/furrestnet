@@ -12,6 +12,7 @@
 //                           or a form with that as "data" and up to four pictures as "pics",
 //                           one audio file as "sound"
 //   POST /api/feed/vote     { id, answer }, see polls.js
+//   GET  /api/feed/activity?post=<number>&list=quotes|reposts   who shared a post
 //   POST /api/feed/like     { id, on }      POST /api/feed/repost { id, on }
 //   POST /api/feed/follow   { name, on }    POST /api/feed/delete { id }
 //   POST /api/feed/pin      { id, on }      POST /api/feed/warn   { id, on, text? }
@@ -26,6 +27,7 @@
 //                                with what is in it: "m" an artist or song, "e" an event
 //   by/<account>/<id>            the same for one person, their replies too
 //   threads/<first post>/<...>   the replies under a post, oldest first
+//   quotes/<post>/<id>           the posts that quote it
 //   follows/<account>.json       who they follow
 //   fans/<account>/<account>     who follows them
 //   pics/<id>                    the pictures in posts; metadata: { b: <account> }
@@ -114,6 +116,8 @@ function newId() {
   return nine(LAST - Date.now()) + extra.join("");
 }
 const timeOf = (id) => LAST - parseInt(id.slice(0, 9), 36);
+const QUOTES = FEED + "quotes/";
+const quoteKey = (of, id) => QUOTES + of + "/" + id;
 // replies are read from the oldest on
 const threadKey = (root, id) => THREADS + root + "/" + nine(timeOf(id)) + "-" + id;
 
@@ -443,20 +447,88 @@ async function listPeople(request, env, url, me) {
     ids = page.objects.map((obj) => obj.key.slice(prefix.length));
     if (page.truncated) next = ids[ids.length - 1];
   }
+  const shown = ids.filter((id) => !blocked.has(id));
+  return json({ people: await peopleOf(env, shown, me), next });
+}
+
+async function peopleOf(env, ids, me) {
   const mine = new Set(me ? await followsOf(env, me.id) : []);
   const users = await Promise.all(ids.map((id) => loadUser(env, id)));
+  return users
+    .filter((one) => one && !one.banned)
+    .map((one) => ({
+      name: one.name,
+      display: shownName(one),
+      verified: checked(one),
+      icon: picUrl(one, "icon"),
+      followed: mine.has(one.id),
+      mine: !!me && me.id === one.id,
+    }));
+}
+
+/* ---- Who shared a post ---- */
+
+// quotes from before there was a list of them: looked for once, among what is newer
+async function findQuotes(env, post) {
+  const page = await env.ASSET_STORE.list({
+    prefix: ALL,
+    limit: 1000,
+    include: ["customMetadata"],
+  });
+  const ids = page.objects
+    .filter((obj) => !(obj.customMetadata || {}).p)
+    .map((obj) => obj.key.slice(ALL.length))
+    .filter((id) => id < post.id)
+    .slice(-400);
+  const all = await Promise.all(ids.map((id) => loadPost(env, id)));
+  const found = all.filter((one) => one && one.quote && one.quote.id === post.id);
+  await Promise.all(found.map((one) => mark(env, quoteKey(post.id, one.id))));
+  await changePost(env, post.id, (one) => void (one.listed = true));
+}
+
+async function activity(env, request, url, me, admin) {
+  if (!me) {
+    const tries = await take(env, request, "profile", { max: 300, minutes: 60 });
+    if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
+  }
+  const read = await reader(env, request, me, admin);
+  const post = await loadPost(env, await idOf(env, url.searchParams.get("post") || ""));
+  if (post && read.sides.blocked.has(post.by)) return notAvailable();
+  const by = post && (await loadUser(env, post.by));
+  if (!by || by.banned) return json({ error: "Not found" }, 404);
+  const before = url.searchParams.get("before") || "";
+
+  if (url.searchParams.get("list") === "reposts") {
+    // the lines count backwards, so the newest is first
+    const all = Object.entries(post.reposts)
+      .sort((a, b) => (a[1] < b[1] ? -1 : 1))
+      .map(([id]) => id)
+      .filter((id) => !read.sides.blocked.has(id));
+    const from = Math.max(0, Math.floor(Number(before)) || 0);
+    return json({
+      people: await peopleOf(env, all.slice(from, from + PEOPLE), me),
+      next: from + PEOPLE < all.length ? String(from + PEOPLE) : "",
+    });
+  }
+
+  if (post.quotes && !post.listed) await findQuotes(env, post);
+  const prefix = QUOTES + post.id + "/";
+  const page = await env.ASSET_STORE.list({
+    prefix,
+    limit: PAGE,
+    startAfter: ID.test(before) ? prefix + before : undefined,
+  });
+  const ids = page.objects.map((obj) => obj.key.slice(prefix.length));
+  const posts = await Promise.all(
+    ids.map(async (id) => {
+      const one = await loadPost(env, id);
+      return one && !read.sides.hidden.has(one.by) ? read.show(one) : null;
+    })
+  );
   return json({
-    people: users
-      .filter((one) => one && !one.banned && !blocked.has(one.id))
-      .map((one) => ({
-        name: one.name,
-        display: shownName(one),
-        verified: checked(one),
-        icon: picUrl(one, "icon"),
-        followed: mine.has(one.id),
-        mine: !!me && me.id === one.id,
-      })),
-    next,
+    posts: posts.filter(Boolean),
+    next: page.truncated ? ids[ids.length - 1] : "",
+    me: mineOf(me, env),
   });
 }
 
@@ -1066,10 +1138,11 @@ async function post(env, request, me, body, admin, files, file) {
     await changePost(env, parent.id, more).catch(() => {});
     if (made.root !== parent.id) await changePost(env, made.root, more).catch(() => {});
   } else await mark(env, ALL + id, { b: me.id });
-  if (made.quote)
-    await changePost(env, made.quote.id, (one) => void (one.quotes = (one.quotes || 0) + 1)).catch(
-      () => {}
-    );
+  if (made.quote) {
+    const add = (one) => void (one.quotes = (one.quotes || 0) + 1);
+    await mark(env, quoteKey(made.quote.id, id));
+    await changePost(env, made.quote.id, add).catch(() => {});
+  }
   await Promise.all([
     addToSearch(env, made),
     ...notes.map(([note, about]) => notify(env, note, about)),
@@ -1138,6 +1211,7 @@ const linesOf = (one) => [
   ALL + one.id,
   BY + one.by + "/" + one.id,
   ...(one.root ? [threadKey(one.root, one.id)] : []),
+  ...(one.quote ? [quoteKey(one.quote.id, one.id)] : []),
   ...noteKeys(one),
   ...Object.entries(one.reposts).flatMap(([who, line]) => [ALL + line, BY + who + "/" + line]),
 ];
@@ -1162,7 +1236,13 @@ async function dropPost(env, one, later) {
     } while (cursor);
   }
   const polls = await pollKeys(env, gone);
-  await removeAll(env, [...gone.flatMap(linesOf), ...polls]);
+  const quoted = [];
+  for (const post of gone)
+    if (post.quotes) {
+      const page = await env.ASSET_STORE.list({ prefix: QUOTES + post.id + "/" });
+      quoted.push(...page.objects.map((obj) => obj.key));
+    }
+  await removeAll(env, [...gone.flatMap(linesOf), ...polls, ...quoted]);
 
   const fewer = (one, by) => void (one.replies = Math.max(0, one.replies - by));
   if (one.to)
@@ -1292,6 +1372,8 @@ export async function onFeed(request, env, isAdmin) {
     );
 
   if (request.method === "GET" && action === "card") return card(request, env, url, me);
+  if (request.method === "GET" && action === "activity")
+    return activity(env, request, url, me, admin);
   if (request.method === "GET" && action === "fans") return listPeople(request, env, url, me);
   if (request.method === "GET" && action === "search")
     return search(request, env, url, {

@@ -14,6 +14,7 @@
   var found = document.getElementById("fdSearch"); // feed-search.js
   var N = window.__feedNav;
   var AT = window.__artistTags;
+  var EM = window.__emoji;
   var P = window.__feedPoll;
   var G = window.__gifs;
   var S = window.__sounds;
@@ -24,6 +25,14 @@
   function postNum() {
     var match = /\/profile\/(?:[\w-]+\/)?status\/([1-9]\d{7,11})\/?$/.exec(location.pathname);
     return match ? match[1] : "";
+  }
+
+  // the page with who shared a post: { num, list, path }
+  function shares() {
+    var match = /^(.*\/profile\/(?:[\w-]+\/)?status\/([1-9]\d{7,11}))\/(quotes|reposts)\/?$/.exec(
+      location.pathname
+    );
+    return match && { path: match[1], num: match[2], list: match[3] };
   }
 
   function pathOf(name, num) {
@@ -986,10 +995,18 @@
       main.appendChild(stats);
     }
 
-    function stat(count, word) {
+    // "list": the page that shows them
+    function stat(count, word, list) {
       if (!count) return;
-      stats.appendChild(el("strong", "", count));
-      stats.appendChild(document.createTextNode(" " + word + (count === 1 ? "" : "s") + " "));
+      var one = el(list ? "a" : "span");
+      one.appendChild(el("strong", "", count));
+      one.appendChild(document.createTextNode(" " + word + (count === 1 ? "" : "s")));
+      if (list) {
+        one.href = path + "/" + list;
+        one.addEventListener("click", open(path + "/" + list));
+      }
+      stats.appendChild(one);
+      stats.appendChild(document.createTextNode(" "));
     }
 
     var row = el("div", "fd-acts");
@@ -999,8 +1016,8 @@
       var place = [].indexOf.call(row.querySelectorAll(".fd-act"), document.activeElement);
       row.innerHTML = "";
       stats.innerHTML = "";
-      stat(post.reposts, "repost");
-      stat(post.quotes, "quote");
+      stat(post.reposts, "repost", "reposts");
+      stat(post.quotes, "quote", "quotes");
       stat(post.likes, "like");
       row.appendChild(
         act("reply", post.replies, "Reply", function () {
@@ -1417,7 +1434,7 @@
       });
     }
 
-    /* a list of people and artists while a name is typed after an @ */
+    /* a list of people and artists while a name is typed after an @, or of emoji after a : */
     function pickPoll() {
       if (added && added.poll) return extra.querySelector("input").focus();
       extra.innerHTML = "";
@@ -1457,6 +1474,7 @@
 
     function listTags(people) {
       tags.innerHTML = "";
+      tags.setAttribute("aria-label", "People and artists");
       people.forEach(function (person) {
         var row = el("div", "fd-who");
         row.setAttribute("role", "option");
@@ -1503,8 +1521,49 @@
       room();
     }
 
+    // "length": what the emoji takes the place of, before the cursor
+    function putEmoji(emoji, length, space) {
+      var end = text.selectionStart;
+      var rest = text.value.slice(end);
+      if (space) rest = " " + rest.replace(/^ /, "");
+      text.value = text.value.slice(0, end - length) + emoji + rest;
+      text.selectionStart = text.selectionEnd = end - length + emoji.length + (space ? 1 : 0);
+      closeTags();
+      room();
+    }
+
+    function findEmoji(now) {
+      if (typed === now) return;
+      clearTimeout(later);
+      typed = now;
+      EM.load(function () {
+        if (typed !== now) return;
+        var is = EM.at(now);
+        var emoji = is.done && EM.named(is.name);
+        if (emoji) return putEmoji(emoji, is.length);
+        tags.innerHTML = "";
+        EM.search(is.name).forEach(function (one) {
+          var row = EM.row(one);
+          row.addEventListener("pointerdown", function (e) {
+            e.preventDefault();
+          });
+          row.addEventListener("click", function () {
+            putEmoji(one.emoji, is.length, true);
+          });
+          tags.appendChild(row);
+        });
+        tags.setAttribute("aria-label", "Emoji");
+        tags.hidden = !tags.children.length;
+        tags.scrollTop = 0;
+        if (!tags.hidden) mark(0);
+      });
+    }
+
     function findPeople() {
       var before = text.value.slice(0, text.selectionStart);
+      if (/:$/.test(before)) EM.load(function () {});
+      var emoji = text.selectionStart === text.selectionEnd && EM.at(before);
+      if (emoji) return findEmoji(before.slice(-emoji.length));
       var match = /(?:^|[^\w@.\/])@([^\n@]{0,60})$/.exec(before);
       if (!match || text.selectionStart !== text.selectionEnd) return closeTags();
       // what follows a name that was picked is no longer the name
@@ -2260,11 +2319,115 @@
     );
   }
 
+  /* ---- Who shared a post ---- */
+
+  function drawShares(act) {
+    single.innerHTML = "";
+    talk = null;
+    single.appendChild(backBar("Post activity", act.path));
+    if (window.__pageTitle) window.__pageTitle("Post activity");
+    var tabs = el("div", "fd-title fd-tabs fd-shares");
+    var list = el("div", "fd-list" + (act.list === "reposts" ? " fs-people" : ""));
+    var next = "";
+    var more = A.button("More", false, load);
+    tabs.setAttribute("role", "group");
+    tabs.setAttribute("aria-label", "Show");
+    [
+      ["quotes", "Quotes"],
+      ["reposts", "Reposts"],
+    ].forEach(function (item) {
+      var btn = el("button", "", item[1]);
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(act.list === item[0]));
+      btn.addEventListener("click", function () {
+        if (act.list === item[0]) return;
+        // the arrow still leads to the post
+        history.replaceState(history.state, "", act.path + "/" + item[0]);
+        window.dispatchEvent(new Event("hashchange"));
+        single.querySelector('.fd-shares [aria-pressed="true"]').focus();
+      });
+      tabs.appendChild(btn);
+    });
+    more.classList.add("fd-more");
+    more.hidden = true;
+    single.appendChild(tabs);
+    single.appendChild(list);
+    single.appendChild(more);
+
+    function load() {
+      var wait = waiting(3);
+      more.hidden = true;
+      single.appendChild(wait);
+      var from = next ? "&before=" + next : "";
+      api("feed/activity?post=" + act.num + "&list=" + act.list + from).then(
+        function (got) {
+          wait.remove();
+          if (!list.isConnected) return;
+          if (got.off || got.error) return list.appendChild(none(got.error));
+          if (got.me) me = got.me;
+          (got.posts || []).forEach(function (post) {
+            list.appendChild(postCard(post));
+          });
+          (got.people || []).forEach(function (person) {
+            list.appendChild(personRow(person, single));
+          });
+          next = got.next;
+          more.hidden = !next;
+          if (!list.firstChild && !next) list.appendChild(none("No " + act.list + " yet."));
+          fit();
+        },
+        function (err) {
+          wait.remove();
+          list.appendChild(none(err.status === 404 ? "This post doesn't exist." : err.message));
+        }
+      );
+    }
+    load();
+  }
+
   function fit() {
     if (window.__scrollFit) requestAnimationFrame(window.__scrollFit);
   }
 
   /* ---- Followers and Following ---- */
+
+  // "box" is where a problem is said
+  function personRow(person, box) {
+    var line = el("div", "fd-person");
+    var link = el("a", "fd-who");
+    link.href = "/profile/" + person.name;
+    link.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
+    link.appendChild(A.check(el("strong", "", person.display), person));
+    link.appendChild(el("span", "", "@" + person.name));
+    line.appendChild(link);
+    if (person.mine) return line;
+    var btn = A.button("", false, function () {
+      if (!A.hinted()) return A.show();
+      btn.disabled = true;
+      api("feed/follow", { name: person.name, on: !person.followed })
+        .then(
+          function (now) {
+            person.followed = now.on;
+            window.dispatchEvent(
+              new CustomEvent("furrest-follow", { detail: { name: person.name, on: now.on } })
+            );
+          },
+          function (err) {
+            say(box, err.message);
+          }
+        )
+        .then(function () {
+          btn.disabled = false;
+          paint();
+        });
+    });
+    function paint() {
+      btn.textContent = person.followed ? "Following" : "Follow";
+    }
+    paint();
+    line.appendChild(btn);
+    return line;
+  }
 
   function people(name, which) {
     var box = A.dialog(which === "following" ? "Following" : "Followers");
@@ -2279,50 +2442,13 @@
     box.appendChild(wait);
     box.appendChild(more);
 
-    function row(person) {
-      var line = el("div", "fd-person");
-      var link = el("a", "fd-who");
-      link.href = "/profile/" + person.name;
-      link.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
-      link.appendChild(A.check(el("strong", "", person.display), person));
-      link.appendChild(el("span", "", "@" + person.name));
-      line.appendChild(link);
-      if (person.mine) return line;
-      var btn = A.button("", false, function () {
-        if (!A.hinted()) return A.show();
-        btn.disabled = true;
-        api("feed/follow", { name: person.name, on: !person.followed })
-          .then(
-            function (now) {
-              person.followed = now.on;
-              window.dispatchEvent(
-                new CustomEvent("furrest-follow", { detail: { name: person.name, on: now.on } })
-              );
-            },
-            function (err) {
-              say(box, err.message);
-            }
-          )
-          .then(function () {
-            btn.disabled = false;
-            paint();
-          });
-      });
-      function paint() {
-        btn.textContent = person.followed ? "Following" : "Follow";
-      }
-      paint();
-      line.appendChild(btn);
-      return line;
-    }
-
     function load() {
       more.disabled = true;
       api("feed/fans?name=" + name + "&list=" + which + (next ? "&before=" + next : "")).then(
         function (got) {
           wait.remove();
           got.people.forEach(function (person) {
-            list.appendChild(row(person));
+            list.appendChild(personRow(person, box));
           });
           next = got.next;
           more.hidden = !next;
@@ -2393,11 +2519,12 @@
     place();
     var num = postNum();
     var other = onNotes() ? "notes" : onSearch() ? "search" : "";
-    N.draw(num ? "" : other || "home");
-    single.hidden = !num;
+    var act = shares();
+    N.draw(num || act ? "" : other || "home");
+    single.hidden = !num && !act;
     notes.hidden = other !== "notes";
     found.hidden = other !== "search";
-    home.hidden = !!(num || other);
+    home.hidden = !!(num || act || other);
     root.classList.toggle("fd-one", !!num);
     if (num) {
       if (last === num) return;
@@ -2405,6 +2532,13 @@
       last = num;
       window.scrollTo(0, 0);
       return drawPost(num);
+    }
+    if (act) {
+      if (last === act.num + act.list) return;
+      if (!last) spot = feed ? window.pageYOffset : 0;
+      last = act.num + act.list;
+      window.scrollTo(0, 0);
+      return drawShares(act);
     }
     single.innerHTML = "";
     talk = null;
