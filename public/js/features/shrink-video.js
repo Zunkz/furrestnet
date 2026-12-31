@@ -8,8 +8,9 @@
 //   set to what ends it early.
 (function () {
   "use strict";
-  const QUALITY = 30; // 10 to 51, lower is better
-  const SPEED = 2; // 0 to 10
+  const QUALITY = [32, 36]; // 10 to 51, lower is better; the second when the first takes too much
+  const WORTH = 0.85; // of the first size: with less gained it stays the first video
+  const SPEED = 0; // 0 to 10, 0 packs best
   const BITS = 0.1; // for each dot of each picture: below this a video is small enough already
   const LEAST = 350000; // bits a second, below that it is only blocks
   const OFF = 14; // of 255: how much the dots may differ from the first video, on average
@@ -134,9 +135,9 @@
               height,
               frameRate: fps,
               speed: SPEED,
-              groupOfPictures: Math.round(fps * 2),
+              groupOfPictures: Math.round(fps * 4),
               colorSpace: raw && old ? "bt601" : "bt709",
-              ...(kbps ? { kbps } : { quantizationParameter: QUALITY }),
+              ...(kbps ? { kbps } : { quantizationParameter: about.quality }),
             });
             first = sample.timestamp;
           }
@@ -307,16 +308,21 @@
 
     job.stop = () => (job.over = true);
     const about = { width, height, length, fps, fast };
-    const most = Math.min(limit.max, common ? Math.max(file.size, 300000) : Infinity);
-    let made = await pack(M, track, about, job);
-    if (made && made.file.size + (loud * length) / 8 > most) {
-      // the same quality takes too much, so this time it has to fit
-      const bits = Math.min(room, Math.max(LEAST, (most * 8 * 0.92) / length - loud));
-      made = await pack(M, track, { ...about, kbps: Math.floor(bits / 1000) }, job);
+    const extra = (loud * length) / 8;
+    // the first video can be sent as it is
+    const fine = common && file.size <= limit.max;
+    const most = fine ? file.size * WORTH : limit.max;
+    let made = null;
+    for (const quality of QUALITY) {
+      made = await pack(M, track, { ...about, quality }, job);
+      if (!made || job.over || made.file.size + extra <= most) break;
+    }
+    if (made && !job.over && made.file.size + extra > most) {
+      if (fine) return null;
+      made = await pack(M, track, { ...about, kbps: Math.floor(room / 1000) }, job);
     }
     if (!made || job.over) return null;
     const whole = await join(M, made.file, made.first, sound);
-    if (common && !above && file.size <= limit.max && whole.size > file.size * 0.9) return null;
     return (await differs(file, whole, length, width, height)) ? null : whole;
   }
 
