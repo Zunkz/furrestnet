@@ -7,7 +7,8 @@
     (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
   if (!A || !app) return;
 
-  var FAR = 64; // how low the sign has to be when it is let go
+  var FAR = 64; // how big the gap has to be when it is let go
+  var REST = 56; // and what it is while the posts load
   var root = document.documentElement;
   var sign = A.el("div", "fd-pull");
   var from = null; // where the finger went down
@@ -15,18 +16,30 @@
   var busy = false;
   root.classList.add("in-app"); // without the browser's own refresh, see feed.css
   sign.setAttribute("aria-hidden", "true");
-  sign.appendChild(A.icon("refresh"));
+  var icon = sign.appendChild(A.icon("refresh"));
 
-  function put(to) {
+  // moves the posts down and shows the icon above them; the bar stays where it is
+  function put(to, slide) {
     low = to;
-    sign.style.transform = "translate(-50%, " + to + "px) rotate(" + to * 3 + "deg)";
-    sign.style.opacity = Math.min(1, to / 40);
+    root.classList.toggle("fd-slide", !!slide);
+    // what the page has moved by itself, where it bounces anyway
+    var moved = Math.max(0, -window.pageYOffset);
+    document.querySelectorAll("#feed > .fd-wrap").forEach(function (box) {
+      box.style.transform = to ? "translateY(" + Math.max(0, to - moved) + "px)" : "";
+    });
+    sign.style.height = to + "px";
     sign.classList.toggle("fd-ready", to >= FAR);
+    icon.style.transform = "rotate(" + to * 3 + "deg)";
+    icon.style.opacity = Math.min(1, to / 44);
   }
 
   function away() {
-    sign.classList.remove("fd-held", "fd-spin");
-    put(0);
+    put(0, true);
+    setTimeout(function () {
+      if (low) return;
+      root.classList.remove("fd-slide");
+      sign.classList.remove("fd-spin");
+    }, 240);
   }
 
   function start(e) {
@@ -48,19 +61,20 @@
       if (y < Math.abs(x) * 1.5 || window.pageYOffset > 0) return void (from = null);
       from.down = true;
       document.body.appendChild(sign);
-      sign.classList.add("fd-held");
     }
-    put(Math.max(0, Math.min(96, (y - 8) * 0.5)));
+    // the further, the harder
+    var far = Math.max(0, y - 8);
+    put(Math.round((far * 150) / (far + 190)));
   }
 
   function end(e) {
     if (!from || !from.down) return void (from = null);
     from = null;
-    sign.classList.remove("fd-held");
     if (e.type === "touchcancel" || low < FAR) return away();
     busy = true;
-    put(FAR);
-    sign.classList.add("fd-spin");
+    put(REST, true);
+    icon.style.transform = "";
+    sign.classList.add("fd-spin", "fd-ready");
     var since = Date.now();
     var working = window.__feed.again();
     (function wait() {

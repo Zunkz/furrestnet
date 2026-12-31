@@ -76,9 +76,12 @@ window.FURREST_MOBILE_MQ =
     var back = de.classList.contains("top-back");
     if (!still || y < (back ? 1 : 106)) {
       de.classList.remove("top-far", "top-back", "top-out", "bar-down");
+      // pulled down further than the top, everything moves but this
+      de.classList.toggle("top-pin", !!still && y === 0);
       lastY = y;
       return;
     }
+    de.classList.remove("top-pin");
     de.classList.add("top-far");
     if (menu || (by < 6 && by > -10)) return; // a finger is never quite still
     lastY = y;
@@ -117,7 +120,8 @@ window.FURREST_MOBILE_MQ =
       if (far)
         spot.y +=
           (parseFloat(getComputedStyle(topbar).top) || 0) - topbar.getBoundingClientRect().top;
-      else spot.y += window.pageYOffset;
+      else if (!document.documentElement.classList.contains("top-pin"))
+        spot.y += window.pageYOffset;
     }
 
     topbar.classList.toggle("sc", window.pageYOffset > 8);

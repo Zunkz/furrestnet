@@ -1651,38 +1651,38 @@ p.fd-again {
 
 /* ---- Pulling down to refresh, in the installed app (pull.js) ---- */
 
-html.in-app {
-  overscroll-behavior-y: contain;
+/* the page itself doesn't bounce, the posts are moved instead */
+html.in-app,
+html.in-app body {
+  overscroll-behavior-y: none;
 }
+/* the gap between the bar and the posts */
 .fd-pull {
   position: fixed;
   z-index: 10;
-  top: calc(env(safe-area-inset-top, 0px) + 60px);
-  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 106px);
+  right: 0;
+  left: 0;
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border: 3px solid rgba(var(--tc-edge), 0.7);
-  box-sizing: border-box;
+  height: 0;
+  overflow: hidden;
   background: rgb(var(--tc-night));
-  color: rgb(var(--tc-soft));
-  opacity: 0;
+  color: rgb(var(--tc-mute));
   pointer-events: none;
-  transition:
-    transform 0.25s,
-    opacity 0.25s;
-}
-.fd-pull.fd-held {
-  transition: none;
 }
 .fd-pull.fd-ready {
-  border-color: rgb(var(--tc-hi));
-  color: #fff;
+  color: rgb(var(--tc-hi));
 }
 .fd-pull .usr-i,
 .fd-pull svg {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
+}
+html.fd-slide .fd-pull {
+  transition: height 0.22s ease-out;
+}
+html.fd-slide #feed > .fd-wrap {
+  transition: transform 0.22s ease-out;
 }

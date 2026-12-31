@@ -231,6 +231,10 @@
     border-bottom: 2px solid rgba(var(--tc-edge), 0.6);
     background: rgb(var(--tc-night));
   }
+  html.top-pin body:has(#feed.on) .top,
+  html.top-pin #logo.logo-still {
+    position: fixed;
+  }
   html.top-far body:has(#feed.on) .top,
   html.top-far #logo.logo-still {
     position: fixed;
@@ -238,10 +242,10 @@
   }
   html.top-back body:has(#feed.on) .top,
   html.top-back #logo.logo-still,
-  html.top-back body:has(#feed.on)::after {
+  html:is(.top-back, .top-pin) body:has(#feed.on)::after {
     transform: none;
   }
-  html.top-back body:has(#feed.on)::after {
+  html:is(.top-back, .top-pin) body:has(#feed.on)::after {
     border-color: rgba(var(--tc-edge), 0.6);
   }
   html:is(.top-back, .top-out) body:has(#feed.on) .top,
