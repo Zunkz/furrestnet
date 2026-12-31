@@ -37,6 +37,11 @@ window.FURREST_MOBILE_MQ =
 
     moveBubble(view);
     placeLogo();
+    // once everything has its new place
+    menuDue = true;
+    requestAnimationFrame(function () {
+      placeMenu(true);
+    });
   }
 
   /* ---- Logo position ---- */
@@ -45,14 +50,13 @@ window.FURREST_MOBILE_MQ =
 
   var mode = null;
   var logoTimer = null;
+  var slidesTo = 0;
   var topbar = document.querySelector(".top");
 
   // on the feed and on profiles it is right above the menu there, when that has room for words (feed-nav.css)
   function overMenu() {
     return (
-      (document.getElementById("feed").classList.contains("on") ||
-        (document.getElementById("music").classList.contains("on") &&
-          document.documentElement.classList.contains("on-profile"))) &&
+      tabOf(window.__route()) === "feed" &&
       !mobileLogo() &&
       matchMedia("(min-width: 1200px) and (min-height: 501px)").matches
     );
@@ -96,6 +100,9 @@ window.FURREST_MOBILE_MQ =
     var changed = mode !== null && newMode !== mode;
 
     if (mobileLogo()) instant = true;
+    // what else happens on the way doesn't cut it short
+    if (instant && !changed && !still && Date.now() < slidesTo) instant = false;
+    if (changed && !instant) slidesTo = Date.now() + 320;
     mode = newMode;
     logo.classList.add("grab");
     if (instant) {
@@ -112,6 +119,33 @@ window.FURREST_MOBILE_MQ =
     logo.style.left = spot.x + "px";
     logo.style.top = spot.y + "px";
     logo.style.width = spot.w + "px";
+  }
+
+  /* ---- The menu beside it ---- */
+
+  var menuAt = null; // its left side when it was last looked at
+  var menuSlide = null;
+  var menuDue = false;
+
+  // On the feed and on profiles it stands beside the page, elsewhere at the edge. "slides": the
+  // page was changed, so it goes there like the logo.
+  function placeMenu(slides) {
+    if (menuDue && !slides) return;
+    menuDue = false;
+    var from = menuAt;
+    if (menuSlide) {
+      if (!slides && menuSlide.playState === "running") return;
+      if (menuSlide.playState === "running") from = pill.getBoundingClientRect().left;
+      menuSlide.cancel();
+      menuSlide = null;
+    }
+    menuAt = pill.getBoundingClientRect().left;
+    if (!slides || from === null || Math.abs(from - menuAt) < 2) return;
+    if (mobileLogo() || window.__lowfx() || !pill.animate) return;
+    menuSlide = pill.animate(
+      [{ transform: "translateX(" + (from - menuAt) + "px)" }, { transform: "none" }],
+      { duration: 280, easing: "cubic-bezier(0.25, 0.8, 0.25, 1)" }
+    );
   }
 
   /* ---- Nav bubble ---- */
@@ -386,7 +420,7 @@ window.FURREST_MOBILE_MQ =
 
   // a profile opened or closed (account.js)
   window.addEventListener("furrest-profile", function () {
-    placeLogo(true);
+    if (mode !== modeNow()) placeLogo(true);
   });
 
   window.addEventListener("resize", function () {
@@ -394,10 +428,20 @@ window.FURREST_MOBILE_MQ =
     snapRaf = requestAnimationFrame(function () {
       snapRaf = 0;
       snapAll();
+      placeMenu();
     });
   });
 
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(snapAll);
+  // feed.js gives it its place then
+  window.addEventListener("load", function () {
+    setTimeout(placeMenu, 0);
+  });
+
+  if (document.fonts && document.fonts.ready)
+    document.fonts.ready.then(function () {
+      snapAll();
+      placeMenu();
+    });
 
   /* ---- Page transitions ---- */
 
@@ -555,7 +599,9 @@ window.FURREST_MOBILE_MQ =
     moveBubble(page);
     var target = link ? link.offsetLeft : start;
     var dist = target - start;
-    if (Math.abs(dist) < 2) {
+    // a profile and the Feed are one page to the eye: only what is in the middle changes
+    var one = page === "feed" && document.documentElement.classList.contains("on-profile");
+    if (one || Math.abs(dist) < 2) {
       window.scrollTo({ top: 0, behavior: "instant" });
       show();
       return;
