@@ -5967,7 +5967,7 @@ summary.acc-h:focus-visible,
   <input class="field" id="accName" type="text" maxlength="21" placeholder="@username" aria-label="Username" autocomplete="off" autocapitalize="none" spellcheck="false" required />
   <select class="field" id="accKind" aria-label="Account type">
     <option value="listener">User</option>
-    <option value="artist">Artist</option>
+    <option value="artist">Musician</option>
     <option value="label">Label</option>
     <option value="staff">Staff</option>
   </select>
@@ -5987,7 +5987,7 @@ summary.acc-h:focus-visible,
   <div class="tabs acc-tabs" id="accTabs" role="tablist" aria-label="Accounts">
     <button class="btn sm" type="button" role="tab" data-filter="all" aria-controls="accList" aria-selected="true">All <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="listener" aria-controls="accList" aria-selected="false">Users <span class="acc-n"></span></button>
-    <button class="btn sm" type="button" role="tab" data-filter="artist" aria-controls="accList" aria-selected="false">Artists <span class="acc-n"></span></button>
+    <button class="btn sm" type="button" role="tab" data-filter="artist" aria-controls="accList" aria-selected="false">Musicians <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="label" aria-controls="accList" aria-selected="false">Labels <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="staff" aria-controls="accList" aria-selected="false">Staff <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="banned" aria-controls="accList" aria-selected="false">Banned <span class="acc-n"></span></button>
@@ -18964,6 +18964,7 @@ summary.acc-h:focus-visible,
 
   // "listener" is what it is called in the data
   function accKindName(kind) {
+    if (kind === "artist") return "Musician";
     return kind === "listener" ? "User" : kind.charAt(0).toUpperCase() + kind.slice(1);
   }
 
@@ -19642,12 +19643,17 @@ summary.acc-h:focus-visible,
     accData.kindAsks.forEach(function (ask) {
       asks.push({
         user: ask.user,
-        want: "Become " + (ask.kind === "artist" ? "an artist" : "a label") + " \u00b7 Now: " + accKindName(ask.now),
+        want:
+          "Become " +
+          (ask.kind === "artist" ? "a musician" : "a label") +
+          (ask.artist ? " \u00b7 " + ask.artist + (ask.owner ? " (now @" + ask.owner + ")" : "") : ask.kind === "artist" ? " \u00b7 Not listed" : "") +
+          " \u00b7 Now: " +
+          accKindName(ask.now),
         at: ask.at,
         key: "kind/" + ask.id,
         send: function (ok) {
           return ok
-            ? accSend("/kind", { id: ask.id, kind: ask.kind }, "Approved.")
+            ? accSend("/kind", { id: ask.id, kind: ask.kind, asked: true }, "Approved.")
             : accSend("/unkind", { id: ask.id }, "Declined.");
         },
       });
@@ -19865,7 +19871,7 @@ summary.acc-h:focus-visible,
     ["", "Give by hand"],
     ["all", "Default: everyone"],
     ["listener", "Default: users"],
-    ["artist", "Default: artists"],
+    ["artist", "Default: musicians"],
     ["label", "Default: labels"],
     ["staff", "Default: staff"],
   ];

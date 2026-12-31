@@ -1142,6 +1142,53 @@ a.fd-quote:is(:hover, :focus-visible) {
 .fd-pics3 .fd-shot:first-child {
   grid-row: 1 / 3;
 }
+/* more than four: one row that slides, out to the edge of the column */
+.fd-strip {
+  position: relative;
+  min-width: 0;
+  margin-right: -18px;
+}
+.fd-row {
+  --high: 340px;
+  display: flex;
+  height: var(--high);
+  padding-right: 18px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.fd-row::-webkit-scrollbar {
+  display: none;
+}
+.fd-row .fd-shot {
+  flex: none;
+  width: calc(var(--high) * var(--shape));
+  max-width: 84%;
+  height: 100%;
+  scroll-snap-align: start;
+}
+.fd-strip > .qbtn {
+  position: absolute;
+  top: calc(50% - 22px);
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.fd-strip > .qbtn[hidden] {
+  display: none;
+}
+.fd-strip > .fd-prev {
+  left: 12px;
+}
+.fd-strip > .fd-next {
+  right: 14px;
+}
+@media (hover: none) and (pointer: coarse) {
+  .fd-strip > .qbtn {
+    display: none;
+  }
+}
 .fd-shot {
   display: block;
   box-sizing: border-box;
@@ -1373,6 +1420,13 @@ a.fd-quote:is(:hover, :focus-visible) {
   }
   .fd-left:not([hidden]) + [type="submit"] {
     margin-left: auto;
+  }
+  .fd-strip {
+    margin-right: -14px;
+  }
+  .fd-row {
+    --high: 250px;
+    padding-right: 14px;
   }
   .fd-thumb {
     width: calc(25% - 6px);

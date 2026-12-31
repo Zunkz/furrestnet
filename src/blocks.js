@@ -10,6 +10,7 @@
 import {
   change,
   checked,
+  musician,
   json,
   loadUser,
   picUrl,
@@ -81,6 +82,7 @@ export async function listHidden(env, url, me) {
         name: user.name,
         display: shownName(user),
         verified: checked(user),
+        artist: musician(user),
         icon: picUrl(user, "icon"),
       })),
     next: from + PEOPLE < all.length ? String(from + PEOPLE) : "",

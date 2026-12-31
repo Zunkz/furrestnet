@@ -9,7 +9,7 @@
 //   GET  /api/feed/gifs?q=&page=    GIFs to pick from, see gifs.js
 //   POST /api/feed/post     { text, to?, artist?, song?, event?, link?, quote?, artists?, poll?, gif? },
 //                           "warn": true or what is in the pictures, they are covered then;
-//                           or a form with that as "data" and up to four pictures as "pics",
+//                           or a form with that as "data" and up to ten pictures as "pics",
 //                           one audio file as "sound"
 //   POST /api/feed/vote     { id, answer }, see polls.js
 //   GET  /api/feed/activity?post=<number>&list=quotes|reposts   who shared a post
@@ -52,6 +52,7 @@ import {
   readJson,
   sectionsOf,
   checked,
+  musician,
   shownName,
   UNASKED,
   userNamed,
@@ -284,6 +285,7 @@ async function reader(env, request, me, admin) {
     name: user.name,
     display: shownName(user),
     verified: checked(user),
+    artist: musician(user),
     icon: picUrl(user, "icon"),
     kind: kindOf(user.kind),
   });
@@ -410,6 +412,7 @@ async function card(request, env, url, me) {
     name: user.name,
     display: shownName(user),
     verified: checked(user),
+    artist: musician(user),
     icon: picUrl(user, "icon"),
     kind: kindOf(user.kind),
     pronouns: user.pronouns || "",
@@ -460,6 +463,7 @@ async function peopleOf(env, ids, me) {
       name: one.name,
       display: shownName(one),
       verified: checked(one),
+      artist: musician(one),
       icon: picUrl(one, "icon"),
       followed: mine.has(one.id),
       mine: !!me && me.id === one.id,
@@ -633,6 +637,7 @@ async function people(env, me, body) {
         name: user.name,
         display: shownName(user),
         verified: checked(user),
+        artist: musician(user),
         icon: picUrl(user, "icon"),
       })),
   });
@@ -926,7 +931,7 @@ async function readLink(raw) {
 
 /* ---- Pictures ---- */
 
-const PICS_EACH = 4; // in one post
+const PICS_EACH = 10; // in one post
 const PIC_MAX = 2 * 1024 * 1024;
 const FORM_MAX = (PICS_EACH + 1) * PIC_MAX + 50000; // and an audio file, 2 MB as well
 
@@ -1056,7 +1061,6 @@ async function post(env, request, me, body, admin, files, file) {
     made.poll = poll;
   }
   if (body.gif) {
-    if (files.length) return json({ error: "One GIF or pictures, not both." }, 400);
     made.gif = await checkGif(env, body.gif);
     if (!made.gif) return json({ error: "That GIF can't be used." }, 400);
   }

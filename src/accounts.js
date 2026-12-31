@@ -5,7 +5,8 @@
 //   POST /api/account/create                 { name, old }  picks the username, makes the account
 //   POST /api/account/logout                 { all }
 //   POST /api/account/delete
-//   POST /api/account/kind                   { kind }  listener, artist or label; moving up is a request
+//   POST /api/account/kind                   { kind, artist? }  listener, artist or label; moving up is a request,
+//                                             "artist" is the card of someone who becomes one
 //   POST /api/account/favorite               { artist, on }
 //   POST /api/account/unlink                 { artist }  stops managing it
 //   POST /api/account/picture                { kind, data }  kind: icon or banner; no data removes it
@@ -40,7 +41,7 @@
 //   logins/<p>-<number>   { id }
 //   owners.json           { "<artist, lower case>": { id, name } }
 //   badges.json           { list: [{ id, text, note, color, auto }], given: { "<account>": ["<badge>"] } }
-//   kinds.json            { "<account>": { kind, at } }   asked to become an artist or a label
+//   kinds.json            { "<account>": { kind, at, artist? } }   asked to become an artist or a label
 //   favs/<id>.json        { list: [artist] }   newest first
 //   shown.json            { "<artist, lower case>": { "<label's account>": 0 while asked, 1 once allowed } }
 //   claims.json           { "<account>|<artist>": { id, artist, at } }   waiting for an answer
@@ -790,8 +791,16 @@ async function setKind(env, url, user, kind) {
   return "";
 }
 
+// the card an artist wants to be linked to: its name, "" when they say there is none, or null
+async function cardFor(env, url, kind, raw) {
+  if (kind !== "artist" || !raw) return "";
+  const row = (await liveRows(env, url)).get(lower(String(raw).trim()));
+  return row ? row[0] : null;
+}
+const kindAsk = (kind, artist) => ({ kind, at: Date.now(), ...(artist ? { artist } : {}) });
+
 // down is free, up waits for the admin
-async function chooseKind(request, env, user, kind) {
+async function chooseKind(request, env, user, kind, wanted) {
   const count = (await artistsOf(env, request.url, user.id)).length;
   const now = kindOf(user.kind, count);
   if (now === STAFF) return json({ error: "Only the admin can change this." }, 403);
@@ -799,9 +808,11 @@ async function chooseKind(request, env, user, kind) {
     const problem = await setKind(env, request.url, user, kind);
     return problem ? json({ error: problem }, 400) : json({ ok: true, kind, wanted: "" });
   }
+  const artist = await cardFor(env, request.url, kind, wanted);
+  if (artist === null) return json({ error: "That artist isn't in the index." }, 404);
   const tries = await take(env, request, "kind", { max: 10, minutes: 60 });
   if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
-  await change(env, KIND_ASKS, {}, (asks) => void (asks[user.id] = { kind, at: Date.now() }));
+  await change(env, KIND_ASKS, {}, (asks) => void (asks[user.id] = kindAsk(kind, artist)));
   return json({ ok: true, kind: now, wanted: kind });
 }
 
@@ -961,7 +972,7 @@ const LIMITS = { listener: 0, artist: 2, label: 20, staff: 20 };
 const LABEL_SHOWS = 40; // its own artists included
 const TOO_MANY = {
   listener: "A user can't manage artists.",
-  artist: "An artist can manage up to 2 artists.",
+  artist: "A musician can manage up to 2 artists.",
   label: "A label can manage up to 20 artists.",
   staff: "Staff can manage up to 20 artists.",
 };
@@ -976,6 +987,9 @@ export const shownName = (user) => user.display || user.name;
 // the check next to a name in the Feed: given by the admin, and for all staff.
 // Left out of an answer when there is none
 export const checked = (user) => user.verified === true || user.kind === STAFF || undefined;
+
+// the music note next to a name: for whom the admin made an artist
+export const musician = (user) => user.kind === "artist" || undefined;
 
 function cleanDisplay(raw) {
   return String(raw || "")
@@ -1302,7 +1316,7 @@ export async function onAccount(request, env, isAdmin) {
   if (action === "kind") {
     if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
     if (!KINDS.includes(body.kind)) return json({ error: "Bad request." }, 400);
-    return chooseKind(request, env, user, body.kind);
+    return chooseKind(request, env, user, body.kind, body.artist);
   }
   if (action === "favorite" || action === "unlink") {
     if (!(await accountOf(request, env, isAdmin))) return json({ error: "Not allowed." }, 403);
@@ -1627,6 +1641,8 @@ async function create(request, env, session, body, isAdmin) {
   const age = ageOf(body.born);
   if (age === null) return json({ error: "Enter your birthday." }, 400);
   if (age < AGE_MIN) return json({ error: `You need to be ${AGE_MIN} or older.` }, 403);
+  const artist = await cardFor(env, request.url, body.kind, body.artist);
+  if (artist === null) return json({ error: "That artist isn't in the index." }, 404);
   const tries = await take(env, request, "signup", { max: 5, minutes: 1440 });
   if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
 
@@ -1669,7 +1685,7 @@ async function create(request, env, session, body, isAdmin) {
   }
   if (KINDS.indexOf(body.kind) > 0) {
     await change(env, KIND_ASKS, {}, (asks) => {
-      asks[id] = { kind: body.kind, at: Date.now() };
+      asks[id] = kindAsk(body.kind, artist);
     });
   }
   await env.ASSET_STORE.delete(invite ? [session.key, invite] : session.key);
@@ -1904,7 +1920,11 @@ async function describe(env, url) {
       .map((ask) => ({ ...ask, url: picUrl({ name: ask.user, [ask.kind]: ask.v }, ask.kind) })),
     kindAsks: users
       .filter((user) => kindAsks[user.id] && !user.banned)
-      .map((user) => ({ id: user.id, user: user.name, now: user.kind, ...kindAsks[user.id] }))
+      .map((user) => {
+        const ask = kindAsks[user.id];
+        const owner = ask.artist && nameOf((owners[lower(ask.artist)] || {}).id);
+        return { id: user.id, user: user.name, now: user.kind, ...ask, owner };
+      })
       .sort((a, b) => a.at - b.at),
     claims: Object.entries(claims)
       .map(([key, ask]) => ({
@@ -2012,8 +2032,16 @@ export async function adminAccounts(route, request, env) {
     });
   } else if (route === "accounts/kind") {
     if (!ALL_KINDS.includes(body.kind)) return json({ error: "Bad request." }, 400);
+    // the answer to a request links the card they picked too
+    const ask = body.asked === true && (await loadKindAsks(env))[user.id];
+    const row = ask && ask.artist && (await liveRows(env, request.url)).get(lower(ask.artist));
+    if (ask && ask.artist && !row) return json({ error: ask.artist + " isn't in the index." }, 404);
     const problem = await setKind(env, request.url, user, body.kind);
     if (problem) return json({ error: problem }, 400);
+    if (row) {
+      await setOwner(env, request.url, row[0], user.id);
+      await dropClaim(env, claimKey(user.id, row[0]));
+    }
   } else if (route === "accounts/unkind") {
     await dropKindAsk(env, user.id);
   } else if (route === "accounts/rename") {

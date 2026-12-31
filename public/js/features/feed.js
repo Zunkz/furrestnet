@@ -97,10 +97,26 @@
     return match ? trimmed(match[0]) : "";
   }
 
-  // the text with its addresses and @names as links; "tags" and "artists" say which there are
+  // to another site in a new tab, to this one in the same
+  function leads(link, address) {
+    link.href = address;
+    if (
+      !/^((www\.)?furr(est\.net|yradio\.com))$/i.test(link.hostname) &&
+      link.host !== location.host
+    ) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer nofollow ugc";
+      return;
+    }
+    // a post opens without loading the page again
+    if (link.host === location.host && /^\/profile\/[\w-]+\/status\/\d+\/?$/.test(link.pathname))
+      link.addEventListener("click", open(link.pathname));
+  }
+
+  // the text with its addresses, #words and @names as links; "tags" and "artists" say which there are
   function written(text, tags, artists) {
     var box = el("p", "fd-text");
-    var find = /https?:\/\/[^\s<>"]+|@[a-z0-9_]{3,20}\b/gi;
+    var find = /https?:\/\/[^\s<>"]+|@[a-z0-9_]{3,20}\b|#[\p{L}\p{M}\p{N}_]+/giu;
     var from = 0;
     var match;
     if (artists && Object.keys(artists).length) find = AT.finder(Object.keys(artists));
@@ -123,13 +139,17 @@
           link.href = "/profile/" + name;
           link.dataset.person = name;
         }
+      } else if (word[0] === "#") {
+        if (!/\p{L}/u.test(word) || /[\p{L}\p{M}\p{N}_&\/]/u.test(text[match.index - 1] || ""))
+          continue;
+        link = el("a", "fd-hash", word);
+        link.href = "/search?q=" + encodeURIComponent(word);
+        link.addEventListener("click", open(link.href));
       } else {
         word = trimmed(word);
         var short = word.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "");
         link = el("a", "", short.length > 38 ? short.slice(0, 37) + "\u2026" : short);
-        link.href = word;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer nofollow ugc";
+        leads(link, word);
       }
       box.appendChild(document.createTextNode(text.slice(from, match.index)));
       box.appendChild(link);
@@ -144,9 +164,7 @@
     if (link.video) return V.box(link);
     if (link.song) return A.songBox(link.song);
     var card = el("a", "fd-link");
-    card.href = link.url;
-    card.target = "_blank";
-    card.rel = "noopener noreferrer nofollow ugc";
+    leads(card, link.url);
     card.appendChild(el("small", "", link.site));
     if (link.title) card.appendChild(el("strong", "", link.title));
     if (link.text) card.appendChild(el("span", "", link.text));
@@ -467,13 +485,14 @@
 
   /* ---- Pictures ---- */
 
-  var PICS = 4; // in one post
+  var PICS = 10; // in one post
   var PIC_MAX = 2 * 1024 * 1024;
   var PIC_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
   function picGrid(pics) {
     if (!pics[1] && pics[0].moves) return G.box(pics[0]);
-    var box = el("div", "fd-pics fd-pics" + pics.length);
+    var row = pics.length > 4; // side by side, as far as it goes
+    var box = el("div", "fd-pics " + (row ? "fd-row" : "fd-pics" + pics.length));
     pics.forEach(function (pic, at) {
       var btn = el("button", "fd-shot");
       var img = new Image();
@@ -492,6 +511,7 @@
         btn.style.width =
           "min(100%, " + Math.round(Math.min(520 * shape, Math.max(pic.w, 200))) + "px)";
       }
+      if (row) btn.style.setProperty("--shape", Math.min(1.6, Math.max(0.6, pic.w / pic.h)));
       btn.appendChild(img);
       if (pic.moves) G.mark(btn, img);
       btn.addEventListener("click", function () {
@@ -499,6 +519,41 @@
       });
       box.appendChild(btn);
     });
+    return row ? strip(box) : box;
+  }
+
+  // more pictures than fit: they slide, with arrows for a mouse
+  function strip(row) {
+    var box = el("div", "fd-strip");
+    function arrow(cls, label, step) {
+      var btn = A.button("", false, function () {
+        var shots = [].slice.call(row.children);
+        var now = shots.filter(function (shot) {
+          return shot.offsetLeft - row.offsetLeft <= row.scrollLeft + 2;
+        }).length;
+        var next = shots[Math.min(shots.length, Math.max(1, now + step)) - 1];
+        var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        row.scrollTo({
+          left: next.offsetLeft - row.offsetLeft,
+          behavior: calm ? "auto" : "smooth",
+        });
+      });
+      btn.className += " " + cls;
+      btn.setAttribute("aria-label", label);
+      btn.appendChild(el("span", "arw" + (step < 0 ? " arw-l" : "")));
+      return btn;
+    }
+    var back = arrow("fd-prev", "Previous pictures", -1);
+    var on = arrow("fd-next", "More pictures", 1);
+    function ends() {
+      back.hidden = row.scrollLeft < 4;
+      on.hidden = row.scrollLeft + row.clientWidth > row.scrollWidth - 4;
+    }
+    back.hidden = true;
+    row.addEventListener("scroll", ends, { passive: true });
+    box.appendChild(row);
+    box.appendChild(back);
+    box.appendChild(on);
     return box;
   }
 
@@ -867,14 +922,38 @@
         "Delete post",
         function () {
           if (!confirm("Delete this post?")) return;
-          api("feed/delete", { id: post.id }).then(function () {
+          // gone from the page right away, and back if that didn't work
+          function hide(on) {
             tell(post.id, function (one) {
-              one.node.remove();
+              if (one.main === card.main && big) one.node.style.opacity = on ? 0.4 : "";
+              else one.node.style.display = on ? "none" : "";
             });
-            if (talk) talk.gone(post);
-            else if (post.to) recount(post.to.id, -1);
-            if (big) visit("/");
-          }, failed);
+          }
+          hide(true);
+          api("feed/delete", { id: post.id }).then(
+            function () {
+              tell(post.id, function (one) {
+                one.node.remove();
+              });
+              delete known[post.num];
+              if (feed) feed.forget(post.id);
+              Object.keys(drawn).forEach(function (id) {
+                drawn[id].forEach(function (one) {
+                  if (!one.post.quote || one.post.quote.num !== post.num) return;
+                  one.post.quote = { gone: true };
+                  var frame = one.main.querySelector(":scope > .fd-quote");
+                  if (frame) frame.replaceWith(quoteCard(one.post.quote));
+                });
+              });
+              if (talk) talk.gone(post);
+              else if (post.to) recount(post.to.id, -1);
+              if (big) visit("/");
+            },
+            function (err) {
+              hide(false);
+              failed(err);
+            }
+          );
         },
         "fd-red",
       ]);
@@ -1154,11 +1233,10 @@
           putFile(one);
         });
         if (!rest.length) return;
-        if (gif) say(main, "One GIF or pictures, not both.");
-        else pics.add(rest);
+        pics.add(rest);
       },
     });
-    var gif = null; // instead of pictures
+    var gif = null;
     var gifSpot = el("div", "fd-extra");
     var gifPanel = me.gifs && G.panel(putGif, say);
     var video = false; // the preview below is one
@@ -1215,8 +1293,6 @@
       if (start && start.full)
         start.full(!!(text.value.trim() || added || gif || file || pics.files().length));
       warned.hidden = !covers();
-      if (gifPanel) gifPanel.btn.disabled = !!pics.files().length;
-      bar.firstChild.disabled = !!gif;
       text.style.height = "auto";
       text.style.height = text.scrollHeight + 4 + "px";
     }
@@ -1861,6 +1937,11 @@
       bar.replaceWith(tabs);
     }
 
+    mine.forget = function (id) {
+      made = made.filter(function (post) {
+        return post.id !== id;
+      });
+    };
     mine.add = function (post) {
       var empty = list.querySelector(".fd-none");
       if (empty) empty.remove();

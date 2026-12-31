@@ -265,6 +265,9 @@ a {
 .ck .ck-c {
   fill: rgb(var(--tc-night));
 }
+.ck-note svg {
+  fill: rgb(var(--tc-cyan));
+}
 
 /* ---- Buttons and badges ---- */
 

@@ -57,19 +57,22 @@ export function wordsOf(post, event) {
   return [textOf(post), ...more].filter(Boolean).join("\n\n");
 }
 
-/* Up to 4: { src, w, h, alt }. The post's own, else the event's banner, else the quoted post's. */
+/* Up to 10 for Discord, else 4, with the GIF: { src, w, h, alt }. The post's own, else the event's banner, else the quoted post's. */
 export function picturesOf(post, origin, agent, banner) {
   if (post.warn) return []; // covered on the site, so not shown elsewhere
+  const most = (/discordbot/i.test(agent) ? 10 : 4) - (post.gif ? 1 : 0);
+  const own = (post.pics || [])
+    .slice(0, most)
+    .map(({ src, w, h }) => ({ src: origin + src, w, h }));
   if (post.gif) {
     const { url, still, share, w, h, alt } = post.gif;
     // the rest show one picture, and the small still loads faster
     const src = /discordbot|fluxerbot/i.test(agent)
       ? share || url
       : (/telegrambot|slackbot/i.test(agent) && share) || still;
-    return [{ src, w, h, alt: alt || "GIF" }];
+    own.push({ src, w, h, alt: alt || "GIF" });
   }
-  if (post.pics && post.pics.length)
-    return post.pics.slice(0, 4).map(({ src, w, h }) => ({ src: origin + src, w, h }));
+  if (own.length) return own;
   if (banner) return [{ src: banner }];
   if (post.link && post.link.video && post.link.video.id)
     return [{ src: origin + thumbOf(post.link.video.id) }];
@@ -158,7 +161,7 @@ function quoteLines(quote, origin, most) {
     .join("\n");
 }
 
-function build(post, { origin, link, event, pics, clip, color }, { links, quote }) {
+function build(post, { origin, link, event, pics, clip, color }, { links, quote, most }) {
   const full = (path) => (path ? new URL(path, origin).href : "");
   const by = post.by;
   const inside = [];
@@ -196,7 +199,7 @@ function build(post, { origin, link, event, pics, clip, color }, { links, quote 
 
   const gallery = pics.length && {
     type: 12,
-    items: pics.map(({ src, alt }) => ({
+    items: pics.slice(0, most).map(({ src, alt }) => ({
       media: { url: src },
       ...(alt ? { description: cut(alt, 100) } : {}),
     })),
@@ -229,9 +232,10 @@ const lettersIn = (parts) =>
 /* "" when it can't be made small enough: then the usual tags do it */
 export function componentsOf(post, about) {
   for (const size of [
-    { links: true, quote: 200 },
-    { links: true, quote: 80 },
-    { links: false, quote: 40 },
+    { links: true, quote: 200, most: 10 },
+    { links: true, quote: 80, most: 10 },
+    { links: true, quote: 80, most: 4 },
+    { links: false, quote: 40, most: 4 },
   ]) {
     const component = build(post, about, size);
     const text = JSON.stringify({ component }).replace(

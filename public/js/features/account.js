@@ -485,7 +485,7 @@
     if (problem) message(box, problem);
   }
 
-  var KINDS = { listener: "User", artist: "Artist", label: "Label" };
+  var KINDS = { listener: "User", artist: "Musician", label: "Label" };
   // the admin gives this one, so it is never among the ones to pick
   var STAFF = "staff";
 
@@ -510,6 +510,36 @@
     });
     return row;
   }
+
+  // Which card someone who becomes an artist is on: { node, answer() }. The answer is a name, ""
+  // when they aren't listed, or null while there is none.
+  function whichCard() {
+    var node = el("div", "usr-which");
+    var none = button("Not listed", false, function () {
+      set(none.getAttribute("aria-pressed") !== "true");
+      if (none.getAttribute("aria-pressed") === "true") field.input.value = "";
+    });
+    var field = artistField(function () {
+      if (field && field.input.value) set(false);
+    });
+    function set(on) {
+      none.setAttribute("aria-pressed", String(on));
+    }
+    set(false);
+    var row = el("div", "usr-whichrow");
+    row.appendChild(field.input);
+    row.appendChild(none);
+    node.appendChild(el("span", "usr-ask", "Which artist card is yours?"));
+    node.appendChild(row);
+    node.appendChild(field.list);
+    return {
+      node: node,
+      answer: function () {
+        return none.getAttribute("aria-pressed") === "true" ? "" : field.known() || null;
+      },
+    };
+  }
+  var PICK_CARD = "Pick your artist card, or Not listed.";
 
   function birthday() {
     var row = el("label", "acct-age");
@@ -588,8 +618,11 @@
       if (plain !== name.value) name.value = plain;
     });
     send.type = "submit";
+    var which = null;
     var type = kinds(kind, function (picked) {
       kind = picked;
+      if (kind === "artist" && !which) type.after((which = whichCard()).node);
+      if (which) which.node.hidden = kind !== "artist";
     });
     [name, type, age, send].forEach(function (node) {
       form.appendChild(node);
@@ -617,8 +650,15 @@
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      var artist = kind === "artist" ? which.answer() : "";
+      if (artist === null) return message(box, PICK_CARD);
       send.disabled = true;
-      api("account/create", { name: name.value.trim(), kind: kind, born: born.value }).then(
+      api("account/create", {
+        name: name.value.trim(),
+        kind: kind,
+        artist: artist,
+        born: born.value,
+      }).then(
         function () {
           hint(true);
           location.href = "/profile/" + name.value.trim();
@@ -1124,18 +1164,31 @@
     return box;
   }
 
-  // puts the check after a verified name
+  // puts the check after a verified name, and the note after an artist's
   function check(node, person) {
-    if (!person.verified) return node;
-    var box = el("span", "ck");
+    if (person.verified)
+      sign(node, "", "Verified", "M6 12.6l1.7-1.7 2.6 2.6 5.6-6.1 1.7 1.6-7.3 7.9z");
+    if (person.artist)
+      sign(
+        node,
+        " ck-note",
+        "Musician",
+        "M9.3 7.4l7.6-1.7v8.6a2.4 2.2 0 1 1-1.7-2.1V9.1l-4.2.95v5.9a2.4 2.2 0 1 1-1.7-2.1z"
+      );
+    return node;
+  }
+
+  function sign(node, cls, name, shape) {
+    var box = el("span", "ck" + cls);
     box.setAttribute("role", "img");
-    box.setAttribute("aria-label", "Verified");
-    box.title = "Verified";
+    box.setAttribute("aria-label", name);
+    box.title = name;
     box.innerHTML =
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.10 2.58A4.22 4.22 0 0 1 15.90 2.58A4.22 4.22 0 0 1 21.42 8.10A4.22 4.22 0 0 1 21.42 15.90A4.22 4.22 0 0 1 15.90 21.42A4.22 4.22 0 0 1 8.10 21.42A4.22 4.22 0 0 1 2.58 15.90A4.22 4.22 0 0 1 2.58 8.10A4.22 4.22 0 0 1 8.10 2.58Z"/><path class="ck-c" d="M6 12.6l1.7-1.7 2.6 2.6 5.6-6.1 1.7 1.6-7.3 7.9z"/></svg>';
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.10 2.58A4.22 4.22 0 0 1 15.90 2.58A4.22 4.22 0 0 1 21.42 8.10A4.22 4.22 0 0 1 21.42 15.90A4.22 4.22 0 0 1 15.90 21.42A4.22 4.22 0 0 1 8.10 21.42A4.22 4.22 0 0 1 2.58 15.90A4.22 4.22 0 0 1 2.58 8.10A4.22 4.22 0 0 1 8.10 2.58Z"/><path class="ck-c" d="' +
+      shape +
+      '"/></svg>';
     node.appendChild(document.createTextNode("\u00a0"));
     node.appendChild(box);
-    return node;
   }
 
   var LOUD = 4; // of 100
@@ -1368,6 +1421,8 @@
   // sends what changed, one after the other, and shows the profile again
   function saveProfile(user, draft) {
     if (page.inert) return;
+    var artist = draft.which ? draft.which.answer() : "";
+    if (artist === null) return say(PICK_CARD);
     if (cropping) cropping.use();
     var jobs = ["banner", "icon"]
       .filter(function (kind) {
@@ -1387,7 +1442,7 @@
     var requested = false;
     if (draft.kind !== user.kind || (user.wanted && draft.touched)) {
       jobs.push(function () {
-        return api("account/kind", { kind: draft.kind }).then(function (now) {
+        return api("account/kind", { kind: draft.kind, artist: artist }).then(function (now) {
           user.kind = now.kind;
           user.wanted = now.wanted;
           requested = !!now.wanted;
@@ -1430,18 +1485,24 @@
       });
   }
 
+  function hasBadges(user) {
+    return !!(user.verified || user.kind === "artist" || user.badges.length);
+  }
+
   // given out by the admin; the message shows on hover, focus or tap
   function badges(user) {
     var row = el("div", "usr-badges");
-    if (user.verified) {
-      var mark = el("span", "usr-badge usr-verified");
-      var sign = check(el("span"), user).lastChild;
-      sign.setAttribute("aria-hidden", "true");
-      sign.removeAttribute("title");
-      mark.appendChild(sign);
-      mark.appendChild(document.createTextNode("Verified"));
+    function own(cls, person, text) {
+      var mark = el("span", "usr-badge " + cls);
+      var icon = check(el("span"), person).lastChild;
+      icon.setAttribute("aria-hidden", "true");
+      icon.removeAttribute("title");
+      mark.appendChild(icon);
+      mark.appendChild(document.createTextNode(text));
       row.appendChild(mark);
     }
+    if (user.verified) own("usr-verified", { verified: true }, "Verified");
+    if (user.kind === "artist") own("usr-verified usr-musician", { artist: true }, KINDS.artist);
     user.badges.forEach(function (badge) {
       var node = el(badge.note ? "button" : "span", "usr-badge", badge.text);
       node.style.setProperty("--badge", badge.color);
@@ -1938,16 +1999,27 @@
       title.appendChild(name);
       title.appendChild(meta);
       if (user.kind !== STAFF) {
+        var which = null;
+        var types = null;
+        // only for who is less than that now
+        var asks = function () {
+          var ask = draft.touched && draft.kind === "artist" && user.kind === "listener";
+          if (ask && !which) types.after((which = whichCard()).node);
+          if (which) which.node.hidden = !ask;
+          draft.which = ask ? which : null;
+        };
         title.appendChild(
-          kinds(
+          (types = kinds(
             draft.kind,
             function (kind) {
               draft.kind = kind;
               draft.touched = true;
+              asks();
             },
             user.wanted
-          )
+          ))
         );
+        asks();
       }
     } else {
       var head = el("h1", "", user.display);
@@ -1969,8 +2041,7 @@
       );
     }
     if (!draft) title.appendChild(meta);
-    if ((user.verified || user.badges.length) && look(user) !== "fan")
-      title.appendChild(badges(user));
+    if (hasBadges(user) && look(user) !== "fan") title.appendChild(badges(user));
     if (user.links.length && !draft) title.appendChild(links(user));
     return title;
   }
@@ -2139,7 +2210,7 @@
       var side = el("div", "usr-side");
       var frame = el("div", "usr-card");
       frame.appendChild(face);
-      if (user.verified || user.badges.length) frame.appendChild(badges(user));
+      if (hasBadges(user)) frame.appendChild(badges(user));
       side.appendChild(frame);
       var theirs = el("section", "usr-part usr-part-artists");
       var alone = user.mine && user.hidden.indexOf("artists") > -1;

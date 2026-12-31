@@ -1,7 +1,7 @@
 // Search in the Feed: posts and people. feed.js hands over what it needs from there.
 //   GET /api/feed/search?q=<words>&in=posts|people&before=<cursor>
 // Posts: every word has to be in the text, case and accents don't matter, newest first.
-// "from:<username>" only looks at what one person wrote.
+// "#word" finds just that, not a longer one. "from:<username>" only looks at what one person wrote.
 //
 // In R2: accounts/feed/search/<3 letters>.json, the words of all posts (replies too, reposts not)
 // whose id starts with these letters: about 25 days of them.
@@ -13,6 +13,7 @@ import {
   accountList,
   change,
   checked,
+  musician,
   json,
   loadUser,
   picUrl,
@@ -147,6 +148,18 @@ function parse(raw) {
   return { words: words.slice(0, 10), from };
 }
 
+// a hashtag goes on to its end
+const holds = (text, word) => {
+  if (word[0] !== "#" || word.length < 2) return text.includes(word);
+  for (let at = text.indexOf(word); at > -1; at = text.indexOf(word, at + 1))
+    if (
+      !/[\p{L}\p{N}_]/u.test(text.slice(at + word.length, at + word.length + 1)) &&
+      !/[\p{L}\p{N}_&/]/u.test(text.slice(Math.max(0, at - 1), at))
+    )
+      return true;
+  return false;
+};
+
 async function findPosts(env, raw, before, { me, admin, newId, show }) {
   const { words, from } = parse(raw);
   let by = "";
@@ -174,7 +187,7 @@ async function findPosts(env, raw, before, { me, admin, newId, show }) {
     for (const id of Object.keys(data.posts).sort()) {
       const [writer, text] = data.posts[id];
       if (id <= start || (by && writer !== by)) continue;
-      if (words.every((word) => text.includes(word))) found.push(id);
+      if (words.every((word) => holds(text, word))) found.push(id);
     }
     part = data.older;
   }
@@ -254,6 +267,7 @@ async function findPeople(env, raw, before, { me, followsOf }) {
       name: user.name,
       display: shownName(user),
       verified: checked(user),
+      artist: musician(user),
       icon: picUrl(user, "icon"),
       followed: mine.has(user.id),
       mine: !!me && me.id === user.id,

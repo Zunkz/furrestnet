@@ -5286,6 +5286,47 @@ button.mx-takedown {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
+/* which card a new artist is on */
+.usr-which {
+  display: grid;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0 0 14px;
+}
+.usr-which[hidden] {
+  display: none;
+}
+.usr-ask {
+  color: #fff;
+  font-size: 15px;
+}
+.usr-whichrow {
+  display: flex;
+  gap: 8px;
+}
+.usr-which .usr-whichrow input {
+  flex: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px dashed rgba(var(--tc-edge), 0.6);
+  border-radius: 0;
+  background: rgba(var(--tc-void), 0.35);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+.usr-which .usr-whichrow input:focus {
+  border-style: solid;
+  outline: none;
+}
+.usr-whichrow .qbtn {
+  flex: none;
+}
+.usr-whichrow .qbtn[aria-pressed="true"] {
+  --frame: rgb(var(--tc-cyan));
+}
 .usr-badges {
   position: relative;
   display: flex;
@@ -5309,6 +5350,9 @@ button.mx-takedown {
 }
 .usr-verified {
   --badge: rgb(var(--tc-hi));
+}
+.usr-musician {
+  --badge: rgb(var(--tc-cyan));
 }
 .usr-verified .ck {
   width: 1.05em;
