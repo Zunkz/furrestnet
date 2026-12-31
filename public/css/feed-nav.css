@@ -6,7 +6,7 @@
   position: fixed;
   z-index: 8;
   top: 122px;
-  left: calc(50% - 546px);
+  left: calc(50% - var(--col) / 2 - 226px);
   display: grid;
   justify-items: start;
   gap: 4px;
@@ -135,15 +135,15 @@
   height: 30px;
   object-fit: contain;
 }
-/* on the Feed they have the menu's colors */
-body:has(#feed.on) .soc img {
+/* there they have the menu's colors */
+body .fn .soc img {
   background: rgb(var(--tc-soft));
   object-position: -99px 0;
   -webkit-mask: var(--mark) center / contain no-repeat;
   mask: var(--mark) center / contain no-repeat;
   transition: background 0.2s;
 }
-body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
+body .fn .soc a:is(:hover, :focus-visible) img {
   background: #fff;
 }
 .soc a[data-l$="fluxer"] {
@@ -162,13 +162,8 @@ body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
   --mark: url("../assets/icons/social-discord.svg");
 }
 
-/* on a profile only phones have it */
-.on-profile .fn {
-  display: none;
-}
-
 /* only the icons when there is no room for the words */
-@media (max-width: 1119px) {
+@media (max-width: 1199px) {
   .fn .soc {
     gap: 10px 8px;
     width: 56px;
@@ -179,7 +174,7 @@ body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
     height: 24px;
   }
   .fn {
-    left: max(12px, calc(50% - 388px));
+    left: max(12px, calc(50% - var(--col) / 2 - 68px));
     justify-items: center;
     width: 52px;
   }
@@ -201,9 +196,18 @@ body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
     padding: 0;
   }
 }
-@media (max-width: 803px) {
+@media (max-width: 883px) {
   #feed > .fd-wrap.fd-col {
-    width: min(640px, calc(100% - 100px));
+    width: min(var(--col), calc(100% - 100px));
+    margin-right: 20px;
+    margin-left: 80px;
+  }
+}
+@media (min-width: 641px) and (max-width: 883px) and (not (pointer: coarse)),
+  (min-width: 641px) and (max-width: 883px) and (not (min-aspect-ratio: 4/5)),
+  (min-width: 641px) and (max-width: 883px) and (not (max-aspect-ratio: 5/4)) {
+  #music .usr-page.usr-page {
+    width: min(var(--col), calc(100% - 100px));
     margin-right: 20px;
     margin-left: 80px;
   }
@@ -245,9 +249,6 @@ body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
     border-top: 2px solid rgba(var(--tc-edge), 0.6);
     background: rgb(var(--tc-night));
     transition: transform 0.2s;
-  }
-  .on-profile .fn {
-    display: grid;
   }
   .on-profile .mx-top {
     bottom: calc(72px + env(safe-area-inset-bottom, 0px));

@@ -350,7 +350,7 @@
     turn();
     show();
     film.src = video.src;
-    return { node: node, start: start };
+    return { node: node, film: film, start: start };
   }
 
   window.__player = player;

@@ -16,7 +16,7 @@
   flex: none;
   box-sizing: border-box;
   align-self: center;
-  width: min(640px, calc(100% - 48px));
+  width: min(var(--col), calc(100% - 48px));
   margin: 26px auto 0;
 }
 #feed {

@@ -1075,9 +1075,18 @@
   var SEAL =
     '<path d="M8.10 2.58A4.22 4.22 0 0 1 15.90 2.58A4.22 4.22 0 0 1 21.42 8.10A4.22 4.22 0 0 1 21.42 15.90A4.22 4.22 0 0 1 15.90 21.42A4.22 4.22 0 0 1 8.10 21.42A4.22 4.22 0 0 1 2.58 15.90A4.22 4.22 0 0 1 2.58 8.10A4.22 4.22 0 0 1 8.10 2.58Z"/>';
 
-  // puts the check after a verified name, and the note after a musician's
+  // puts the check after a verified name, the shield after one of the staff and the note after a
+  // musician's
   function check(node, person) {
-    if (person.verified)
+    if (person.staff)
+      sign(
+        node,
+        " ck-staff",
+        "Staff",
+        '<path d="M12 1.6 21 4.8v6.4c0 5.4-3.7 9.3-9 11.2-5.3-1.9-9-5.8-9-11.2V4.8z"/>' +
+          '<path class="ck-c" d="m12 6.2 1.65 3.5 3.85.5-2.82 2.65.7 3.8L12 14.8l-3.38 1.85.7-3.8L6.5 10.2l3.85-.5z"/>'
+      );
+    else if (person.verified)
       sign(
         node,
         "",
@@ -1489,8 +1498,12 @@
       });
   }
 
+  function isTitle(badge) {
+    return badge.text.trim().toLowerCase() === "staff";
+  }
+
   function hasBadges(user) {
-    return !!(user.verified || user.kind === "artist" || user.badges.length);
+    return !!(user.verified || user.kind !== "listener" || user.badges.length);
   }
 
   // given out by the admin; the message shows on hover, focus or tap
@@ -1506,10 +1519,20 @@
       row.appendChild(mark);
     }
     if (user.verified) own("usr-verified", { verified: true }, "Verified");
+    // a "Staff" made by the admin has the sign in it, so it isn't there twice
+    var made = user.badges.some(isTitle);
+    if (user.kind === STAFF && !made) own("usr-verified usr-crew", { staff: true }, "Staff");
     if (user.kind === "artist") own("usr-verified usr-musician", { artist: true }, KINDS.artist);
     user.badges.forEach(function (badge) {
       var node = el(badge.note ? "button" : "span", "usr-badge", badge.text);
       node.style.setProperty("--badge", badge.color);
+      if (user.kind === STAFF && isTitle(badge)) {
+        var sign = check(el("span"), { staff: true }).lastChild;
+        sign.setAttribute("aria-hidden", "true");
+        sign.removeAttribute("title");
+        node.classList.add("usr-signed");
+        node.insertBefore(sign, node.firstChild);
+      }
       if (badge.note) {
         node.type = "button";
         node.addEventListener("click", function () {

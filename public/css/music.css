@@ -3105,7 +3105,7 @@ html:has(.mx-prof[open]) {
 /* beside the panel of a profile, not over it */
 @media (min-width: 1121px) {
   .on-profile .mx-top {
-    --wide: 1060px;
+    --wide: var(--col);
     right: max(16px, calc(50vw - var(--wide) / 2 - 68px));
   }
 }
@@ -5351,7 +5351,10 @@ button.mx-takedown {
 .usr-musician {
   --badge: rgb(var(--tc-cyan));
 }
-.usr-verified .ck {
+.usr-crew {
+  --badge: rgb(var(--tc-ice));
+}
+:is(.usr-verified, .usr-signed) .ck {
   width: 1.05em;
   height: 1.05em;
   margin-right: 7px;
@@ -5916,32 +5919,40 @@ input.usr-pron:focus {
 .usr-editing.usr-fan .usr-body {
   padding-top: 64px;
 }
+/* the picture beside the name, everything else below in the whole width */
 .usr-fan .usr-body {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  grid-auto-rows: auto;
+  grid-template-columns: 204px minmax(0, 1fr);
   align-content: start;
-  column-gap: 44px;
-  padding-top: 44px;
+  column-gap: 28px;
+  padding-top: 40px;
 }
-.usr-fan .usr-body > * {
-  grid-column: 2;
+.usr-fan .usr-body > *,
+.usr-side > * {
+  grid-column: 1 / -1;
 }
 .usr-fan .usr-side {
-  grid-column: 1;
-  grid-row: 1 / span 6;
+  display: contents;
 }
-/* the artists they manage, under the picture */
+.usr-side > .usr-card {
+  grid-row: 1;
+  grid-column: 1;
+  align-self: start;
+}
+.usr-fan .usr-body > .usr-head {
+  grid-row: 1;
+  grid-column: 2;
+}
+/* the artists they manage */
 .usr-side .usr-hd {
   flex-wrap: wrap;
 }
 .usr-side .usr-grid {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .usr-card {
   box-sizing: border-box;
-  padding: 18px 18px 20px;
+  padding: 12px;
   border: 4px solid rgb(var(--usr, var(--tc-hi)));
   background: rgb(var(--tc-surface));
   transform: rotate(-1.5deg);
@@ -5962,9 +5973,14 @@ input.usr-pron:focus {
   text-align: center;
 }
 .usr-fan .usr-head {
+  flex-flow: column;
   align-items: flex-start;
   min-height: 0;
   padding-top: 16px;
+}
+.usr-fan .usr-title {
+  flex: none;
+  width: 100%;
 }
 .usr-fan h1 {
   font-size: clamp(38px, min(calc(110vw / var(--len, 12)), 7vw), 92px);
@@ -6126,11 +6142,11 @@ input.usr-pron:focus {
 .usr-cropping.usr-fan .usr-head {
   padding-top: 16px;
 }
-/* the name fits beside the buttons */
-@media (min-width: 1001px) {
+/* the name fits beside the picture */
+@media (min-width: 641px) {
   .usr-fan h1,
   .usr-cropping.usr-fan .usr-name {
-    font-size: clamp(38px, calc(min(640px, 100vw - 470px) / var(--len, 12)), 76px);
+    font-size: clamp(32px, calc(min(660px, 100vw - 180px) / var(--len, 12)), 62px);
   }
 }
 @media (max-width: 640px) {
@@ -6434,12 +6450,6 @@ input.usr-pron:focus {
   margin: 0 0 16px;
 }
 
-@media (max-width: 1000px) {
-  .usr-fan .usr-body {
-    grid-template-columns: 220px minmax(0, 1fr);
-    column-gap: 26px;
-  }
-}
 @media (max-width: 640px) {
   .usr-page h2 {
     font-size: 23px;
@@ -6453,8 +6463,8 @@ input.usr-pron:focus {
     flex-direction: column;
     padding-top: 26px;
   }
-  .usr-fan .usr-side {
-    display: contents;
+  .usr-side .usr-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
   .usr-fan .usr-card {
     order: -2;
@@ -6523,7 +6533,7 @@ input.usr-pron:focus {
 /* wide screens: equal gap above and below, like the event pages */
 @media (min-width: 1121px) {
   #music.usr-on {
-    --wide: 1060px; /* posts are as wide as in the Feed */
+    --wide: var(--col); /* like the Feed */
     --left: calc((100vw - var(--wide)) / 2);
     --gap: clamp(22px, 22px + (250px - var(--left)) * 100, 40px);
     box-sizing: border-box;
@@ -6559,8 +6569,8 @@ input.usr-pron:focus {
 /* fingers: nothing smaller than 40px, and edges like the other pages have */
 @media (max-width: 1120px) {
   #music .usr-page {
-    width: auto;
-    margin: 56px 24px 40px;
+    width: min(var(--col), calc(100% - 48px));
+    margin: 56px auto 40px;
   }
   .usr-page :is(.usr-hb, .usr-pinned, .usr-set, .usr-edit, .acct-artists) .qbtn,
   .acct .acct-artists .qbtn {
@@ -6598,6 +6608,7 @@ input.usr-pron:focus {
 }
 @media (max-width: 640px) {
   #music .usr-page {
+    width: auto;
     margin: 18px 10px 40px;
   }
   .usr-body {

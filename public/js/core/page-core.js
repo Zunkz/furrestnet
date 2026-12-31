@@ -47,12 +47,14 @@ window.FURREST_MOBILE_MQ =
   var logoTimer = null;
   var topbar = document.querySelector(".top");
 
-  // on the feed it is right above the menu there, when that has room for words (feed-nav.css)
+  // on the feed and on profiles it is right above the menu there, when that has room for words (feed-nav.css)
   function overMenu() {
     return (
-      document.getElementById("feed").classList.contains("on") &&
+      (document.getElementById("feed").classList.contains("on") ||
+        (document.getElementById("music").classList.contains("on") &&
+          document.documentElement.classList.contains("on-profile"))) &&
       !mobileLogo() &&
-      matchMedia("(min-width: 1120px) and (min-height: 501px)").matches
+      matchMedia("(min-width: 1200px) and (min-height: 501px)").matches
     );
   }
 
@@ -63,6 +65,10 @@ window.FURREST_MOBILE_MQ =
   function mobileLogo() {
     return !!(window.matchMedia && matchMedia(window.FURREST_MOBILE_MQ).matches);
   }
+
+  window.addEventListener("furrest-profile", function () {
+    placeLogo(true);
+  });
 
   function placeLogo(instant) {
     if (phys) return;
@@ -76,7 +82,7 @@ window.FURREST_MOBILE_MQ =
 
     if (overMenu()) {
       newMode = "feed";
-      spot.x = document.documentElement.clientWidth / 2 - 542;
+      spot.x = document.documentElement.clientWidth / 2 - 582;
     }
     // on phones it goes away with the page there (mobile-menu.css)
     logo.classList.toggle("logo-still", still);

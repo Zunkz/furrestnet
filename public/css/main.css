@@ -12,6 +12,7 @@
   --lav: rgb(var(--tc-lav));
   --cyan: rgb(var(--tc-cyan));
   --ice: rgb(var(--tc-ice));
+  --col: 720px; /* how wide the Feed and the profiles are */
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -267,6 +268,14 @@ a {
 }
 .ck-note svg {
   fill: rgb(var(--tc-cyan));
+}
+.ck-staff {
+  width: 0.92em;
+  height: 0.92em;
+  vertical-align: -0.1em;
+}
+.ck-staff svg {
+  fill: rgb(var(--tc-ice));
 }
 
 /* ---- Buttons and badges ---- */

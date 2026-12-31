@@ -58,6 +58,7 @@ import {
   readJson,
   sectionsOf,
   checked,
+  isStaff,
   musician,
   shownName,
   staff,
@@ -306,6 +307,7 @@ async function reader(env, request, me, admin) {
     name: user.name,
     display: shownName(user),
     verified: checked(user),
+    staff: isStaff(user),
     artist: musician(user),
     icon: picUrl(user, "icon"),
     kind: kindOf(user.kind),
@@ -445,6 +447,7 @@ async function card(request, env, url, me) {
     name: user.name,
     display: shownName(user),
     verified: checked(user),
+    staff: isStaff(user),
     artist: musician(user),
     icon: picUrl(user, "icon"),
     kind: kindOf(user.kind),
@@ -497,6 +500,7 @@ async function peopleOf(env, ids, me) {
       name: one.name,
       display: shownName(one),
       verified: checked(one),
+      staff: isStaff(one),
       artist: musician(one),
       icon: picUrl(one, "icon"),
       followed: mine.has(one.id),
@@ -672,6 +676,7 @@ async function people(env, me, body) {
         name: user.name,
         display: shownName(user),
         verified: checked(user),
+        staff: isStaff(user),
         artist: musician(user),
         icon: picUrl(user, "icon"),
       })),
@@ -753,7 +758,15 @@ async function timeline(env, request, url, me, admin) {
         if (!post || !line.p) return post;
         const by = await read.person(line.b);
         return by && !by.banned
-          ? { ...post, again: { name: by.name, display: shownName(by), verified: checked(by) } }
+          ? {
+              ...post,
+              again: {
+                name: by.name,
+                display: shownName(by),
+                verified: checked(by),
+                staff: isStaff(by),
+              },
+            }
           : null;
       })
     );

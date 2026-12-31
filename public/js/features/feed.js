@@ -59,6 +59,7 @@
 
   function visit(path) {
     window.__dropLayers(); // or closing the phone menu goes back from here
+    V.hold();
     history.pushState({ fromHere: 1 }, "", path); // so the arrow can go back
     window.dispatchEvent(new Event("hashchange"));
   }
@@ -1167,6 +1168,7 @@
       if (!opts.big && !post.unfolded && lettersOf(words) > FOLD) fold(said, post);
     }
     var media = el("div", "fd-media");
+    media.dataset.of = post.id;
     function drawMedia() {
       media.innerHTML = "";
       if (post.warn && !post.open)
@@ -2340,8 +2342,8 @@
     root.classList.toggle(
       "fd-up",
       window.innerWidth > 1000 &&
-        logo.getBoundingClientRect().right < middle - 340 &&
-        pill.getBoundingClientRect().left > middle + 340
+        logo.getBoundingClientRect().right < middle - 380 &&
+        pill.getBoundingClientRect().left > middle + 380
     );
   }
   window.addEventListener("resize", place);
@@ -2620,6 +2622,7 @@
           })
         );
       under.appendChild(talk.node);
+      V.carry(under);
       if (window.__pageTitle) window.__pageTitle(post.by.display);
       askFor(post);
     }
@@ -2881,6 +2884,7 @@
 
   function draw() {
     if (last === "search") window.__search.leave();
+    V.hold();
     if (!onFeed()) {
       last = "";
       return;
@@ -2911,6 +2915,7 @@
       window.scrollTo(0, 0);
       return drawShares(act);
     }
+    if (!other) V.carry(home);
     single.innerHTML = "";
     talk = null;
     if (other) {

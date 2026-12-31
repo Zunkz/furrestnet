@@ -6,6 +6,98 @@
   if (!A) return;
   var el = A.el;
 
+  /* ---- The ones that were opened ---- */
+
+  // { node, screen, film, at, on, seen }: the player, the button it took the place of, whether it
+  // is an uploaded one, and for YouTube the second it is at and whether it plays
+  var live = [];
+  var TUBE = "https://www.youtube-nocookie.com";
+  var FAR = "50%"; // of the window, from there on a video stops
+
+  function postOf(node) {
+    var media = node.closest("[data-of]");
+    return media && media.dataset.of;
+  }
+
+  function stop(one) {
+    if ((document.fullscreenElement || document.webkitFullscreenElement) === one.node) return;
+    if (one.film) {
+      if (document.pictureInPictureElement !== one.film) one.film.pause();
+    } else if (one.on && one.node.contentWindow)
+      one.node.contentWindow.postMessage(
+        JSON.stringify({ event: "command", func: "pauseVideo", args: [] }),
+        TUBE
+      );
+  }
+
+  function follow(one) {
+    one.post = postOf(one.screen);
+    live = live.filter(function (had) {
+      return had.node.isConnected || Date.now() - had.seen < 5000;
+    });
+    live.push(one);
+    watch(one);
+  }
+  function watch(one) {
+    if (one.eye) one.eye.disconnect();
+    one.eye = new IntersectionObserver(
+      function (list) {
+        if (!list[list.length - 1].isIntersecting) stop(one);
+      },
+      { rootMargin: FAR + " 0px" }
+    );
+    one.eye.observe(one.node);
+  }
+
+  // YouTube says every moment where it is
+  window.addEventListener("message", function (e) {
+    if (e.origin !== TUBE || typeof e.data !== "string") return;
+    live.forEach(function (one) {
+      if (one.film || one.node.contentWindow !== e.source) return;
+      try {
+        var info = JSON.parse(e.data).info || {};
+        if (typeof info.currentTime === "number") one.at = info.currentTime;
+        if (typeof info.playerState === "number") one.on = /^(1|3)$/.test(info.playerState);
+      } catch (_) {}
+    });
+  });
+
+  // called before a page changes: what is open now may go on there
+  function hold() {
+    live.forEach(function (one) {
+      if (one.node.isConnected) one.seen = Date.now();
+    });
+  }
+
+  // the open video of a post goes on in the same post in "root"
+  function carry(root) {
+    root.querySelectorAll("[data-of] > .fv-box > button.fv-screen").forEach(function (button) {
+      var one = live.filter(function (had) {
+        return had.post === postOf(button) && Date.now() - (had.seen || 0) < 3000;
+      })[0];
+      if (!one) return;
+      var from = one.node.parentNode;
+      var into = button.parentNode;
+      var plays = one.film ? !one.film.paused : one.on;
+      if (from.isConnected && into.isConnected && into.moveBefore) {
+        into.moveBefore(one.node, button); // nothing stops, where a browser can do this
+        button.remove();
+      } else if (one.film) {
+        button.replaceWith(one.node);
+        if (plays) one.play();
+      } else {
+        // moving one of these loads it again, so it starts where it was
+        var next = one.make(Math.floor(one.at || 0), plays);
+        one.node.remove();
+        button.replaceWith(next);
+        one.node = next;
+      }
+      from.insertBefore(one.screen, from.firstChild);
+      one.screen = button;
+      watch(one);
+    });
+  }
+
   // { url, video: { id or list, from, tall, name, by } }
   function box(link) {
     var video = link.video;
@@ -27,20 +119,33 @@
     play.appendChild(A.icon("play"));
     if (video.id) screen.appendChild(img);
     screen.appendChild(play);
-    screen.addEventListener("click", function () {
+    function make(from, plays) {
       var frame = el("iframe", "fv-screen");
       frame.src =
-        "https://www.youtube-nocookie.com/embed/" +
+        TUBE +
+        "/embed/" +
         (video.id ? video.id + "?" : "videoseries?list=" + video.list + "&") +
-        "autoplay=1&playsinline=1&enablejsapi=1" +
-        (video.from ? "&start=" + video.from : "");
+        (plays ? "autoplay=1&" : "") +
+        "playsinline=1&enablejsapi=1" +
+        (from ? "&start=" + from : "");
       frame.title = video.name;
       frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
       frame.allowFullscreen = true;
       frame.referrerPolicy = "strict-origin-when-cross-origin";
       A.quiet(frame, 15); // percent
-      screen.replaceWith(frame);
-      frame.focus();
+      return frame;
+    }
+    screen.addEventListener("click", function () {
+      var one = {
+        node: make(video.from, true),
+        screen: screen,
+        make: make,
+        at: video.from,
+        on: true,
+      };
+      follow(one);
+      screen.replaceWith(one.node);
+      one.node.focus();
     });
 
     words.href = link.url;
@@ -89,6 +194,7 @@
     if (video.s) screen.appendChild(el("span", "fv-time", time(video.s)));
     screen.addEventListener("click", function () {
       var player = window.__player(video, LOUD);
+      follow({ node: player.node, screen: screen, film: player.film, play: player.start });
       screen.replaceWith(player.node);
       player.node.focus({ preventScroll: true });
       player.start();
@@ -313,5 +419,14 @@
     });
   }
 
-  window.__videos = { box: box, own: own, is: isVideo, ready: ready, send: send, size: size };
+  window.__videos = {
+    hold: hold,
+    carry: carry,
+    box: box,
+    own: own,
+    is: isVideo,
+    ready: ready,
+    send: send,
+    size: size,
+  };
 })();

@@ -957,6 +957,9 @@ const oddProblem = (text) => {
 // Left out of an answer when there is none
 export const checked = (user) => user.verified === true || user.kind === STAFF || undefined;
 
+// their own sign, instead of the check
+export const isStaff = (user) => user.kind === STAFF || undefined;
+
 // the music note next to a name: for whom the admin made an artist
 export const musician = (user) => kindOf(user.kind) === "artist" || undefined;
 
