@@ -239,6 +239,22 @@ window.TA = function (key, fallback, values) {
   }
   window.__dropLayers = dropLayers;
 
+  // on to another page from inside a popup: closes them all, true when the history has one on top
+  window.__leaveLayers = function () {
+    var open = layers.slice().reverse();
+    var had = open.some(function (layer) {
+      return layer.pushed;
+    });
+    open.forEach(function (layer) {
+      layer.gone = true;
+      try {
+        layer.close();
+      } catch (_) {}
+    });
+    dropLayers();
+    return had;
+  };
+
   // registers an open popup, so Back closes it; returns a function to call when it closes itself
   window.__layer = function (close, opts) {
     opts = opts || {};
@@ -333,6 +349,9 @@ window.TA = function (key, fallback, values) {
     });
   } catch (_) {}
 
+  window.__countView = function () {
+    countView(route());
+  };
   function countView(view) {
     try {
       if (!fileMode && navigator.sendBeacon) navigator.sendBeacon("/api/hit?v=" + view);

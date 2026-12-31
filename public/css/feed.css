@@ -57,14 +57,6 @@
   z-index: -1;
   background: rgb(var(--tc-panel));
 }
-/* the posts on a profile */
-.fd-inside {
-  max-height: calc(100dvh - 150px);
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(var(--tc-edge), 0.7) transparent;
-}
 .fd-title {
   display: flex;
   align-items: center;
@@ -928,8 +920,16 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
 #feed.fd-up > .fd-wrap {
   margin-top: -60px;
 }
-body:has(#feed.fd-up.on) .top::before {
+html.col-up body:is(:has(#feed.on), .on-profile *) .top::before {
   opacity: 0;
+}
+/* the menu stands right beside it */
+html.col-up body:is(:has(#feed.on), .on-profile *) #pill {
+  position: absolute;
+  left: calc(50% + var(--col) / 2 + 24px);
+}
+html.col-up #music.usr-on.usr-on {
+  padding-top: 22px;
 }
 
 /* ---- Quotes ---- */

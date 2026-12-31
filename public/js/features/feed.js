@@ -444,7 +444,7 @@
     btn.setAttribute("aria-expanded", "true");
     btn.parentNode.appendChild(node);
     menu = { btn: btn, node: node };
-    window.__block.turn(node, btn);
+    window.__block.turn(node);
     if (btn.matches(":focus-visible")) node.firstChild.focus();
   }
 
@@ -2339,12 +2339,12 @@
     var logo = document.getElementById("navLogo");
     var pill = document.getElementById("pill");
     var middle = document.documentElement.clientWidth / 2;
-    root.classList.toggle(
-      "fd-up",
+    var up =
       window.innerWidth > 1000 &&
-        logo.getBoundingClientRect().right < middle - 380 &&
-        pill.getBoundingClientRect().left > middle + 380
-    );
+      logo.getBoundingClientRect().right < middle - 380 &&
+      pill.offsetWidth + 24 < middle - 384;
+    root.classList.toggle("fd-up", up);
+    document.documentElement.classList.toggle("col-up", up); // profiles too
   }
   window.addEventListener("resize", place);
   window.addEventListener("load", place);
@@ -3015,10 +3015,7 @@
   // { count, node }: someone's latest posts, or null while the Feed is closed
   window.__postsOf = function (name) {
     var path = "feed?view=user&name=" + encodeURIComponent(name);
-    // with much in it the box itself scrolls, on phones the page does
-    var frame = el("div", "fd-col");
-    var inside = frame.appendChild(el("div"));
-    var list = inside.appendChild(el("div", "fd-list"));
+    var list = el("div", "fd-list fd-col");
     var wide = window.matchMedia("(min-width: 641px)");
     var wait = [];
     var next = "";
@@ -3031,20 +3028,14 @@
     });
     more.classList.add("fd-more");
 
-    function onward() {
-      var left = inside.scrollHeight - inside.scrollTop - inside.clientHeight;
-      if (inside.classList.contains("fd-inside") && left < 600 && !more.hidden) more.click();
-    }
-    function measure() {
-      var on = wide.matches && list.offsetHeight > window.innerHeight - 150;
-      inside.classList.toggle("fd-inside", on);
-    }
-    inside.addEventListener("scroll", onward, { passive: true });
-    if (window.ResizeObserver) new ResizeObserver(measure).observe(list);
-    window.addEventListener("resize", function again() {
-      if (frame.isConnected) measure();
-      else window.removeEventListener("resize", again);
-    });
+    // the next ones come by themselves, phones have the button
+    if (window.IntersectionObserver)
+      new IntersectionObserver(
+        function (seen) {
+          if (wide.matches && seen[seen.length - 1].isIntersecting && !more.hidden) more.click();
+        },
+        { rootMargin: "600px" }
+      ).observe(more);
 
     function add(posts) {
       posts.forEach(function (post) {
@@ -3078,7 +3069,7 @@
         wait = got.posts.slice(first);
         next = got.next;
         add(got.posts.slice(0, first));
-        return { count: got.posts.length, node: frame };
+        return { count: got.posts.length, node: list };
       },
       function () {
         return null;

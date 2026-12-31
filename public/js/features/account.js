@@ -736,12 +736,12 @@
           var home = "/profile/" + me.name;
           // or Back would lead here again and again
           if (onLogin()) location.replace(home);
-          else if (open === "settings") location.href = home + "?settings";
+          else if (open === "settings") visit(home + "?settings");
           else if (page && page.dataset.name === me.name) {
             close();
             reload();
             window.scrollTo(0, 0);
-          } else location.href = home;
+          } else visit(home);
         } else arrived();
       },
       function (err) {
@@ -2672,24 +2672,61 @@
     );
   }
 
+  function leaveUser() {
+    if (watch) watch.disconnect();
+    page.remove();
+    page = null;
+    music.classList.remove("usr-on");
+    document.documentElement.classList.remove("on-profile");
+    window.__profileName = "";
+    window.__mxHome = "";
+    editing = setting = null;
+    markMine(false);
+    turned();
+  }
+
   // an artist's card opens over the profile, anything else leaves it
   function follow() {
     var name = userName();
-    if (page && !name && !/^\/artist\//.test(location.pathname)) {
-      if (watch) watch.disconnect();
-      page.remove();
-      page = null;
-      music.classList.remove("usr-on");
-      document.documentElement.classList.remove("on-profile");
-      window.__profileName = "";
-      window.__mxHome = "";
-      editing = setting = null;
-      markMine(false);
-      turned();
-    } else if (!page && name) showUser(name);
+    var stays = name
+      ? page && name.toLowerCase() === page.dataset.name.toLowerCase()
+      : /^\/artist\//.test(location.pathname);
+    if (page && !stays) leaveUser();
+    if (!page && name) showUser(name, /[?&]settings\b/.test(location.search));
   }
   window.addEventListener("hashchange", follow);
   window.addEventListener("popstate", follow);
+
+  /* ---- To a profile without loading the site again ---- */
+
+  function visit(path) {
+    close();
+    closeMenu();
+    // Back returns to the same spot
+    var had = window.__leaveLayers();
+    if (!had) history.replaceState(Object.assign({}, history.state, { y: window.pageYOffset }), "");
+    if (page) leaveUser();
+    history[had ? "replaceState" : "pushState"]({ fromHere: 1 }, "", path);
+    window.dispatchEvent(new Event("hashchange"));
+    window.__countView();
+  }
+  window.addEventListener("popstate", function (e) {
+    var y = e.state && e.state.y;
+    if (y)
+      requestAnimationFrame(function () {
+        window.scrollTo({ top: y, behavior: "instant" });
+      });
+  });
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var link = e.target.closest && e.target.closest('a[href*="/profile/"]');
+    if (!link || link.target === "_blank" || link.closest(".mx-prof")) return;
+    if (link.origin !== location.origin || !/^\/profile\/[\w-]+\/?$/.test(link.pathname)) return;
+    e.preventDefault();
+    if (page && link.pathname === location.pathname && !setting && !editing)
+      return window.scrollTo({ top: 0, behavior: "smooth" });
+    if (mayLeave()) visit(link.pathname);
+  });
 
   // for the Feed (feed.js)
   window.__account = {

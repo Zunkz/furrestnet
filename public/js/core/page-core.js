@@ -66,10 +66,6 @@ window.FURREST_MOBILE_MQ =
     return !!(window.matchMedia && matchMedia(window.FURREST_MOBILE_MQ).matches);
   }
 
-  window.addEventListener("furrest-profile", function () {
-    placeLogo(true);
-  });
-
   function placeLogo(instant) {
     if (phys) return;
     if (window.__lowfx()) instant = true;
