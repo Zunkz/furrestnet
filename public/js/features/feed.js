@@ -1347,6 +1347,7 @@
     }, misfit);
     var film = null; // the video, see V.ready
     var filming = null; // the file that is being looked at
+    var shrinking = null; // the work on it, see V.ready
     var filmSpot = el("div", "fd-extra");
     var picker = {
       add: function (files) {
@@ -1593,14 +1594,32 @@
     // null takes it away
     function putFilm(one) {
       if (film) URL.revokeObjectURL(film.url);
-      film = null;
+      if (shrinking && shrinking.stop) shrinking.stop();
+      film = shrinking = null;
       filming = one;
       say(main, "");
       filmSpot.innerHTML = "";
       room();
       if (!one) return;
-      filmSpot.appendChild(el("div", "fd-pending shine"));
-      V.ready(one, me.may.video).then(
+      var wait = el("div", "fd-pending shine");
+      var done = wait.appendChild(el("span", "fd-done"));
+      show(
+        wait,
+        function () {
+          putFilm(null);
+        },
+        filmSpot
+      );
+      var job = { stop: null };
+      job.tell = function (percent) {
+        wait.classList.add("fd-shrinks");
+        wait.style.setProperty("--done", percent + "%");
+        done.textContent = "Shrinking " + percent + "%";
+        // the window it was in is gone
+        if (!box.isConnected && job.stop) job.stop();
+      };
+      shrinking = job;
+      V.ready(one, me.may.video, job).then(
         function (got) {
           if (filming !== one || !box.isConnected) return URL.revokeObjectURL(got.url);
           filming = null;

@@ -2,8 +2,9 @@
 // one account (Accounts tab). Only what differs from the usual is kept:
 //   accounts/feed/settings.json   { off, media }
 //   accounts/users/<id>.json      { ..., media }
-//   "media": { pics, gifs, audio, video }, each { on, mb, s } with any of them left out.
-//   on: true or false, for videos on the site also "staff"; mb: megabytes; s: seconds, only videos.
+//   "media": { pics, gifs, audio, video }, each { on, mb, s, shrink } with any of them left out.
+//   on: true or false, for videos on the site also "staff"; mb: megabytes; s: seconds, only videos;
+//   shrink: false when videos aren't made smaller before they are sent (shrink-video.js).
 // What an account has goes first, then the site's, then what is below.
 import { json, readJson, staff } from "./accounts.js";
 import { gifsOn } from "./gifs.js";
@@ -50,11 +51,12 @@ const goodLength = (type, s) =>
 
 // a file from a backup can hold anything
 function read(media, type) {
-  const { on, mb, s } = (media && typeof media === "object" && media[type]) || {};
+  const { on, mb, s, shrink } = (media && typeof media === "object" && media[type]) || {};
   return {
     on: typeof on === "boolean" ? on : null,
     mb: goodSize(type, mb) ? mb : null,
     s: goodLength(type, s) ? s : null,
+    shrink: TYPES[type].length && typeof shrink === "boolean" ? shrink : null,
   };
 }
 
@@ -82,11 +84,12 @@ function standing(type, media, user, admin) {
     on,
     max: Math.ceil((own.mb || site.mb || usual.mb || 0) * MB),
     seconds: own.s || site.s || 0,
+    shrink: own.shrink ?? site.shrink ?? true,
   };
 }
 
 /* What an account may post: { pics, audio, video, gifs, all }. The first three are false or
-   { max } in bytes, a video has { seconds } too, 0 for any length. "all": pictures and audio of one
+   { max } in bytes, a video has { seconds, shrink } too, 0 for any length. "all": pictures and audio of one
    post together, also counted for a type that is off, so that the answer can say so. */
 export async function limitsFor(env, user, admin, fresh) {
   const { media } = await feedSettings(env, fresh);
@@ -97,7 +100,7 @@ export async function limitsFor(env, user, admin, fresh) {
     pics: pics.on && { max: pics.max },
     gifs: gifs.on && gifsOn(env),
     audio: audio.on && { max: audio.max },
-    video: video.on && { max: video.max, seconds: video.seconds },
+    video: video.on && { max: video.max, seconds: video.seconds, shrink: video.shrink },
     all: Math.min(FORM_MOST, PICS_EACH * pics.max + audio.max),
   };
 }
@@ -113,7 +116,9 @@ export async function describeMedia(env, user) {
     return {
       type,
       name: usual.name,
-      ...(user ? read(user.media, type) : { ...site, on: site.on === null ? usual.on : site.on }),
+      ...(user
+        ? read(user.media, type)
+        : { ...site, on: site.on ?? usual.on, shrink: site.shrink ?? true }),
       usual: { mb: (user && site.mb) || usual.mb, s: (user && site.s) || 0 },
       most: usual.most || 0,
       length: !!usual.length,
@@ -122,7 +127,7 @@ export async function describeMedia(env, user) {
   });
 }
 
-/* { type, on?, mb?, s? } from the panel: only what is in it changes, null is back to the usual.
+/* { type, on?, mb?, s?, shrink? } from the panel: only what is in it changes, null is back to the usual.
    Gives { error }, or { type, set } for changeMedia(). "own": for one account */
 export function readChange(body, own) {
   const type = String(body.type);
@@ -144,6 +149,11 @@ export function readChange(body, own) {
     if (body.s !== null && !goodLength(type, body.s))
       return { error: "Use a length from 1 second to 24 hours." };
     set.s = body.s;
+  }
+  if ("shrink" in body) {
+    if (!length || ![true, false, ...(own ? [null] : [])].includes(body.shrink))
+      return { error: "Bad request." };
+    set.shrink = !own && body.shrink ? null : body.shrink;
   }
   return Object.keys(set).length ? { type, set } : { error: "Bad request." };
 }
@@ -171,8 +181,9 @@ export function changeMedia(data, { type, set }, own) {
           : "off",
     mb: (mb) => (mb === null ? usual || TYPES[type].mb + " MB" : mb + " MB"),
     s: (s) => (s === null ? usual || "no limit" : lengthText(s)),
+    shrink: (shrink) => (shrink === null ? usual || "on" : shrink ? "on" : "off"),
   };
-  const names = { on: "", mb: "Size: ", s: "Length: " };
+  const names = { on: "", mb: "Size: ", s: "Length: ", shrink: "Shrink: " };
   return news.map(
     (name) => names[name] + words[name](had[name]) + " \u2192 " + words[name](set[name])
   );

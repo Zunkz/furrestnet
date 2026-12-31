@@ -1,0 +1,4 @@
+mediabunny.js is Mediabunny 1.66.8, bundled and otherwise unchanged.
+Copyright (c) 2026-present, Vanilagy and contributors
+Mozilla Public License 2.0: https://mozilla.org/MPL/2.0/
+Source: https://github.com/Vanilagy/mediabunny

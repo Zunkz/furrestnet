@@ -5038,7 +5038,7 @@ body:has(#vBar:not([hidden])) .vside {
 #feedMedia .tabs.media-on {
   flex-basis: 250px;
 }
-.media-on .btn[aria-pressed="true"] {
+:is(.media-on, .media-shrink) .btn[aria-pressed="true"] {
   --frame: rgb(var(--tc-cyan));
   --fl: color-mix(in srgb, rgb(var(--tc-cyan)) 20%, rgb(var(--tc-panel)));
   color: #fff;
@@ -5049,6 +5049,21 @@ body:has(#vBar:not([hidden])) .vside {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
+}
+.tabs.media-shrink {
+  flex: 1 1 100%;
+  align-items: center;
+  margin: 0;
+}
+.media-shrink > span {
+  flex: 0 0 auto;
+  margin-right: 6px;
+  color: rgb(var(--tc-soft));
+  font-size: 14px;
+}
+#feedMedia .media-shrink > span {
+  width: 84px;
+  margin-right: 12px;
 }
 .media-length {
   display: inline-flex;
@@ -20153,6 +20168,21 @@ summary.acc-h:focus-visible,
     });
     row.appendChild(tabs);
     if (!one.most) return row;
+    if (one.length) {
+      var small = el("div", "tabs media-shrink");
+      small.setAttribute("role", "group");
+      small.setAttribute("aria-label", "Shrink videos, " + whose);
+      small.appendChild(el("span", "", "Shrink"));
+      (site ? [["Off", false], ["On", true]] : [["Site default", null], ["On", true], ["Off", false]]).forEach(
+        function (item) {
+          var btn = accButton(item[0], "", function () {
+            if (item[1] !== one.shrink) send({ type: one.type, shrink: item[1] });
+          });
+          btn.setAttribute("aria-pressed", String(item[1] === one.shrink));
+          small.appendChild(accKeep(btn, key + "shrink " + item[0]));
+        }
+      );
+    }
 
     var form = el("form", "media-max");
     var save = el("button", "btn sm", "Save");
@@ -20232,6 +20262,7 @@ summary.acc-h:focus-visible,
     });
     check();
     row.appendChild(form);
+    if (small) row.appendChild(small);
     return row;
   }
 

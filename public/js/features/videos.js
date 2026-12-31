@@ -57,8 +57,6 @@
 
   var LOUD = 0.15; // at first
   var TALL = 560; // pixels
-  var playing = null;
-
   function time(seconds) {
     var parts = [Math.floor(seconds / 60), seconds % 60];
     if (parts[0] > 59) parts.splice(0, 1, Math.floor(parts[0] / 60), parts[0] % 60);
@@ -90,29 +88,10 @@
     screen.appendChild(play);
     if (video.s) screen.appendChild(el("span", "fv-time", time(video.s)));
     screen.addEventListener("click", function () {
-      var film = el("video", "fv-screen");
-      film.controls = true;
-      film.playsInline = true;
-      film.volume = LOUD;
-      if (video.pic) film.poster = video.pic;
-      film.style.aspectRatio = video.w + "/" + video.h;
-      film.addEventListener("play", function () {
-        if (playing && playing !== film) playing.pause();
-        playing = film;
-      });
-      // the page was changed
-      film.addEventListener("timeupdate", function () {
-        if (!film.offsetParent && !document.fullscreenElement && !film.paused) film.pause();
-      });
-      film.addEventListener("error", function () {
-        if (!film.parentNode) return;
-        film.replaceWith(el("p", "fv-wrong", "This video can't be played here."));
-      });
-      film.src = video.src;
-      screen.replaceWith(film);
-      film.focus();
-      var started = film.play();
-      if (started) started.catch(function () {});
+      var player = window.__player(video, LOUD);
+      screen.replaceWith(player.node);
+      player.node.focus({ preventScroll: true });
+      player.start();
     });
     node.appendChild(screen);
     // the box lies in a post that opens on a click
@@ -243,18 +222,52 @@
     return Math.floor((bytes / 1048576) * 10) / 10 + " MB";
   }
 
+  // a file next to this one, loaded once; "gives" is what it puts on the window
+  function script(name, gives) {
+    if (window[gives]) return Promise.resolve();
+    return new Promise(function (ok, no) {
+      var node = document.createElement("script");
+      node.src = document
+        .querySelector('script[src*="features/videos.js"]')
+        .src.replace("videos.js", name);
+      node.onload = ok;
+      node.onerror = no;
+      document.head.appendChild(node);
+    });
+  }
+
+  // a smaller one of it (shrink-video.js), or null when that isn't needed or doesn't work here
+  function smaller(file, limit, job) {
+    if (!limit.shrink || !window.VideoEncoder) return Promise.resolve(null);
+    return script("mediabunny.js", "Mediabunny")
+      .then(function () {
+        return script("shrink-video.js", "__shrink");
+      })
+      .then(function () {
+        return window.__shrink(file, limit, job);
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
   // a picked file, ready to be sent: { file, type, url, w, h, s, poster }.
-  // "limit": { max, seconds }, bytes and 0 for any length
-  function ready(file, limit) {
-    if (file.size > limit.max) return wrong("Videos can be " + size(limit.max) + " at most.");
+  // "limit": { max, seconds, shrink }, bytes and 0 for any length. "job": { tell(percent), stop },
+  // "stop" ends the work on it
+  function ready(file, limit, job) {
     return part(file, 0, 12)
       .then(function (head) {
-        if (head[0] === 0x1a && head[1] === 0x45) return { file: file, type: "webm" };
-        if (letters(head, 4, 4) !== "ftyp") return wrong("Use an mp4, mov or webm video.");
-        return withoutPlace(file).then(function (got) {
-          if (got.old)
-            return wrong("That video is HEVC, which many browsers can't play. Use H.264.");
-          return { file: got.file, type: "mp4" };
+        var webm = head[0] === 0x1a && head[1] === 0x45;
+        if (!webm && letters(head, 4, 4) !== "ftyp") return wrong("Use an mp4, mov or webm video.");
+        return smaller(file, limit, job).then(function (made) {
+          var now = made || file;
+          if (now.size > limit.max) return wrong("Videos can be " + size(limit.max) + " at most.");
+          if (webm && !made) return { file: file, type: "webm" };
+          return withoutPlace(now).then(function (got) {
+            if (got.old)
+              return wrong("That video is HEVC, which many browsers can't play. Use H.264.");
+            return { file: got.file, type: "mp4" };
+          });
         });
       })
       .then(function (video) {

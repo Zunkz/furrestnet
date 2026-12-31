@@ -1700,6 +1700,21 @@ p.fd-again {
   height: 88px;
   border: 3px solid rgba(var(--tc-edge), 0.35);
 }
+.fd-shrinks {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(rgba(var(--tc-cyan), 0.3), rgba(var(--tc-cyan), 0.3)) 0 0 /
+    var(--done) 100% no-repeat !important;
+  animation: none !important;
+}
+.fd-done {
+  color: #fff;
+  font:
+    400 19px/1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  text-transform: uppercase;
+}
 .fd-pending[hidden] {
   display: none;
 }
