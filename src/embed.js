@@ -186,7 +186,11 @@ export async function addEmbed(res, request, env, event) {
       } catch (_) {}
     }
 
-    if (/^\/(login|feed|notifications|search|profile\/([\w-]+\/)?status)(\/|$)/.test(url.pathname))
+    if (
+      /^\/(login|feed|notifications|search|reports|profile\/([\w-]+\/)?status)(\/|$)/.test(
+        url.pathname
+      )
+    )
       search.missing = true;
 
     const postLink = /^\/profile\/(?:[\w-]+\/)?status\/([1-9]\d{7,11})\/?$/.exec(url.pathname);

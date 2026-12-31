@@ -358,19 +358,21 @@
 
   var told = null;
   var unread = 0;
+  var reports; // how many wait, only for admins
   var timer = 0;
   var round = 0;
 
-  function tell(count) {
-    if (count === unread) return;
+  function tell(count, waiting) {
+    if (count === unread && waiting === reports) return;
     unread = count;
-    if (told) told(count);
+    reports = waiting;
+    if (told) told(count, waiting);
   }
 
   function seen() {
     round++; // an answer that is still on its way is old now
     api("feed/seen", {}).catch(function () {});
-    tell(0);
+    tell(0, reports);
   }
 
   function ask() {
@@ -380,7 +382,7 @@
     timer = setTimeout(ask, 60000);
     api("feed/unread").then(
       function (got) {
-        if (now === round) tell(got.count || 0);
+        if (now === round) tell(got.count || 0, got.reports);
       },
       function () {}
     );
@@ -397,8 +399,11 @@
     draw: draw,
     count: function (cb) {
       told = cb;
-      cb(unread);
+      cb(unread, reports);
       ask();
+    },
+    reported: function (count) {
+      tell(unread, count);
     },
   };
 })();

@@ -45,6 +45,10 @@
     return /\/notifications\/?$/.test(location.pathname);
   }
 
+  function onReports() {
+    return !!window.__reports && /\/reports\/?$/.test(location.pathname);
+  }
+
   function onSearch() {
     return !!window.__search && /\/search\/?$/.test(location.pathname);
   }
@@ -1111,10 +1115,13 @@
       top.appendChild(el("span", "", "Pinned"));
       card.appendChild(top);
     }
-    if (post.held) {
+    if (post.held || post.reported) {
       var held = el("p", "fd-again");
+      var count = post.reported && post.reported + (post.reported === 1 ? " report" : " reports");
       held.appendChild(A.icon("flag"));
-      held.appendChild(el("span", "", "Hidden after reports"));
+      held.appendChild(
+        el("span", "", count ? count + (post.held ? " \u00b7 Hidden" : "") : "Hidden after reports")
+      );
       card.appendChild(held);
     }
     card.appendChild(face(post.by));
@@ -2842,6 +2849,7 @@
       if (postNum()) drawPost(postNum());
       else if (shares()) drawShares(shares());
       else if (onNotes()) drawNotes();
+      else if (onReports()) window.__reports.draw();
       return function () {
         return !!root.querySelector(".fd-wrap:not([hidden]) .fd-wait");
       };
@@ -2879,12 +2887,13 @@
     }
     place();
     var num = postNum();
-    var other = onNotes() ? "notes" : onSearch() ? "search" : "";
+    var other = onNotes() ? "notes" : onSearch() ? "search" : onReports() ? "reports" : "";
     var act = shares();
     N.draw(num || act ? "" : other || "home");
     single.hidden = !num && !act;
     notes.hidden = other !== "notes";
     found.hidden = other !== "search";
+    document.getElementById("fdReports").hidden = other !== "reports";
     home.hidden = !!(num || act || other);
     root.classList.toggle("fd-one", !!num);
     if (!num || last !== num) askFor(null);
@@ -2910,6 +2919,7 @@
       last = other;
       window.scrollTo(0, 0);
       if (other === "search") window.__search.draw();
+      else if (other === "reports") window.__reports.draw();
       else drawNotes();
       return fit();
     }

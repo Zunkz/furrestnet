@@ -1757,3 +1757,13 @@ html.fd-slide .fd-pull {
 html.fd-slide #feed > .fd-wrap {
   transition: transform 0.22s ease-out;
 }
+/* the same height here too, with more room for long names */
+@media (max-width: 640px) {
+  .fd-name,
+  .fd-time {
+    font-size: 15px;
+  }
+  .fd-name strong {
+    font-size: 17px;
+  }
+}

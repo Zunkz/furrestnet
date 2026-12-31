@@ -42,3 +42,23 @@
     visibility: hidden;
   }
 }
+
+/* ---- Reports: what an admin can do with a post (reports.js) ---- */
+
+.rp-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.rp-do .qbtn {
+  min-height: 0;
+  padding: 9px 16px 7px;
+  font-size: 15px;
+}
+.rp-do .rp-red {
+  --frame: rgb(234, 79, 107);
+}
+.rp-do .rp-red:is(:hover, :focus-visible)::after {
+  background: rgb(255, 110, 110);
+}

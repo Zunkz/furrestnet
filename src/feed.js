@@ -5,6 +5,7 @@
 //   GET  /api/feed/card?name=<username>                 the little card over a picture
 //   GET  /api/feed/fans?name=&list=followers|following&before=  the people behind the two numbers
 //   GET  /api/feed/search?q=&in=posts|people&before=  see search.js
+//   GET  /api/feed/reports              reported posts that wait for an admin (admin only)
 //   GET  /api/feed/pic?id=  a picture from a post       GET /api/feed/sound?id=  see sounds.js
 //   POST /api/feed/video, GET /api/feed/video/<id>      see videos.js
 //   GET  /api/feed/gifs?q=&page=    GIFs to pick from, see gifs.js
@@ -20,6 +21,7 @@
 //   POST /api/feed/follow   { name, on }    POST /api/feed/delete { id }
 //   POST /api/feed/pin      { id, on }      POST /api/feed/warn   { id, on, text? }
 //   POST /api/feed/top      { id, on }  on top of everyone's Feed until they saw it (admin only)
+//   POST /api/feed/keep     { id }   the reports are dealt with, it is shown again (admin only)
 //   POST /api/feed/report   { id }          POST /api/feed/preview { url }   a page, or a post here
 //   POST /api/feed/people   { name }        who a name that is being typed after @ could be
 //
@@ -284,6 +286,9 @@ const artistCard = (row, profile) => ({
 });
 
 // Everything a page of posts needs, each thing read once
+// hidden after reports, which never counts for staff
+const isHeld = (post, user) => !!post.held && !staff(user);
+
 async function reader(env, request, me, admin) {
   const url = request.url;
   const [rows, profiles, events, sides] = await Promise.all([
@@ -325,7 +330,7 @@ async function reader(env, request, me, admin) {
   async function brief(id) {
     const post = await loadPost(env, id);
     const user = post && (await person(post.by));
-    if (!user || user.banned || (post.held && !isMine(post))) return { gone: true };
+    if (!user || user.banned || (isHeld(post, user) && !isMine(post))) return { gone: true };
     if (sides.blocked.has(post.by)) return { gone: true, hidden: true };
     const row = post.artist && rows.get(post.artist);
     const song =
@@ -367,7 +372,8 @@ async function reader(env, request, me, admin) {
   // null when it can't be shown: deleted, by someone who was banned, blocked, or hidden after
   // reports. Hidden ones are there for who wrote them, and for the admin who opens one
   async function show(post) {
-    return post && post.held && !isMine(post) ? null : open(post);
+    const user = post && post.held && !isMine(post) && (await person(post.by));
+    return user && isHeld(post, user) ? null : open(post);
   }
   async function open(post) {
     if (post && sides.blocked.has(post.by)) return null;
@@ -415,7 +421,7 @@ async function reader(env, request, me, admin) {
       liked: !!me && post.likes.includes(me.id),
       reposted: !!me && me.id in post.reposts,
       mine: !!me && post.by === me.id,
-      held: post.held,
+      held: isHeld(post, user) || undefined,
       muted: sides.mute.has(post.by) || undefined,
       del: (!!me && post.by === me.id) || admin,
     };
@@ -527,7 +533,7 @@ async function activity(env, request, url, me, admin) {
   const post = await loadPost(env, await idOf(env, url.searchParams.get("post") || ""));
   if (post && read.sides.blocked.has(post.by)) return notAvailable();
   const by = post && (await loadUser(env, post.by));
-  if (!by || by.banned || (post.held && !admin && !(me && me.id === post.by)))
+  if (!by || by.banned || (isHeld(post, by) && !admin && !(me && me.id === post.by)))
     return json({ error: "Not found" }, 404);
   const before = url.searchParams.get("before") || "";
 
@@ -819,7 +825,7 @@ async function thread(env, request, ref, me, admin) {
 export async function postPreview(env, num, request, full) {
   const post = !(await isOff(env)) && (await loadPost(env, await idOf(env, num)));
   const user = post && (await loadUser(env, post.by));
-  if (!user || user.banned || post.held) return null;
+  if (!user || user.banned || isHeld(post, user)) return null;
   const read = full && (await reader(env, request, null, false));
   // apps only play an mp4
   const video = full && post.video && !post.warn && /mp4$/.test(post.video.id) && post.video;
@@ -1436,6 +1442,42 @@ async function report(env, me, one) {
   return json({ ok: true });
 }
 
+// what nobody has looked at yet, newest first: [{ one, count }]
+async function waiting(env) {
+  const { data } = (await readJson(env, REPORTS)) || { data: {} };
+  const ids = Object.keys(data)
+    .filter((id) => !data[id].kept)
+    .sort((a, b) => data[b].at - data[a].at)
+    .slice(0, 100);
+  const all = await Promise.all(
+    ids.map(async (id) => {
+      const one = await loadPost(env, id);
+      const user = one && (await loadUser(env, one.by));
+      return user && !user.banned ? { one, count: data[id].by.length } : null;
+    })
+  );
+  return all.filter(Boolean);
+}
+
+async function keep(env, id) {
+  // kept first, so that a report right now doesn't hide it again
+  await change(env, REPORTS, {}, (reports) =>
+    reports[id] ? void (reports[id].kept = true) : false
+  );
+  await changePost(env, id, (post) => (post.held ? void delete post.held : false));
+}
+
+async function listReports(env, request, me) {
+  const [read, all] = await Promise.all([reader(env, request, me, true), waiting(env)]);
+  const posts = await Promise.all(
+    all.map(async ({ one, count }) => {
+      const post = await read.open(one);
+      return post && { ...post, reported: count, account: one.by };
+    })
+  );
+  return json({ posts: posts.filter(Boolean), me: await mineOf(me, env, true) });
+}
+
 // a new number also counts for what was reported before; hidden posts wait for "Unhide"
 async function setHide(env, at) {
   await change(env, SETTINGS, {}, (data) => void (data.hide = at));
@@ -1454,6 +1496,7 @@ const LIMITS = {
   follow: 200,
   delete: 200,
   report: 30,
+  keep: 300,
   preview: 60,
   people: 600,
   seen: 600,
@@ -1518,13 +1561,18 @@ export async function onFeed(request, env, isAdmin) {
   }
   if (request.method === "GET" && (action === "notes" || action === "unread")) {
     if (!me) return json({ error: "Please log in." }, 401);
-    if (action === "unread") return unread(env, me, (await sidesOf(env, me)).hidden);
+    if (action === "unread")
+      return unread(env, me, (await sidesOf(env, me)).hidden, {
+        reports: admin ? (await waiting(env)).length : undefined,
+      });
     return listNotes(env, url, me, await reader(env, request, me, admin), {
       follows: await followsOf(env, me.id),
       loadPost: (id) => loadPost(env, id),
       mine: await mineOf(me, env, admin),
     });
   }
+  if (request.method === "GET" && action === "reports")
+    return admin ? listReports(env, request, me) : json({ error: "Not allowed." }, 403);
   if (request.method === "GET" && action === "hidden")
     return me ? listHidden(env, url, me) : json({ error: "Please log in." }, 401);
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -1593,6 +1641,11 @@ export async function onFeed(request, env, isAdmin) {
     return vote(env, me, body, one);
   }
   if (action === "pin") return pin(env, me, body, one);
+  if (action === "keep") {
+    if (!admin) return json({ error: "Not allowed." }, 403);
+    await keep(env, one.id);
+    return json({ ok: true });
+  }
   if (action === "top") return putTop(env, body, one, admin);
   if (action === "warn") return warn(env, me, body, one, admin);
   if (action === "delete") {
@@ -1619,22 +1672,18 @@ async function describe(env, request) {
         : shown && shown.pics;
     return shown && { ...shown, pics, account: one.by, ...extra };
   };
-  const [reports, { off, hide }, media, page] = await Promise.all([
-    readJson(env, REPORTS),
+  const [reported, { off, hide }, media, page] = await Promise.all([
+    waiting(env),
     feedSettings(env, true),
     describeMedia(env),
     env.ASSET_STORE.list({ prefix: ALL, limit: 60, include: ["customMetadata"] }),
   ]);
-  const waiting = Object.entries((reports && reports.data) || {})
-    .filter(([, report]) => !report.kept)
-    .sort((a, b) => b[1].at - a[1].at)
-    .slice(0, 100);
   return {
     off,
     media,
     hide,
     reports: (
-      await Promise.all(waiting.map(([id, report]) => full(id, { reported: report.by.length })))
+      await Promise.all(reported.map(({ one, count }) => full(one.id, { reported: count })))
     ).filter(Boolean),
     posts: (
       await Promise.all(
@@ -1677,13 +1726,7 @@ export async function adminFeed(route, request, env) {
         from: whoFrom(request),
       });
   } else if (route === "feed/keep") {
-    // kept first, so that a report right now doesn't hide it again
-    await change(env, REPORTS, {}, (reports) =>
-      reports[body.id] ? void (reports[body.id].kept = true) : false
-    );
-    await changePost(env, String(body.id || ""), (post) =>
-      post.held ? void delete post.held : false
-    );
+    await keep(env, String(body.id || ""));
   } else return json({ error: "Not found" }, 404);
   return json(await describe(env, request));
 }

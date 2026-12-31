@@ -113,7 +113,7 @@ const seenBy = async (env, id) => {
 };
 
 // hidden: the accounts this one blocked or muted, or that blocked it
-export async function unread(env, me, hidden) {
+export async function unread(env, me, hidden, more) {
   const [seen, page] = await Promise.all([
     seenBy(env, me.id),
     env.ASSET_STORE.list({
@@ -124,7 +124,7 @@ export async function unread(env, me, hidden) {
   const count = page.objects.filter(
     (obj) => timeOf(obj.key.slice(-13)) > seen && !hidden.has((obj.customMetadata || {}).f)
   ).length;
-  return json({ count: Math.min(count, UNREAD) });
+  return json({ count: Math.min(count, UNREAD), ...more });
 }
 
 export async function markSeen(env, me, body) {

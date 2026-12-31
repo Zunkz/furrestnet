@@ -90,7 +90,7 @@ window.TA = function (key, fallback, values) {
   if (post) parts.splice(post[2] ? -4 : -3);
 
   if (
-    ["home", "music", "feed", "notifications", "search", "rules", "login"].indexOf(
+    ["home", "music", "feed", "notifications", "search", "reports", "rules", "login"].indexOf(
       parts[parts.length - 1].toLowerCase()
     ) > -1
   )

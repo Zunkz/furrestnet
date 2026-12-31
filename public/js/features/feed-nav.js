@@ -22,6 +22,10 @@
     home: [HOUSE + LINE, HOUSE + FULL],
     notes: ['<path d="' + BELL + LINE + RING, '<path d="' + BELL + FULL + RING],
     profile: [HEAD + LINE + BODY + LINE, HEAD + FULL + BODY + FULL],
+    reports: [
+      '<path d="M6 21V4h12l-2.5 4L18 12H6' + LINE,
+      '<path d="M6 21V4h12l-2.5 4L18 12H6' + FULL,
+    ],
     search: [LENS + LINE + STICK, LENS + FULL + STICK],
     write: ['<path d="m4 20 1.2-4.7L16.3 4.2l3.5 3.5L8.7 18.8zM13.5 7l3.5 3.5' + LINE],
   };
@@ -40,14 +44,21 @@
   // the same links as in the phone menu
   var social = document.querySelector("#pill .soc").cloneNode(true);
   var unread = 0;
+  var reports; // how many wait, only for admins
+  var shown = "";
   bar.setAttribute("aria-label", "Feed");
 
   function badge() {
-    var link = bar.querySelector(".fn-notes");
-    if (!link) return;
-    var box = link.querySelector(".fn-count");
-    box.textContent = unread > 99 ? "99+" : unread || "";
-    link.setAttribute("aria-label", "Notifications" + (unread ? ", " + unread + " new" : ""));
+    [
+      [".fn-notes", "Notifications", unread, " new"],
+      [".fn-reports", "Reports", reports, " waiting"],
+    ].forEach(function (item) {
+      var link = bar.querySelector(item[0]);
+      if (!link) return;
+      var n = item[2];
+      link.querySelector(".fn-count").textContent = n > 99 ? "99+" : n || "";
+      link.setAttribute("aria-label", item[1] + (n ? ", " + n + item[3] : ""));
+    });
   }
 
   // a plain click stays on the page
@@ -72,6 +83,7 @@
 
   // "page": home, search, notes, profile for your own, or "" for a post or someone's profile
   function draw(page) {
+    shown = page;
     var member = A.hinted() && A.offered;
     var there = html.classList.contains("on-profile");
     // the Feed is out of sight there
@@ -93,6 +105,13 @@
       else window.__feed.visit("/notifications");
     });
     notes.querySelector(".fn-i").appendChild(el("b", "fn-count"));
+    if (reports !== undefined)
+      entry("reports", "Reports", "/reports", page === "reports", function () {
+        if (page === "reports") window.__reports.draw();
+        else window.__feed.visit("/reports");
+      })
+        .querySelector(".fn-i")
+        .appendChild(el("b", "fn-count"));
     badge();
 
     var profile = entry("profile", "Profile", "/login", page === "profile", function () {
@@ -126,8 +145,11 @@
 
   window.addEventListener("load", function () {
     if (window.__notices && window.__notices.count)
-      window.__notices.count(function (n) {
+      window.__notices.count(function (n, waiting) {
+        var other = (waiting === undefined) !== (reports === undefined);
         unread = n;
+        reports = waiting;
+        if (other) draw(shown);
         badge();
       });
   });

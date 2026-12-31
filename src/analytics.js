@@ -79,7 +79,7 @@ export async function track(request, env, kind, status, extra) {
           .replace(/\/index\.html$/, "/")
           .replace(/(.)\/+$/, "$1")
           .replace(
-            /^\/(|home|feed\/.*|notifications|search|profile\/([\w-]+\/)?status\/.*)$/,
+            /^\/(|home|feed\/.*|notifications|search|reports|profile\/([\w-]+\/)?status\/.*)$/,
             "/feed"
           )
           .replace(/^\/profile\/.*/, "/profile") // nobody's name

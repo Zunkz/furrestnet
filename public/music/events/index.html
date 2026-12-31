@@ -6,7 +6,7 @@
   if (location.protocol === "file:") return;
   var seg = location.pathname.replace(/^\/+|\/+$/g, "").split("/"),
     first = (seg[0] || "").replace(/\.html?$/i, "").toLowerCase(),
-    views = ["home", "music", "feed", "notifications", "search", "rules", "login", "dist"],
+    views = ["home", "music", "feed", "notifications", "search", "reports", "rules", "login", "dist"],
     ok =
       (seg.length === 1 && (first === "" || first === "index" || views.indexOf(first) > -1)) ||
       (seg.length === 2 && views.indexOf(first) > -1 && /^index\.html?$/i.test(seg[1])) ||
@@ -37,9 +37,9 @@
 })();
 </script>
     <base href="../../" />
-    <script src="js/core/router.js?v=529eafbf"></script>
-    <script src="js/core/low-effects-mode.js?v=529eafbf"></script>
-    <script defer src="js/core/debug-downloads.js?v=529eafbf"></script>
+    <script src="js/core/router.js?v=15622763"></script>
+    <script src="js/core/low-effects-mode.js?v=15622763"></script>
+    <script defer src="js/core/debug-downloads.js?v=15622763"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -74,25 +74,25 @@
         rel="stylesheet"
     /></noscript>
     <link rel="preload" href="assets/fonts/Digitalt.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="css/themes.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/main.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/radio-player.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/music.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/events.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/feed.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/artist-tags.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/sounds.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/videos.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/player.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/media-tags.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/gifs.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/notices.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/block.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/feed-nav.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/feed-search.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/feed-poll.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/mobile-menu.css?v=529eafbf" />
-    <link rel="stylesheet" href="css/install.css?v=529eafbf" />
+    <link rel="stylesheet" href="css/themes.css?v=15622763" />
+    <link rel="stylesheet" href="css/main.css?v=15622763" />
+    <link rel="stylesheet" href="css/radio-player.css?v=15622763" />
+    <link rel="stylesheet" href="css/music.css?v=15622763" />
+    <link rel="stylesheet" href="css/events.css?v=15622763" />
+    <link rel="stylesheet" href="css/feed.css?v=15622763" />
+    <link rel="stylesheet" href="css/artist-tags.css?v=15622763" />
+    <link rel="stylesheet" href="css/sounds.css?v=15622763" />
+    <link rel="stylesheet" href="css/videos.css?v=15622763" />
+    <link rel="stylesheet" href="css/player.css?v=15622763" />
+    <link rel="stylesheet" href="css/media-tags.css?v=15622763" />
+    <link rel="stylesheet" href="css/gifs.css?v=15622763" />
+    <link rel="stylesheet" href="css/notices.css?v=15622763" />
+    <link rel="stylesheet" href="css/block.css?v=15622763" />
+    <link rel="stylesheet" href="css/feed-nav.css?v=15622763" />
+    <link rel="stylesheet" href="css/feed-search.css?v=15622763" />
+    <link rel="stylesheet" href="css/feed-poll.css?v=15622763" />
+    <link rel="stylesheet" href="css/mobile-menu.css?v=15622763" />
+    <link rel="stylesheet" href="css/install.css?v=15622763" />
   </head>
   <body>
     <div id="pines" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -342,6 +342,7 @@
       <div class="fd-wrap fd-col" id="fdPost" hidden></div>
       <div class="fd-wrap fd-col" id="fdNotes" hidden></div>
       <div class="fd-wrap fd-col" id="fdSearch" hidden></div>
+      <div class="fd-wrap fd-col" id="fdReports" hidden></div>
     </main>
 
     <main id="events" class="view">
@@ -442,19 +443,19 @@
 
     <button id="mxTop" class="mx-top" type="button" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
-    <script src="js/data/logo.js?v=529eafbf"></script>
-    <script src="js/data/covers.js?v=529eafbf"></script>
-    <script src="js/core/page-core.js?v=529eafbf"></script>
-    <script src="js/features/near.js?v=529eafbf"></script>
-    <script src="js/features/events.js?v=529eafbf"></script>
-    <script src="js/core/scroll-fit.js?v=529eafbf"></script>
-    <script src="js/features/scroll-gate.js?v=529eafbf"></script>
-    <script src="js/features/throw-physics.js?v=529eafbf"></script>
-    <script src="js/features/stars.js?v=529eafbf"></script>
-    <script src="js/features/snow.js?v=529eafbf"></script>
-    <script src="js/features/fireworks.js?v=529eafbf"></script>
-    <script src="js/features/cover-mosaic.js?v=529eafbf"></script>
-    <script src="js/features/music.js?v=529eafbf"></script>
+    <script src="js/data/logo.js?v=15622763"></script>
+    <script src="js/data/covers.js?v=15622763"></script>
+    <script src="js/core/page-core.js?v=15622763"></script>
+    <script src="js/features/near.js?v=15622763"></script>
+    <script src="js/features/events.js?v=15622763"></script>
+    <script src="js/core/scroll-fit.js?v=15622763"></script>
+    <script src="js/features/scroll-gate.js?v=15622763"></script>
+    <script src="js/features/throw-physics.js?v=15622763"></script>
+    <script src="js/features/stars.js?v=15622763"></script>
+    <script src="js/features/snow.js?v=15622763"></script>
+    <script src="js/features/fireworks.js?v=15622763"></script>
+    <script src="js/features/cover-mosaic.js?v=15622763"></script>
+    <script src="js/features/music.js?v=15622763"></script>
     <button
       id="sfxBtn"
       type="button"
@@ -489,30 +490,31 @@
         <path d="M16 9l5 6M21 9l-5 6" />
       </svg>
     </button>
-    <script src="js/features/sounds-and-music.js?v=529eafbf"></script>
-    <script src="js/features/spotlight-theme.js?v=529eafbf"></script>
-    <script src="js/features/radio-menus.js?v=529eafbf"></script>
-    <script src="js/features/request-form.js?v=529eafbf"></script>
-    <script src="js/features/request-overlay.js?v=529eafbf"></script>
-    <script src="js/features/takedown.js?v=529eafbf"></script>
-    <script src="js/features/artist-submit.js?v=529eafbf"></script>
-    <script src="js/features/block.js?v=529eafbf"></script>
-    <script src="js/features/account.js?v=529eafbf"></script>
-    <script src="js/features/install.js?v=529eafbf"></script>
-    <script src="js/features/notices.js?v=529eafbf"></script>
-    <script src="js/features/feed-nav.js?v=529eafbf"></script>
-    <script src="js/features/feed-search.js?v=529eafbf"></script>
-    <script src="js/features/addresses.js?v=529eafbf"></script>
-    <script src="js/features/artist-tags.js?v=529eafbf"></script>
-    <script src="js/features/emoji.js?v=529eafbf"></script>
-    <script src="js/features/feed-poll.js?v=529eafbf"></script>
-    <script src="js/features/sounds.js?v=529eafbf"></script>
-    <script src="js/features/player.js?v=529eafbf"></script>
-    <script src="js/features/videos.js?v=529eafbf"></script>
-    <script src="js/features/media-tags.js?v=529eafbf"></script>
-    <script src="js/features/gifs.js?v=529eafbf"></script>
-    <script src="js/features/feed.js?v=529eafbf"></script>
-    <script src="js/features/pull.js?v=529eafbf"></script>
-    <script src="js/features/feed-card.js?v=529eafbf"></script>
+    <script src="js/features/sounds-and-music.js?v=15622763"></script>
+    <script src="js/features/spotlight-theme.js?v=15622763"></script>
+    <script src="js/features/radio-menus.js?v=15622763"></script>
+    <script src="js/features/request-form.js?v=15622763"></script>
+    <script src="js/features/request-overlay.js?v=15622763"></script>
+    <script src="js/features/takedown.js?v=15622763"></script>
+    <script src="js/features/artist-submit.js?v=15622763"></script>
+    <script src="js/features/block.js?v=15622763"></script>
+    <script src="js/features/account.js?v=15622763"></script>
+    <script src="js/features/install.js?v=15622763"></script>
+    <script src="js/features/notices.js?v=15622763"></script>
+    <script src="js/features/feed-nav.js?v=15622763"></script>
+    <script src="js/features/feed-search.js?v=15622763"></script>
+    <script src="js/features/reports.js?v=15622763"></script>
+    <script src="js/features/addresses.js?v=15622763"></script>
+    <script src="js/features/artist-tags.js?v=15622763"></script>
+    <script src="js/features/emoji.js?v=15622763"></script>
+    <script src="js/features/feed-poll.js?v=15622763"></script>
+    <script src="js/features/sounds.js?v=15622763"></script>
+    <script src="js/features/player.js?v=15622763"></script>
+    <script src="js/features/videos.js?v=15622763"></script>
+    <script src="js/features/media-tags.js?v=15622763"></script>
+    <script src="js/features/gifs.js?v=15622763"></script>
+    <script src="js/features/feed.js?v=15622763"></script>
+    <script src="js/features/pull.js?v=15622763"></script>
+    <script src="js/features/feed-card.js?v=15622763"></script>
   </body>
 </html>
