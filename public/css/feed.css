@@ -1186,7 +1186,7 @@ a.fd-quote:is(:hover, :focus-visible) {
   padding-right: 18px;
   overflow: auto hidden;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
+  scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
 .fd-row::-webkit-scrollbar {
@@ -1197,7 +1197,13 @@ a.fd-quote:is(:hover, :focus-visible) {
   width: calc(var(--high) * var(--shape));
   max-width: 84%;
   height: 100%;
+  scroll-snap-align: center;
+}
+.fd-row .fd-shot:first-child {
   scroll-snap-align: start;
+}
+.fd-row .fd-shot:last-child {
+  scroll-snap-align: end;
 }
 .fd-strip > .qbtn {
   position: absolute;
@@ -1641,4 +1647,42 @@ p.fd-again {
 }
 .fd-pending[hidden] {
   display: none;
+}
+
+/* ---- Pulling down to refresh, in the installed app (pull.js) ---- */
+
+html.in-app {
+  overscroll-behavior-y: contain;
+}
+.fd-pull {
+  position: fixed;
+  z-index: 10;
+  top: calc(env(safe-area-inset-top, 0px) + 60px);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 3px solid rgba(var(--tc-edge), 0.7);
+  box-sizing: border-box;
+  background: rgb(var(--tc-night));
+  color: rgb(var(--tc-soft));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 0.25s,
+    opacity 0.25s;
+}
+.fd-pull.fd-held {
+  transition: none;
+}
+.fd-pull.fd-ready {
+  border-color: rgb(var(--tc-hi));
+  color: #fff;
+}
+.fd-pull .usr-i,
+.fd-pull svg {
+  display: block;
+  width: 22px;
+  height: 22px;
 }

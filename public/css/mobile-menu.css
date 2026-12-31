@@ -189,25 +189,47 @@
   body:has(#feed.on) .menubtn {
     top: 34px;
   }
-  body:has(#feed.on) .top::before {
-    display: none;
-  }
   html body:has(#feed.on) #pill#pill {
     position: absolute !important;
     top: 84px !important;
   }
-  /* behind them when they come back. The rest of the time only its end shows, so what scrolls by
-     isn't under the clock of an iPhone */
-  body:has(#feed.on)::after {
+  /* the bar behind the logo and the button, on every page */
+  body::after {
     content: "";
     position: fixed;
     z-index: 11;
     inset: 0 0 auto;
     box-sizing: border-box;
     height: calc(env(safe-area-inset-top, 0px) + 106px);
-    border-bottom: 2px solid transparent;
+    border-bottom: 2px solid rgba(var(--tc-edge), 0.6);
     background: rgb(var(--tc-night));
+    pointer-events: none;
+  }
+  .top::before {
+    display: none;
+  }
+  /* the search of the Artist Index stops below it */
+  .mx-barwrap {
+    top: calc(env(safe-area-inset-top, 0px) + 104px);
+  }
+  /* on the Feed it goes away with them. Only its end stays, so what scrolls by isn't under the
+     clock of an iPhone */
+  body:has(#feed.on)::after {
+    border-color: transparent;
     transform: translateY(-106px);
+  }
+  /* the same at the top of the page */
+  #feed.on::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    right: 0;
+    left: 0;
+    box-sizing: border-box;
+    height: 106px;
+    border-bottom: 2px solid rgba(var(--tc-edge), 0.6);
+    background: rgb(var(--tc-night));
   }
   html.top-far body:has(#feed.on) .top,
   html.top-far #logo.logo-still {

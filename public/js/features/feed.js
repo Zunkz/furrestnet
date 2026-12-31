@@ -566,14 +566,19 @@
     var box = el("div", "fd-strip");
     function arrow(cls, label, step) {
       var btn = A.button("", false, function () {
-        var shots = [].slice.call(row.children);
-        var now = shots.filter(function (shot) {
-          return shot.offsetLeft - row.offsetLeft <= row.scrollLeft + 2;
-        }).length;
-        var next = shots[Math.min(shots.length, Math.max(1, now + step)) - 1];
+        // each one in the middle, the first and last at their end
+        var end = row.scrollWidth - row.clientWidth;
+        var stops = [].map.call(row.children, function (shot, at) {
+          var middle = shot.offsetLeft - row.offsetLeft - (row.clientWidth - shot.offsetWidth) / 2;
+          return at === row.children.length - 1 ? end : at ? Math.min(end, Math.max(0, middle)) : 0;
+        });
+        var next = stops.filter(function (stop) {
+          return step > 0 ? stop > row.scrollLeft + 4 : stop < row.scrollLeft - 4;
+        });
+        next = next.length ? next[step > 0 ? 0 : next.length - 1] : step > 0 ? end : 0;
         var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
         row.scrollTo({
-          left: next.offsetLeft - row.offsetLeft,
+          left: next,
           behavior: calm ? "auto" : "smooth",
         });
       });
@@ -586,7 +591,7 @@
     var on = arrow("fd-next", "More pictures", 1);
     function ends() {
       back.hidden = row.scrollLeft < 4;
-      on.hidden = row.scrollLeft + row.clientWidth > row.scrollWidth - 4;
+      on.hidden = row.scrollLeft + row.clientWidth > row.scrollWidth - 24; // its padding too
     }
     back.hidden = true;
     row.addEventListener("scroll", ends, { passive: true });
@@ -2609,6 +2614,21 @@
   }
 
   window.__feed = {
+    // the page that is open, once more; gives a function that says whether it is still at it
+    again: function () {
+      if (feed && !home.hidden) {
+        feed.refresh(true);
+        return function () {
+          return feed.busy;
+        };
+      }
+      if (postNum()) drawPost(postNum());
+      else if (shares()) drawShares(shares());
+      else if (onNotes()) drawNotes();
+      return function () {
+        return !!root.querySelector(".fd-wrap:not([hidden]) .fd-wait");
+      };
+    },
     compose: function (opts) {
       compose(opts);
     },
