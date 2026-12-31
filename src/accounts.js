@@ -32,7 +32,9 @@
 //   settings.json         { open }
 //   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }],
 //                           sections, color, links, pin, code, renamed, was, pronouns, bio, verified,
-//                           media: see limits.js }
+//                           media: see limits.js,
+//                           suspended: { at, until } }  "banned" is true then too, so all of it is
+//                           out of sight; "until" 0 is until an admin ends it
 //   pics/<id>-<kind>      their pictures, as jpeg
 //   pics/<id>-<kind>-gif  the same one moving, for their profile ("moves" says if there is one)
 //   pics/<id>-<kind>-<v>  a new one the admin has not looked at yet ("waiting" holds its v)
@@ -361,9 +363,30 @@ async function findSession(request, env) {
 }
 
 const userKey = (id) => USERS + id + ".json";
+// a suspension that has run out ends by itself
+function current(user) {
+  const { until } = user.suspended || {};
+  if (until && until <= Date.now()) {
+    user.banned = false;
+    delete user.suspended;
+  }
+  return user;
+}
+
+// what someone reads who can't get in
+const outText = ({ suspended }) =>
+  suspended
+    ? "This account is suspended" +
+      (suspended.until
+        ? " until " +
+          new Date(suspended.until).toLocaleDateString("en-US", { dateStyle: "medium" }) +
+          "."
+        : ".")
+    : "This account is banned.";
+
 const loadUser = async (env, id) => {
   const found = /^[0-9a-f-]{36}$/.test(id || "") ? await readJson(env, userKey(id)) : null;
-  return found && found.data;
+  return found && current(found.data);
 };
 
 const changeUser = (env, user, fn) =>
@@ -373,7 +396,7 @@ const changeUser = (env, user, fn) =>
     user,
     (data) => {
       delete data.pass; // from when there were passwords
-      return fn(data);
+      return fn(current(data));
     },
     listing
   );
@@ -514,7 +537,10 @@ async function comeBack(request, env, url, p) {
 
   // an old session never carries over
   if (old) await env.ASSET_STORE.delete(old.key);
-  if (user && user.banned) return arrive(secret.back + "?account=banned", [done]);
+  if (user && user.banned) {
+    const why = user.suspended ? "suspended_" + user.suspended.until : "banned";
+    return arrive(secret.back + "?account=" + why, [done]);
+  }
   const cookie = user
     ? await startSession(request, env, { user: user.id, epoch: user.epoch }, SESSION)
     : await startSession(request, env, { signup: { p, id: who.id } }, SIGNUP);
@@ -965,6 +991,10 @@ export async function namesLike(env, start, limit) {
   return found.filter(Boolean).map((one) => one.data.id);
 }
 
+// from what the listing knows
+const isOut = ({ banned, until }) =>
+  banned === "1" && !(Number(until) && Number(until) <= Date.now());
+
 /* Every account that isn't banned, only with what the listing knows. For the search */
 export async function accountList(env) {
   const list = [];
@@ -973,7 +1003,7 @@ export async function accountList(env) {
     const page = await env.ASSET_STORE.list({ prefix: USERS, cursor, include: ["customMetadata"] });
     for (const obj of page.objects) {
       const info = obj.customMetadata || {};
-      if (!info.name || info.banned === "1") continue;
+      if (!info.name || isOut(info)) continue;
       list.push({
         id: obj.key.slice(USERS.length, -5),
         name: info.name,
@@ -1564,7 +1594,7 @@ async function recover(request, env, session, body, isAdmin) {
   const hash = await codeHash(user ? user.id : "", code);
   if (!user || !user.code || user.code !== hash)
     return json({ error: "Wrong username or code." }, 403);
-  if (user.banned) return json({ error: "This account is banned." }, 403);
+  if (user.banned) return json({ error: outText(user) }, 403);
   if (!user.invited && !(await allowed(env, isAdmin)))
     return json({ error: "Accounts are closed right now." }, 403);
   await clear(env, request, "recover");
@@ -1710,6 +1740,7 @@ async function publicProfile(request, env, url) {
     if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
   }
   const user = found && (await loadUser(env, found.data.id));
+  if (user && user.suspended) return json({ error: "This account is suspended." }, 403);
   if (!user || user.banned) return json({ error: "Not found" }, 404);
   const sides = await sidesOf(env, mine ? null : viewer);
   if (sides.blocked.has(user.id)) return json(closedProfile(user, sides.block.has(user.id)));
@@ -1782,6 +1813,7 @@ const listing = (user) => ({
     .concat(user.code ? "Recovery code" : [])
     .join(", "),
   banned: user.banned ? "1" : "",
+  ...(user.suspended ? { until: String(user.suspended.until) } : {}),
   invited: user.invited ? "1" : "",
   verified: user.verified ? "1" : "",
   pics: user.icon || user.banner ? "1" : "",
@@ -1859,7 +1891,8 @@ async function describe(env, url) {
         name: info.name || "?",
         created: Number(info.created) || 0,
         logins: (info.logins || "").replace(/(, )?Password$/, ""), // there were passwords once
-        banned: info.banned === "1",
+        banned: isOut(info),
+        suspended: isOut(info) && info.until !== undefined ? { until: Number(info.until) } : null,
         invited: info.invited === "1",
         verified: info.verified === "1",
         badges: badgesOf(badges, id),
@@ -1997,7 +2030,29 @@ export async function adminAccounts(route, request, env) {
     const banned = body.banned === true;
     await changeUser(env, user, (data) => {
       data.banned = banned;
+      delete data.suspended;
       data.epoch++; // ends every session they have
+    });
+  } else if (route === "accounts/suspend") {
+    // nothing of theirs is touched, so ending it brings all of it back
+    const on = body.on === true;
+    const days = body.days;
+    if (on && !(Number.isInteger(days) && days >= 0 && days <= 365))
+      return json({ error: "Use 1 to 365 days." }, 400);
+    if (user.banned && !user.suspended) return json({ error: "That account is banned." }, 400);
+    const at = Date.now();
+    const until = on && days ? at + days * 86400000 : 0;
+    await changeUser(env, user, (data) => {
+      data.banned = on;
+      if (on) data.suspended = { at, until };
+      else delete data.suspended;
+      data.epoch++;
+    });
+    await logChange(env, {
+      kind: "accounts",
+      summary: "@" + user.name + (on ? " suspended" : " no longer suspended"),
+      details: on ? [days ? "For " + days + (days === 1 ? " day" : " days") : "No end date"] : [],
+      from: whoFrom(request),
     });
   } else if (route === "accounts/kind") {
     if (!ALL_KINDS.includes(body.kind)) return json({ error: "Bad request." }, 400);

@@ -23,6 +23,21 @@
     closed: "Accounts are closed right now.",
     invite: "This link was already used or has expired.",
   };
+
+  // the reason in the address; a suspension comes with when it ends
+  function reason(key) {
+    var ends = /^suspended_(\d+)$/.exec(key);
+    if (!ends) return ERRORS[key];
+    var until = Number(ends[1]);
+    return (
+      "This account is suspended" +
+      (until
+        ? " until " + new Date(until).toLocaleDateString("en-US", { dateStyle: "medium" })
+        : "") +
+      "."
+    );
+  }
+
   var pop = null;
   var done = null;
 
@@ -2682,7 +2697,7 @@
 
   // someone who can't log in: at most the error they came back with
   if (!offered) {
-    if (state && ERRORS[state[1]]) message(card("Log in"), ERRORS[state[1]]);
+    if (state && reason(state[1])) message(card("Log in"), reason(state[1]));
     return;
   }
 
@@ -2796,7 +2811,7 @@
   pill.appendChild(drop);
   drawLabel();
 
-  if (state) show(ERRORS[state[1]]);
+  if (state) show(reason(state[1]));
   else if (onLogin()) show("", true);
 
   // Forward to the login window

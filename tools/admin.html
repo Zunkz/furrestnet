@@ -5241,7 +5241,7 @@ body:has(#vBar:not([hidden])) .vside {
 }
 .acc-line {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1.2fr) minmax(0, 1.1fr) 76px minmax(0, 1.5fr) 72px 84px 14px;
+  grid-template-columns: 44px minmax(0, 1.2fr) minmax(0, 1.1fr) 76px minmax(0, 1.5fr) 92px 84px 14px;
   grid-template-areas: "face name at kind arts ban date arrow";
   gap: 0 14px;
   align-items: center;
@@ -5488,7 +5488,19 @@ body:has(#vBar:not([hidden])) .vside {
 .accd-text + .accd-tools {
   margin-top: 10px;
 }
+.accd-end .field {
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 8px;
+}
+.accd-until {
+  margin-right: auto;
+  color: rgb(var(--tc-soft));
+  font-size: 14px;
+}
 .accd-end {
+  align-items: center;
   column-span: all;
   justify-content: flex-end;
   padding-top: 14px;
@@ -6107,6 +6119,7 @@ summary.acc-h:focus-visible,
     <button class="btn sm" type="button" role="tab" data-filter="listener" aria-controls="accList" aria-selected="false">Users <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="artist" aria-controls="accList" aria-selected="false">Musicians <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="staff" aria-controls="accList" aria-selected="false">Staff <span class="acc-n"></span></button>
+    <button class="btn sm" type="button" role="tab" data-filter="suspended" aria-controls="accList" aria-selected="false">Suspended <span class="acc-n"></span></button>
     <button class="btn sm" type="button" role="tab" data-filter="banned" aria-controls="accList" aria-selected="false">Banned <span class="acc-n"></span></button>
   </div>
   <input class="field" id="accSearch" type="search" placeholder="Search" aria-label="Search accounts" autocomplete="off" autocapitalize="none" spellcheck="false" />
@@ -19125,7 +19138,7 @@ summary.acc-h:focus-visible,
     line.appendChild(el("span", "chip acc-type", accKindName(user.kind)));
     if (more > 0) arts.title = user.artists.join(", ");
     line.appendChild(arts);
-    if (user.banned) line.appendChild(el("span", "chip acc-ban", "Banned"));
+    if (user.banned) line.appendChild(el("span", "chip acc-ban", user.suspended ? "Suspended" : "Banned"));
     line.appendChild(el("span", "acc-date", new Date(user.created).toLocaleDateString()));
     line.appendChild(el("span", "acc-arrow"));
     line.addEventListener("click", function () {
@@ -19156,7 +19169,8 @@ summary.acc-h:focus-visible,
 
   function accFits(user, filter) {
     if (filter === "all") return true;
-    return filter === "banned" ? !!user.banned : user.kind === filter;
+    if (filter === "suspended") return !!user.suspended;
+    return filter === "banned" ? user.banned && !user.suspended : user.kind === filter;
   }
 
   function accFound() {
@@ -19618,11 +19632,52 @@ summary.acc-h:focus-visible,
 
     /* ban and delete */
     var end = el("div", "accd-end");
+    var isBanned = user.banned && !user.suspended;
+    if (user.suspended) {
+      end.appendChild(
+        el(
+          "span",
+          "accd-until",
+          user.suspended.until
+            ? "Suspended until " +
+                new Date(user.suspended.until).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })
+            : "Suspended, no end date"
+        )
+      );
+      end.appendChild(
+        accKeep(
+          accButton("Unsuspend", "", function () {
+            accDo(user, "/suspend", { on: false }, "No longer suspended.");
+          }),
+          id + " suspend"
+        )
+      );
+    } else if (!isBanned) {
+      var howLong = el("select", "field");
+      howLong.setAttribute("aria-label", "How long");
+      [[1, "1 day"], [3, "3 days"], [7, "7 days"], [14, "14 days"], [30, "30 days"], [0, "No end date"]].forEach(
+        function (item) {
+          var option = el("option", "", item[1]);
+          option.value = item[0];
+          option.selected = item[0] === 7;
+          howLong.appendChild(option);
+        }
+      );
+      end.appendChild(accKeep(howLong, id + " long"));
+      end.appendChild(
+        accKeep(
+          accButton("Suspend", " danger", function () {
+            accDo(user, "/suspend", { on: true, days: Number(howLong.value) }, "Suspended.");
+          }),
+          id + " suspend"
+        )
+      );
+    }
     end.appendChild(
       accKeep(
-        accButton(user.banned ? "Unban" : "Ban", user.banned ? "" : " danger", function () {
-          if (!user.banned && !confirm("Ban @" + user.name + "?")) return;
-          accDo(user, "/ban", { banned: !user.banned }, user.banned ? "Unbanned." : "Banned.");
+        accButton(isBanned ? "Unban" : "Ban", isBanned ? "" : " danger", function () {
+          if (!isBanned && !confirm("Ban @" + user.name + "?")) return;
+          accDo(user, "/ban", { banned: !isBanned }, isBanned ? "Unbanned." : "Banned.");
         }),
         id + " ban"
       )
