@@ -161,6 +161,11 @@ body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
   --mark: url("../assets/icons/social-discord.svg");
 }
 
+/* on a profile only phones have it */
+.on-profile .fn {
+  display: none;
+}
+
 /* only the icons when there is no room for the words */
 @media (max-width: 1119px) {
   .fn .soc {
@@ -242,6 +247,16 @@ body:has(#feed.on) .soc a:is(:hover, :focus-visible) img {
     border-top: 2px solid rgba(var(--tc-edge), 0.6);
     background: rgb(var(--tc-night));
     transition: transform 0.2s;
+  }
+  .on-profile .fn {
+    display: grid;
+  }
+  .on-profile .mx-top {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+  /* the end of a profile stays clear of it */
+  .on-profile #music {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
   /* while scrolling down it is out of the way, only New post stays (page-core.js) */
   html.bar-down .fn:not(:has(:focus-visible)) {

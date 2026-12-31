@@ -68,9 +68,14 @@
     return link;
   }
 
-  // "page": home, search, notes, or "" for a post
+  var html = document.documentElement;
+
+  // "page": home, search, notes, profile for your own, or "" for a post or someone's profile
   function draw(page) {
     var member = A.hinted() && A.offered;
+    var there = html.classList.contains("on-profile");
+    // the Feed is out of sight there
+    (there ? document.body : root).appendChild(bar);
     bar.innerHTML = "";
     entry("home", "Home", "/", page === "home", function () {
       if (page === "home") window.__feed.refresh();
@@ -90,8 +95,9 @@
     notes.querySelector(".fn-i").appendChild(el("b", "fn-count"));
     badge();
 
-    var profile = entry("profile", "Profile", "/login", false, function () {
-      A.show("", true);
+    var profile = entry("profile", "Profile", "/login", page === "profile", function () {
+      if (page === "profile") window.scrollTo({ top: 0, behavior: "smooth" });
+      else A.show("", true);
     });
     // the way there, and on phones the picture, once it is known who it is
     if (A.mine)
@@ -105,6 +111,7 @@
         function () {}
       );
 
+    if (there) return;
     write = A.button("New post", true, function () {
       window.__feed.compose();
     });
@@ -124,6 +131,16 @@
         badge();
       });
   });
+
+  // on a profile, for phones
+  function onProfile() {
+    if (html.classList.contains("on-profile"))
+      draw(html.classList.contains("on-own") ? "profile" : "");
+    else root.appendChild(bar);
+  }
+  window.addEventListener("furrest-profile", onProfile);
+  window.addEventListener("furrest-account", onProfile);
+  onProfile();
 
   window.__feedNav = { draw: draw };
 })();

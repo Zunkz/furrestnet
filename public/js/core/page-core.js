@@ -65,7 +65,16 @@ window.FURREST_MOBILE_MQ =
     return !!(window.matchMedia && matchMedia(window.FURREST_MOBILE_MQ).matches);
   }
 
-  // On the Feed on phones the top goes away with the page. Scrolling up brings it back over the
+  // the Feed and the profiles, on phones
+  function goesAway() {
+    return (
+      mobileLogo() &&
+      (document.getElementById("feed").classList.contains("on") ||
+        document.documentElement.classList.contains("on-profile"))
+    );
+  }
+
+  // There on phones the top goes away with the page. Scrolling up brings it back over the
   // posts, until the next scroll down (mobile-menu.css).
   var lastY = 0;
   function barState(still) {
@@ -101,7 +110,7 @@ window.FURREST_MOBILE_MQ =
   function placeLogo(instant) {
     if (phys) return;
     if (window.__lowfx()) instant = true;
-    var still = mobileLogo() && document.getElementById("feed").classList.contains("on");
+    var still = goesAway();
     barState(still);
 
     var nav = document.getElementById("navLogo").getBoundingClientRect();
@@ -402,6 +411,11 @@ window.FURREST_MOBILE_MQ =
   );
 
   var snapRaf = 0;
+
+  // a profile opened or closed (account.js)
+  window.addEventListener("furrest-profile", function () {
+    placeLogo(true);
+  });
 
   window.addEventListener("resize", function () {
     if (snapRaf) return;

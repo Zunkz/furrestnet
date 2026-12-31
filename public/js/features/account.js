@@ -1370,12 +1370,18 @@
       line.scrollIntoView({ block: "center" });
   }
 
+  // for what else is on the page: the logo and the menu at the bottom on phones
+  function turned() {
+    window.dispatchEvent(new Event("furrest-profile"));
+  }
+
   // on your own profile, Account is the lit button in the menu
   function markMine(on) {
     var root = document.documentElement;
     if (root.classList.contains("on-own") === !!on) return;
     root.classList.toggle("on-own", !!on);
     window.dispatchEvent(new Event("resize"));
+    turned();
   }
 
   /* what isn't saved yet: in the editor, or in Settings */
@@ -2657,6 +2663,7 @@
     music.classList.add("usr-on");
     document.documentElement.classList.add("on-profile");
     window.scrollTo(0, 0);
+    turned();
 
     load(name).then(
       function (user) {
@@ -2694,6 +2701,7 @@
       window.__mxHome = "";
       editing = setting = null;
       markMine(false);
+      turned();
     } else if (!page && name) showUser(name);
   }
   window.addEventListener("hashchange", follow);

@@ -180,16 +180,16 @@
     z-index: 60;
   }
 
-  /* on the Feed the logo and the button stay at the top of the page */
-  body:has(#feed.on) .top,
-  body:has(#feed.on) .menubtn,
+  /* on the Feed and on profiles the logo and the button stay at the top of the page */
+  body:is(:has(#feed.on), .on-profile *) .top,
+  body:is(:has(#feed.on), .on-profile *) .menubtn,
   #logo.logo-still {
     position: absolute;
   }
-  body:has(#feed.on) .menubtn {
+  body:is(:has(#feed.on), .on-profile *) .menubtn {
     top: 34px;
   }
-  html body:has(#feed.on) #pill#pill {
+  html body:is(:has(#feed.on), .on-profile *) #pill#pill {
     position: absolute !important;
     top: 84px !important;
   }
@@ -214,12 +214,13 @@
   }
   /* on the Feed it goes away with them. Only its end stays, so what scrolls by isn't under the
      clock of an iPhone */
-  body:has(#feed.on)::after {
+  body:is(:has(#feed.on), .on-profile *)::after {
     border-color: transparent;
     transform: translateY(-106px);
   }
   /* the same at the top of the page */
-  #feed.on::before {
+  #feed.on::before,
+  .on-profile #music::before {
     content: "";
     position: absolute;
     z-index: 0;
@@ -231,26 +232,26 @@
     border-bottom: 2px solid rgba(var(--tc-edge), 0.6);
     background: rgb(var(--tc-night));
   }
-  html.top-pin body:has(#feed.on) .top,
+  html.top-pin body:is(:has(#feed.on), .on-profile *) .top,
   html.top-pin #logo.logo-still {
     position: fixed;
   }
-  html.top-far body:has(#feed.on) .top,
+  html.top-far body:is(:has(#feed.on), .on-profile *) .top,
   html.top-far #logo.logo-still {
     position: fixed;
     transform: translateY(-140px);
   }
-  html.top-back body:has(#feed.on) .top,
+  html.top-back body:is(:has(#feed.on), .on-profile *) .top,
   html.top-back #logo.logo-still,
-  html:is(.top-back, .top-pin) body:has(#feed.on)::after {
+  html:is(.top-back, .top-pin) body:is(:has(#feed.on), .on-profile *)::after {
     transform: none;
   }
-  html:is(.top-back, .top-pin) body:has(#feed.on)::after {
+  html:is(.top-back, .top-pin) body:is(:has(#feed.on), .on-profile *)::after {
     border-color: rgba(var(--tc-edge), 0.6);
   }
-  html:is(.top-back, .top-out) body:has(#feed.on) .top,
+  html:is(.top-back, .top-out) body:is(:has(#feed.on), .on-profile *) .top,
   html:is(.top-back, .top-out) #logo.logo-still,
-  html:is(.top-back, .top-out) body:has(#feed.on)::after {
+  html:is(.top-back, .top-out) body:is(:has(#feed.on), .on-profile *)::after {
     transition: transform 0.2s;
   }
 }
