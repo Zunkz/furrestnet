@@ -1675,7 +1675,9 @@
         if (self.artists.length) buttons.push(button("Edit", false, editArtists));
         buttons.push(requestButton("/music/index/request/", "artist"));
       }
-      box.appendChild(heading("Artist profiles", user.artists.length, buttons, secret));
+      var count = user.artists.length;
+      var text = count > 1 ? "Artist profiles" : "Artist profile";
+      box.appendChild(heading(text, count > 1 && count, buttons, secret));
       var grid = el("div", "usr-grid");
       user.artists.forEach(function (artist) {
         grid.appendChild(artistCard(artist));
@@ -2268,7 +2270,10 @@
     if (alone) theirs.classList.add("usr-hidden");
     theirs.inert = !!draft;
     if (!user.blocked) PARTS.artists(user, theirs, alone);
-    if (theirs.firstChild) side.appendChild(theirs);
+    // up to two artists have the pinned song beside them
+    var duo = el("div", "usr-duo");
+    if (theirs.firstChild) duo.appendChild(theirs);
+    side.appendChild(duo);
     body.appendChild(side);
     head.appendChild(title);
     if (tools.firstChild) head.appendChild(tools);
@@ -2293,8 +2298,9 @@
       var song = el("section", "usr-part usr-part-song");
       var secret = user.mine && user.hidden.indexOf("song") > -1;
       if (secret) song.classList.add("usr-hidden");
-      rest.appendChild(song);
       PARTS.song(user, song, secret);
+      if (song.firstChild) duo.appendChild(song);
+      duo.classList.toggle("usr-both", duo.children.length > 1 && user.artists.length < 3);
     }
     page.fill = tabsOf(user, rest, shows, draft);
     // phones: the page is long, so once more at the end

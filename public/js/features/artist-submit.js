@@ -1152,8 +1152,10 @@
   btn.addEventListener("click", function () {
     open(false);
   });
-  window.addEventListener("popstate", function () {
-    if (REQ_RE.test(location.pathname) && !popup) open(true);
+  ["popstate", "hashchange"].forEach(function (type) {
+    window.addEventListener(type, function () {
+      if (REQ_RE.test(location.pathname) && !popup) open(true);
+    });
   });
   window.__changeArtist = function (name) {
     open(false, name);

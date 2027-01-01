@@ -155,6 +155,60 @@ window.TA = function (key, fallback, values) {
     countView(view);
   }
 
+  /* ---- Links to this site in a post ---- */
+
+  var OURS = /^(www\.)?furr(est\.net|yradio\.com)$/i;
+
+  // the address a link has on the site that is open, "" when it leads to another one
+  window.__ownPath = function (link) {
+    if (link.host !== location.host && !OURS.test(link.hostname)) return "";
+    var path = link.pathname.replace(/^\/radio(?=\/|$)/i, "/music");
+    // the first page of furryradio.com is Music
+    if (path === "/" && /^(www\.)?furryradio\.com$/i.test(link.hostname)) path = "/music";
+    return path + link.search + link.hash;
+  };
+
+  // opens such an address like the site's own buttons do, false when it has to be loaded
+  window.__inPlace = function (address) {
+    if (fileMode || base !== "/" || /#|\?(?!q=)/.test(address)) return false;
+    var path = address.split("?")[0].replace(/(.)\/+$/, "$1");
+    var artist = /^\/artist\/([^\/]+)$/i.exec(path);
+    if (artist) {
+      try {
+        return !!window.__openArtist && window.__openArtist(decodeURIComponent(artist[1]));
+      } catch (_) {
+        return false;
+      }
+    }
+    if (/^\/search$/i.test(path)) path = address;
+    else if (address !== address.split("?")[0]) return false;
+    else if (/^\/(home|feed)?$/i.test(path)) {
+      go("feed");
+      return true;
+    } else if (/^\/music\/index$/i.test(path)) path += "/";
+    else if (
+      !/^\/(music(\/request|\/index\/request|\/events(\/\d+)?)?|rules|notifications|reports|profile\/[\w-]+(\/status\/\d+(\/(quotes|reposts))?)?)$/i.test(
+        path
+      )
+    )
+      return false;
+
+    var had = window.__leaveLayers();
+    if (!had) history.replaceState(Object.assign({}, history.state, { y: window.pageYOffset }), "");
+    // closing a request form leaves the page it belongs to
+    var under = /^(\/music(\/index)?)\/request$/i.exec(path);
+    if (under) {
+      history[had ? "replaceState" : "pushState"](null, "", under[1] + (under[2] ? "/" : ""));
+      had = false;
+      restoreScroll("manual");
+    }
+    history[had ? "replaceState" : "pushState"]({ fromHere: 1 }, "", path);
+    restoreScroll("auto");
+    window.dispatchEvent(new Event("hashchange"));
+    countView(route());
+    return true;
+  };
+
   /* ---- Page title ---- */
 
   // The server sends the first page's title and address (src/sitemap.js), this follows from there.

@@ -479,17 +479,30 @@ window.FURREST_MOBILE_MQ =
 
   var barEase = bezier(0.65, 0, 0.2, 1);
 
+  // at the top of the page that just came in; the Index is further down on the Music page
+  function land() {
+    show();
+    var index = __route() === "music" && !/^\/profile\//.test(location.pathname);
+    if (
+      index &&
+      window.__gateTo &&
+      matchMedia(window.FURREST_MOBILE_MQ || "(max-width:640px)").matches
+    )
+      return window.__gateTo("index");
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (index)
+      window.scrollTo({
+        top: document.getElementById("music").getBoundingClientRect().top + window.pageYOffset,
+        behavior: "instant",
+      });
+  }
+
   function pageTransition(id, page, dir, getProgress) {
     var oldView = document.querySelector(".view.on");
     var reducedMotion = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
 
-    function swapNow() {
-      window.scrollTo({ top: 0, behavior: "instant" });
-      show();
-    }
-
     if (reducedMotion || window.__lowfx() || !oldView || oldView.id === page) {
-      swapNow();
+      land();
       return;
     }
 
@@ -514,8 +527,8 @@ window.FURREST_MOBILE_MQ =
           swapped = true;
           oldView.style.opacity = "";
           oldView.style.transform = "";
-          swapNow();
-          newView = document.querySelector(".view.on");
+          land();
+          newView = document.getElementById(page);
           if (newView) {
             newView.style.animation = "none";
             scrubbed.push(newView);
@@ -603,8 +616,7 @@ window.FURREST_MOBILE_MQ =
     var one = page === "feed" && document.documentElement.classList.contains("on-profile");
     if (one || Math.abs(dist) < 2) {
       if (one) document.getElementById("feed").style.animation = "none";
-      window.scrollTo({ top: 0, behavior: "instant" });
-      show();
+      land();
       return;
     }
 

@@ -104,20 +104,23 @@
     return match ? trimmed(match[0]) : "";
   }
 
-  // to another site in a new tab, to this one in the same
+  // to another site in a new tab, to this one without loading the page again
   function leads(link, address) {
     link.href = address;
-    if (
-      !/^((www\.)?furr(est\.net|yradio\.com))$/i.test(link.hostname) &&
-      link.host !== location.host
-    ) {
+    var path = window.__ownPath(link);
+    if (!path) {
       link.target = "_blank";
       link.rel = "noopener noreferrer nofollow ugc";
       return;
     }
-    // a post opens without loading the page again
-    if (link.host === location.host && /^\/profile\/[\w-]+\/status\/\d+\/?$/.test(link.pathname))
-      link.addEventListener("click", open(link.pathname));
+    link.href = path;
+    if (/^\/profile\/[\w-]+\/status\/\d+\/?$/.test(path))
+      link.addEventListener("click", open(path));
+    else if (!/^\/profile\/[\w-]+\/?$/.test(path))
+      // account.js opens profiles
+      link.addEventListener("click", function (e) {
+        if (plain(e) && window.__inPlace(path)) e.preventDefault();
+      });
   }
 
   // the text with its addresses, #words and @names as links; "tags" and "artists" say which there are
