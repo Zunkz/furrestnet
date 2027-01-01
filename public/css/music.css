@@ -4847,43 +4847,31 @@ button.mx-takedown {
 .acct-menu a {
   color: #fff;
 }
-/* inside the menu on phones */
+/* on phones Settings and Log out are right in the menu, without the picture */
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
-  #pill .navlink.nav-me {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    align-self: stretch;
-    width: auto;
-    margin: 0;
-    padding: 8px 18px;
-  }
-  .nav-face {
-    position: static;
-    flex: none;
-    width: 34px;
-    height: 34px;
-  }
-  .nav-word {
-    position: static;
-    width: auto;
-    height: auto;
-    clip-path: none;
+  #pill .navlink.nav-me,
+  .acct-menu .acct-own {
+    display: none;
   }
   .acct-menu {
     position: static;
+    gap: 10px;
     min-width: 0;
-    padding: 0 0 0 18px;
+    padding: 0;
     clip-path: none;
     background: none;
+  }
+  .nav-me + .acct-menu[hidden] {
+    display: grid;
   }
   .acct-menu::after {
     display: none;
   }
   .acct-menu a {
-    padding: 13px 14px 10px;
+    padding: 15px 18px 13px;
+    font-size: 1.05rem;
+    text-align: center;
   }
 }
 .acct {

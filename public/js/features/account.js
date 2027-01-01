@@ -2893,6 +2893,7 @@
     var link = el("a", "", item[0]);
     link.href = "#";
     link.setAttribute("role", "button");
+    if (item[0] === "Profile") link.className = "acct-own"; // phones have it at the bottom
     link.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
