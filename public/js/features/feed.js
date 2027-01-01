@@ -1123,6 +1123,8 @@
       input.addEventListener("change", function () {
         kind = name;
         say(box, "");
+        text.hidden = name !== "Other";
+        if (!text.hidden) text.focus();
       });
       label.appendChild(input);
       label.appendChild(el("span", "", name));
@@ -1131,8 +1133,9 @@
     text.type = "text";
     text.maxLength = 200;
     text.autocomplete = "off";
-    text.placeholder = "Details (optional)";
-    text.setAttribute("aria-label", "Details");
+    text.placeholder = "Reason";
+    text.setAttribute("aria-label", "Reason");
+    text.hidden = true;
     send.type = "submit";
     [row, text, send].forEach(function (node) {
       form.appendChild(node);
@@ -1140,9 +1143,9 @@
     box.appendChild(form);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (!kind && !text.value.trim()) return say(box, "Pick a reason.");
+      if (!kind) return say(box, "Pick a reason.");
       send.disabled = true;
-      api("feed/report", { id: post.id, kind: kind, text: text.value }).then(
+      api("feed/report", { id: post.id, kind: kind, text: text.hidden ? "" : text.value }).then(
         function () {
           post.flagged = true;
           if (box.isConnected) A.close();

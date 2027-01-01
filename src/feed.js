@@ -23,7 +23,7 @@
 //   POST /api/feed/pin      { id, on }      POST /api/feed/warn   { id, on, text? }
 //   POST /api/feed/top      { id, on }  on top of everyone's Feed until they saw it (admin only)
 //   POST /api/feed/keep     { id }   the reports are dealt with, it is shown again (admin only)
-//   POST /api/feed/report   { id, kind?, text? }  kind: one of REASONS
+//   POST /api/feed/report   { id, kind?, text? }  kind: one of REASONS, text: for "Other"
 //                                            POST /api/feed/preview { url }   a page, or a post here
 //   POST /api/feed/people   { name }        who a name that is being typed after @ could be
 //
@@ -1463,12 +1463,13 @@ async function hold(env, id) {
 async function report(env, me, one, body) {
   let count = 0;
   const k = REASONS.includes(body.kind) ? body.kind : "";
-  const t = [...cleanText(body.text).replace(/\s+/g, " ")].slice(0, REASON_MAX).join("");
+  const said = k === "Other" ? cleanText(body.text) : "";
+  const t = [...said.replace(/\s+/g, " ")].slice(0, REASON_MAX).join("");
   await change(env, REPORTS, {}, (reports) => {
     const had = reports[one.id] || (reports[one.id] = { at: Date.now(), by: [] });
     if (had.by.includes(me.id)) return false;
     had.by.push(me.id);
-    if (k || t) (had.why = had.why || {})[me.id] = { k, t };
+    if (k) (had.why = had.why || {})[me.id] = { k, t };
     count = had.kept ? 0 : had.by.length;
   });
   const { hide } = await feedSettings(env, true);
