@@ -17,6 +17,7 @@
   var HINT = "furrest-account"; // "1" while signed in. Never the name: others may use this browser
   var ERRORS = {
     error: "That didn't work. Try again.",
+    lost: "Your browser lost the login. Open furrest.net in Chrome or Safari and try again.",
     banned: "This account is banned.",
     wait: "Too many tries. Wait a few minutes.",
     used: "That login already has an account.",
@@ -26,6 +27,8 @@
 
   // the reason in the address; a suspension comes with when it ends
   function reason(key) {
+    var from = /^failed_(\w+)$/.exec(key);
+    if (from) return (NAMES[from[1]] || "The login") + " didn't finish the login. Try again.";
     var ends = /^suspended_(\d+)$/.exec(key);
     if (!ends) return ERRORS[key];
     var until = Number(ends[1]);

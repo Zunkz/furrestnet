@@ -2540,9 +2540,10 @@ html.mlock-index #radio.on:has(~ #music.on) {
   display: none !important;
 }
 
-/* swiping down on Radio opens Events, so don't let it reload the page too */
-html:has(#radio.on) {
-  overscroll-behavior-y: contain;
+/* pulled down further than the top, the logo would leave its bar */
+html:has(#radio.on),
+html:has(#radio.on) body {
+  overscroll-behavior-y: none;
 }
 
 .pill:not(:has(.navlink.act)) .bubble {

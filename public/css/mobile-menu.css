@@ -244,6 +244,11 @@
   html.top-pin #logo.logo-still {
     position: fixed;
   }
+  /* the bar that stays covers it, so this one never shows next to it */
+  html.top-pin .view.on::before,
+  html.top-pin body:not(:has(.view)) .top::before {
+    visibility: hidden;
+  }
   html.top-far body .top,
   html.top-far body #sfxBtn,
   html.top-far #logo.logo-still {

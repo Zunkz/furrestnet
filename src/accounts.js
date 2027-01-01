@@ -131,6 +131,7 @@ const enc = new TextEncoder();
 
 /* ---- Small tools ---- */
 
+const AGAIN = ".2"; // ends the "state" of a second try
 const base64url = (bytes) =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))
     .replace(/\+/g, "-")
@@ -460,6 +461,24 @@ export async function onLogin(request, env, isAdmin) {
   return match[2] ? comeBack(request, env, url, p) : leave(request, env, url, p, isAdmin);
 }
 
+// each try has its own, so that a second tap or tab doesn't spoil the first one
+const tryOf = (state) =>
+  "login_" +
+  String(state || "")
+    .replace(/\W/g, "")
+    .slice(0, 10);
+
+// the ones still there from before, when they get too many for a request
+function oldTries(request) {
+  const start = cookieName(request, "login_");
+  const all = (request.headers.get("cookie") || "")
+    .split(";")
+    .map((part) => part.trim().split("=")[0])
+    .filter((name) => name.startsWith(start) && /^\w+$/.test(name.slice(start.length)));
+  if (all.length < 5) return [];
+  return all.map((name) => setCookie(request, "login_" + name.slice(start.length), "", 0));
+}
+
 async function leave(request, env, url, p, isAdmin) {
   const admin = await isAdmin();
   if (!admin && !(await loginsFor(request, env, isAdmin))) return null;
@@ -477,7 +496,7 @@ async function leave(request, env, url, p, isAdmin) {
     back,
     admin,
     add: asking ? asking.id : "",
-    state: random(),
+    state: random() + (url.searchParams.has("again") ? AGAIN : ""),
     verifier: random(),
     nonce: random(),
   };
@@ -495,16 +514,24 @@ async function leave(request, env, url, p, isAdmin) {
     query.set("prompt", "select_account");
   }
   const sealed = await seal(env, { ...secret, until: Date.now() + STATE });
-  return go(provider.auth + "?" + query, [setCookie(request, "login", sealed, STATE)]);
+  return go(provider.auth + "?" + query, [
+    ...oldTries(request),
+    setCookie(request, tryOf(secret.state), sealed, STATE),
+  ]);
 }
 
 async function comeBack(request, env, url, p) {
-  const done = setCookie(request, "login", "", 0);
-  const secret = await unseal(env, readCookie(request, "login"));
   const query = url.searchParams;
+  const mark = tryOf(query.get("state"));
+  const done = setCookie(request, mark, "", 0);
+  const secret = await unseal(env, readCookie(request, mark));
   // "state" ties the answer to this browser, so nobody can be signed in to someone else's account
-  if (!secret || secret.p !== p || !query.get("state") || query.get("state") !== secret.state)
-    return arrive("/?account=error", [done]);
+  if (!secret || secret.p !== p || !query.get("state") || query.get("state") !== secret.state) {
+    if (query.get("error")) return arrive("/", [done]);
+    // too late, or the browser lost the cookie: once more from the start, where one tap is enough
+    const again = !String(query.get("state")).endsWith(AGAIN) && !(await readSession(request, env));
+    return arrive(again ? "/login/" + p + "?again=1" : "/?account=lost", [done]);
+  }
   // the admin cookie isn't sent along from another site, so this was checked before leaving
   const free = secret.admin || (await isOpen(env, true));
   if (query.get("error") || !query.get("code")) return arrive(secret.back, [done]);
@@ -514,7 +541,7 @@ async function comeBack(request, env, url, p) {
     who = await identity(env, url, p, query.get("code"), secret);
   } catch (err) {
     console.error("sign-in: " + (err && err.message));
-    return arrive(secret.back + "?account=error", [done]);
+    return arrive(secret.back + "?account=failed_" + p, [done]);
   }
 
   const login = await readJson(env, LOGINS + p + "-" + who.id);
@@ -557,7 +584,10 @@ async function identity(env, url, p, code, secret) {
   const [client, password] = provider.keys.map((key) => env[key]);
   const ask = async (address, options) => {
     const res = await fetch(address, { ...options, signal: AbortSignal.timeout(8000) });
-    if (!res.ok) throw new Error(p + " answered " + res.status);
+    if (!res.ok) {
+      const { error } = await res.json().catch(() => ({}));
+      throw new Error(p + " answered " + res.status + " " + String(error).slice(0, 60));
+    }
     return res.json();
   };
   const tokens = await ask(provider.token, {
