@@ -244,6 +244,7 @@
         row.appendChild(
           button("Edit", false, function () {
             close();
+            if (!closeSettings()) return;
             // after the closed card has left the history
             setTimeout(function () {
               window.__changeArtist(name);
@@ -360,7 +361,7 @@
         function () {
           close();
           asked = null;
-          if (page && /usr-setting/.test(page.className)) drawSettings("Request sent.");
+          if (sets) drawSettings("Request sent.");
           else say("Request sent.");
         },
         function (err) {
@@ -696,6 +697,8 @@
     api(path, body).then(function () {
       hint(false);
       close();
+      setting = null;
+      closeSettings();
       window.dispatchEvent(new Event("furrest-account"));
       if (page) reload();
     }, failed);
@@ -730,7 +733,7 @@
     });
   }
 
-  // the way in: the login card, or on to the profile ("open" can be "settings") when that isn't needed
+  // the way in: the login card, or when that isn't needed on to the profile, or to "settings"
   function show(problem, open) {
     // no need to ask first who it is; showUser notices when the session has run out
     if (open && !problem && !pop && who && hinted() && !onLogin()) return enter(who, open);
@@ -754,12 +757,16 @@
   }
 
   function enter(name, open) {
+    if (open === "settings" && !onLogin()) {
+      hint(true);
+      close();
+      return openSettings();
+    }
     if (!mayLeave()) return;
     hint(true);
     var home = "/profile/" + name;
     // or Back would lead here again and again
     if (onLogin()) location.replace(home);
-    else if (open === "settings") visit(home + "?settings");
     else if (page && page.dataset.name === name) {
       close();
       reload();
@@ -1403,8 +1410,9 @@
   var setting = null; // { order, hidden, color }
 
   function unsaved() {
+    if (setting) return true;
     if (!page) return false;
-    if (setting || (editing && cropping)) return true;
+    if (editing && cropping) return true;
     return !!editing && JSON.stringify(editing.draft) !== editing.start;
   }
 
@@ -2213,7 +2221,6 @@
 
   function drawUser(user, draft) {
     if (cropping) cropping.stop();
-    setting = null;
     editing = draft ? { draft: draft, start: JSON.stringify(draft) } : null;
     page.user = user;
     markMine(user.mine);
@@ -2261,9 +2268,7 @@
             page.querySelector(".usr-name").focus({ preventScroll: true });
         })
       );
-      var gear = button("", false, function () {
-        drawSettings();
-      });
+      var gear = button("", false, openSettings);
       gear.className += " usr-gear";
       gear.setAttribute("aria-label", "Settings");
       gear.title = "Settings";
@@ -2353,23 +2358,102 @@
     return row;
   }
 
-  function drawSettings(note) {
-    var shown = page;
-    var kept = setting;
-    busy(true);
-    load(page.dataset.name).then(
-      function (user) {
-        if (page !== shown) return;
-        if (!user.mine) return drawUser(user);
-        settings(user, kept);
-        if (note) say(note);
-        else window.scrollTo(0, 0);
-      },
-      function (err) {
-        busy(false);
-        say(err.message);
+  /* ---- Settings, a popup over any page ---- */
+
+  var sets = null; // { box, done, name, saved } while it is open
+
+  function openSettings() {
+    if (sets) return;
+    var box = el("dialog", "mx-prof acct set-pop");
+    sets = { box: box, name: who || (page && page.dataset.name) };
+    box.setAttribute("aria-labelledby", "setTitle");
+    box.addEventListener("click", function (e) {
+      if (e.target === box) closeSettings();
+    });
+    box.addEventListener("cancel", function (e) {
+      e.preventDefault();
+      closeSettings();
+    });
+    // however the browser closed it
+    box.addEventListener("close", function () {
+      if (!sets || sets.box !== box) return;
+      setting = null;
+      closeSettings();
+    });
+    var x = el("button", "mx-prof-x", "\u00d7");
+    x.type = "button";
+    x.setAttribute("aria-label", "Close");
+    x.addEventListener("click", closeSettings);
+    var title = el("h2", "acct-title", "Settings");
+    title.id = "setTitle";
+    [el("div", "mx-prof-bg"), x, title, el("div", "set-body"), el("div", "set-foot")].forEach(
+      function (node) {
+        box.appendChild(node);
       }
     );
+    document.body.appendChild(box);
+    box.showModal();
+    if (window.__layer) sets.done = window.__layer(hideSettings);
+    drawSettings();
+  }
+
+  function hideSettings() {
+    var was = sets;
+    if (!was) return;
+    sets = setting = null;
+    window.__look(); // what was only tried out
+    was.box.close();
+    was.box.remove();
+    if (!page || !page.user || !isMe(page.user.name) || editing) return;
+    if (was.saved) reload();
+    else setColor(page.user.color);
+  }
+
+  // false when there is something to save first
+  function closeSettings() {
+    if (!sets) return true;
+    if (setting && !confirm("Close without saving?")) return false;
+    var done = sets.done;
+    hideSettings();
+    if (done) done();
+    return true;
+  }
+
+  function drawSettings(note) {
+    var now = sets;
+    var kept = setting;
+    now.box.classList.add("set-wait");
+    load(now.name).then(
+      function (user) {
+        if (sets !== now) return;
+        // logged out by now
+        if (!user.mine) {
+          setting = null;
+          closeSettings();
+          return show("");
+        }
+        now.box.classList.remove("set-wait");
+        settings(user, kept);
+        sayThere(note);
+      },
+      function (err) {
+        if (sets !== now) return;
+        now.box.classList.remove("set-wait");
+        sayThere(err.message);
+      }
+    );
+  }
+
+  function sayThere(text) {
+    if (!sets) return;
+    var old = sets.box.querySelector(".usr-say");
+    if (old) old.remove();
+    if (!text) return;
+    var line = el("p", "usr-say", text);
+    line.setAttribute("role", "alert");
+    var body = sets.box.querySelector(".set-body");
+    body.prepend(line);
+    body.scrollTop = 0;
   }
 
   var LOOKS = [
@@ -2406,23 +2490,28 @@
     );
 
     function changed() {
-      save.disabled = again.disabled = false;
+      save.disabled = false;
       setting = { order: order, hidden: hidden, color: color, look: look };
     }
 
-    editing = setting = null;
-    markMine(true);
-    page.inert = false;
-    page.innerHTML = "";
-    page.className = "wrap usr-page usr-setting";
-    page.dataset.name = user.name;
-    setColor(color);
-    var body = el("div", "usr-body");
-    var head = el("div", "usr-head");
-    var face = el("div", "usr-icon");
-    var title = el("div", "usr-title");
-    var tools = el("div", "usr-tools");
-    function send() {
+    setting = null;
+    var box = sets.box;
+    var body = box.querySelector(".set-body");
+    function busy(on) {
+      box.classList.toggle("usr-saving", on);
+    }
+    function failed(err) {
+      busy(false);
+      sayThere(err.message);
+    }
+    function tint(name) {
+      box.style.setProperty("--usr", "var(--tc-" + name + ")");
+      if (page && page.user && isMe(page.user.name)) setColor(name);
+    }
+    busy(false);
+    tint(color);
+    body.innerHTML = "";
+    var save = button("Save", true, function () {
       busy(true);
       api("account/profile", {
         sections: { order: order, hidden: hidden },
@@ -2430,36 +2519,19 @@
         look: look,
       }).then(function () {
         window.__look(look, true);
-        reload();
+        setting = null;
+        if (!sets) return;
+        sets.saved = true;
+        closeSettings();
       }, failed);
-    }
-    var save = button("Save", true, send);
-    // phones: once more below what it saves
-    var last = el("div", "usr-last");
-    var again = button("Save", true, send);
-    again.disabled = true;
-    last.appendChild(again);
+    });
     if (kept) changed();
     else save.disabled = true;
-    face.appendChild(picture("usr-own", user.waiting.icon || user.icon, cover(user.name)));
-    title.appendChild(el("h1", "", "Settings"));
-    title.appendChild(el("span", "usr-at", "@" + user.name));
-    tools.appendChild(save);
-    tools.appendChild(
-      button("Back", false, function () {
-        window.__look();
-        drawUser(user);
-      })
-    );
-    [face, title, tools].forEach(function (node) {
-      head.appendChild(node);
-    });
-    body.appendChild(head);
+    var foot = box.querySelector(".set-foot");
+    foot.innerHTML = "";
+    foot.appendChild(button("Close", false, closeSettings));
+    foot.appendChild(save);
 
-    function failed(err) {
-      busy(false);
-      say(err.message);
-    }
     function group(name, nodes) {
       var box = el("section");
       box.appendChild(heading(name));
@@ -2532,7 +2604,7 @@
       btn.setAttribute("aria-label", "Color " + (at + 1));
       btn.addEventListener("click", function () {
         color = name;
-        setColor(name);
+        tint(name);
         changed();
         [].forEach.call(colors.children, function (other) {
           other.setAttribute("aria-pressed", String(other === btn));
@@ -2586,9 +2658,12 @@
       busy(true);
       api("account/rename", { name: name }).then(function (now) {
         asked = null;
-        page.dataset.name = now.name;
+        // an own profile behind it opens again under the new name once this is closed
+        if (page && isMe(page.dataset.name)) page.dataset.name = now.name;
+        who = now.name;
         drawFace();
-        history.replaceState(history.state, "", "/profile/" + now.name);
+        if (!sets) return;
+        sets.name = now.name;
         drawSettings("Saved.");
       }, failed);
     });
@@ -2655,7 +2730,7 @@
     var right = el("div");
     left.appendChild(group("Sections", [list]));
     left.appendChild(group("Site theme", [looks]));
-    left.appendChild(group("Color", [colors, last]));
+    left.appendChild(group("Color", [colors]));
     var lists = el("div", "usr-lists");
     accountLists(
       lists,
@@ -2686,7 +2761,6 @@
     both.appendChild(left);
     both.appendChild(right);
     body.appendChild(both);
-    page.appendChild(body);
   }
 
   var watch = null;
@@ -2739,8 +2813,8 @@
         // an address from before they changed their username, or from the Settings button
         if (userName() && (userName() !== user.name || straight))
           history.replaceState(history.state, "", "/profile/" + user.name);
-        if (straight && user.mine) settings(user);
-        else drawUser(user);
+        drawUser(user);
+        if (straight && user.mine) openSettings();
         window.__profileName = user.display;
         if (window.__pageTitle && userName()) window.__pageTitle(user.display);
       },
@@ -2763,8 +2837,7 @@
     document.documentElement.classList.remove("on-profile");
     window.__profileName = "";
     window.__mxHome = "";
-    window.__look(); // what was only tried out in the settings
-    editing = setting = null;
+    editing = null;
     markMine(false);
     turned();
   }
@@ -2993,13 +3066,12 @@
   // draws an own profile again when a favorite changed while it is open
   function refresh(me) {
     var shown = page;
-    if (!shown || shown.dataset.name !== me.name || /usr-(editing|setting)/.test(shown.className))
-      return;
+    if (!shown || shown.dataset.name !== me.name || /usr-editing/.test(shown.className)) return;
     // only that part, so a song that plays goes on
     load(me.name).then(
       function (user) {
         var box = shown.querySelector(".usr-part-favorites");
-        if (page !== shown || !box || editing || setting) return;
+        if (page !== shown || !box || editing) return;
         Object.assign(shown.user, user);
         box.innerHTML = "";
         var secret = user.hidden.indexOf("favorites") > -1;

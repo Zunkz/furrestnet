@@ -315,8 +315,7 @@
     if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
     if (!onFeed() && !document.documentElement.classList.contains("on-profile")) return;
     // something is open, or being changed
-    if (window.__hasLayers() || document.querySelector("dialog[open], .usr-editing, .usr-setting"))
-      return;
+    if (window.__hasLayers() || document.querySelector("dialog[open], .usr-editing")) return;
     e.preventDefault();
     fresh();
   });

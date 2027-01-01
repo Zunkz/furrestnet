@@ -5134,6 +5134,7 @@ button.mx-takedown {
 }
 .usr-page h1,
 .usr-page h2,
+.set-pop .usr-hd h2,
 .usr-open strong {
   margin: 0;
   font-family: "Digitalt", "Figtree", sans-serif;
@@ -5381,7 +5382,7 @@ button.usr-badge:focus-visible {
 .usr-badges:has(.usr-badge:hover) .usr-badge:focus:not(:hover) + .usr-note {
   visibility: hidden;
 }
-.usr-page .qbtn {
+:is(.usr-page, .set-pop) .qbtn {
   min-height: 46px;
   padding: 0 18px;
 }
@@ -5493,11 +5494,6 @@ button.usr-badge:focus-visible {
 
 /* ---- Profile pages: the head ---- */
 
-.usr-setting .usr-head {
-  align-items: center;
-  min-height: 92px;
-  padding-top: 10px;
-}
 .usr-drawn svg {
   display: block;
   width: 100%;
@@ -5642,7 +5638,7 @@ input.usr-pron:focus {
   flex-wrap: wrap;
   gap: 10px;
 }
-.usr-page .qbtn:disabled {
+:is(.usr-page, .set-pop) .qbtn:disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -5672,7 +5668,8 @@ input.usr-pron:focus {
   padding-bottom: 8px;
   border-bottom: 3px solid rgba(var(--tc-edge), 0.6);
 }
-.usr-page h2 {
+.usr-page h2,
+.set-pop .usr-hd h2 {
   font-size: 26px;
   line-height: 1;
 }
@@ -6248,7 +6245,7 @@ html.on-profile .view.on.on {
 
 /* ---- The editor's fields ---- */
 
-.usr-page :is(.usr-site, .usr-pin, .usr-rename) input {
+:is(.usr-page, .set-pop) :is(.usr-site, .usr-pin, .usr-rename) input {
   box-sizing: border-box;
   flex: 1;
   width: 100%;
@@ -6263,7 +6260,7 @@ html.on-profile .view.on.on {
   font: inherit;
   font-size: 16px;
 }
-.usr-page :is(.usr-site, .usr-pin, .usr-rename) input:focus {
+:is(.usr-page, .set-pop) :is(.usr-site, .usr-pin, .usr-rename) input:focus {
   border-style: solid;
   outline: none;
 }
@@ -6326,7 +6323,7 @@ html.on-profile .view.on.on {
 :is(.usr-hb, .usr-edit, .usr-pinned, .acct-artists, .usr-set) .qbtn.qbtn::before {
   inset: 3px;
 }
-.usr-page .usr-x.usr-x {
+:is(.usr-page, .set-pop) .usr-x.usr-x {
   width: 40px;
   padding: 0;
   font:
@@ -6334,7 +6331,7 @@ html.on-profile .view.on.on {
     sans-serif !important;
 }
 .usr-page .usr-pinned .qbtn,
-.usr-page .acct-artists .qbtn {
+:is(.usr-page, .set-pop) .acct-artists .qbtn {
   min-height: 38px;
   padding: 0 14px;
   font-size: 15px;
@@ -6364,18 +6361,95 @@ html.on-profile .view.on.on {
 
 /* ---- Settings ---- */
 
-.usr-setting .usr-icon {
-  width: 100px;
-  height: 100px;
-  margin: 0;
+.set-pop[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100vw - 24px));
+  height: fit-content;
+  max-height: min(88dvh, 860px);
+  padding: 26px 3px 3px;
+  overflow: hidden;
+  --side: 24px;
 }
-.usr-setting .usr-body {
-  padding-top: 24px;
+.set-pop .acct-title {
+  flex: none;
+  margin: 0 var(--side) 18px;
 }
-.usr-settings {
+.set-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--side) 26px;
+}
+.set-pop .usr-rename {
+  display: flex;
+}
+.set-pop .usr-hd {
+  margin-top: 26px;
+}
+.set-pop .usr-settings > :first-child > :first-child .usr-hd {
+  margin-top: 0;
+}
+.set-wait .set-body {
+  flex-basis: min(60dvh, 560px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.set-pop .usr-say {
+  margin: 0 0 18px;
+}
+.set-foot {
+  flex: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: 0 44px;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 14px var(--side) 16px;
+  border-top: 2px solid rgba(var(--tc-edge), 0.45);
+}
+.set-foot:empty {
+  display: none;
+}
+/* on phones a page of its own */
+@media (max-width: 640px),
+  (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
+  .set-pop[open] {
+    --side: 16px;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+    border: 0;
+    background: rgb(var(--tc-night));
+    clip-path: none;
+  }
+  .set-pop .mx-prof-bg {
+    display: none;
+  }
+  .set-pop .acct-title {
+    margin: 0 0 18px;
+    padding: 24px 66px 18px var(--side);
+    border-bottom: 2px solid rgba(var(--tc-edge), 0.6);
+    font-size: 30px;
+  }
+  .set-pop .mx-prof-x {
+    display: block !important;
+    top: calc(env(safe-area-inset-top, 0px) + 13px);
+    right: 8px;
+    width: 48px;
+    height: 48px;
+    font-size: 36px;
+  }
+  .set-pop .usr-hd h2 {
+    font-size: 22px;
+  }
+  .set-foot {
+    grid-template-columns: 1fr;
+  }
+  .set-foot .qbtn:first-child {
+    display: none;
+  }
 }
 .usr-set {
   display: flex;
@@ -6402,7 +6476,7 @@ html.on-profile .view.on.on {
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
-.usr-page .usr-set .qbtn {
+:is(.usr-page, .set-pop) .usr-set .qbtn {
   min-height: 36px;
   padding: 0 14px;
   font-size: 15px;
@@ -6485,10 +6559,10 @@ html.on-profile .view.on.on {
   align-items: center;
   gap: 12px;
 }
-.usr-page .usr-red {
+:is(.usr-page, .set-pop) .usr-red {
   --frame: rgb(234, 79, 107);
 }
-.usr-page .usr-red:not(:disabled):is(:hover, :focus-visible)::after {
+:is(.usr-page, .set-pop) .usr-red:not(:disabled):is(:hover, :focus-visible)::after {
   background: rgb(255, 110, 110);
 }
 .usr-end {
@@ -6518,7 +6592,7 @@ html.on-profile .view.on.on {
 }
 
 @media (max-width: 640px) {
-  .usr-page h2 {
+  :is(.usr-page, .set-pop) h2 {
     font-size: 23px;
   }
   .usr-page.usr-fan {
@@ -6639,7 +6713,7 @@ html.on-profile .view.on.on {
     width: min(var(--col), calc(100% - 48px));
     margin: 56px auto 40px;
   }
-  .usr-page :is(.usr-hb, .usr-pinned, .usr-set, .usr-edit, .acct-artists) .qbtn,
+  :is(.usr-page, .set-pop) :is(.usr-hb, .usr-pinned, .usr-set, .usr-edit, .acct-artists) .qbtn,
   .acct .acct-artists .qbtn {
     min-width: 40px;
     min-height: 40px;
