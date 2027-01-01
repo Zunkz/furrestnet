@@ -40,6 +40,23 @@
   /* ---- The menu ---- */
 
   var bar = root.appendChild(el("nav", "fn"));
+  // or its links and pictures come along with the mouse
+  bar.addEventListener("dragstart", function (e) {
+    e.preventDefault();
+  });
+  // a drag from the menu or the empty space around it would select the posts
+  var beside = false;
+  document.addEventListener("mousedown", function (e) {
+    var here =
+      root.classList.contains("on") || document.documentElement.classList.contains("on-profile");
+    beside = here && (bar.contains(e.target) || /^(HTML|BODY|MAIN)$/.test(e.target.tagName));
+  });
+  window.addEventListener("mouseup", function () {
+    beside = false;
+  });
+  document.addEventListener("selectstart", function (e) {
+    if (beside) e.preventDefault();
+  });
   var write = null;
   // the same links as in the phone menu
   var social = document.querySelector("#pill .soc").cloneNode(true);

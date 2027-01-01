@@ -11,6 +11,8 @@
   justify-items: start;
   gap: 4px;
   width: 202px;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .fn-to {
   position: relative;
@@ -29,9 +31,30 @@
   text-decoration: none;
   transition: color 0.2s;
 }
-/* only the color changes: letters that move look shaky */
+/* the letters stay where they are: when they move they look shaky */
 .fn-to:is(:hover, :focus-visible) {
   color: #fff;
+}
+.fn-to::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px 0;
+  background: linear-gradient(90deg, rgba(var(--tc-accent), 0.6), rgba(var(--tc-accent2), 0.35));
+  clip-path: polygon(0 5%, 100% 0, 98% 95%, 1% 100%);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+@media (hover: hover) {
+  .fn-to:hover::after {
+    opacity: 1;
+  }
+  .fn-to:active::after {
+    opacity: 0.7;
+  }
+  .fn-new.fn-new:hover {
+    filter: brightness(1.2);
+  }
 }
 .fn-to:focus-visible {
   outline: 2px solid #fff;
@@ -144,7 +167,10 @@ body .fn .soc img {
   transition: background 0.2s;
 }
 body .fn .soc a:is(:hover, :focus-visible) img {
-  background: #fff;
+  background: rgb(var(--tc-hi));
+}
+.fn .soc a:is(:hover, :focus-visible) {
+  transform: translateY(-3px) rotate(-3deg) scale(1.18);
 }
 .soc a[data-l$="fluxer"] {
   --mark: url("../assets/icons/mark-fluxer.png");
