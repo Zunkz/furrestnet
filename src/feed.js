@@ -1,6 +1,7 @@
 // The Feed: short posts by people with an account. Anyone can read it.
 //   GET  /api/feed?view=all|following&before=<cursor>   a page of posts, newest first
-//   GET  /api/feed?view=user&name=<username>&before=    what one person posted
+//   GET  /api/feed?view=user&name=<username>&before=    what one person posted, or with
+//                                view=replies only what they answered
 //   GET  /api/feed?post=<number or id>                  one post with what is above and below it
 //   GET  /api/feed/card?name=<username>                 the little card over a picture
 //   GET  /api/feed/fans?name=&list=followers|following&before=  the people behind the two numbers
@@ -699,23 +700,25 @@ async function timeline(env, request, url, me, admin) {
   let prefix = ALL;
   let wanted = null; // the accounts to show, null for all
   let pinned = "";
+  const replies = view === "replies";
+  const person = replies || view === "user";
 
   if (view === "following") {
     if (!me) return json({ error: "Please log in." }, 401);
     wanted = new Set([me.id, ...(await followsOf(env, me.id))]);
-  } else if (view === "user") {
+  } else if (person) {
     const user = await userNamed(env, url.searchParams.get("name") || "");
     if (!user || user.banned) return json({ error: "Not found" }, 404);
     const own = !!me && me.id === user.id;
     if (!own && !admin && sectionsOf(user).hidden.includes("posts"))
       return json({ posts: [], next: "", me: await mineOf(me, env, admin) });
     prefix = BY + user.id + "/";
-    pinned = await pinOf(env, user.id);
+    if (!replies) pinned = await pinOf(env, user.id);
   }
 
   const read = await reader(env, request, me, admin);
   // on a profile only blocks count: there someone muted can be looked at
-  const without = view === "user" ? read.sides.blocked : read.sides.hidden;
+  const without = person ? read.sides.blocked : read.sides.hidden;
   const posts = [];
   const seen = new Set();
   if (pinned) {
@@ -725,7 +728,7 @@ async function timeline(env, request, url, me, admin) {
   }
   // "seen" is the last one this visitor had on top
   let first;
-  if (view !== "user" && !before) {
+  if (!person && !before) {
     const top = await topOf(env);
     const one = top.p && String(top.at) !== url.searchParams.get("seen");
     const post = one && (await loadPost(env, top.p));
@@ -739,14 +742,16 @@ async function timeline(env, request, url, me, admin) {
     const page = await env.ASSET_STORE.list({
       prefix,
       startAfter: after,
-      limit: wanted ? 1000 : prefix === ALL ? 200 : PAGE + 5,
+      limit: wanted || replies ? 1000 : prefix === ALL ? 200 : PAGE + 5,
       include: ["customMetadata"],
     });
     more = page.truncated;
     const lines = page.objects
       .map((obj) => ({ id: obj.key.slice(prefix.length), ...(obj.customMetadata || {}) }))
       // reposts are for followers and the profile, not for Everyone
-      .filter((line) => !line.r && (wanted ? wanted.has(line.b) : !line.p || prefix !== ALL))
+      .filter(
+        (line) => !line.r === !replies && (wanted ? wanted.has(line.b) : !line.p || prefix !== ALL)
+      )
       .filter((line) => !without.has(line.b));
     if (page.objects.length) after = page.objects[page.objects.length - 1].key;
 

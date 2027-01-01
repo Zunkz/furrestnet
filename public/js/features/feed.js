@@ -3043,9 +3043,9 @@
 
   /* ---- On a profile ---- */
 
-  // { count, node }: someone's latest posts, or null while the Feed is closed
-  window.__postsOf = function (name) {
-    var path = "feed?view=user&name=" + encodeURIComponent(name);
+  // { count, node }: someone's latest posts or replies, or null while the Feed is closed
+  window.__postsOf = function (name, replies) {
+    var path = "feed?view=" + (replies ? "replies" : "user") + "&name=" + encodeURIComponent(name);
     var list = el("div", "fd-list fd-col");
     var wide = window.matchMedia("(min-width: 641px)");
     var wait = [];

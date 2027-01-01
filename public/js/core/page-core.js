@@ -602,6 +602,7 @@ window.FURREST_MOBILE_MQ =
     // a profile and the Feed are one page to the eye: only what is in the middle changes
     var one = page === "feed" && document.documentElement.classList.contains("on-profile");
     if (one || Math.abs(dist) < 2) {
+      if (one) document.getElementById("feed").style.animation = "none";
       window.scrollTo({ top: 0, behavior: "instant" });
       show();
       return;

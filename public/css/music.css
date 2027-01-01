@@ -6025,6 +6025,17 @@ input.usr-pron:focus {
   white-space: nowrap;
   cursor: pointer;
 }
+/* a profile is there at once */
+html.on-profile .view.on.on {
+  animation: none;
+}
+/* five fit next to each other too */
+@media (min-width: 641px) {
+  .usr-tabs:has(button:nth-child(5)) button {
+    padding-inline: 8px;
+    font-size: 17px;
+  }
+}
 .usr-tabs b {
   margin-left: 7px;
   color: rgb(var(--tc-ice));

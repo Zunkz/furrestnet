@@ -1719,6 +1719,17 @@
       });
     },
 
+    // as public as the posts are
+    replies: function (user, box, secret, shows, draft) {
+      if (!window.__postsOf || draft) return null;
+      var head = heading("Replies", 0, null, secret);
+      return window.__postsOf(user.name, true).then(function (list) {
+        if (!list || !list.count) return;
+        box.appendChild(head);
+        box.appendChild(list.node);
+      });
+    },
+
     // of their favorites, so it is as public as those are
     genres: function (user, box, secret) {
       var bars = topGenres(user.favorites);
@@ -1740,6 +1751,7 @@
       // artists stand under the picture, where there is room for them
       return name !== "song" && name !== "artists";
     });
+    names.splice(names.indexOf("posts") + 1, 0, "replies");
     if (tabbed.user !== user.name) tabbed = { user: user.name, name: "" };
     if (draft && user.favorites.length) tabbed.name = "favorites";
 
@@ -1784,7 +1796,8 @@
     if (wait) rest.appendChild(wait);
     var posts = names.map(function (name) {
       var box = (boxes[name] = el("section", "usr-part usr-part-" + name));
-      var secret = user.mine && user.hidden.indexOf(name === "genres" ? "favorites" : name) > -1;
+      var like = { genres: "favorites", replies: "posts" }[name] || name;
+      var secret = user.mine && user.hidden.indexOf(like) > -1;
       box.hidden = true;
       if (secret) box.classList.add("usr-hidden");
       rest.appendChild(box);
@@ -2296,6 +2309,7 @@
     events: "Upcoming events",
     favorites: "Favorite artists",
     posts: "Posts",
+    replies: "Replies",
     genres: "Top genres",
   };
   var COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"];
