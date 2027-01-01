@@ -986,9 +986,13 @@
 
   // The player's address and height, or null when the site has none for this song. Nothing of it
   // is loaded before Play is pressed.
+  function spotifyType(song) {
+    return song.t === "album" || song.t === "playlist" ? song.t : "track";
+  }
+
   function player(song) {
     if (song.id) {
-      var type = song.t === "album" || song.t === "playlist" ? song.t : "track";
+      var type = spotifyType(song);
       return [
         "https://open.spotify.com/embed/" + type + "/" + song.id,
         type === "track" ? 152 : 352,
@@ -1147,12 +1151,13 @@
     });
   }
 
-  function songBox(song) {
+  // "out": opens in a new tab instead of playing here
+  function songBox(song, out) {
     var box = el("div", "usr-song");
     var text = el("div", "usr-songt");
     // from a link in a post it can be anyone, only artists of the index have a card
     var by = song.known === false ? el("span") : artistLink("", song.artist);
-    var from = player(song);
+    var from = !out && player(song);
     var play;
     by.textContent = song.artist;
     text.appendChild(el("strong", "", song.name)).title = song.name; // long ones are cut off
@@ -1176,7 +1181,10 @@
       });
     } else {
       play = el("a", "btn qbtn btn-primary qbtn-lit", "Open");
-      play.href = song.u;
+      // Spotify songs only have their number
+      play.href = song.id
+        ? "https://open.spotify.com/" + spotifyType(song) + "/" + song.id
+        : song.u;
       play.target = "_blank";
       play.rel = "noopener noreferrer";
     }
@@ -1664,7 +1672,7 @@
         pinSong(user);
       });
       box.appendChild(heading("Pinned song", 0, own ? [pin] : null, secret));
-      if (user.song) box.appendChild(songBox(user.song));
+      if (user.song) box.appendChild(songBox(user.song, true));
     },
 
     artists: function (user, box, secret) {
