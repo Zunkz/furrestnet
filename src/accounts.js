@@ -49,7 +49,7 @@
 //   sessions/<hash>.json  { user, epoch, until } or { signup, until }
 import { blockChecker } from "./blocklist.js";
 import { sameSite } from "./forms.js";
-import { clear, take, waitText } from "./guard.js";
+import { clear, spent, take, waitText } from "./guard.js";
 import { logChange, whoFrom } from "./history.js";
 import { changeMedia, describeMedia, limitsFor, readChange, TYPES } from "./limits.js";
 import { liveRows } from "./artists.js";
@@ -1740,8 +1740,11 @@ async function publicProfile(request, env, url) {
   ]);
   const mine = !!found && !!viewer && viewer.id === found.data.id;
   if (!mine) {
-    // enough for looking around, too few to try out every name
-    const tries = await take(env, request, "profile", { max: 300, minutes: 60 });
+    // too few to try out every name: only the ones that don't exist count
+    const max = 100;
+    const tries = found
+      ? await spent(env, request, "profile", max)
+      : await take(env, request, "profile", { max, minutes: 60 });
     if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
   }
   const user = found && (await loadUser(env, found.data.id));

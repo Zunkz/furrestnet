@@ -361,6 +361,9 @@
   var reports; // how many wait, only for admins
   var timer = 0;
   var round = 0;
+  var IDLE = 5 * 60000;
+  var active = Date.now(); // when they last did something here
+  var paused = false;
 
   function tell(count, waiting) {
     if (count === unread && waiting === reports) return;
@@ -378,6 +381,9 @@
   function ask() {
     clearTimeout(timer);
     if (!told || document.hidden || !A.hinted()) return;
+    // nobody is there: asks again as soon as they are back
+    paused = Date.now() - active > IDLE;
+    if (paused) return;
     var now = ++round;
     timer = setTimeout(ask, 60000);
     api("feed/unread").then(
@@ -388,7 +394,17 @@
     );
   }
 
-  document.addEventListener("visibilitychange", ask);
+  function here() {
+    active = Date.now();
+    if (paused) ask();
+  }
+  ["pointermove", "pointerdown", "keydown", "scroll"].forEach(function (type) {
+    window.addEventListener(type, here, { passive: true });
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) active = Date.now();
+    ask();
+  });
   window.addEventListener("furrest-account", function () {
     round++;
     tell(0);

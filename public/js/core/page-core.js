@@ -44,6 +44,21 @@ window.FURREST_MOBILE_MQ =
     });
   }
 
+  // The pictures of the Music page wait until someone is about to go there
+  function warm(e) {
+    var link = e.target.closest && e.target.closest("a[href]");
+    if (!link || !/^(music|\/music)(\/|$)/.test(link.getAttribute("href"))) return;
+    ["pointerover", "pointerdown", "focusin"].forEach(function (type) {
+      document.removeEventListener(type, warm);
+    });
+    document.querySelectorAll("#radio img[loading=lazy]").forEach(function (img) {
+      img.loading = "eager";
+    });
+  }
+  ["pointerover", "pointerdown", "focusin"].forEach(function (type) {
+    document.addEventListener(type, warm, { passive: true });
+  });
+
   /* ---- Logo position ---- */
 
   var logo = document.getElementById("logo");

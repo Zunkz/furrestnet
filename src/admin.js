@@ -322,7 +322,7 @@ const cookie = (value, maxAge, secure) =>
 let cache = { at: 0, map: null };
 
 async function overrides(env, force) {
-  if (!force && cache.map && Date.now() - cache.at < 15000) return cache.map;
+  if (!force && cache.map && Date.now() - cache.at < 60000) return cache.map;
   const map = new Map();
   let cursor;
   do {

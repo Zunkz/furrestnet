@@ -60,6 +60,10 @@
   var write = null;
   // the same links as in the phone menu
   var social = document.querySelector("#pill .soc").cloneNode(true);
+  // they are drawn from a mask, so the pictures themselves aren't needed
+  social.querySelectorAll("img").forEach(function (img) {
+    img.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E";
+  });
   var unread = 0;
   var reports; // how many wait, only for admins
   var shown = "";

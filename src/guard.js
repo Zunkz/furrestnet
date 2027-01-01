@@ -58,6 +58,21 @@ export async function take(env, request, kind, { max, minutes }) {
   }
 }
 
+/* Did they use up their tries? Only looks, which costs no write. */
+export async function spent(env, request, kind, max) {
+  if (!env.ASSET_STORE) return { ok: true, wait: 0 };
+  try {
+    const old = await env.ASSET_STORE.get(await keyFor(env, request, kind));
+    const state = old ? await old.json() : null;
+    const left = state ? state.until - Date.now() : 0;
+    return state && left > 0 && state.count >= max
+      ? { ok: false, wait: Math.ceil(left / 1000) }
+      : { ok: true, wait: 0 };
+  } catch (_) {
+    return { ok: true, wait: 0 };
+  }
+}
+
 export async function clear(env, request, kind) {
   if (!env.ASSET_STORE) return;
   try {
