@@ -59,13 +59,14 @@
   var asked = null; // your account, asked for once an artist card is opened
 
   function hint(on) {
+    var was = hinted();
     asked = null;
     try {
       if (on) localStorage.setItem(HINT, "1");
       else localStorage.removeItem(HINT);
     } catch (_) {}
     dropMenu(false);
-    drawLabel();
+    if (was !== hinted()) drawLabel();
   }
 
   function api(path, body) {
@@ -805,8 +806,9 @@
     img.alt = "";
     img.referrerPolicy = "no-referrer";
     // your own don't blink when the page is drawn again
-    img.decoding = cls === "usr-own" ? "sync" : "async";
-    if (cls !== "usr-own") img.loading = "lazy";
+    var own = /^(usr-own|fn-face)$/.test(cls);
+    img.decoding = own ? "sync" : "async";
+    if (!own) img.loading = "lazy";
     img.src = src;
     box.appendChild(img);
     return box;
@@ -1187,7 +1189,7 @@
 
   var PICS = {
     icon: { w: 500, h: 500, out: 500, gif: 360, type: "image/jpeg", title: "Crop picture" },
-    banner: { w: 1600, h: 400, out: 1600, gif: 1200, type: "image/jpeg", title: "Crop banner" },
+    banner: { w: 1600, h: 640, out: 1600, gif: 1200, type: "image/jpeg", title: "Crop banner" },
   };
   var GIF_MAX = 2 * 1024 * 1024;
 

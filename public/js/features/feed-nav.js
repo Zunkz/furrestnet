@@ -131,7 +131,7 @@
       );
 
     write = A.button("New post", true, function () {
-      window.__feed.compose();
+      window.__feed.fresh();
     });
     write.classList.add("fn-new");
     write.setAttribute("aria-label", "New post");

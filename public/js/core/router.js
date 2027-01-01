@@ -238,6 +238,9 @@ window.TA = function (key, fallback, values) {
     pendingBack = 0;
   }
   window.__dropLayers = dropLayers;
+  window.__hasLayers = function () {
+    return layers.length > 0;
+  };
 
   // on to another page from inside a popup: closes them all, true when the history has one on top
   window.__leaveLayers = function () {

@@ -5051,7 +5051,7 @@ button.mx-takedown {
 /* the same shape everywhere, so what was cropped is what shows */
 .usr-cover {
   position: relative;
-  aspect-ratio: 4/1;
+  aspect-ratio: 5/2;
   overflow: hidden;
   background: linear-gradient(
     135deg,
@@ -5901,7 +5901,11 @@ input.usr-pron:focus {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: linear-gradient(rgba(var(--tc-panel), 0.35), rgb(var(--tc-panel)) 96%);
+  background: linear-gradient(
+    rgba(var(--tc-panel), 0.2),
+    rgba(var(--tc-panel), 0.45) 55%,
+    rgb(var(--tc-panel)) 98%
+  );
   pointer-events: none;
 }
 .usr-fan .usr-waits,

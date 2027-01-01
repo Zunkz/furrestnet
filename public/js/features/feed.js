@@ -299,6 +299,25 @@
     };
   }
 
+  // a new post; from someone's profile it starts with them
+  function fresh() {
+    var at = /^\/profile\/([\w-]+)\/?$/.exec(location.pathname);
+    var theirs = at && !document.documentElement.classList.contains("on-own");
+    compose(theirs ? { text: "@" + at[1] + " ", given: true } : {});
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key.toLowerCase() !== "n" || e.repeat || e.defaultPrevented) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !A.hinted()) return;
+    if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (!onFeed() && !document.documentElement.classList.contains("on-profile")) return;
+    // something is open, or being changed
+    if (window.__hasLayers() || document.querySelector("dialog[open], .usr-editing, .usr-setting"))
+      return;
+    e.preventDefault();
+    fresh();
+  });
+
   // the window to write in, from anywhere on the site
   function compose(opts) {
     opts = opts || {};
@@ -339,6 +358,7 @@
       {
         quote: opts.quote,
         text: opts.text,
+        given: opts.given,
         artists: opts.artists,
         gif: opts.gif,
         // a click beside it doesn't throw away what is written, only the x does
@@ -351,7 +371,9 @@
     form.classList.add("fd-open");
     if (opts.to) box.appendChild(answered(opts.to));
     box.appendChild(form);
-    form.querySelector("textarea").focus();
+    var text = form.querySelector("textarea");
+    text.focus();
+    text.setSelectionRange(text.value.length, text.value.length);
   }
 
   // the post that is answered, above what is written
@@ -1458,7 +1480,15 @@
         send.disabled = true;
       if (start && start.full)
         start.full(
-          !!(text.value.trim() || added || gif || file || film || filming || pics.files()[0])
+          !!(
+            (text.value.trim() && !(start.given && text.value === start.text)) ||
+            added ||
+            gif ||
+            file ||
+            film ||
+            filming ||
+            pics.files()[0]
+          )
         );
       warned.hidden = !covers();
       inIt.room(!!(pics.files().length || film), !!filming);
@@ -2860,6 +2890,7 @@
     compose: function (opts) {
       compose(opts);
     },
+    fresh: fresh,
     face: face,
     fit: fit,
     known: function (post) {
