@@ -267,6 +267,13 @@ export const TEXTS = [
     "default": "Track's Tidal Link"
   },
   {
+    "key": "radio.req.genre",
+    "kind": "text",
+    "group": "Radio page",
+    "label": "Request form: genre box hint",
+    "default": "Track's Genre"
+  },
+  {
     "key": "radio.req.send",
     "kind": "text",
     "group": "Radio page",

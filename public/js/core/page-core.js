@@ -996,7 +996,6 @@ window.FURREST_MOBILE_MQ =
       }
     }
 
-    if (window.__logoMoved) window.__logoMoved();
     draw();
     raf = requestAnimationFrame(holdStep);
   }
@@ -1115,7 +1114,6 @@ window.FURREST_MOBILE_MQ =
 
     squish(dt, 0, 0);
     draw();
-    if (window.__logoMoved) window.__logoMoved();
     if (floorHit && speed < 20 && Math.abs(phys.om) < 4) {
       restTime += dt;
     } else {
@@ -1360,73 +1358,6 @@ window.FURREST_MOBILE_MQ =
     return !!held;
   };
   window.__logoHit = hitLogo;
-
-  window.__logoBody = function () {
-    if (phys) {
-      phys.held = held || null;
-      return phys;
-    }
-    if (held) return null;
-
-    var box = logo.getBoundingClientRect();
-    var w = logo.offsetWidth;
-    var h = logo.offsetHeight;
-    if (!w) return null;
-    return {
-      virtual: true,
-      cx: box.left + box.width / 2,
-      cy: box.top + box.height / 2,
-      w: w,
-      h: h,
-      hp: scaleHull(w, h),
-      th: 0,
-      om: 0,
-      vx: 0,
-      vy: 0,
-      qx: 0,
-      qy: 0,
-      qvx: 0,
-      qvy: 0,
-      held: true,
-    };
-  };
-
-  window.__logoWake = function () {
-    if (phys) return phys;
-
-    var box = logo.getBoundingClientRect();
-    var w = logo.offsetWidth;
-    var h = logo.offsetHeight;
-
-    cancelAnimationFrame(raf);
-    clearTimeout(logoTimer);
-    restTime = 0;
-    phys = {
-      cx: box.left + box.width / 2,
-      cy: box.top + box.height / 2,
-      w: w,
-      h: h,
-      hp: scaleHull(w, h),
-      mode: mode,
-      vx: 0,
-      vy: 0,
-      th: 0,
-      om: 0,
-      age: 0,
-      qx: 0,
-      qy: 0,
-      qvx: 0,
-      qvy: 0,
-    };
-
-    logo.classList.add("nt0");
-    fly();
-    return phys;
-  };
-
-  window.__logoDraw = function () {
-    if (phys) draw();
-  };
 
   window.addEventListener("fxlow", function () {
     endPhys();

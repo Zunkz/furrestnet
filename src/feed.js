@@ -23,7 +23,8 @@
 //   POST /api/feed/pin      { id, on }      POST /api/feed/warn   { id, on, text? }
 //   POST /api/feed/top      { id, on }  on top of everyone's Feed until they saw it (admin only)
 //   POST /api/feed/keep     { id }   the reports are dealt with, it is shown again (admin only)
-//   POST /api/feed/report   { id }          POST /api/feed/preview { url }   a page, or a post here
+//   POST /api/feed/report   { id, kind?, text? }  kind: one of REASONS
+//                                            POST /api/feed/preview { url }   a page, or a post here
 //   POST /api/feed/people   { name }        who a name that is being typed after @ could be
 //
 // In R2, all under accounts/feed/ (left out of the Files tab):
@@ -39,7 +40,8 @@
 //   pics/<id>                    the pictures in posts; metadata: { b: <account> }
 //   pins/<account>.json          { p: <id> }, the post on top of their profile
 //   top.json                     { p: <id>, at }, the post on top of everyone's Feed
-//   reports.json                 { "<post>": { at, by: [accounts], kept } }
+//   reports.json                 { "<post>": { at, by: [accounts], kept,
+//                                               why: { "<account>": { k: kind, t: text } } } }
 //                                enough of them hide a post ("held" in it) until an admin looked
 //   settings.json                { off, media, hide }, see limits.js
 //   notes/, seen/                notifications, see notices.js
@@ -63,6 +65,7 @@ import {
   musician,
   shownName,
   staff,
+  titleOf,
   UNASKED,
   userNamed,
   write,
@@ -856,7 +859,7 @@ export async function postPreview(env, num, request, full) {
     clip,
     size: video ? [video.w, video.h] : undefined,
     user,
-    title: shownName(user) + " (@" + user.name + ")",
+    title: titleOf(user),
     post: read ? await read.show(post) : { text: post.text },
   };
 }
@@ -1426,7 +1429,10 @@ export async function forgetPosts(env, user) {
   await change(env, REPORTS, {}, (reports) => {
     const mine = Object.values(reports).filter((report) => report.by.includes(user.id));
     if (!mine.length) return false;
-    for (const report of mine) report.by = report.by.filter((id) => id !== user.id);
+    for (const report of mine) {
+      report.by = report.by.filter((id) => id !== user.id);
+      if (report.why) delete report.why[user.id];
+    }
   }).catch(() => {});
   await removeAll(env, [
     FOLLOWS + user.id + ".json",
@@ -1439,6 +1445,13 @@ export async function forgetPosts(env, user) {
 
 /* ---- Reports ---- */
 
+const REASONS = ["Disrespect", "Spam", "Self promo", "Drama", "NSFW", "Other"]; // also in feed.js
+const REASON_MAX = 200;
+
+// what the reports of a post say, without who said it
+const reasonsOf = (report) =>
+  Object.values(report.why || {}).map(({ k, t }) => ({ kind: k || "", text: t || "" }));
+
 // posts by staff stay, and so does what an admin has kept
 async function hold(env, id) {
   const one = await loadPost(env, id);
@@ -1447,12 +1460,15 @@ async function hold(env, id) {
   await changePost(env, id, (post) => (post.held ? false : void (post.held = true)));
 }
 
-async function report(env, me, one) {
+async function report(env, me, one, body) {
   let count = 0;
+  const k = REASONS.includes(body.kind) ? body.kind : "";
+  const t = [...cleanText(body.text).replace(/\s+/g, " ")].slice(0, REASON_MAX).join("");
   await change(env, REPORTS, {}, (reports) => {
     const had = reports[one.id] || (reports[one.id] = { at: Date.now(), by: [] });
     if (had.by.includes(me.id)) return false;
     had.by.push(me.id);
+    if (k || t) (had.why = had.why || {})[me.id] = { k, t };
     count = had.kept ? 0 : had.by.length;
   });
   const { hide } = await feedSettings(env, true);
@@ -1460,7 +1476,7 @@ async function report(env, me, one) {
   return json({ ok: true });
 }
 
-// what nobody has looked at yet, newest first: [{ one, count }]
+// what nobody has looked at yet, newest first: [{ one, count, reasons }]
 async function waiting(env) {
   const { data } = (await readJson(env, REPORTS)) || { data: {} };
   const ids = Object.keys(data)
@@ -1471,7 +1487,9 @@ async function waiting(env) {
     ids.map(async (id) => {
       const one = await loadPost(env, id);
       const user = one && (await loadUser(env, one.by));
-      return user && !user.banned ? { one, count: data[id].by.length } : null;
+      return user && !user.banned
+        ? { one, count: data[id].by.length, reasons: reasonsOf(data[id]) }
+        : null;
     })
   );
   return all.filter(Boolean);
@@ -1488,9 +1506,9 @@ async function keep(env, id) {
 async function listReports(env, request, me) {
   const [read, all] = await Promise.all([reader(env, request, me, true), waiting(env)]);
   const posts = await Promise.all(
-    all.map(async ({ one, count }) => {
+    all.map(async ({ one, count, reasons }) => {
       const post = await read.open(one);
-      return post && { ...post, reported: count, account: one.by };
+      return post && { ...post, reported: count, reasons, account: one.by };
     })
   );
   return json({ posts: posts.filter(Boolean), me: await mineOf(me, env, true) });
@@ -1671,7 +1689,7 @@ export async function onFeed(request, env, isAdmin) {
     await dropPost(env, one);
     return json({ ok: true });
   }
-  return report(env, me, one);
+  return report(env, me, one, body);
 }
 
 /* ---- The Feed tab ---- */
@@ -1701,7 +1719,9 @@ async function describe(env, request) {
     media,
     hide,
     reports: (
-      await Promise.all(reported.map(({ one, count }) => full(one.id, { reported: count })))
+      await Promise.all(
+        reported.map(({ one, count, reasons }) => full(one.id, { reported: count, reasons }))
+      )
     ).filter(Boolean),
     posts: (
       await Promise.all(

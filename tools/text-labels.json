@@ -152,6 +152,10 @@
     "Radio page",
     "Request form: Tidal box hint"
   ],
+  "radio.req.genre": [
+    "Radio page",
+    "Request form: genre box hint"
+  ],
   "radio.req.send": [
     "Radio page",
     "Request form: send button"

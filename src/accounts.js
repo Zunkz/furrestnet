@@ -949,6 +949,9 @@ const kindOf = (kind, count = 0) =>
 // One from before there were rules for it (names.js) isn't shown when it breaks them
 export const shownName = (user) =>
   user.display && !oddIn(user.display).length ? user.display : user.name;
+// "Fox (@star_fox)", for link previews
+export const titleOf = (user) =>
+  shownName(user) === user.name ? "@" + user.name : shownName(user) + " (@" + user.name + ")";
 
 const oddProblem = (text) => {
   const odd = oddIn(text);

@@ -71,6 +71,14 @@
           return one.account === post.account;
         }
       );
+    if (post.reasons.length) {
+      var why = main.appendChild(el("ul", "rp-why"));
+      post.reasons.forEach(function (one) {
+        var line = why.appendChild(el("li"));
+        if (one.kind) line.appendChild(el("strong", "", one.kind));
+        if (one.text) line.appendChild(el("span", "", one.text));
+      });
+    }
     bar.children[1].classList.add("rp-red");
     if (bar.children[2]) bar.children[2].classList.add("rp-red");
     main.appendChild(bar);

@@ -13,7 +13,7 @@ import { artistPathOf } from "./slug.js";
 const MOST_BYTES = 3000; // Discord's limit for the whole layout
 const MOST_TEXT = 2000; // letters in it, above that it stays empty
 
-const cut = (text, most) => {
+export const cut = (text, most) => {
   const letters = [...String(text || "")];
   return letters.length > most
     ? letters

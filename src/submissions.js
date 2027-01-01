@@ -495,6 +495,7 @@ export async function describeSubmissions(env, url) {
       twitter: item.twitter || null,
       instagram: item.instagram || null,
       note: item.note || "",
+      genre: item.genre || "",
       links: Array.isArray(item.links) ? item.links : [],
       more: item.more || 0,
     }));

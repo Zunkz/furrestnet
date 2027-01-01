@@ -10,10 +10,10 @@ import { peekProfile } from "./profiles.js";
 import { bannerStamp, BANNER_PATH } from "./banners.js";
 import { slugOf, artistPathOf, artistLink, slugCounts } from "./slug.js";
 import { eventPreview } from "./events.js";
-import { userNamed, shownName, picUrl } from "./accounts.js";
+import { userNamed, shownName, titleOf, picUrl } from "./accounts.js";
 import { postPreview } from "./feed.js";
 import { CLIP_W, CLIP_H } from "./clips.js";
-import { componentsOf, profileOf, wordsOf, picturesOf } from "./post-embed.js";
+import { componentsOf, cut, profileOf, wordsOf, picturesOf } from "./post-embed.js";
 import { searchTags, pageInfo } from "./sitemap.js";
 
 const MUSIC = /^\/music\/index(?:\/(?:index\.html)?)?$/;
@@ -21,6 +21,8 @@ const ARTIST_PATH = /^\/artist\/([^/]+)\/?$/i;
 const USER_PATH = /^\/profile\/([\w-]{3,20})\/?$/;
 const EVENT_PATH = /^\/music\/events\/(\d+)\/?$/;
 const DEFAULT_IMAGE = "/assets/icons/embed.png"; // 1200 x 630
+const SQUARE = "/assets/icons/app-512.png"; // for small cards
+const X_TITLE = 70; // letters
 
 // These get the site's accent colour as theme-color, which is the coloured stripe on the card.
 const PREVIEW_BOT =
@@ -119,6 +121,9 @@ export async function addEmbed(res, request, env, event) {
     // browsers say they are opening a page, apps that make a preview don't
     const forApp = PREVIEW_BOT.test(agent) || !request.headers.get("sec-fetch-mode");
 
+    const onX = /twitterbot/i.test(agent);
+    const onBluesky = /cardyb|bluesky/i.test(agent); // all its cards have a wide picture
+
     // "Privacy | The Furrest": the site is the last part
     const siteName = squash(unesc((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1] || ""))
       .split(" | ")
@@ -141,6 +146,7 @@ export async function addEmbed(res, request, env, event) {
     let clipSize = [CLIP_W, CLIP_H];
     let layout = ""; // a post's own layout on Discord
     const search = pageInfo(url.pathname); // title and address for search engines
+    if (search.name) title = alt = search.name + " \u00b7 " + title;
 
     if (isArtistLink(request)) {
       try {
@@ -207,7 +213,7 @@ export async function addEmbed(res, request, env, event) {
       card = "summary";
       size = false;
       const kind = shared.user.icon ? "icon" : "";
-      image = kind ? origin + picUrl(shared.user, kind) : origin + DEFAULT_IMAGE;
+      image = origin + (kind ? picUrl(shared.user, kind) : SQUARE);
       const shown = post.event && (await eventPreview(env, post.event).catch(() => null));
       desc = wordsOf(post, shown);
       const banner = shown && (await eventPicture(env, shown));
@@ -216,7 +222,10 @@ export async function addEmbed(res, request, env, event) {
         image = pics[0].src;
         alt = pics[0].alt || title;
         card = "summary_large_image";
-      }
+        // X only shows the title on a large picture, so the text goes in there
+        const said = squash(desc);
+        if (onX && said) title = cut(shownName(shared.user) + ": " + said, X_TITLE);
+      } else if (onBluesky) image = ""; // the text gets the room instead
       if (shared.clip) clip = origin + shared.clip;
       if (shared.size) clipSize = shared.size;
       if (/discordbot/i.test(agent))
@@ -237,17 +246,18 @@ export async function addEmbed(res, request, env, event) {
       search.missing = true;
       const user = env.ASSET_STORE ? await userNamed(env, profileLink[1]).catch(() => null) : null;
       if (user && !user.banned) {
-        title = search.name = shownName(user) + " (@" + user.name + ")";
+        title = search.name = titleOf(user);
         desc = user.bio || "";
         noDesc = !desc;
         link = origin + "/profile/" + user.name;
         alt = title;
-        const kind = user.banner ? "banner" : user.icon ? "icon" : "";
-        if (kind) {
-          image = origin + picUrl(user, kind);
-          size = false;
-          if (kind === "icon") card = "summary";
-        }
+        // X has no room for the name and bio next to a banner
+        const kind = user.banner && !onX ? "banner" : user.icon ? "icon" : "";
+        size = false;
+        if (kind) image = origin + picUrl(user, kind);
+        else if (onBluesky) image = "";
+        else image = origin + SQUARE;
+        if (kind !== "banner") card = "summary";
         if (/discordbot/i.test(agent))
           layout = profileOf(
             {
@@ -298,8 +308,8 @@ export async function addEmbed(res, request, env, event) {
             pic.h && tag("property", "og:image:height", pic.h),
           ])
         : [
-            tag("property", "og:image", image),
-            tag("property", "og:image:alt", alt),
+            image && tag("property", "og:image", image),
+            image && tag("property", "og:image:alt", alt),
             size && tag("property", "og:image:width", "1200"),
             size && tag("property", "og:image:height", "630"),
           ]),
@@ -308,10 +318,11 @@ export async function addEmbed(res, request, env, event) {
       clip && tag("property", "og:video:width", clipSize[0]),
       clip && tag("property", "og:video:height", clipSize[1]),
       tag("name", "twitter:card", card),
+      tag("name", "twitter:site", "@FurrestNet"),
       tag("name", "twitter:title", title),
       desc && tag("name", "twitter:description", desc),
-      tag("name", "twitter:image", image),
-      tag("name", "twitter:image:alt", alt),
+      image && tag("name", "twitter:image", image),
+      image && tag("name", "twitter:image:alt", alt),
       layout,
     ]
       .filter(Boolean)

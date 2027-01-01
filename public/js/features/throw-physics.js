@@ -1,5 +1,5 @@
 // Lets the rules, chips and radio covers be dragged, thrown and bounced off each other.
-// Works together with the logo in page-core.js.
+// The logo (page-core.js) only bounces off the window's edges.
 (function () {
   var RAD = Math.PI / 180;
   var HOLD_GRAVITY = 2400;
@@ -677,136 +677,6 @@
     }
   }
 
-  function logoHits() {
-    var getLogo = window.__logoBody;
-    if (!getLogo) return;
-    for (var i = 0; i < bodies.length; i++) {
-      var logo = getLogo();
-      if (!logo) return;
-      if (logo.virtual) {
-        if (
-          Math.hypot(logo.cx - bodies[i].cx, logo.cy - bodies[i].cy) >
-            (Math.hypot(logo.w, logo.h) + Math.hypot(bodies[i].w, bodies[i].h)) / 2 ||
-          !overlap(bodies[i], logo)
-        ) {
-          continue;
-        }
-      }
-
-      collide(bodies[i], logo);
-    }
-  }
-
-  function pointInside(poly, x, y, slack) {
-    var centreX = 0;
-    var centreY = 0;
-    var i;
-    var count = poly.length;
-
-    for (i = 0; i < count; i++) {
-      centreX += poly[i][0];
-      centreY += poly[i][1];
-    }
-    centreX /= count;
-    centreY /= count;
-    for (i = 0; i < count; i++) {
-      var next = (i + 1) % count;
-      var edgeX = poly[next][0] - poly[i][0];
-      var edgeY = poly[next][1] - poly[i][1];
-      var len = Math.hypot(edgeX, edgeY) || 1;
-      var nx = edgeY / len;
-      var ny = -edgeX / len;
-
-      if (nx * (poly[i][0] - centreX) + ny * (poly[i][1] - centreY) < 0) {
-        nx = -nx;
-        ny = -ny;
-      }
-      if (nx * (x - poly[i][0]) + ny * (y - poly[i][1]) > slack) return false;
-    }
-
-    return true;
-  }
-
-  function collideStatic(body, obstacle) {
-    if (
-      Math.hypot(obstacle.cx - body.cx, obstacle.cy - body.cy) >
-      (Math.hypot(body.w, body.h) + Math.hypot(obstacle.w, obstacle.h)) / 2
-    ) {
-      return;
-    }
-
-    var contact = overlap(body, obstacle);
-    if (!contact) return;
-
-    var normalX = contact.n[0];
-    var normalY = contact.n[1];
-    var invMass = inverseMass(body) || 1 / (body.w * body.h);
-    var invInertia =
-      inverseInertia(body) || 12 / ((body.w * body.w + body.h * body.h) * body.w * body.h);
-    var push = Math.max(contact.d - 0.5, 0) * 0.9;
-
-    body.cx -= normalX * push;
-    body.cy -= normalY * push;
-
-    var poly = worldPolygon(body);
-    var obstaclePoly = worldPolygon(obstacle);
-    var points = [];
-    var i, pass;
-
-    for (i = 0; i < poly.length; i++) {
-      if (pointInside(obstaclePoly, poly[i][0], poly[i][1], 2)) points.push(poly[i]);
-    }
-    if (!points.length) points.push([contact.x, contact.y]);
-    for (pass = 0; pass < 4; pass++) {
-      for (i = 0; i < points.length; i++) {
-        var armX = points[i][0] - body.cx;
-        var armY = points[i][1] - body.cy;
-        var spin = body.om * RAD;
-        var contactVx = body.vx - spin * armY;
-        var contactVy = body.vy + spin * armX;
-        var normalSpeed = -(contactVx * normalX + contactVy * normalY);
-
-        if (normalSpeed >= 0) continue;
-
-        var bounce = pass === 0 && normalSpeed < -150 ? 0.55 : 0;
-        var normalArm = armX * normalY - armY * normalX;
-        var impulse =
-          (-(1 + bounce) * normalSpeed) / (invMass + normalArm * normalArm * invInertia);
-
-        body.vx -= impulse * normalX * invMass;
-        body.vy -= impulse * normalY * invMass;
-        spin -= impulse * normalArm * invInertia;
-        contactVx = body.vx - spin * armY;
-        contactVy = body.vy + spin * armX;
-
-        var tangentX = -normalY;
-        var tangentY = normalX;
-        var slideSpeed = -(contactVx * tangentX + contactVy * tangentY);
-        var tangentArm = armX * tangentY - armY * tangentX;
-        var friction = clamp(
-          -slideSpeed / (invMass + tangentArm * tangentArm * invInertia),
-          -0.45 * impulse,
-          0.45 * impulse
-        );
-
-        body.vx -= friction * tangentX * invMass;
-        body.vy -= friction * tangentY * invMass;
-        spin -= friction * tangentArm * invInertia;
-        body.om = clamp(spin / RAD, -1500, 1500);
-        if (pass === 0 && normalSpeed < -60) {
-          var kick = Math.min(-normalSpeed * 0.003, 6);
-          body.qvx += kick * Math.abs(normalX);
-          body.qvy += kick * Math.abs(normalY);
-        }
-      }
-    }
-
-    if (normalY > 0.6 && Math.hypot(body.vx, body.vy) < 150) {
-      body.om *= 0.9;
-      body.vx *= 0.985;
-    }
-  }
-
   function roundedRect(w, h, radius) {
     radius = Math.min(radius, w / 2, h / 2);
     if (radius < 1) {
@@ -847,123 +717,7 @@
     return radius;
   }
 
-  function staticBody(rect, radius) {
-    var w = rect.width;
-    var h = rect.height;
-    return {
-      cx: rect.left + w / 2,
-      cy: rect.top + h / 2,
-      w: w,
-      h: h,
-      hp: roundedRect(w, h, radius || 0),
-      th: 0,
-      om: 0,
-      vx: 0,
-      vy: 0,
-      qx: 0,
-      qy: 0,
-      qvx: 0,
-      qvy: 0,
-      held: true,
-    };
-  }
-
-  // everything on the page the thrown logo can bounce off
-  function obstacles() {
-    var out = [];
-    var i, j, els;
-    var range = document.createRange();
-    var skip = ".rule,.chips,.mosaic,.veil,#logo,.form";
-
-    // the logo never leaves the screen
-    function offScreen(box) {
-      return box.bottom < -200 || box.top > innerHeight + 200;
-    }
-
-    els = [].slice.call(
-      document.querySelectorAll(
-        ".view.on :is(h1,h2,h3,h4,p,li,label,summary,small,figcaption):not(.mx-card *),#pill .navlink"
-      )
-    );
-
-    // the Index has a lot of cards, so only take the ones on screen
-    var cards = document.querySelectorAll(".view.on .mx-card");
-    for (i = 0; i < cards.length; i++) {
-      var cardBox = cards[i].getBoundingClientRect();
-      if (!cardBox.height || cardBox.bottom < -200) continue;
-      if (offScreen(cardBox)) break;
-      els.push.apply(
-        els,
-        cards[i].querySelectorAll("h1,h2,h3,h4,p,li,label,summary,small,figcaption")
-      );
-    }
-
-    for (i = 0; i < els.length; i++) {
-      if (els[i].parentElement.closest(skip)) continue;
-      range.selectNodeContents(els[i]);
-      var rects = range.getClientRects();
-      for (j = 0; j < rects.length; j++) {
-        if (rects[j].width > 2 && rects[j].height > 2 && !offScreen(rects[j])) {
-          out.push(staticBody(rects[j], Math.min(rects[j].height / 2, 12)));
-        }
-      }
-    }
-
-    els = document.querySelectorAll(
-      ".view.on .form,.view.on .btn,.view.on .badge,.view.on .field,.view.on .nt,.view.on .sub,#pill"
-    );
-    for (i = 0; i < els.length; i++) {
-      if (els[i].parentElement.closest(skip)) continue;
-      var box = els[i].getBoundingClientRect();
-      if (box.width > 2 && box.height > 2 && !offScreen(box)) {
-        out.push(staticBody(box, radiusOf(els[i], box.width, box.height)));
-      }
-    }
-
-    for (i = 0; i < targets.length; i++) {
-      if (!restingOk(targets[i])) continue;
-      var resting = restingBody(targets[i]);
-      if (resting) {
-        resting.held = true;
-        resting.hp = roundedRect(resting.w, resting.h, radiusOf(targets[i], resting.w, resting.h));
-        out.push(resting);
-      }
-    }
-
-    return out;
-  }
-
-  // finding obstacles is slow: only redo it after a scroll, a page change or 150 ms
-  var cachedObstacles = null;
-  var cacheKey = "";
-  var cachedAt = 0;
-
-  function obstaclesNow() {
-    var now = performance.now();
-    var key =
-      pageYOffset +
-      "|" +
-      innerWidth +
-      "|" +
-      innerHeight +
-      "|" +
-      bodies.length +
-      "|" +
-      location.pathname;
-    if (!cachedObstacles || key !== cacheKey || now - cachedAt > 150) {
-      cachedObstacles = obstacles();
-      cacheKey = key;
-      cachedAt = now;
-    }
-
-    return cachedObstacles;
-  }
-
   function collideAll() {
-    var logo = window.__logoBody && window.__logoBody();
-    if (logo && logo.virtual) logo = null;
-    if (!bodies.length && !logo) return;
-    var solids = logo && logo.mode === "nav" ? obstaclesNow() : null;
     for (var pass = 0; pass < 2; pass++) {
       for (var i = 0; i < bodies.length; i++) {
         for (var j = i + 1; j < bodies.length; j++) {
@@ -973,26 +727,13 @@
           collide(bodies[i], bodies[j]);
         }
       }
-
-      logoHits();
-      if (solids) {
-        for (var s = 0; s < solids.length; s++) collideStatic(logo, solids[s]);
-      }
     }
 
     // forEach would pass its index on as "dry", and only the first one would be drawn
     bodies.forEach(function (body) {
       draw(body);
     });
-    if (window.__logoDraw) window.__logoDraw();
   }
-
-  window.__logoMoved = function () {
-    if (!raf) {
-      collideAll();
-      if (bodies.length) startLoop();
-    }
-  };
 
   function tick(now) {
     var frame = Math.min((now - last) / 1000, 0.05) || 0.016;

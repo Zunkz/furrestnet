@@ -1,4 +1,4 @@
-const MAX = { name: 64, text: 1800, links: 8, title: 80, body: 8 * 1024 };
+const MAX = { name: 64, genre: 60, text: 1800, links: 8, title: 80, body: 8 * 1024 };
 // Song requests from the Radio page (POST /api/request). They wait in the admin queue.
 
 // One of the song link boxes -> { url } on the right site, or { error }
@@ -314,6 +314,7 @@ export async function onRequestPost({ request, env, isAdmin }) {
     };
   }
 
+  const genre = clean(body && body.genre, MAX.genre).replace(/\s+/g, " ");
   const result = await queueTrack(env, {
     id: crypto.randomUUID(),
     at: Date.now(),
@@ -322,6 +323,7 @@ export async function onRequestPost({ request, env, isAdmin }) {
     note: info.rest.slice(0, 1800),
     links: info.links,
     more: info.more,
+    ...(genre ? { genre } : {}),
   });
 
   if (result.error) return json({ ok: false, error: result.error }, result.status || 500);

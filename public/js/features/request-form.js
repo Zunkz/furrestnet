@@ -6,6 +6,7 @@
   var ytmusic = box.querySelector("[data-req=ytmusic]");
   var spotify = box.querySelector("[data-req=spotify]");
   var tidal = box.querySelector("[data-req=tidal]");
+  var genre = box.querySelector("[data-req=genre]");
   var trap = box.querySelector("[data-req=website]");
   var btn = box.querySelector("[data-req=send]");
   var msg = box.querySelector("[data-req=msg]");
@@ -167,6 +168,7 @@
         ytmusic: ytmusicLink,
         spotify: spotifyLink,
         tidal: tidalLink,
+        genre: genre ? genre.value.trim() : "",
         website: trap ? trap.value : "",
       }),
     })
@@ -184,6 +186,7 @@
               if (ytmusic) ytmusic.value = "";
               if (spotify) spotify.value = "";
               if (tidal) tidal.value = "";
+              if (genre) genre.value = "";
               if (trap) trap.value = "";
               say("ok", T("js.req.ok", "\u2713 Request sent!"));
               sent(true);
@@ -208,7 +211,7 @@
       });
   }
 
-  [name, ytmusic, spotify, tidal].forEach(function (field) {
+  [name, ytmusic, spotify, tidal, genre].forEach(function (field) {
     if (field) {
       field.addEventListener("input", function () {
         if (!msg.hidden) say("", "");

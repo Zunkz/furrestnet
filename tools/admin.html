@@ -20395,6 +20395,13 @@ summary.acc-h:focus-visible,
         buttons
       );
       line.querySelector(".ai").appendChild(el("div", "feed-text", what));
+      (post.reasons || []).forEach(function (one) {
+        line
+          .querySelector(".ai")
+          .appendChild(
+            el("div", "aw", "Report: " + [one.kind, one.text].filter(Boolean).join(" \u00b7 "))
+          );
+      });
       if (post.pics) {
         var pics = el("div", "feed-pics");
         post.pics.forEach(function (pic, at) {
@@ -20706,6 +20713,12 @@ summary.acc-h:focus-visible,
 
     if (request.more)
       info.appendChild(el("div", "aw", "+" + request.more + " more link(s) not shown"));
+    if (request.genre) {
+      var genre = el("div", "tsong");
+      genre.appendChild(el("span", "tp", "Genre"));
+      genre.appendChild(el("span", "tt", request.genre));
+      info.appendChild(genre);
+    }
     if (request.note) {
       var note = el("div", "tn");
       note.appendChild(el("small", null, "Message"));

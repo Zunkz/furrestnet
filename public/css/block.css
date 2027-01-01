@@ -45,6 +45,51 @@
 
 /* ---- Reports: what an admin can do with a post (reports.js) ---- */
 
+.rp-kinds.usr-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+.rp-kinds.usr-kinds label {
+  display: grid;
+  max-width: none;
+}
+.rp-kinds.usr-kinds span {
+  display: grid;
+  place-items: center;
+  padding-inline: 6px;
+}
+.acct:has(.rp-kinds) form + * {
+  margin-top: 14px;
+}
+.rp-why {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rp-why li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 8px 12px 7px;
+  border-left: 3px solid rgb(var(--tc-accent));
+  background: rgba(var(--tc-night), 0.45);
+  color: rgb(var(--tc-soft));
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.rp-why strong {
+  color: #fff;
+  font:
+    400 16px/1.1 "Digitalt",
+    "Figtree",
+    sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
 .rp-do {
   display: flex;
   flex-wrap: wrap;

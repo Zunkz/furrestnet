@@ -1103,6 +1103,58 @@
     return items;
   }
 
+  var REASONS = ["Disrespect", "Spam", "Self promo", "Drama", "NSFW", "Other"]; // also in src/feed.js
+
+  function reportPost(post) {
+    if (!A.hinted()) return A.show("");
+    var box = A.dialog("Report post");
+    var form = el("form");
+    var row = el("div", "usr-kinds rp-kinds");
+    var text = el("input");
+    var send = A.button("Report", true, function () {});
+    var kind = "";
+    row.setAttribute("role", "radiogroup");
+    row.setAttribute("aria-label", "Reason");
+    REASONS.forEach(function (name) {
+      var label = el("label");
+      var input = el("input");
+      input.type = "radio";
+      input.name = "reason";
+      input.addEventListener("change", function () {
+        kind = name;
+        say(box, "");
+      });
+      label.appendChild(input);
+      label.appendChild(el("span", "", name));
+      row.appendChild(label);
+    });
+    text.type = "text";
+    text.maxLength = 200;
+    text.autocomplete = "off";
+    text.placeholder = "Details (optional)";
+    text.setAttribute("aria-label", "Details");
+    send.type = "submit";
+    [row, text, send].forEach(function (node) {
+      form.appendChild(node);
+    });
+    box.appendChild(form);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!kind && !text.value.trim()) return say(box, "Pick a reason.");
+      send.disabled = true;
+      api("feed/report", { id: post.id, kind: kind, text: text.value }).then(
+        function () {
+          post.flagged = true;
+          if (box.isConnected) A.close();
+        },
+        function (err) {
+          send.disabled = false;
+          say(box, err.message);
+        }
+      );
+    });
+  }
+
   // "big": the one a page is about. "under": what is said in reply to it isn't repeated.
   // Report, Mute and Block, or what can be done with an own post
   function dotsMenu(post, card, big) {
@@ -1110,10 +1162,7 @@
       say(card.main, err.message);
     }
     function report() {
-      if (!confirm("Report this post?")) return;
-      api("feed/report", { id: post.id }).then(function () {
-        post.flagged = true;
-      }, failed);
+      reportPost(post);
     }
     if (post.mine) return ownItems(post, card, failed, big);
     return [post.flagged ? ["Reported"] : ["Report", report]].concat(
