@@ -66,7 +66,10 @@
   function hint(on) {
     var was = hinted();
     asked = null;
-    if (!on) who = "";
+    if (!on) {
+      who = "";
+      window.__look("", true);
+    }
     try {
       if (on) localStorage.setItem(HINT, "1");
       else localStorage.removeItem(HINT);
@@ -2369,6 +2372,12 @@
     );
   }
 
+  var LOOKS = [
+    ["", "Default"],
+    ["dark", "Dark"],
+    ["oled", "OLED"],
+  ]; // css/themes.css
+
   // "kept" is what was changed here before the page had to be drawn again
   function settings(user, kept) {
     var order = user.order.filter(function (name) {
@@ -2376,12 +2385,14 @@
     });
     var hidden = user.hidden.slice();
     var color = user.color;
+    var look = self.look;
     if (kept) {
       order.sort(function (a, b) {
         return kept.order.indexOf(a) - kept.order.indexOf(b);
       });
       hidden = kept.hidden;
       color = kept.color;
+      look = kept.look;
     }
 
     // these have their own place on the page, so only the tabs can be moved
@@ -2396,7 +2407,7 @@
 
     function changed() {
       save.disabled = again.disabled = false;
-      setting = { order: order, hidden: hidden, color: color };
+      setting = { order: order, hidden: hidden, color: color, look: look };
     }
 
     editing = setting = null;
@@ -2416,7 +2427,11 @@
       api("account/profile", {
         sections: { order: order, hidden: hidden },
         color: color,
-      }).then(reload, failed);
+        look: look,
+      }).then(function () {
+        window.__look(look, true);
+        reload();
+      }, failed);
     }
     var save = button("Save", true, send);
     // phones: once more below what it saves
@@ -2432,6 +2447,7 @@
     tools.appendChild(save);
     tools.appendChild(
       button("Back", false, function () {
+        window.__look();
         drawUser(user);
       })
     );
@@ -2523,6 +2539,22 @@
         });
       });
       colors.appendChild(btn);
+    });
+
+    var looks = el("div", "usr-who usr-looks");
+    LOOKS.forEach(function (one) {
+      var btn = el("button", "", one[1]);
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(one[0] === look));
+      btn.addEventListener("click", function () {
+        look = one[0];
+        window.__look(look);
+        changed();
+        [].forEach.call(looks.children, function (other) {
+          other.setAttribute("aria-pressed", String(other === btn));
+        });
+      });
+      looks.appendChild(btn);
     });
 
     /* the account itself */
@@ -2622,6 +2654,7 @@
     var left = el("div");
     var right = el("div");
     left.appendChild(group("Sections", [list]));
+    left.appendChild(group("Site theme", [looks]));
     left.appendChild(group("Color", [colors, last]));
     var lists = el("div", "usr-lists");
     accountLists(
@@ -2730,6 +2763,7 @@
     document.documentElement.classList.remove("on-profile");
     window.__profileName = "";
     window.__mxHome = "";
+    window.__look(); // what was only tried out in the settings
     editing = setting = null;
     markMine(false);
     turned();
@@ -2848,6 +2882,7 @@
         if (me.out) return hint(false);
         if (!me.name) return;
         who = me.name;
+        window.__look(setting ? setting.look : me.look, !setting);
         if (page && isMe(page.dataset.name)) markMine(true);
         if (me.ask) askBirthday();
         var shown = picture("usr-own", me.icon, cover(me.name));

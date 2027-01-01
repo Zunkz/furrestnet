@@ -1295,6 +1295,7 @@ export async function onAccount(request, env, isAdmin) {
       icon: picUrl({ name: user.name, ...user.waiting }, "icon") || picUrl(user, "icon"),
       may: await limitsFor(env, user, await isAdmin()), // what they can post
       ask: user.adult ? undefined : true, // for the birthday
+      look: user.look || "",
     });
   }
   if (request.method === "GET" && !action) {
@@ -1315,6 +1316,7 @@ export async function onAccount(request, env, isAdmin) {
       display: shownName(user),
       pronouns: user.pronouns || "",
       bio: user.bio || "",
+      look: user.look || "",
       kind: kindOf(user.kind, mine.length),
       logins: user.logins.map((login) => PROVIDERS[login.p].label),
       events,
@@ -1495,6 +1497,7 @@ async function saveProfile(request, env, user, body, isAdmin) {
     if (!COLORS.includes(body.color)) return json({ error: "Pick a color." }, 400);
     set.color = body.color;
   }
+  if (["", "dark", "oled"].includes(body.look)) set.look = body.look; // the site theme, only for them
   if (body.links) {
     set.links = [];
     const blocked = await blockChecker(env);

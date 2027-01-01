@@ -6449,6 +6449,10 @@ html.on-profile .view.on.on {
   background: rgba(var(--tc-cyan), 0.18);
   color: #fff;
 }
+.usr-looks button {
+  padding: 13px 18px 11px;
+  font-size: 16px;
+}
 .usr-colors {
   display: flex;
   flex-wrap: wrap;

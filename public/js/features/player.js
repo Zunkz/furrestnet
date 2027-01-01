@@ -8,8 +8,6 @@
   var ICONS = {
     play: '<path d="M7 4v16l13-8z" fill="currentColor"/>',
     pause: '<path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" fill="currentColor"/>',
-    again:
-      '<path d="M5 12a7 7 0 1 0 2.4-5.3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8.5 1.8v6.4H2.2z" fill="currentColor"/>',
     loud: '<path d="M4 9v6h4l6 5V4L8 9z" fill="currentColor"/><path d="M17.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2.2"/>',
     mute: '<path d="M4 9v6h4l6 5V4L8 9z" fill="currentColor"/><path d="M17 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2"/>',
     big: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.4"/>',
@@ -39,6 +37,7 @@
   function player(video, loud) {
     var node = el("div", "vp");
     var film = el("video");
+    film.loop = true;
     var spin = el("span", "vp-spin");
     var bar = el("div", "vp-bar");
     var row = el("div", "vp-row");
@@ -102,9 +101,7 @@
     }
 
     function show() {
-      var name = film.ended ? "again" : film.paused ? "play" : "pause";
-      var label = film.ended ? "Play again" : film.paused ? "Play" : "Pause";
-      face(play, name, label);
+      face(play, film.paused ? "play" : "pause", film.paused ? "Play" : "Pause");
       node.classList.toggle("vp-paused", film.paused);
       wake();
     }
@@ -250,10 +247,10 @@
         context.resume();
       });
     }
-    ["play", "pause", "ended"].forEach(function (name) {
+    ["play", "pause"].forEach(function (name) {
       film.addEventListener(name, show);
     });
-    ["timeupdate", "progress", "seeked", "ended"].forEach(function (name) {
+    ["timeupdate", "progress", "seeked"].forEach(function (name) {
       film.addEventListener(name, move);
     });
     ["loadedmetadata", "durationchange"].forEach(function (name) {
