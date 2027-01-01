@@ -5961,21 +5961,38 @@ input.usr-pron:focus {
     gap: 0;
     font-size: 0;
   }
-  .usr-both .usr-part-song {
+  /* both always as high as the other */
+  .usr-both > .usr-part {
     display: flex;
     flex-direction: column;
+  }
+  .usr-both .usr-grid,
+  .usr-both .usr-song {
+    flex: 1 0 auto;
+  }
+  .usr-both .usr-open {
+    align-self: stretch;
+  }
+  .usr-both:not(:has(.usr-playing)) .usr-pic {
+    align-self: stretch;
+    height: auto;
+    min-height: 92px;
   }
   .usr-both .usr-song {
     box-sizing: border-box;
     gap: 12px 14px;
-    min-height: 107px;
-    padding: 12px 14px;
+    padding: 8px 14px;
   }
   .usr-both .usr-songt {
     flex-basis: 110px;
   }
   .usr-both .usr-songt strong {
+    display: -webkit-box;
+    overflow: hidden;
     font-size: 20px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
   .usr-both .usr-song > .usr-i {
     display: none;

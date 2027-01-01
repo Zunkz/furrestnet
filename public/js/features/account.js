@@ -1155,7 +1155,7 @@
     var from = player(song);
     var play;
     by.textContent = song.artist;
-    text.appendChild(el("strong", "", song.name));
+    text.appendChild(el("strong", "", song.name)).title = song.name; // long ones are cut off
     text.appendChild(by);
     box.appendChild(icon("note"));
     box.appendChild(text);
