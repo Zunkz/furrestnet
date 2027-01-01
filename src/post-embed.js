@@ -1,6 +1,7 @@
 // What a shared post looks like elsewhere, for embed.js. "post" is one as the Feed shows it.
 //   wordsOf       the text, with what is attached to it, for og:description
 //   picturesOf    its pictures, a GIF that moves where the app can show one
+//   profileOf     a profile's layout on Discord, made like the one of a post
 //   componentsOf  the layout Discord draws instead of the usual card, in a <script> for the <head>:
 //                 docs.discord.com/developers/link-previews/component-embeds
 // A layout Discord doesn't like is ignored there, and the usual tags are used.
@@ -230,13 +231,37 @@ function build(
   ].filter(Boolean);
   inside.push({ type: 14, divider: true, spacing: 1 }, say("-# " + foot.join(" \u00b7 ")));
 
-  const box = { type: 17, components: inside };
-  if (color) box.accent_color = parseInt(color.slice(1), 16);
-  return box;
+  return boxOf(inside, color);
 }
 
 const lettersIn = (parts) =>
   parts.reduce((sum, one) => sum + (one.content || "").length + lettersIn(one.components || []), 0);
+
+// "" when it is more than Discord takes
+function scriptOf(component) {
+  const text = JSON.stringify({ component }).replace(
+    /[<>&\u2028\u2029]/g,
+    (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")
+  );
+  if (new TextEncoder().encode(text).length > MOST_BYTES) return "";
+  if (lettersIn(component.components) > MOST_TEXT) return "";
+  return '<script id="discord:component-embed" type="application/json">' + text + "</script>";
+}
+
+const boxOf = (inside, color) => ({
+  type: 17,
+  components: inside,
+  ...(color ? { accent_color: parseInt(color.slice(1), 16) } : {}),
+});
+
+/* who: { name, display, bio, icon, banner }, pictures as full addresses */
+export function profileOf(who, { origin, link, color }) {
+  const lines = [nameOf(who, link)];
+  if (who.bio) lines.push(written({ text: who.bio }, origin, false, 240));
+  const inside = beside(lines, who.icon);
+  if (who.banner) inside.push({ type: 12, items: [{ media: { url: who.banner } }] });
+  return scriptOf(boxOf(inside, color));
+}
 
 /* "" when it can't be made small enough: then the usual tags do it */
 export function componentsOf(post, about) {
@@ -247,14 +272,8 @@ export function componentsOf(post, about) {
     { links: false, quote: 40, most: 4 },
     { links: false, quote: 40, most: 4, text: 300 },
   ]) {
-    const component = build(post, about, size);
-    const text = JSON.stringify({ component }).replace(
-      /[<>&\u2028\u2029]/g,
-      (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")
-    );
-    if (new TextEncoder().encode(text).length > MOST_BYTES) continue;
-    if (lettersIn(component.components) > MOST_TEXT) continue;
-    return '<script id="discord:component-embed" type="application/json">' + text + "</script>";
+    const script = scriptOf(build(post, about, size));
+    if (script) return script;
   }
   return "";
 }

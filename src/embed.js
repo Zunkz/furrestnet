@@ -2,6 +2,7 @@
 //   - an artist link (/artist/Name or /music/index/?artist=Name) shows that artist's banner
 //   - an event link (/music/events/<number>) shows the event's card or banner
 //   - a post link shows the post, on Discord with a layout of its own (post-embed.js)
+//   - a profile link shows their picture, bio and banner, on Discord all three
 //   - everything else shows the site's own image (assets/icons/embed.png)
 // Tags already in the page are replaced. If anything goes wrong the page is served as it was.
 import { liveRows, loadArtists } from "./artists.js";
@@ -12,7 +13,7 @@ import { eventPreview } from "./events.js";
 import { userNamed, shownName, picUrl } from "./accounts.js";
 import { postPreview } from "./feed.js";
 import { CLIP_W, CLIP_H } from "./clips.js";
-import { componentsOf, wordsOf, picturesOf } from "./post-embed.js";
+import { componentsOf, profileOf, wordsOf, picturesOf } from "./post-embed.js";
 import { searchTags, pageInfo } from "./sitemap.js";
 
 const MUSIC = /^\/music\/index(?:\/(?:index\.html)?)?$/;
@@ -237,8 +238,8 @@ export async function addEmbed(res, request, env, event) {
       const user = env.ASSET_STORE ? await userNamed(env, profileLink[1]).catch(() => null) : null;
       if (user && !user.banned) {
         title = search.name = shownName(user) + " (@" + user.name + ")";
-        desc = "";
-        noDesc = true;
+        desc = user.bio || "";
+        noDesc = !desc;
         link = origin + "/profile/" + user.name;
         alt = title;
         const kind = user.banner ? "banner" : user.icon ? "icon" : "";
@@ -247,6 +248,17 @@ export async function addEmbed(res, request, env, event) {
           size = false;
           if (kind === "icon") card = "summary";
         }
+        if (/discordbot/i.test(agent))
+          layout = profileOf(
+            {
+              name: user.name,
+              display: shownName(user),
+              bio: user.bio,
+              icon: user.icon && origin + picUrl(user, "icon"),
+              banner: user.banner && origin + picUrl(user, "banner"),
+            },
+            { origin, link, color: accentOf(html) }
+          );
       }
     }
 
