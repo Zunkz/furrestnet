@@ -58,9 +58,12 @@
 
   var asked = null; // your account, asked for once an artist card is opened
 
+  var who = ""; // your username, once the server said it
+
   function hint(on) {
     var was = hinted();
     asked = null;
+    if (!on) who = "";
     try {
       if (on) localStorage.setItem(HINT, "1");
       else localStorage.removeItem(HINT);
@@ -723,6 +726,8 @@
 
   // the way in: the login card, or on to the profile ("open" can be "settings") when that isn't needed
   function show(problem, open) {
+    // no need to ask first who it is; showUser notices when the session has run out
+    if (open && !problem && !pop && who && hinted() && !onLogin()) return enter(who, open);
     if (!pop && !hinted()) loginCard("Log in");
     api("account").then(
       function (me) {
@@ -732,23 +737,28 @@
           hint(true);
           message(card(me.display), problem);
         } else if (open) {
-          if (!mayLeave()) return;
-          hint(true);
-          var home = "/profile/" + me.name;
-          // or Back would lead here again and again
-          if (onLogin()) location.replace(home);
-          else if (open === "settings") visit(home + "?settings");
-          else if (page && page.dataset.name === me.name) {
-            close();
-            reload();
-            window.scrollTo(0, 0);
-          } else visit(home);
+          who = me.name;
+          enter(who, open);
         } else arrived();
       },
       function (err) {
         message(pop || loginCard("Log in"), err.message);
       }
     );
+  }
+
+  function enter(name, open) {
+    if (!mayLeave()) return;
+    hint(true);
+    var home = "/profile/" + name;
+    // or Back would lead here again and again
+    if (onLogin()) location.replace(home);
+    else if (open === "settings") visit(home + "?settings");
+    else if (page && page.dataset.name === name) {
+      close();
+      reload();
+      window.scrollTo(0, 0);
+    } else visit(home);
   }
 
   /* ---- Profile pages: /profile/<name> ---- */
@@ -2660,6 +2670,10 @@
     );
   }
 
+  function isMe(name) {
+    return !!who && name.toLowerCase() === who.toLowerCase();
+  }
+
   function showUser(name, straight) {
     page = el("div", "wrap usr-page usr-fan usr-loading");
     page.setAttribute("aria-busy", "true");
@@ -2677,11 +2691,14 @@
     music.classList.add("usr-on");
     document.documentElement.classList.add("on-profile");
     window.scrollTo(0, 0);
+    markMine(isMe(name)); // the menu shows it right away
     turned();
 
+    var shown = page;
     load(name).then(
       function (user) {
-        if (!page) return;
+        if (!page || page !== shown) return;
+        if (!user.mine && isMe(user.name)) show("");
         page.removeAttribute("aria-busy");
         // an address from before they changed their username, or from the Settings button
         if (userName() && (userName() !== user.name || straight))
@@ -2692,7 +2709,7 @@
         if (window.__pageTitle && userName()) window.__pageTitle(user.display);
       },
       function (err) {
-        if (!page) return;
+        if (!page || page !== shown) return;
         page.classList.remove("usr-loading", "usr-fan");
         page.innerHTML = "";
         page.appendChild(
@@ -2827,6 +2844,8 @@
         if (!face) return;
         if (me.out) return hint(false);
         if (!me.name) return;
+        who = me.name;
+        if (page && isMe(page.dataset.name)) markMine(true);
         if (me.ask) askBirthday();
         var shown = picture("usr-own", me.icon, cover(me.name));
         var img = shown.querySelector("img");
