@@ -3560,7 +3560,8 @@
 
   /* ---- On a profile ---- */
 
-  // the pictures of a post as squares that lead to it, or its video
+  // The pictures of a post as squares, each opens large with the others on the page beside it.
+  // A video and what is behind a warning lead to the post.
   function tiles(post) {
     var path = pathOf(post.by.name, post.num);
     var all = post.pics || [{ src: post.video.pic, film: true }];
@@ -3583,7 +3584,23 @@
         sign.appendChild(A.icon(post.warn ? "warn" : "play"));
         link.appendChild(sign);
       }
-      link.addEventListener("click", open(path));
+      if (post.warn || pic.film) link.addEventListener("click", open(path));
+      else {
+        link.pic = pic;
+        link.addEventListener("click", function (e) {
+          if (!plain(e)) return;
+          e.preventDefault();
+          var all = [].filter.call(link.parentNode.children, function (one) {
+            return one.pic;
+          });
+          lookAt(
+            all.map(function (one) {
+              return one.pic;
+            }),
+            all.indexOf(link)
+          );
+        });
+      }
       return link;
     });
   }
@@ -3593,7 +3610,7 @@
   window.__postsOf = function (name, kind) {
     var view = kind === true ? "replies" : kind || "user";
     var path = "feed?view=" + view + "&name=" + encodeURIComponent(name);
-    var list = el("div", view === "media" ? "fd-tiles fd-col" : "fd-list fd-col");
+    var list = el("div", view === "media" ? "fd-tiles" : "fd-list fd-col");
     var wide = window.matchMedia("(min-width: 641px)");
     var wait = [];
     var next = "";

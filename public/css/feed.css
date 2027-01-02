@@ -1840,13 +1840,17 @@ html.fd-slide #feed > .fd-wrap {
   content: "\00b7";
   margin: 0 7px;
 }
+/* the bookmark stands beside the link, at the end */
+.fd-acts > :not(.fd-save, .fd-save ~ *) {
+  margin-right: auto;
+}
 .fd-save[aria-pressed="true"] svg path {
   fill: currentColor;
 }
 .fd-tiles {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  gap: 10px;
 }
 .fd-tiles > .fd-more {
   grid-column: 1 / -1;
@@ -1857,8 +1861,13 @@ html.fd-slide #feed > .fd-wrap {
   place-items: center;
   overflow: hidden;
   aspect-ratio: 1;
+  border: 3px solid rgba(var(--tc-edge), 0.6);
   background: rgba(var(--tc-night), 0.6);
   color: rgb(var(--tc-cyan));
+  transition: border-color 0.2s;
+}
+.fd-tile:is(:hover, :focus-visible) {
+  border-color: rgb(var(--tc-hi));
 }
 .fd-tile :is(img, canvas) {
   position: absolute;
@@ -1873,8 +1882,13 @@ html.fd-slide #feed > .fd-wrap {
   transform: scale(1.05);
 }
 .fd-tile:focus-visible {
-  outline: 3px solid rgb(var(--tc-hi));
-  outline-offset: -3px;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .fd-tiles {
+    gap: 6px;
+  }
 }
 .fd-tsign {
   position: relative;
