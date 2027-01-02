@@ -141,11 +141,17 @@ window.TA = function (key, fallback, values) {
       window.__feed.refresh();
       return;
     }
-    dropLayers();
+    // already there: no second step in the history
+    if (location.pathname.replace(/\/$/, "") === (base + pathOf(view)).replace(/\/$/, "")) {
+      window.dispatchEvent(new Event("hashchange"));
+      countView(view);
+      return;
+    }
+    var had = dropLayers();
     try {
       // what was searched for stays behind
       var query = /\/search\/?$/.test(location.pathname) ? "" : location.search;
-      history.pushState(null, "", base + pathOf(view) + query);
+      history[had ? "replaceState" : "pushState"](null, "", base + pathOf(view) + query);
     } catch (_) {
       location.href = base + pathOf(view);
       return;
@@ -243,6 +249,7 @@ window.TA = function (key, fallback, values) {
   var backTimer = 0;
   var ignorePop = 0;
   var popUsed = false;
+  var under = ""; // the address below the newest popup
   var canPush = !fileMode && !!(window.history && history.pushState);
 
   function flushBack() {
@@ -284,12 +291,16 @@ window.TA = function (key, fallback, values) {
     } catch (_) {}
   }
 
+  // true when the history still has a popup's step on top, for the next page to replace
   function dropLayers() {
+    var had = pendingBack > 0;
     layers.forEach(function (layer) {
+      if (layer.pushed) had = true;
       layer.gone = true;
     });
     layers.length = 0;
     pendingBack = 0;
+    return had;
   }
   window.__dropLayers = dropLayers;
   window.__hasLayers = function () {
@@ -299,16 +310,12 @@ window.TA = function (key, fallback, values) {
   // on to another page from inside a popup: closes them all, true when the history has one on top
   window.__leaveLayers = function () {
     var open = layers.slice().reverse();
-    var had = open.some(function (layer) {
-      return layer.pushed;
-    });
+    var had = dropLayers();
     open.forEach(function (layer) {
-      layer.gone = true;
       try {
         layer.close();
       } catch (_) {}
     });
-    dropLayers();
     return had;
   };
 
@@ -323,7 +330,13 @@ window.TA = function (key, fallback, values) {
           pendingBack--;
           if (opts.open) history.replaceState(history.state, "", opts.open);
         } else {
-          if (opts.base) history.replaceState(history.state, "", opts.base);
+          // with its place, for Back from a page opened out of the popup
+          history.replaceState(
+            Object.assign({}, history.state, { y: window.pageYOffset }),
+            "",
+            opts.base || location.href
+          );
+          under = location.href;
           // or the browser scrolls back to where the page was when the popup opened
           restoreScroll("manual");
           history.pushState({ layer: 1 }, "", opts.open || location.href);
@@ -331,6 +344,7 @@ window.TA = function (key, fallback, values) {
         }
 
         layer.pushed = true;
+        layer.under = under;
       } catch (_) {}
     } else if (opts.adopt) {
       layer.pushed = true;
@@ -348,18 +362,25 @@ window.TA = function (key, fallback, values) {
     };
   };
 
-  window.addEventListener("popstate", function () {
+  window.addEventListener("popstate", function (e) {
     popUsed = false;
     if (ignorePop) {
       ignorePop--;
-      popUsed = true;
+      popUsed = e.popup = true;
+      return;
+    }
+
+    // more than one step at once: to another page, not just out of the popup
+    var top = layers[layers.length - 1];
+    if (top && top.under && top.under !== location.href) {
+      window.__leaveLayers();
       return;
     }
 
     var layer = layers.pop();
     if (layer) {
       layer.gone = true;
-      popUsed = true;
+      popUsed = e.popup = true;
       try {
         layer.close();
       } catch (_) {}

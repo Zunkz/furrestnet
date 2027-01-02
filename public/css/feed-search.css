@@ -18,7 +18,7 @@
   display: block;
 }
 .fs-bar:focus-within .fs-i {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .fs-q {
   flex: 1;
@@ -30,7 +30,7 @@
   outline: none;
   background: none;
   appearance: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 17px/1.4 "Figtree",
     sans-serif;

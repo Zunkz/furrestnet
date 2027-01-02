@@ -347,13 +347,13 @@ export async function onEvents(request, env, isAdmin) {
   if (body.icon && !icon)
     return json({ error: "That icon can't be used. Pick a JPG, PNG or WebP image." }, 400);
 
+  const user = body.mine === true ? await accountOf(request, env, isAdmin) : null;
+  if (user && !user.adult) return json({ error: UNASKED }, 403);
+
   const limit = await tooManySends(request, env, "event", isAdmin);
   if (limit) return json({ error: limit }, 429);
 
-  if (body.mine === true) {
-    const user = await accountOf(request, env, isAdmin);
-    if (user) event.by = { id: user.id, name: user.name };
-  }
+  if (user) event.by = { id: user.id, name: user.name };
 
   for (const [kind, img] of [
     ["banner", banner],

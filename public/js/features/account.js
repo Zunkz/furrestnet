@@ -143,16 +143,19 @@
       box.addEventListener("click", function (e) {
         if (e.target === box && !box.dataset.keep) close();
       });
+      var at = null; // what had the cursor before Escape
       box.addEventListener("cancel", function (e) {
         e.preventDefault();
+        at = document.activeElement;
         if (!box.dataset.keep) close();
       });
       // however the browser closed it
       box.addEventListener("close", function () {
         if (pop !== box) return;
         // a second Escape closes it no matter what
-        if (box.dataset.keep) box.showModal();
-        else close();
+        if (!box.dataset.keep) return close();
+        box.showModal();
+        if (at && box.contains(at)) at.focus(); // not on the x, where a space would close it
       });
       document.body.appendChild(box);
       box.showModal();
@@ -738,8 +741,13 @@
     // no need to ask first who it is; showUser notices when the session has run out
     if (open && !problem && !pop && who && hinted() && !onLogin()) return enter(who, open);
     if (!pop && !hinted()) loginCard("Log in");
+    var shown = pop;
     api("account").then(
       function (me) {
+        // the birthday goes first
+        if (!open && pop && pop.dataset.keep) return;
+        // closed before the answer was here
+        if (shown && pop !== shown && !me.name) return;
         if (me.signup) showSignup();
         else if (me.out) showOut(problem);
         else if (problem) {
@@ -751,6 +759,7 @@
         } else arrived();
       },
       function (err) {
+        if (shown && pop !== shown) return;
         message(pop || loginCard("Log in"), err.message);
       }
     );
@@ -2151,17 +2160,12 @@
       api("feed/follow", { name: user.name, on: !user.followed })
         .then(
           function (now) {
-            user.followers += now.on === user.followed ? 0 : now.on ? 1 : -1;
-            user.followed = now.on;
-            paint();
-            var count = page && page.querySelector(".usr-fans");
-            if (count) count.replaceWith(fans(user));
             window.dispatchEvent(
               new CustomEvent("furrest-follow", { detail: { name: user.name, on: now.on } })
             );
           },
           function (err) {
-            say(err.message);
+            if (page && page.user === user) say(err.message);
           }
         )
         .then(function () {
@@ -2175,8 +2179,21 @@
       btn.setAttribute("aria-pressed", String(!!user.followed));
     }
     paint();
+    page.follow = paint;
     return btn;
   }
+
+  // followed here or anywhere else on the page; by now another profile can be open
+  window.addEventListener("furrest-follow", function (e) {
+    var user = page && page.user;
+    var now = e.detail;
+    if (!now || !user || user.mine || user.blocked || !page.follow) return;
+    if (user.name.toLowerCase() !== now.name.toLowerCase() || !!user.followed === now.on) return;
+    user.followed = now.on;
+    user.followers = Math.max(0, user.followers + (now.on ? 1 : -1));
+    page.follow();
+    page.querySelector(".usr-fans").replaceWith(fans(user));
+  });
 
   function dotsButton(user) {
     var btn = button("", false, function () {});
@@ -2404,8 +2421,8 @@
     window.__look(); // what was only tried out
     was.box.close();
     was.box.remove();
-    if (!page || !page.user || !isMe(page.user.name) || editing) return;
-    if (was.saved) reload();
+    if (!page || !page.user || !isMe(page.user.name)) return;
+    if (was.saved && !editing) reload();
     else setColor(page.user.color);
   }
 
@@ -2420,6 +2437,7 @@
   }
 
   function drawSettings(note) {
+    if (!sets) return; // closed by now
     var now = sets;
     var kept = setting;
     now.box.classList.add("set-wait");
@@ -2458,6 +2476,7 @@
 
   var LOOKS = [
     ["", "Default"],
+    ["light", "Light"],
     ["dark", "Dark"],
     ["oled", "OLED"],
   ]; // css/themes.css
@@ -2520,6 +2539,9 @@
       }).then(function () {
         window.__look(look, true);
         setting = null;
+        // for the editor that may be open behind this
+        if (page && page.user && isMe(page.user.name))
+          Object.assign(page.user, { order: order, hidden: hidden, color: color });
         if (!sets) return;
         sets.saved = true;
         closeSettings();
@@ -2693,7 +2715,9 @@
       setRow("Recovery code", [
         button(self.code ? "New code" : "Create", false, function () {
           if (self.code && !confirm("Make a new code? The old one stops working.")) return;
+          busy(true); // a second code would replace the one that is shown
           api("account/code", {}).then(function (now) {
+            busy(false);
             showCode(now.code, function () {
               close();
               drawSettings("Saved.");
@@ -2736,6 +2760,7 @@
       lists,
       self,
       function () {
+        if (sets) sets.saved = true; // the profile behind it shows them too
         drawSettings();
       },
       failed
@@ -2869,7 +2894,9 @@
   }
   window.addEventListener("popstate", function (e) {
     var y = e.state && e.state.y;
-    if (y)
+    // used once, later the browser knows better
+    if (y) history.replaceState(Object.assign({}, history.state, { y: 0 }), "");
+    if (y && !e.popup)
       requestAnimationFrame(function () {
         window.scrollTo({ top: y, behavior: "instant" });
       });

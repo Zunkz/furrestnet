@@ -304,7 +304,8 @@
 
     setTimeout(
       function () {
-        if (!tile.el.isConnected) return;
+        if (tile.gone) inUse[art] = 0;
+        if (tile.gone || !tile.el.isConnected) return;
         var old = tile.img;
         inUse[tile.a] = 0;
         if (old.parentNode) old.remove();
@@ -528,6 +529,7 @@
       420,
       function () {
         fresh.forEach(function (tile) {
+          if (tile.gone) return; // it's fading out and takes itself away
           tile.el.getAnimations().forEach(function (anim) {
             anim.cancel();
           });

@@ -34,6 +34,8 @@
       STATES[plain(entry.slice(0, space))] = entry.slice(space + 1);
     });
 
+  STATES["d c"] = "DC";
+
   var CODES = Object.keys(STATES).map(function (state) {
     return STATES[state];
   });
@@ -94,6 +96,9 @@
           key: plain(fields[0]),
           label: "",
         };
+        // addresses say "New York, NY" and "Washington, DC"
+        if (city.key === "washington, d c") city.key = "washington";
+        if (city.key === "new york city") byName["new york"] = [city];
         (byName[city.key] || (byName[city.key] = [])).push(city);
         all.push(city);
       }
@@ -171,7 +176,10 @@
       })
       .filter(Boolean);
 
-    while ((match = codeRe.exec(address))) {
+    var country = COUNTRIES[parts[parts.length - 1]];
+    var abroad = country && country !== "US" && country !== "CA"; // "WA" is in Australia then
+
+    while (!abroad && (match = codeRe.exec(address))) {
       if (CODES.indexOf(match[2]) > -1) {
         state = match[2];
         head = address.slice(0, match.index);
@@ -198,9 +206,12 @@
         }
       }
     } else {
-      var country = COUNTRIES[parts[parts.length - 1]];
       for (var i = parts.length - (country && parts.length > 1 ? 2 : 1); i >= 0 && !city; i--) {
-        var key = parts[i].replace(/^\d{4,6} | \d{4,6}$/g, "");
+        var key = parts[i]
+          .replace(country === "NL" ? /^\d{4} ?[a-z]{2} / : /^\d{2,3} \d{2,3} /, "")
+          .replace(country === "GB" ? / [a-z]{1,2}\d[a-z\d]? ?\d[a-z]{2}$/ : / \d{3} \d{4}$/, "")
+          .replace(/^\d{4,6} | \d{4,6}$/g, "")
+          .replace(country === "AU" ? / (nsw|act|vic|tas|qld|sa|wa|nt)$/ : "", "");
         city =
           (byName[key] || []).filter(function (candidate) {
             return !country || candidate.country === country;

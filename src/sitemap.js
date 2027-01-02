@@ -208,6 +208,8 @@ export function serveRobots(request) {
     "Allow: /api/feed/pic",
     "Allow: /api/feed/thumb",
     "Allow: /api/feed/clip/",
+    "Allow: /api/user/icon",
+    "Allow: /api/user/banner",
     "Disallow: /api/",
     "Disallow: /admin",
     "",

@@ -7,7 +7,7 @@
 //   /api/admin/profiles        GET lists what is stored, PUT saves
 import { logChange } from "./history.js";
 import { playlistTracks } from "./lookup.js";
-import { managerOf } from "./accounts.js";
+import { change, managerOf } from "./accounts.js";
 
 const KEY = "profiles.json";
 const MAX = 6000;
@@ -253,45 +253,54 @@ function cleanProfile(name, raw) {
 export async function saveProfiles(env, body, from) {
   if (!body || typeof body !== "object") return { error: "Nothing to save.", status: 400 };
 
-  const before = await loadProfiles(env, true);
-  const map = { ...before };
+  let before, map, kept;
   let saved = 0;
-  const kept = new Set();
-  for (const [name, raw] of Object.entries(
-    body.items && typeof body.items === "object" ? body.items : {}
-  )) {
-    // no "pic" in the save = the bulk Spotify fetch, which must not drop a custom picture
-    const key = lower(String(name).trim());
-    const bulk = raw && typeof raw === "object" && !("pic" in raw) && map[key];
-    let profile = bulk && map[key].pic ? { ...raw, pic: map[key].pic } : raw;
+  let full = false;
+  try {
+    // from what is stored now, so two saves at once can't undo each other
+    await change(env, KEY, {}, (data) => {
+      before = { ...data };
+      map = data;
+      saved = 0;
+      kept = new Set();
+      for (const [name, raw] of Object.entries(
+        body.items && typeof body.items === "object" ? body.items : {}
+      )) {
+        // no "pic" in the save = the bulk Spotify fetch, which must not drop a custom picture
+        const key = lower(String(name).trim());
+        const bulk = raw && typeof raw === "object" && !("pic" in raw) && map[key];
+        let profile = bulk && map[key].pic ? { ...raw, pic: map[key].pic } : raw;
 
-    // it only brings Spotify songs too: keep those from other sites and fill up the rest
-    const other = bulk
-      ? (Array.isArray(map[key].songs) ? map[key].songs : []).filter((song) => song && song.u)
-      : [];
-    if (other.length)
-      profile = {
-        ...profile,
-        songs: (Array.isArray(raw.songs) ? raw.songs : [])
-          .slice(0, Math.max(0, MAX_SONGS - other.length))
-          .concat(other),
-      };
+        // it only brings Spotify songs too: keep those from other sites and fill up the rest
+        const other = bulk
+          ? (Array.isArray(map[key].songs) ? map[key].songs : []).filter((song) => song && song.u)
+          : [];
+        if (other.length)
+          profile = {
+            ...profile,
+            songs: (Array.isArray(raw.songs) ? raw.songs : [])
+              .slice(0, Math.max(0, MAX_SONGS - other.length))
+              .concat(other),
+          };
 
-    const cleaned = cleanProfile(String(name).trim(), profile);
-    if (cleaned) {
-      map[lower(String(name).trim())] = cleaned;
-      kept.add(lower(String(name).trim()));
-      saved++;
-    }
+        const cleaned = cleanProfile(String(name).trim(), profile);
+        if (cleaned) {
+          map[lower(String(name).trim())] = cleaned;
+          kept.add(lower(String(name).trim()));
+          saved++;
+        }
+      }
+
+      // a name saved in this same request stays, so a rename can't delete the new profile
+      for (const name of Array.isArray(body.remove) ? body.remove : [])
+        if (!kept.has(lower(String(name).trim()))) delete map[lower(String(name).trim())];
+      full = Object.keys(map).length > MAX;
+      if (full) return false;
+    });
+  } catch (_) {
+    return { error: "Try again.", status: 503 };
   }
-
-  // a name saved in this same request stays, so a rename can't delete the new profile
-  for (const name of Array.isArray(body.remove) ? body.remove : [])
-    if (!kept.has(lower(String(name).trim()))) delete map[lower(String(name).trim())];
-  if (Object.keys(map).length > MAX) return { error: "That's too many profiles.", status: 400 };
-  await env.ASSET_STORE.put(KEY, JSON.stringify(map), {
-    httpMetadata: { contentType: "application/json" },
-  });
+  if (full) return { error: "That's too many profiles.", status: 400 };
   cache = { at: Date.now(), map };
 
   // an uploaded picture nobody uses any more (replaced or removed) is deleted from R2

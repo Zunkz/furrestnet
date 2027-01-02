@@ -240,22 +240,32 @@ var VZ = {
       },
     };
   }
-  function venueDate(ms, zone) {
-    if (!zone) return new Date(ms);
+  function venueClock(ms, zone) {
     var p = {};
     zoneClock(zone)
       .formatToParts(new Date(ms))
       .forEach(function (x) {
         p[x.type] = Number(x.value);
       });
-    return new Date(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
+  }
+  function venueDate(ms, zone) {
+    if (!zone) return new Date(ms);
+    var at = new Date(venueClock(ms, zone));
+    return new Date(
+      at.getUTCFullYear(),
+      at.getUTCMonth(),
+      at.getUTCDate(),
+      at.getUTCHours(),
+      at.getUTCMinutes()
+    );
   }
   function venueStart(text, zone) {
-    var typed = new Date(text).getTime();
+    var typed = new Date(zone ? text + "Z" : text).getTime();
     if (!zone || !typed) return typed;
     var ms = typed,
       i;
-    for (i = 0; i < 2; i++) ms += typed - venueDate(ms, zone).getTime();
+    for (i = 0; i < 2; i++) ms += typed - venueClock(ms, zone);
     return ms;
   }
   function setMinutes(time, begin) {

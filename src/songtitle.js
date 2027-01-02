@@ -3,6 +3,7 @@
 // YouTube, SoundCloud and Mixcloud have a public oEmbed; the others are read from og:title.
 import { songLink } from "./profiles.js";
 import { publicUrl, readCapped } from "./picfind.js";
+import { decode } from "./songfind.js";
 
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
@@ -18,14 +19,6 @@ const squash = (s) =>
     .replace(/[\u0000-\u001f\u007f\u200e\u200f]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-
-const decode = (s) =>
-  s
-    .replace(/&quot;/gi, '"')
-    .replace(/&#0*39;|&#x27;|&apos;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&amp;/gi, "&");
 
 async function fromOembed(song) {
   const target =
@@ -58,12 +51,12 @@ async function fromPage(song) {
 
   const html = await readCapped(res, 400 * 1024);
   const match =
-    /<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']*)["']/i.exec(html) ||
-    /<meta[^>]+content=["']([^"']*)["'][^>]*property=["']og:title["']/i.exec(html) ||
+    /<meta[^>]+property=["']og:title["'][^>]*content=(["'])((?:(?!\1)[^])*)\1/i.exec(html) ||
+    /<meta[^>]+content=(["'])((?:(?!\1)[^])*)\1[^>]*property=["']og:title["']/i.exec(html) ||
     /<title[^>]*>([^<]*)<\/title>/i.exec(html);
   if (!match) return null;
 
-  let title = squash(decode(match[1])).replace(
+  let title = squash(decode(match[2] ?? match[1])).replace(
     /\s*(\||-|on)\s*(Apple Music|TIDAL|Tidal|Bandcamp|SoundCloud|Mixcloud|YouTube)$/i,
     ""
   );

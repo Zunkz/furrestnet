@@ -1031,6 +1031,13 @@
           }));
       var newSongs = songsChanged;
 
+      // songs that never had a slot stay in the list
+      if (songsChanged) {
+        currentSongs.map(songUrl).forEach(function (url) {
+          if (url && prefilled.indexOf(url) < 0 && tracks.indexOf(url) < 0) tracks.push(url);
+        });
+      }
+
       if (!artistName) {
         say(T("js.sub.e.name", "Please add your artist name."));
         return name.focus();
@@ -1070,7 +1077,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: artistName,
-          genres: genreText,
+          genres: artist && !genresChanged ? "" : genreText,
           clearGenres: clearAll,
           links: links,
           tracks: artist && songsLoaded && !songsChanged ? [] : tracks,
@@ -1090,6 +1097,11 @@
               if (res.ok && data.ok) {
                 sentAt = Date.now();
                 sent = artistName;
+                // the loaded list gets the new row, so opening this again starts from it
+                if (data.row && artist)
+                  data.row.forEach(function (part, at) {
+                    artist[at] = part;
+                  });
                 showSent(data.live);
               } else if (res.status === 409 && !artist) {
                 sent = artistName;

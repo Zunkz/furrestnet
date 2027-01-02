@@ -13,16 +13,21 @@ const BOT =
 
 const day = (d = new Date()) => d.toISOString().slice(0, 10);
 
+// names come from visitors: "constructor" must not find what every object has
+const has = (map, key) => Object.hasOwn(map, key);
+const plain = () => Object.create(null);
+
 const clip = (s, n) =>
   String(s || "")
     .replace(/[\u0000-\u001f\u007f]/g, " ")
     .trim()
-    .slice(0, n);
+    .slice(0, n)
+    .replace(/^__proto__$/, "");
 
 function bump(map, key, n = 1, max = MAX_KEYS) {
   if (!key) return;
-  if (!(key in map) && Object.keys(map).length >= max) key = "(other)";
-  map[key] = (map[key] || 0) + n;
+  if (!has(map, key) && Object.keys(map).length >= max) key = "(other)";
+  map[key] = ((has(map, key) && map[key]) || 0) + n;
 }
 
 /* Records one hit. kind: "view" | "request" | "submit". */
@@ -61,11 +66,12 @@ export async function track(request, env, kind, status, extra) {
       // artistPlat[artist][platform] = clicks
       if (artist) {
         const row =
-          artist in rec.artistPlat || Object.keys(rec.artistPlat).length < MAX_ARTIST_KEYS
+          has(rec.artistPlat, artist) || Object.keys(rec.artistPlat).length < MAX_ARTIST_KEYS
             ? artist
             : "(other)";
-        const clicks = rec.artistPlat[row] || (rec.artistPlat[row] = {});
-        clicks[platform] = (clicks[platform] || 0) + 1;
+        if (!has(rec.artistPlat, row)) rec.artistPlat[row] = {};
+        const clicks = rec.artistPlat[row];
+        bump(clicks, platform);
       }
     } else if (kind === "radiolink") {
       bump(rec.radioLinks, clip(extra, 60)); // a button on the Radio page
@@ -151,15 +157,15 @@ export async function describeAnalytics(env, days = 30) {
 
   const sum = {
     views: 0,
-    paths: {},
-    countries: {},
-    refs: {},
-    events: {},
-    artists: {},
-    artistLinks: {},
-    platforms: {},
-    radioLinks: {},
-    artistPlat: {},
+    paths: plain(),
+    countries: plain(),
+    refs: plain(),
+    events: plain(),
+    artists: plain(),
+    artistLinks: plain(),
+    platforms: plain(),
+    radioLinks: plain(),
+    artistPlat: plain(),
   };
 
   const series = recs.map((rec, i) => {
@@ -180,7 +186,7 @@ export async function describeAnalytics(env, days = 30) {
           sum[field][name] = (sum[field][name] || 0) + rec[field][key];
         } // days counted before the move to /music count under the new address
       for (const artist in rec.artistPlat || {}) {
-        const counts = sum.artistPlat[artist] || (sum.artistPlat[artist] = {});
+        const counts = sum.artistPlat[artist] || (sum.artistPlat[artist] = plain());
         for (const platform in rec.artistPlat[artist])
           counts[platform] = (counts[platform] || 0) + rec.artistPlat[artist][platform];
       }

@@ -12,14 +12,14 @@ const SONG = {
   YouTube: (url) => /[?&](v|list)=[\w-]{6,}/.test(url.search),
   SoundCloud: (url) =>
     url.hostname !== "on.soundcloud.com" &&
-    /^\/[\w-]+\/(sets\/[\w-]+|(?!(sets|likes|reposts|tracks|albums|popular-tracks|followers|following|comments)\b)[\w-]+)/.test(
+    /^\/[\w-]+\/(sets\/[\w-]+|(?!(sets|likes|reposts|tracks|albums|popular-tracks|followers|following|comments)(?![\w-]))[\w-]+)/.test(
       url.pathname
     ),
   Bandcamp: (url) => /^\/(track|album)\/./.test(url.pathname),
   "Apple Music": (url) => /\/(album|song|playlist)\//.test(url.pathname),
   Tidal: (url) => /\/(track|album|playlist)\/[\w-]+/.test(url.pathname),
   Mixcloud: (url) =>
-    /^\/[^/]+\/(?!(uploads|favorites|listens|playlists|stream)\b)[^/]+/.test(url.pathname),
+    /^\/[^/]+\/(?!(uploads|favorites|listens|playlists|stream)(?:\/|$))[^/]+/.test(url.pathname),
 };
 
 /* { id, t } on Spotify, { p, u } on the others; null for every other address */
@@ -46,7 +46,9 @@ async function spotifyTitle({ id, t }) {
 export async function nameSong(address, page) {
   const video = videoAt(address);
   if (video) {
-    const found = await songTitle(video.id ? watchPage(video.id) : address);
+    const found = await songTitle(
+      video.id ? watchPage(video.id) : address.replace(/^http:/, "https:")
+    );
     const name = found.n || (page ? page.title.replace(/ - YouTube$/, "") : "");
     return name && !/^YouTube$/.test(name) ? { name, by: found.by.replace(/ - Topic$/, "") } : null;
   }

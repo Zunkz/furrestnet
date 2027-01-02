@@ -33,7 +33,7 @@
 }
 /* the letters stay where they are: when they move they look shaky */
 .fn-to:is(:hover, :focus-visible) {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .fn-to::after {
   content: "";
@@ -61,7 +61,7 @@
   outline-offset: -2px;
 }
 .fn-to[aria-current] {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 /* the page you are on, like the line under the tabs */
 .fn-to[aria-current]::before {
@@ -238,7 +238,21 @@ body .fn .soc a:is(:hover, :focus-visible) img {
     margin-left: 80px;
   }
 }
-/* phones on their side */
+/* phones on their side, clear of the notch */
+@media (min-width: 641px) and (max-width: 1199px) and (max-height: 500px) {
+  .fn {
+    left: max(calc(12px + env(safe-area-inset-left, 0px)), calc(50% - var(--col) / 2 - 68px));
+  }
+  #feed > .fd-wrap.fd-col,
+  #music .usr-page.usr-page {
+    width: min(
+      var(--col),
+      calc(100% - 100px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
+    );
+    margin-right: auto;
+    margin-left: max(calc(50% - var(--col) / 2), calc(80px + env(safe-area-inset-left, 0px)));
+  }
+}
 @media (max-height: 500px) {
   .fn {
     top: 108px;

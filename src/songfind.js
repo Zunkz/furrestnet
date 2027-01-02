@@ -37,7 +37,7 @@ const NOT_ARTIST = {
 
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
-const decode = (s) =>
+export const decode = (s) =>
   String(s).replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]+));/gi, (all, dec, hex, name) => {
     if (name) return ENT[name.toLowerCase()] || all;
     const code = dec ? Number(dec) : parseInt(hex, 16);

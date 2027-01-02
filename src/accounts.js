@@ -396,6 +396,7 @@ const changeUser = (env, user, fn) =>
     userKey(user.id),
     user,
     (data) => {
+      if (data === user) return false; // deleted in the meantime, don't bring it back
       delete data.pass; // from when there were passwords
       return fn(current(data));
     },
@@ -422,7 +423,7 @@ async function findSignedIn(request, env) {
 // only an address on this site
 function backTo(raw) {
   const path = String(raw || "");
-  return /^\/(?![\/\\])[\w\-./%~]*$/.test(path) && !path.startsWith("/login") ? path : "/";
+  return /^\/(?![\/\\])[\w\-./%~!'()*]*$/.test(path) && !path.startsWith("/login") ? path : "/";
 }
 
 const go = (to, cookies) => {
@@ -692,6 +693,20 @@ export async function renameArtist(env, from, to) {
     if (!owners[old]) return false;
     if (!owners[now]) owners[now] = { ...owners[old], name: to };
     delete owners[old];
+  });
+  await change(env, CLAIMS, {}, (claims) => {
+    const waiting = Object.keys(claims).filter((key) => lower(claims[key].artist) === old);
+    if (!waiting.length) return false;
+    for (const key of waiting) {
+      const ask = claims[key];
+      delete claims[key];
+      claims[claimKey(ask.id, to)] ||= { ...ask, artist: to };
+    }
+  });
+  await change(env, KIND_ASKS, {}, (asks) => {
+    const waiting = Object.values(asks).filter((ask) => ask.artist && lower(ask.artist) === old);
+    if (!waiting.length) return false;
+    for (const ask of waiting) ask.artist = to;
   });
   let cursor;
   do {
@@ -1230,6 +1245,7 @@ async function servePicture(env, url) {
       "content-type": gif ? "image/gif" : "image/jpeg",
       "cache-control": "private, max-age=86400",
       "x-content-type-options": "nosniff",
+      "x-robots-tag": "noindex",
       "content-security-policy": "default-src 'none'; sandbox",
     },
   });
@@ -1497,7 +1513,7 @@ async function saveProfile(request, env, user, body, isAdmin) {
     if (!COLORS.includes(body.color)) return json({ error: "Pick a color." }, 400);
     set.color = body.color;
   }
-  if (["", "dark", "oled"].includes(body.look)) set.look = body.look; // the site theme, only for them
+  if (["", "light", "dark", "oled"].includes(body.look)) set.look = body.look; // the site theme, only for them
   if (body.links) {
     set.links = [];
     const blocked = await blockChecker(env);

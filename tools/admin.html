@@ -6454,24 +6454,35 @@ summary.acc-h:focus-visible,
       },
     };
   }
-  // a Date whose getDate(), getHours() and so on read as the clock at the venue (elsewhere: the visitor's clock)
-  function venueDate(ms, zone) {
-    if (!zone) return new Date(ms);
+  // the clock at the venue, as if it were UTC
+  function venueClock(ms, zone) {
     var p = {};
     zoneClock(zone)
       .formatToParts(new Date(ms))
       .forEach(function (x) {
         p[x.type] = Number(x.value);
       });
-    return new Date(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
+  }
+  // a Date whose getDate(), getHours() and so on read as the clock at the venue (elsewhere: the visitor's clock)
+  function venueDate(ms, zone) {
+    if (!zone) return new Date(ms);
+    var at = new Date(venueClock(ms, zone));
+    return new Date(
+      at.getUTCFullYear(),
+      at.getUTCMonth(),
+      at.getUTCDate(),
+      at.getUTCHours(),
+      at.getUTCMinutes()
+    );
   }
   // the other way round: "2026-12-31T20:00" typed as venue time, to the real moment
   function venueStart(text, zone) {
-    var typed = new Date(text).getTime();
+    var typed = new Date(zone ? text + "Z" : text).getTime(); // not the visitor's clock: it skips an hour in spring
     if (!zone || !typed) return typed;
     var ms = typed,
       i;
-    for (i = 0; i < 2; i++) ms += typed - venueDate(ms, zone).getTime();
+    for (i = 0; i < 2; i++) ms += typed - venueClock(ms, zone);
     return ms;
   }
   // set times: minutes from the start of the event's own day, so 12:30 AM comes after 11 PM ("begin": when the event starts, "" if not known)
@@ -11803,6 +11814,11 @@ summary.acc-h:focus-visible,
 
       var subId = aSubEdit;
       var submit = $("#aSubmit");
+      var sent = sdata.submissions.filter(function (sub) {
+        return sub.id === subId;
+      })[0];
+      // approving adds the songs that were sent, so the ones in the form are always saved after it
+      if (sent && ((sent.tracks || []).length || sent.replaceTracks)) snap.key = "";
       submit.disabled = true;
 
       api("/api/admin/submissions/approve", {
@@ -20327,6 +20343,11 @@ summary.acc-h:focus-visible,
         Object.keys(typed).forEach(function (name) {
           if (mediaDraft[key + name] === typed[name]) delete mediaDraft[key + name];
         });
+        // drawn while the typed text was still kept; an account is drawn again by itself
+        if (site) {
+          $("#feedMedia").removeAttribute("data-drawn");
+          renderFeed(data);
+        }
       });
     });
     check();
@@ -20367,7 +20388,7 @@ summary.acc-h:focus-visible,
           window.open("/profile/" + post.by.name + "/status/" + post.num, "_blank", "noopener");
         }),
       ];
-      if (post.reported)
+      if (post.held || post.reported)
         buttons.push(
           accButton(post.held ? "Unhide" : "Keep", "", function () {
             feedSend("/keep", { id: post.id }, post.held ? "The post is back." : "Kept.");
@@ -22684,6 +22705,7 @@ summary.acc-h:focus-visible,
 
   async function bFetch(key) {
     var res = await fetch(bPath(key), { credentials: "same-origin", cache: "no-store" });
+    if (res.status === 404) return null; // deleted since the list was made
     var bytes = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
     if (bytes && bytes.length === Number(res.headers.get("x-size"))) return bytes;
     var err = new Error(
@@ -22722,14 +22744,19 @@ summary.acc-h:focus-visible,
       var bytes = await bTry(function () {
         return bFetch(entry.key);
       });
-      files[i] = {
-        name: entry.key,
-        size: bytes.length,
-        crc: crc32(bytes),
-        blob: new Blob([bytes]),
-      };
+      if (bytes)
+        files[i] = {
+          name: entry.key,
+          size: bytes.length,
+          crc: crc32(bytes),
+          blob: new Blob([bytes]),
+        };
       bStep("Downloading", ++done, list.length);
     });
+    list = list.filter(function (entry, i) {
+      return files[i];
+    });
+    files = files.filter(Boolean);
 
     var manifest = new TextEncoder().encode(
       JSON.stringify(
@@ -23147,8 +23174,10 @@ summary.acc-h:focus-visible,
     [7, 30, 90].forEach(function (days) {
       $("#aRange" + days).setAttribute("aria-selected", String(days === aDays));
     });
-    return api("/api/admin/analytics?days=" + aDays)
+    var days = aDays;
+    return api("/api/admin/analytics?days=" + days)
       .then(function (data) {
+        if (days !== aDays) return; // another range was picked meanwhile
         aData = data;
         renderAnalytics(data);
       })

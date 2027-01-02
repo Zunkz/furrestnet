@@ -100,7 +100,7 @@
   transition: 0.2s;
   box-shadow:
     0 14px 40px -18px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    inset 0 1px 0 rgba(var(--page-ink), 0.08);
 }
 .mx-q::placeholder {
   color: var(--mute);
@@ -209,7 +209,7 @@
   backdrop-filter: blur(14px);
   box-shadow:
     0 20px 50px -24px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    inset 0 1px 0 rgba(var(--page-ink), 0.06);
   max-height: min(46vh, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -398,7 +398,7 @@
   border-radius: 26px;
   box-shadow:
     0 20px 50px -24px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    inset 0 1px 0 rgba(var(--page-ink), 0.06);
 }
 .mx-card[hidden] {
   display: none;
@@ -551,7 +551,7 @@
 }
 .mx-find:hover,
 .mx-find:focus-visible {
-  color: #fff;
+  color: rgb(var(--page-ink));
   border-style: solid;
   border-color: var(--lav);
   background: rgba(var(--tc-edge), 0.16);
@@ -843,7 +843,7 @@
 .mx-fbtn[aria-expanded="true"] {
   --frame: rgb(var(--tc-hi2));
   --fill: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .mx-fbtn svg {
   flex: none;
@@ -935,12 +935,12 @@
   --tilt: -0.6deg;
 }
 .mx-sg:hover {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .mx-sg.on {
   --frame: rgb(var(--tc-hi2));
   --fill: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 
 .mx-pills {
@@ -974,7 +974,7 @@
 .mx-gp[aria-pressed="true"] {
   --frame: rgb(var(--tc-hi2));
   --fill: linear-gradient(135deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .mx-gp[aria-pressed="true"]:hover::after {
   background: #fff;
@@ -992,7 +992,7 @@
   font-size: 20px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #fff;
+  color: rgb(var(--page-ink));
   cursor: pointer;
   filter: drop-shadow(0 8px 12px rgba(var(--tc-void), 0.55));
 }
@@ -1135,7 +1135,7 @@
 }
 .mx-find:hover,
 .mx-find:focus-visible {
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: none !important;
   transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg));
   outline: none;
@@ -1368,7 +1368,7 @@
 .mx-menu a:hover,
 .mx-menu a:focus-visible {
   background: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
   outline: none;
 }
 .mx-menu a:hover::after,
@@ -1470,7 +1470,7 @@
 }
 .mx-more:hover,
 .mx-more:focus-visible {
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: none !important;
   box-shadow: none !important;
   transform: translateY(-2px) rotate(calc(var(--tilt) - 1deg));
@@ -1652,7 +1652,7 @@ textarea.sub-f {
   font-size: 42px;
   font-weight: 800;
   line-height: 1;
-  color: #fff;
+  color: rgb(var(--page-ink));
   transform: rotate(var(--tilt));
   filter: drop-shadow(0 8px 12px rgba(var(--tc-void), 0.55));
 }
@@ -1804,7 +1804,7 @@ html.mx-lock {
   font-size: 18px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #fff;
+  color: rgb(var(--page-ink));
   pointer-events: none;
   background: rgba(var(--tc-panel), 0.98);
   border: 3px solid rgba(var(--tc-edge), 0.6);
@@ -1846,7 +1846,7 @@ html.mx-lock {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 26px 26px 24px;
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: rgba(var(--tc-panel), 0.98);
   border: 3px solid rgba(var(--tc-edge), 0.6);
   border-radius: 0;
@@ -1875,7 +1875,7 @@ html:has(.mx-prof[open]) {
   font-size: 30px;
   line-height: 1;
   cursor: pointer;
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: transparent;
   border: 0;
 }
@@ -2404,7 +2404,7 @@ html:has(.mx-prof[open]) {
 .mx-find {
   --frame: var(--lav);
   --fill: linear-gradient(135deg, var(--coral), var(--coral2));
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .mx-find::before {
   background: var(--fill);
@@ -2415,7 +2415,7 @@ html:has(.mx-prof[open]) {
 }
 .mx-find:hover,
 .mx-find:focus-visible {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 
 .mx-prof-song small {
@@ -2477,7 +2477,7 @@ html:has(.mx-prof[open]) {
 }
 .mx-prof-x:hover,
 .mx-prof-x:focus-visible {
-  color: #fff;
+  color: rgb(var(--page-ink));
   border-color: var(--ice);
   transform: translateY(-2px) rotate(0.5deg);
   outline: none;
@@ -2734,7 +2734,7 @@ html:has(.mx-prof[open]) {
   text-align: left;
 }
 .sub-existing b {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 
 .sub-link.has input {
@@ -3193,7 +3193,7 @@ html:has(.mx-prof[open]) {
   height: 34px;
   margin: 0;
   padding: 0;
-  color: #fff;
+  color: rgb(var(--page-ink));
   transform: rotate(2deg);
   display: inline-flex;
   align-items: center;
@@ -3240,7 +3240,7 @@ html:has(.mx-prof[open]) {
 .mx-prof-namerow .mx-share:focus-visible,
 .mx-prof-namerow .mx-web:hover,
 .mx-prof-namerow .mx-web:focus-visible {
-  color: #fff;
+  color: rgb(var(--page-ink));
   transform: translateY(-2px) rotate(-1deg);
 }
 .mx-prof-namerow .mx-share:hover::after,
@@ -3254,7 +3254,7 @@ html:has(.mx-prof[open]) {
 }
 .mx-prof-links.mx-menu a {
   --fill: color-mix(in srgb, var(--frame) 35%, rgb(var(--tc-panel)));
-  color: #fff;
+  color: rgb(var(--page-ink));
   padding: 10px 10px 5px;
   font-size: 17px;
 }
@@ -3268,7 +3268,7 @@ html:has(.mx-prof[open]) {
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1.3;
-  color: #e8e8f2;
+  color: rgb(var(--page-ink));
   clip-path: none;
   border-radius: 0;
   background: var(--pf-dark);
@@ -3302,7 +3302,7 @@ html:has(.mx-prof[open]) {
   border-radius: 0;
   clip-path: none;
   background: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
   padding: 13px 16px 9px;
   transform: rotate(-0.25deg);
   transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
@@ -3331,7 +3331,7 @@ html:has(.mx-prof[open]) {
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n):hover,
 .mx-prof .mx-prof-songs .mx-prof-song:nth-of-type(n):focus-visible {
   background: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
   transform: translateY(-2px) rotate(-0.25deg);
 }
 .mx-prof .mx-prof-songs .mx-prof-song:hover::before,
@@ -3357,7 +3357,7 @@ html:has(.mx-prof[open]) {
   --frame: #7a5cff;
 }
 .mx-prof .mx-prof-songs .mx-prof-song small {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .mx-prof-x {
   background: rgba(var(--tc-night), 0.75);
@@ -3370,7 +3370,7 @@ html:has(.mx-prof[open]) {
 }
 .mx-prof-x:hover,
 .mx-prof-x:focus-visible {
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: rgba(var(--tc-night), 0.9);
   border-color: rgb(var(--tc-hi));
   transform: translateY(-2px) rotate(0.5deg);
@@ -3677,7 +3677,7 @@ html:has(.mx-prof[open]) {
   clip-path: none;
   box-shadow: none;
   text-align: left;
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: rgba(var(--tc-panel), 0.98);
 }
 .subpop .reqpop-card.mx-prof::before {
@@ -3743,7 +3743,7 @@ html:has(.mx-prof[open]) {
   box-sizing: border-box;
   margin: 0 4px 0 0;
   padding: 0;
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -3756,7 +3756,7 @@ html:has(.mx-prof[open]) {
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
 }
 .sub-name::placeholder {
-  color: #fff;
+  color: rgb(var(--page-ink));
   opacity: 0.38;
 }
 .sub-name:focus {
@@ -3775,7 +3775,7 @@ html:has(.mx-prof[open]) {
 .subpop .sub-strip .sub-f {
   padding: 9px 12px;
   font-size: 15px;
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: var(--pf-dark);
   border: 2px solid rgba(var(--tc-edge), 0.55);
 }
@@ -3826,7 +3826,7 @@ html:has(.mx-prof[open]) {
   letter-spacing: 0.01em;
   line-height: 1.3;
   padding: 5px 12px;
-  color: #e8e8f2;
+  color: rgb(var(--page-ink));
   border-radius: 0;
   clip-path: none;
 }
@@ -3860,7 +3860,7 @@ html:has(.mx-prof[open]) {
   border: 1px dashed rgba(var(--tc-edge), 0.55);
 }
 .subpop .sub-chip-in::placeholder {
-  color: #e8e8f2;
+  color: rgb(var(--page-ink));
   opacity: 0.6;
 }
 .subpop .sub-chip-in:hover,
@@ -3875,7 +3875,7 @@ html:has(.mx-prof[open]) {
   border: 1px solid rgba(var(--tc-edge), 0.5);
   border-radius: 0;
   background: var(--pf-dark);
-  color: #e8e8f2;
+  color: rgb(var(--page-ink));
 }
 
 .sub-song {
@@ -3891,7 +3891,7 @@ html:has(.mx-prof[open]) {
   height: 26px;
   margin: 0;
   padding: 0;
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -3902,7 +3902,7 @@ html:has(.mx-prof[open]) {
   letter-spacing: 0;
 }
 .sub-song-in::placeholder {
-  color: #fff;
+  color: rgb(var(--page-ink));
   opacity: 0.55;
   font-family: "Digitalt", "Figtree", system-ui, sans-serif;
   font-weight: 400;
@@ -4008,7 +4008,7 @@ html:has(.mx-prof[open]) {
 .rmenu-pl[popover] {
   padding: 0;
   filter: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: rgba(var(--tc-panel), 0.98);
   border: 3px solid rgba(var(--tc-edge), 0.35);
   border-radius: 0;
@@ -4077,7 +4077,7 @@ html:has(.mx-prof[open]) {
   position: relative;
 }
 .rmenu-pl.mx-themed .rmenu-item {
-  --frame: rgba(255, 255, 255, 0.26);
+  --frame: rgba(var(--page-ink), 0.26);
   --fill: var(--pf-dark);
 }
 .rmenu-pl.mx-themed .rmenu-item:hover,
@@ -4089,14 +4089,14 @@ html:has(.mx-prof[open]) {
   --frame: #fff;
 }
 .rmenu-pl.mx-themed .rmenu-note {
-  color: #e8e8f2;
+  color: rgb(var(--page-ink));
 }
 .rmenu-pl.mx-themed .mx-pl-sk {
   background-image: linear-gradient(
     100deg,
-    rgba(255, 255, 255, 0.08) 30%,
-    rgba(255, 255, 255, 0.2) 50%,
-    rgba(255, 255, 255, 0.08) 70%
+    rgba(var(--page-ink), 0.08) 30%,
+    rgba(var(--page-ink), 0.2) 50%,
+    rgba(var(--page-ink), 0.08) 70%
   );
   background-size: 250% 100%;
 }
@@ -4290,13 +4290,13 @@ html:has(.mx-prof[open]) {
 }
 
 #spot.sp-themed .spl {
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
 #spot.sp-themed .spn .grad {
   background: none;
   -webkit-text-fill-color: #fff;
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
 }
 #spot.sp-themed .qbtn {
@@ -4351,7 +4351,7 @@ button.mx-takedown {
 }
 
 .tdpop .td-req {
-  color: rgb(255, 140, 140);
+  color: rgb(var(--page-red, 255, 140, 140));
 }
 .tdpop .td-file {
   position: absolute;
@@ -4424,7 +4424,7 @@ button.mx-takedown {
 }
 
 .mx-credit.mx-takedown {
-  color: rgb(255, 170, 170);
+  color: rgb(var(--page-red, 255, 170, 170));
   border-color: rgba(255, 95, 95, 0.75);
   background: rgba(120, 20, 30, 0.35);
 }
@@ -4618,7 +4618,7 @@ button.mx-takedown {
   --ev-q: polygon(0 0, 100% 4px, calc(100% - 4px) 100%, 3px calc(100% - 3px));
   position: relative;
   isolation: isolate;
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .mx-ev:nth-of-type(even) {
   --ev-q: polygon(3px 3px, 100% 0, 100% calc(100% - 4px), 0 100%);
@@ -4652,7 +4652,7 @@ button.mx-takedown {
 }
 /* the date's square is part of the fill, so it always follows the frame */
 .mx-ev::after {
-  background: linear-gradient(94deg, rgba(255, 255, 255, 0.16) 66px, transparent 67px)
+  background: linear-gradient(94deg, rgba(var(--page-ink), 0.16) 66px, transparent 67px)
     var(--pf-dark);
 }
 .mx-ev:is(:hover, :focus-visible)::after,
@@ -4693,7 +4693,7 @@ button.mx-takedown {
   width: 68px;
   height: auto;
   padding: 8px 4px 6px;
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: none;
   clip-path: none;
   transform: none;
@@ -4845,7 +4845,7 @@ button.mx-takedown {
   display: none;
 }
 .acct-menu a {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 /* on phones Settings and Log out are right in the menu, without the picture */
 @media (max-width: 640px),
@@ -4917,7 +4917,7 @@ button.mx-takedown {
   padding: 0 14px;
   border: 1px dashed rgba(var(--tc-edge), 0.6);
   background: rgba(var(--tc-void), 0.35);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   font-size: 18px;
 }
@@ -4965,7 +4965,7 @@ button.mx-takedown {
 .acct-artists > div > :is(a, span):first-child {
   flex: 1;
   min-width: 0;
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 19px/1.05 "Digitalt",
     "Figtree",
@@ -5013,10 +5013,10 @@ button.mx-takedown {
   font-size: 15px;
 }
 .acct-priv:hover {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .acct-small button:hover {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 
 /* ---- Profile pages (/user/<name>) ---- */
@@ -5180,7 +5180,7 @@ button.mx-takedown {
   border: 2px dashed rgba(var(--tc-hi), 0.7);
   border-radius: 0;
   background: rgba(var(--tc-night), 0.5);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 clamp(30px, 4.6vw, 52px)/1.1 "Digitalt",
     "Figtree",
@@ -5199,7 +5199,7 @@ button.mx-takedown {
   content: "";
   position: absolute;
   inset: 0;
-  border: 2px dashed rgba(255, 255, 255, 0.75);
+  border: 2px dashed rgba(var(--page-ink), 0.75);
   pointer-events: none;
 }
 .usr-editing .usr-icon {
@@ -5258,7 +5258,7 @@ button.mx-takedown {
 .usr-kinds input:checked + span {
   border-color: rgb(var(--tc-cyan));
   background: rgba(var(--tc-cyan), 0.18);
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .usr-kinds .usr-wanted {
   flex-grow: 2;
@@ -5283,7 +5283,7 @@ button.mx-takedown {
   display: none;
 }
 .usr-ask {
-  color: #fff;
+  color: rgb(var(--page-ink));
   font-size: 15px;
 }
 .usr-whichrow {
@@ -5299,7 +5299,7 @@ button.mx-takedown {
   border: 1px dashed rgba(var(--tc-edge), 0.6);
   border-radius: 0;
   background: rgba(var(--tc-void), 0.35);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   font-size: 16px;
 }
@@ -5325,7 +5325,7 @@ button.mx-takedown {
   border: 2px solid var(--badge);
   border-left-width: 6px;
   background: rgba(var(--tc-night), 0.75);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 16px/1.1 "Digitalt",
     "Figtree",
@@ -5431,7 +5431,7 @@ button.usr-badge:focus-visible {
   align-items: center;
   gap: 14px;
   min-width: 0;
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-decoration: none;
   outline: none;
 }
@@ -5521,7 +5521,7 @@ button.usr-badge:focus-visible {
 .usr-bio {
   max-width: 640px;
   margin: 14px 0 0;
-  color: #fff;
+  color: rgb(var(--page-ink));
   font-size: 17px;
   line-height: 1.45;
   white-space: pre-line;
@@ -5577,7 +5577,7 @@ input.usr-pron {
   border: 2px dashed rgba(var(--tc-hi), 0.7);
   border-radius: 0;
   background: rgba(var(--tc-night), 0.5);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   font-size: 16px;
 }
@@ -5596,7 +5596,7 @@ input.usr-pron:focus {
   padding: 6px 12px 4px;
   border: 2px solid rgb(var(--tc-cyan));
   background: rgba(var(--tc-cyan), 0.18);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 16px/1.1 "Digitalt",
     "Figtree",
@@ -5630,7 +5630,7 @@ input.usr-pron:focus {
   text-underline-offset: 5px;
 }
 .usr-links a:is(:hover, :focus-visible) {
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-decoration-color: currentColor;
 }
 .usr-tools {
@@ -5755,7 +5755,7 @@ input.usr-pron:focus {
   text-decoration: none;
 }
 .usr-songt a:is(:hover, :focus-visible) {
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-decoration: underline;
 }
 .usr-song .qbtn {
@@ -5789,7 +5789,7 @@ input.usr-pron:focus {
   overflow: hidden;
   border: 3px solid rgba(var(--tc-edge), 0.5);
   background: rgba(var(--tc-night), 0.45);
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-decoration: none;
   outline: none;
   transform: rotate(0.5deg);
@@ -6005,6 +6005,7 @@ input.usr-pron:focus {
   border: 4px solid rgb(var(--usr, var(--tc-hi)));
   background: rgb(var(--tc-surface));
   transform: rotate(-1.5deg);
+  z-index: 1; /* the message of a badge, over what is below */
 }
 .usr-card .usr-icon {
   width: 100%;
@@ -6088,7 +6089,7 @@ html.on-profile .view.on.on {
 }
 .usr-tabs button:is(:hover, :focus-visible) {
   background: rgba(var(--tc-hi), 0.08);
-  color: #fff;
+  color: rgb(var(--page-ink));
   outline: none;
 }
 .usr-tabs button:focus-visible {
@@ -6096,7 +6097,7 @@ html.on-profile .view.on.on {
   outline-offset: -3px;
 }
 .usr-tabs button[aria-pressed="true"] {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .usr-tabs button[aria-pressed="true"]::after {
   content: "";
@@ -6256,7 +6257,7 @@ html.on-profile .view.on.on {
   border: 1px dashed rgba(var(--tc-edge), 0.6);
   border-radius: 0;
   background: rgba(var(--tc-night), 0.5);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   font-size: 16px;
 }
@@ -6521,7 +6522,7 @@ html.on-profile .view.on.on {
 .usr-who button[aria-pressed="true"] {
   border-color: rgb(var(--tc-cyan));
   background: rgba(var(--tc-cyan), 0.18);
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .usr-looks button {
   padding: 13px 18px 11px;
@@ -6548,7 +6549,7 @@ html.on-profile .view.on.on {
   border-color: rgb(var(--tc-hi));
 }
 .usr-move:not(:disabled):hover {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 :is(.usr-move, .usr-who button, .usr-colors button):focus-visible {
   outline: 2px solid #fff;
@@ -6657,7 +6658,7 @@ html.on-profile .view.on.on {
   padding: 9px 14px;
   border: 0;
   background: rgba(var(--tc-edge), 0.16);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -6812,7 +6813,7 @@ html.on-profile .view.on.on {
   padding: 0;
   border: 2px solid rgba(var(--tc-edge), 0.55);
   background: rgba(var(--tc-night), 0.75);
-  color: #fff;
+  color: rgb(var(--page-ink));
   cursor: pointer;
   transform: rotate(-2deg);
   transition:
@@ -6866,7 +6867,7 @@ html.on-profile .view.on.on {
   margin: 0;
   border: 2px solid rgba(var(--tc-edge), 0.55);
   background: rgba(var(--tc-night), 0.75);
-  color: #fff;
+  color: rgb(var(--page-ink));
   transform: rotate(-2deg);
 }
 .mx-prof > .mx-prof-share:is(:hover, :focus-visible) {

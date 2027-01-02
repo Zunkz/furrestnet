@@ -79,7 +79,7 @@ const handle = {
     }
 
     // where profiles were at first
-    if (url.pathname.startsWith("/user/") && request.method === "GET") {
+    if (url.pathname.startsWith("/user/") && /^(GET|HEAD)$/.test(request.method)) {
       url.pathname = "/profile/" + url.pathname.slice(6);
       return Response.redirect(url.toString(), 301);
     }
@@ -155,7 +155,7 @@ const handle = {
     const oldPost = /^\/(?:feed\/([0-9a-z]{13})|profile\/status\/([1-9]\d{7,11}))\/?$/.exec(
       url.pathname
     );
-    if (oldPost && request.method === "GET" && env.ASSET_STORE) {
+    if (oldPost && /^(GET|HEAD)$/.test(request.method) && env.ASSET_STORE) {
       const now = await newAddress(env, oldPost[1] || oldPost[2]).catch(() => "");
       if (now) return Response.redirect(url.origin + now, 302); // the name in it can change
     }

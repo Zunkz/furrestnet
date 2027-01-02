@@ -254,24 +254,35 @@
       },
     };
   }
-  // a Date whose getDate(), getHours() and so on read as the clock at the venue (elsewhere: the visitor's clock)
-  function venueDate(ms, zone) {
-    if (!zone) return new Date(ms);
+  // the clock at the venue, as if it were UTC
+  function venueClock(ms, zone) {
     var p = {};
     zoneClock(zone)
       .formatToParts(new Date(ms))
       .forEach(function (x) {
         p[x.type] = Number(x.value);
       });
-    return new Date(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute);
+  }
+  // a Date whose getDate(), getHours() and so on read as the clock at the venue (elsewhere: the visitor's clock)
+  function venueDate(ms, zone) {
+    if (!zone) return new Date(ms);
+    var at = new Date(venueClock(ms, zone));
+    return new Date(
+      at.getUTCFullYear(),
+      at.getUTCMonth(),
+      at.getUTCDate(),
+      at.getUTCHours(),
+      at.getUTCMinutes()
+    );
   }
   // the other way round: "2026-12-31T20:00" typed as venue time, to the real moment
   function venueStart(text, zone) {
-    var typed = new Date(text).getTime();
+    var typed = new Date(zone ? text + "Z" : text).getTime(); // not the visitor's clock: it skips an hour in spring
     if (!zone || !typed) return typed;
     var ms = typed,
       i;
-    for (i = 0; i < 2; i++) ms += typed - venueDate(ms, zone).getTime();
+    for (i = 0; i < 2; i++) ms += typed - venueClock(ms, zone);
     return ms;
   }
   // set times: minutes from the start of the event's own day, so 12:30 AM comes after 11 PM ("begin": when the event starts, "" if not known)
@@ -878,7 +889,8 @@
   }
 
   function visit(path, state) {
-    history.pushState(state, "", path + location.search);
+    var had = window.__dropLayers(); // or closing the phone menu goes back from here
+    history[had ? "replaceState" : "pushState"](state, "", path + location.search);
     window.dispatchEvent(new Event("hashchange"));
   }
 
@@ -3183,6 +3195,10 @@
 
   // the day and time as they were typed, on the venue's clock
   function clockOf(ms, zone) {
+    if (zone) {
+      var text = new Date(venueClock(ms, zone)).toISOString();
+      return { date: text.slice(0, 10), time: text.slice(11, 16) };
+    }
     var at = venueDate(ms, zone);
     return {
       date: at.getFullYear() + "-" + two(at.getMonth() + 1) + "-" + two(at.getDate()),

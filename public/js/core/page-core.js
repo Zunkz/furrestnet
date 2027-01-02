@@ -209,7 +209,8 @@ window.FURREST_MOBILE_MQ =
   }
 
   links.forEach(function (link) {
-    link.addEventListener("click", function () {
+    link.addEventListener("click", function (e) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // opens in a new tab
       moveBubble(link.dataset.v);
     });
   });

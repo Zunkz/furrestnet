@@ -326,7 +326,7 @@
           // new is what came after the visit before this one
           if (mine.seen < 0) {
             mine.seen = got.seen || 0;
-            seen();
+            seen(got.now);
           }
           got.notes.forEach(function (note) {
             var row = line(note);
@@ -372,9 +372,9 @@
     if (told) told(count, waiting);
   }
 
-  function seen() {
+  function seen(at) {
     round++; // an answer that is still on its way is old now
-    api("feed/seen", {}).catch(function () {});
+    api("feed/seen", { at: at }).catch(function () {});
     tell(0, reports);
   }
 

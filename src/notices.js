@@ -11,7 +11,7 @@
 //   accounts/feed/seen/<whose>.json    { at }
 // What causes a notice keeps "<whose>/<id>" of it under "noted", so undoing it finds the file, and
 // doing it again soon doesn't make a new one.
-import { json, readJson, write } from "./accounts.js";
+import { json, loadUser, readJson, write } from "./accounts.js";
 
 const NOTES = "accounts/feed/notes/";
 const SEEN = "accounts/feed/seen/";
@@ -118,13 +118,20 @@ export async function unread(env, me, hidden, more) {
     seenBy(env, me.id),
     env.ASSET_STORE.list({
       prefix: NOTES + me.id + "/",
-      ...(hidden.size ? { limit: 200, include: ["customMetadata"] } : { limit: UNREAD }),
+      limit: hidden.size ? 200 : UNREAD,
+      include: ["customMetadata"],
     }),
   ]);
-  const count = page.objects.filter(
-    (obj) => timeOf(obj.key.slice(-13)) > seen && !hidden.has((obj.customMetadata || {}).f)
-  ).length;
-  return json({ count: Math.min(count, UNREAD), ...more });
+  // what the page leaves out doesn't count: too old, or by someone who is gone
+  const since = Math.max(seen, Date.now() - KEEP_DAYS * DAY);
+  const by = page.objects
+    .filter((obj) => timeOf(obj.key.slice(-13)) > since)
+    .map((obj) => (obj.customMetadata || {}).f)
+    .filter((id) => !hidden.has(id))
+    .slice(0, UNREAD);
+  const users = await Promise.all([...new Set(by)].map((id) => id && loadUser(env, id)));
+  const there = new Set(users.filter((user) => user && !user.banned).map((user) => user.id));
+  return json({ count: by.filter((id) => there.has(id)).length, ...more });
 }
 
 export async function markSeen(env, me, body) {
@@ -137,6 +144,7 @@ export async function markSeen(env, me, body) {
 
 /* read: what feed.js shows posts and people with; tools: { follows, loadPost, mine } */
 export async function listNotes(env, url, me, read, tools) {
+  const now = Date.now(); // what comes after this may not be in the answer
   const before = url.searchParams.get("before") || "";
   const follows = new Set(tools.follows);
   const seen = await seenBy(env, me.id);
@@ -194,7 +202,7 @@ export async function listNotes(env, url, me, read, tools) {
       )
     );
   }
-  return json({ notes, next: more && after ? after : "", seen, me: tools.mine });
+  return json({ notes, next: more && after ? after : "", seen, now, me: tools.mine });
 }
 
 // null when nobody or nothing of it is left

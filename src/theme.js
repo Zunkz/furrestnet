@@ -253,6 +253,41 @@ export const changesPages = (theme) =>
   Object.keys(theme.colors).length > 0 ||
   Object.keys(theme.images).length > 0;
 
+// The light site theme (html[data-look="light"]) uses the theme's own colours, darkened until they
+// can be read on a light page
+const ON_LIGHT = {
+  ...{ soft: 7, mute: 4.9, lav: 4.9, "lav-alt": 4.9, cyan: 4.6, ice: 6, hi: 4.9, hi2: 4.9 },
+  ...{ "hi-alt": 4.9, c29: 7, edge: 3, "grad-start": 3.4, "grad-mid": 3.4, "grad-end": 3.4 },
+};
+const LIGHT = [245, 245, 247];
+
+const bright = (c) => {
+  const [r, g, b] = c.map((v) =>
+    (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  );
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+function darken(color, wanted) {
+  const from = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  const grey = (Math.max(...from) + Math.min(...from)) / 2;
+  let c = from;
+  for (let k = 1; k > 0 && (bright(LIGHT) + 0.05) / (bright(c) + 0.05) < wanted; k -= 0.02)
+    // darker, and a little stronger so that pastels keep their colour
+    c = from.map((v) =>
+      Math.round(Math.max(0, Math.min(255, (grey + (v - grey) * (1 + (1 - k) * 1.2)) * k)))
+    );
+  return c.join(", ");
+}
+
+const lightVars = (theme) => {
+  const all = { ...(palettes && palettes[theme.base]), ...theme.colors };
+  return Object.entries(ON_LIGHT)
+    .filter(([name]) => all[name])
+    .map(([name, wanted]) => "--tc-" + name + ":" + darken(all[name], wanted) + ";")
+    .join("");
+};
+
 /* Puts the theme on an HTML page (from the static files). */
 export function applyTheme(res, theme) {
   if (!changesPages(theme)) return res;
@@ -299,12 +334,16 @@ export function applyTheme(res, theme) {
   const vars = Object.entries(theme.colors)
     .map(([name, value]) => "--tc-" + name + ":" + rgb(value) + ";")
     .join("");
-  if (vars)
-    rewriter.on("head", {
-      element(el) {
+  rewriter.on("head", {
+    element(el) {
+      if (vars)
         el.append('<style id="custom-theme">html:root{' + vars + "}</style>", { html: true });
-      },
-    });
+      el.append(
+        '<style id="light-theme">html:root[data-look="light"]{' + lightVars(theme) + "}</style>",
+        { html: true }
+      );
+    },
+  });
 
   if (style.logoScript) {
     rewriter.on("script[src]", {

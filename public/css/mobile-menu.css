@@ -44,7 +44,7 @@
     padding: 0;
     border: 0;
     background: none;
-    color: #fff;
+    color: rgb(var(--page-ink));
     cursor: pointer;
     isolation: isolate;
     -webkit-tap-highlight-color: transparent;

@@ -82,7 +82,7 @@
   overflow-wrap: anywhere;
 }
 .rp-why strong {
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 16px/1.1 "Digitalt",
     "Figtree",

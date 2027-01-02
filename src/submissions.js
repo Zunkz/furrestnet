@@ -10,11 +10,11 @@
 // The queue is submissions.json in R2, written conditionally on its etag so two submissions
 // arriving together can't overwrite each other.
 import { blockChecker, blockMessage } from "./blocklist.js";
-import { songLink, ytmLink, getProfile, saveProfiles, loadProfiles } from "./profiles.js";
+import { songLink, songKey, ytmLink, getProfile, saveProfiles, loadProfiles } from "./profiles.js";
 import { songTitle } from "./songtitle.js";
 import { spotifyItem } from "./lookup.js";
 import { sameSite, tooManyTries, tooManySends } from "./forms.js";
-import { accountOf, owns, setOwner } from "./accounts.js";
+import { accountOf, owns, setOwner, UNASKED } from "./accounts.js";
 import { copyPicture } from "./picfind.js";
 import {
   cleanRow,
@@ -55,6 +55,7 @@ function withHidden(row) {
 }
 
 const MAX_TRACK_LINKS = 4; // the "Song/Album" slots on the request form
+const MAX_LISTED_LINKS = 6; // a listed artist can have more songs than there are slots
 const KEY = "submissions.json";
 const MAX_PENDING = 100;
 const MAX_PLACEHOLDERS = 50; // events leave room for real submissions
@@ -256,7 +257,8 @@ export async function onSubmitPost({ request, env, isAdmin }) {
 
   // song or album links for the artist's pop-up
   const tracks = [];
-  const sent = Array.isArray(body.tracks) ? body.tracks.slice(0, MAX_TRACK_LINKS) : [];
+  const most = existing && body.replaceTracks === true ? MAX_LISTED_LINKS : MAX_TRACK_LINKS;
+  const sent = Array.isArray(body.tracks) ? body.tracks.slice(0, most) : [];
   for (let n = 0; n < sent.length; n++) {
     const raw = clean(sent[n], 300);
     if (!raw) continue;
@@ -353,6 +355,7 @@ export async function onSubmitPost({ request, env, isAdmin }) {
   if (pic) entry.pic = pic;
 
   const user = await accountOf(request, env, isAdmin);
+  if (user && !user.adult) return fail(UNASKED, 403);
   if (existing && (await owns(env, user, existing[0]))) {
     const wait = await tooManySends(request, env, "own", isAdmin);
     if (wait) return fail(wait, 429);
@@ -363,7 +366,10 @@ export async function onSubmitPost({ request, env, isAdmin }) {
       if (!entry.pic) return fail("That picture can't be used. Pick another one.", 400);
     }
     const saved = await apply(env, request.url, entry, null, { from: "Account " + user.name });
-    return saved.error ? fail(saved.error, saved.status || 400) : json({ ok: true, live: true });
+    if (saved.error) return fail(saved.error, saved.status || 400);
+    // the row as it is now, for the list the page has loaded
+    const row = (await liveRows(env, request.url)).get(lower(existing[0]));
+    return json({ ok: true, live: true, row });
   }
   if (user) entry.by = { id: user.id, name: user.name };
 
@@ -597,11 +603,16 @@ export async function describeSubmissions(env, url) {
 async function addTracks(env, name, tracks, from, replace) {
   if (!Array.isArray(tracks) || (!tracks.length && !replace)) return 0;
 
+  const listed = (await getProfile(env, name)).songs || [];
   const fresh = [];
   for (const track of tracks) {
-    let title = "";
+    // a song that is listed already keeps its title
+    const same = listed.find((song) => songKey(song) === songKey(track));
+    let title = same && same.n !== "Song/Album" ? same.n : "";
     try {
-      if (track.id) title = (await spotifyItem(env, track.id, track.t)).n || "";
+      if (title) {
+        // nothing to look up
+      } else if (track.id) title = (await spotifyItem(env, track.id, track.t)).n || "";
       else title = (await songTitle(track.u)).n || "";
     } catch (_) {}
     if (!title && track.u) {

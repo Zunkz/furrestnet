@@ -49,12 +49,12 @@ const FILES = [
   { is: /^accounts\/names\/[a-z0-9_-]{3,20}$/, json: true, max: 200 },
   { is: /^accounts\/logins\/(discord|google|fluxer)-\d{1,64}$/, json: true, max: 200 },
   {
-    is: /^accounts\/feed\/((posts|polls)\/[0-9a-z]{13}|nums\/\d{8,12}|(follows|seen|blocks|pins)\/[0-9a-f-]{36}|reports|settings)\.json$/,
+    is: /^accounts\/feed\/((posts|polls)\/[0-9a-z]{13}|nums\/\d{8,12}|(follows|seen|blocks|pins)\/[0-9a-f-]{36}|reports|settings|top)\.json$/,
     json: true,
     max: 2 * MB,
   },
   {
-    is: /^accounts\/feed\/(all|(by|notes)\/[0-9a-f-]{36}|threads\/[0-9a-z]{13}|fans\/[0-9a-f-]{36})\/[0-9a-z-]{13,36}$/,
+    is: /^accounts\/feed\/(all|(by|notes)\/[0-9a-f-]{36}|(threads|quotes)\/[0-9a-z]{13}|fans\/[0-9a-f-]{36})\/[0-9a-z-]{13,36}$/,
     json: true,
     max: 10,
   },
@@ -100,6 +100,7 @@ const META = [
   "verified",
   "invited",
   "pics",
+  "icon",
   "links",
   "waiting",
   "kind",

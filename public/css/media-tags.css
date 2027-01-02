@@ -63,7 +63,7 @@
   border: 1px dashed rgba(var(--tc-edge), 0.6);
   border-radius: 0;
   background: rgba(var(--tc-night), 0.5);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   font-size: 16px;
 }
@@ -162,7 +162,7 @@
   width: 28px;
   height: 28px;
   border: 2px solid rgba(var(--tc-edge), 0.6);
-  color: #fff;
+  color: rgb(var(--page-ink));
   transform: rotate(2deg);
 }
 .tg-tick .usr-i,
@@ -216,7 +216,7 @@
   cursor: pointer;
 }
 .tg-line :is(a, button):is(:hover, :focus-visible) {
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-decoration: underline;
 }
 @media (pointer: coarse) {

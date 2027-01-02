@@ -224,12 +224,19 @@ const followsOf = async (env, id) =>
 
 /* For a profile: how many follow it, and whether the visitor does */
 export async function fansOf(env, id, viewer) {
-  const [page, follows] = await Promise.all([
-    env.ASSET_STORE.list({ prefix: FANS + id + "/", limit: 1000 }),
-    followsOf(env, id),
-  ]);
+  const count = async () => {
+    let all = 0;
+    let cursor;
+    do {
+      const page = await env.ASSET_STORE.list({ prefix: FANS + id + "/", cursor });
+      all += page.objects.length;
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+    return all;
+  };
+  const [followers, follows] = await Promise.all([count(), followsOf(env, id)]);
   return {
-    followers: page.objects.length,
+    followers,
     following: follows.length,
     followed: !!viewer && !!(await env.ASSET_STORE.head(FANS + id + "/" + viewer.id)),
   };
@@ -439,8 +446,8 @@ async function reader(env, request, me, admin) {
 
 async function card(request, env, url, me) {
   if (!me) {
-    // as many as profiles, see accounts.js
-    const tries = await take(env, request, "profile", { max: 300, minutes: 60 });
+    // not counted with the profiles: these are opened by pointing at a picture
+    const tries = await take(env, request, "feed-card", { max: 300, minutes: 60 });
     if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
   }
   const user = await userNamed(env, url.searchParams.get("name") || "");
@@ -466,7 +473,7 @@ const PEOPLE = 30; // on one page of the list
 
 async function listPeople(request, env, url, me) {
   if (!me) {
-    const tries = await take(env, request, "profile", { max: 300, minutes: 60 });
+    const tries = await take(env, request, "feed-card", { max: 300, minutes: 60 });
     if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
   }
   const user = await userNamed(env, url.searchParams.get("name") || "");
@@ -478,9 +485,11 @@ async function listPeople(request, env, url, me) {
   let next = "";
   if (url.searchParams.get("list") === "following") {
     const all = await followsOf(env, user.id);
-    const from = Math.max(0, Math.floor(Number(before)) || 0);
+    // counted from the end, so unfollowing some of them on the way skips nobody
+    const left = Math.floor(Number(before)) || all.length;
+    const from = Math.max(0, all.length - left);
     ids = all.slice(from, from + PEOPLE);
-    if (from + PEOPLE < all.length) next = String(from + PEOPLE);
+    if (from + PEOPLE < all.length) next = String(all.length - from - PEOPLE);
   } else {
     const prefix = FANS + user.id + "/";
     const page = await env.ASSET_STORE.list({
@@ -534,7 +543,7 @@ async function findQuotes(env, post) {
 
 async function activity(env, request, url, me, admin) {
   if (!me) {
-    const tries = await take(env, request, "profile", { max: 300, minutes: 60 });
+    const tries = await take(env, request, "feed-card", { max: 300, minutes: 60 });
     if (!tries.ok) return json({ error: "Try again in " + waitText(tries.wait) + "." }, 429);
   }
   const read = await reader(env, request, me, admin);
@@ -641,7 +650,9 @@ const TAGS = 10; // people in one post
 
 // { "<name as written, lower case>": <account> } for the names that exist
 async function findTags(env, text, blocked) {
-  const names = [...text.matchAll(/(?<![\w@./])@([a-z0-9_]{3,20})\b/gi)].map((m) => lower(m[1]));
+  // not in an address, there it isn't a link
+  const words = withHttps(text).replace(/https?:\/\/[^\s<>"]+/gi, " ");
+  const names = [...words.matchAll(/(?<![\w@./])@([a-z0-9_]{3,20})\b/gi)].map((m) => lower(m[1]));
   const found = {};
   await Promise.all(
     [...new Set(names)].slice(0, TAGS).map(async (name) => {
@@ -745,7 +756,7 @@ async function timeline(env, request, url, me, admin) {
     const page = await env.ASSET_STORE.list({
       prefix,
       startAfter: after,
-      limit: wanted || replies ? 1000 : prefix === ALL ? 200 : PAGE + 5,
+      limit: wanted || person ? 1000 : prefix === ALL ? 200 : PAGE + 5,
       include: ["customMetadata"],
     });
     more = page.truncated;
@@ -764,6 +775,8 @@ async function timeline(env, request, url, me, admin) {
         const one = await loadPost(env, line.p || line.id);
         const post = one && !without.has(one.by) ? await read.show(one) : null;
         if (!post || !line.p) return post;
+        // left over from a repost that was undone while it was saved
+        if (one.reposts[line.b] !== line.id) return null;
         const by = await read.person(line.b);
         return by && !by.banned
           ? {
@@ -818,6 +831,8 @@ async function thread(env, request, ref, me, admin) {
   const page = await env.ASSET_STORE.list({
     prefix: THREADS + root + "/",
     limit: post.root ? 1000 : REPLIES,
+    // what answers a reply is never older than it
+    startAfter: post.root ? threadKey(root, id) : undefined,
   });
   const ids = page.objects.map((obj) => obj.key.slice(-13));
   const all = (await Promise.all(ids.slice(0, 400).map((one) => loadPost(env, one)))).filter(
@@ -880,11 +895,33 @@ function webAddress(raw) {
   }
 }
 
+const ENTITIES = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+  lsquo: "\u2018",
+  rsquo: "\u2019",
+  ldquo: "\u201c",
+  rdquo: "\u201d",
+  ndash: "\u2013",
+  mdash: "\u2014",
+  hellip: "\u2026",
+  middot: "\u00b7",
+  bull: "\u2022",
+  laquo: "\u00ab",
+  raquo: "\u00bb",
+  copy: "\u00a9",
+  reg: "\u00ae",
+  trade: "\u2122",
+};
+
 const tidy = (text, most) => {
   const plain = String(text || "")
-    .replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos|nbsp);/gi, (all, code) => {
-      const names = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-      if (code[0] !== "#") return names[code.toLowerCase()];
+    .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (all, code) => {
+      if (code[0] !== "#") return ENTITIES[code.toLowerCase()] || all;
       const n = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
       return n > 31 && n < 0x110000 ? String.fromCodePoint(n) : "";
     })
@@ -936,6 +973,31 @@ async function ownArtist(env, request, raw) {
   return artistCard(row, profiles[lower(row[0])] || {});
 }
 
+// The start of a page as text, in the letters it says it is written in. A page that is too slow
+// gives what came until then.
+async function readPage(res, type) {
+  const parts = [];
+  const reader = res.body.getReader();
+  try {
+    for (let size = 0; size < HTML_MAX;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      size += value.byteLength;
+    }
+  } catch (_) {}
+  reader.cancel().catch(() => {});
+  const bytes = (await new Blob(parts).arrayBuffer()).slice(0, HTML_MAX);
+  const said =
+    /charset\s*=\s*["']?([\w-]+)/i.exec(type) ||
+    /<meta[^>]+charset\s*=\s*["']?([\w-]+)/i.exec(new TextDecoder().decode(bytes.slice(0, 2048)));
+  try {
+    return new TextDecoder(said ? said[1] : "utf-8").decode(bytes);
+  } catch (_) {
+    return new TextDecoder().decode(bytes);
+  }
+}
+
 // { url, site, title, text }: only words, no picture. Null for a page that says nothing.
 async function readLink(raw) {
   const url = webAddress(raw);
@@ -957,19 +1019,11 @@ async function readLink(raw) {
       const next = res.status >= 300 && res.status < 400 && res.headers.get("location");
       at = next && webAddress(new URL(next, at.href).href);
     }
-    if (res.ok && /text\/html/i.test(res.headers.get("content-type") || "") && res.body) {
+    const type = res.headers.get("content-type") || "";
+    if (res.ok && /text\/html/i.test(type) && res.body) {
       const tags = {};
       let title = "";
-      let size = 0;
-      const stream = res.body.pipeThrough(
-        new TransformStream({
-          transform(chunk, out) {
-            size += chunk.byteLength;
-            if (size <= HTML_MAX) out.enqueue(chunk);
-            else out.terminate();
-          },
-        })
-      );
+      let titles = 0; // the first one counts, and none inside a drawing
       await new HTMLRewriter()
         .on("meta", {
           element(el) {
@@ -978,12 +1032,20 @@ async function readLink(raw) {
               tags[name] = el.getAttribute("content") || "";
           },
         })
-        .on("head > title", {
-          text(part) {
-            title += part.text;
+        .on("svg", {
+          element() {
+            titles++;
           },
         })
-        .transform(new Response(stream, { headers: { "content-type": "text/html" } }))
+        .on("title", {
+          element() {
+            titles++;
+          },
+          text(part) {
+            if (titles === 1) title += part.text;
+          },
+        })
+        .transform(new Response(await readPage(res, type)))
         .arrayBuffer();
       link.title = tidy(tags["og:title"] || tags["twitter:title"] || title, 120);
       link.text = tidy(tags["og:description"] || tags.description, 200);
@@ -1242,17 +1304,22 @@ async function post(env, request, me, body, admin, may, { files, sound: file, po
       throw err;
     }
   } else await write(env, postKey(id), made);
+  let orphan = false; // what it answers was deleted while this was on its way
   await mark(env, BY + me.id + "/" + id, { b: me.id, ...(parent ? { r: "1" } : {}) });
   if (parent) {
     await mark(env, threadKey(made.root, id));
     const more = (one) => void one.replies++;
-    await changePost(env, parent.id, more).catch(() => {});
+    orphan = (await changePost(env, parent.id, more).catch(() => {})) === false;
     if (made.root !== parent.id) await changePost(env, made.root, more).catch(() => {});
   } else await mark(env, ALL + id, { b: me.id });
   if (made.quote) {
     const add = (one) => void (one.quotes = (one.quotes || 0) + 1);
     await mark(env, quoteKey(made.quote.id, id));
     await changePost(env, made.quote.id, add).catch(() => {});
+  }
+  if (orphan) {
+    await dropPost(env, made);
+    return json({ error: "That post is gone." }, 404);
   }
   await Promise.all([
     addToSearch(env, made),
@@ -1307,6 +1374,10 @@ async function repost(env, me, body) {
   if (on && !old) {
     await mark(env, ALL + line, about);
     await mark(env, BY + me.id + "/" + line, about);
+    // taken back while this was on its way
+    const now = await loadPost(env, id);
+    if (!now || now.reposts[me.id] !== line)
+      await env.ASSET_STORE.delete([ALL + line, BY + me.id + "/" + line]);
   }
   if (!on && old) await env.ASSET_STORE.delete([ALL + old, BY + me.id + "/" + old]);
   if (on) await notify(env, note, { k: "repost", f: me.id, o: id });
@@ -1458,6 +1529,10 @@ async function hold(env, id) {
   const user = one && (await loadUser(env, one.by));
   if (!user || staff(user)) return;
   await changePost(env, id, (post) => (post.held ? false : void (post.held = true)));
+  // kept while this was on its way
+  const { data } = (await readJson(env, REPORTS)) || { data: {} };
+  if (data[id] && data[id].kept)
+    await changePost(env, id, (post) => (post.held ? void delete post.held : false));
 }
 
 async function report(env, me, one, body) {
@@ -1488,7 +1563,8 @@ async function waiting(env) {
     ids.map(async (id) => {
       const one = await loadPost(env, id);
       const user = one && (await loadUser(env, one.by));
-      return user && !user.banned
+      // without reporters (their accounts were deleted) only a hidden one still needs an answer
+      return user && !user.banned && (data[id].by.length || one.held)
         ? { one, count: data[id].by.length, reasons: reasonsOf(data[id]) }
         : null;
     })
@@ -1506,6 +1582,8 @@ async function keep(env, id) {
 
 async function listReports(env, request, me) {
   const [read, all] = await Promise.all([reader(env, request, me, true), waiting(env)]);
+  // a block, from either side, doesn't hide what was reported
+  read.sides.blocked.clear();
   const posts = await Promise.all(
     all.map(async ({ one, count, reasons }) => {
       const post = await read.open(one);
@@ -1550,7 +1628,11 @@ export async function onFeed(request, env, isAdmin) {
   const action = url.pathname.slice("/api/feed".length).replace(/^\/|\/$/g, "");
   if (!env.ASSET_STORE || !env.ADMIN_PASSWORD) return json({ error: "Not found" }, 404);
   // while the Feed is closed only for the admin panel
-  if (request.method === "GET" && action === "pic" && (!(await isOff(env)) || (await isAdmin())))
+  if (
+    /^(GET|HEAD)$/.test(request.method) &&
+    action === "pic" &&
+    (!(await isOff(env)) || (await isAdmin()))
+  )
     return servePic(env, url.searchParams.get("id"));
   if (request.method === "GET" && action === "sound" && (!(await isOff(env)) || (await isAdmin())))
     return serveSound(request, env, url.searchParams.get("id"));
@@ -1562,7 +1644,8 @@ export async function onFeed(request, env, isAdmin) {
     return (await isOff(env))
       ? new Response("Not found", { status: 404 })
       : serveClip(request, env, action.slice(5, 29));
-  if (request.method === "GET" && action === "thumb") return serveThumb(url.searchParams.get("v"));
+  if (/^(GET|HEAD)$/.test(request.method) && action === "thumb")
+    return serveThumb(url.searchParams.get("v"));
   const [me, admin, off] = await Promise.all([
     accountOf(request, env, isAdmin),
     isAdmin(),

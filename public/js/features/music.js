@@ -64,6 +64,7 @@
       if (count) count.textContent = T("js.mx.loadfail", "Could not load the artist list.");
       hideSkeleton();
       started = false;
+      pendingOpen = "";
     };
     document.head.appendChild(script);
   }
@@ -1353,6 +1354,8 @@
       a.href = url;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
+      a.setAttribute("data-artist", focusParam);
+      a.setAttribute("data-p", "Spotify");
       a.setAttribute("role", "menuitem");
       text.className = "rmenu-label";
       text.textContent = label;
@@ -1630,7 +1633,7 @@
           e.key === "ArrowDown"
             ? at + 1
             : e.key === "ArrowUp"
-              ? at - 1
+              ? (at < 0 ? links.length : at) - 1
               : e.key === "Home"
                 ? 0
                 : e.key === "End"
@@ -2736,6 +2739,8 @@
           })
           .join("&");
       }
+      // the filters belong to the Index, not to a profile
+      if (/(?:^|\/)profile\/[^\/]+\/?$/i.test(path)) qs = "";
       var all = [qs, rest].filter(Boolean).join("&");
       try {
         history.replaceState(history.state, "", path + (all ? "?" + all : "") + location.hash);
@@ -2805,7 +2810,8 @@
         area.value = url;
         area.setAttribute("readonly", "");
         area.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
-        document.body.appendChild(area);
+        // outside an open card nothing can be selected
+        (btn.closest("dialog[open]") || document.body).appendChild(area);
         area.select();
         try {
           copied = document.execCommand("copy");
@@ -2828,7 +2834,8 @@
     function readParams() {
       var params = new URLSearchParams();
       var focus = "";
-      new URLSearchParams(location.search).forEach(function (value, key) {
+      // "q" on the search page is not ours
+      new URLSearchParams(onMusic() ? location.search : "").forEach(function (value, key) {
         params.append(key.toLowerCase(), value);
       });
 
@@ -2962,6 +2969,7 @@
     });
 
     function otherParamsChanged() {
+      if (/\/search\/?$/i.test(location.pathname)) return false; // its own "q"
       var params = new URLSearchParams(location.search);
       return PARAMS.some(function (key) {
         return params.has(key);
@@ -3023,6 +3031,8 @@
     /* ---- Start ---- */
 
     var focusName = readParams();
+    // nobody by that name: don't bring the address back on the next page
+    if (focusName && !findCard(focusName).length) focusParam = "";
     run();
     booting = false;
 
@@ -3038,7 +3048,9 @@
     if (pendingOpen) {
       var wanted = pendingOpen;
       pendingOpen = "";
-      if (!focusName) window.__mxOpen(wanted);
+      // not in the list: go where the link leads
+      if (!focusName && !window.__mxOpen(wanted))
+        location.href = new URL("artist/" + encodeURIComponent(wanted), document.baseURI).href;
     }
     if (focusName) showFocus(focusName);
     if (focusName) openProfile(findCard(focusName)[0]);

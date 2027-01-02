@@ -8,7 +8,7 @@
 import { liveRows, loadArtists } from "./artists.js";
 import { peekProfile } from "./profiles.js";
 import { bannerStamp, BANNER_PATH } from "./banners.js";
-import { slugOf, artistPathOf, artistLink, slugCounts } from "./slug.js";
+import { slugOf, artistLink, slugCounts } from "./slug.js";
 import { eventPreview } from "./events.js";
 import { userNamed, shownName, titleOf, picUrl } from "./accounts.js";
 import { postPreview } from "./feed.js";
@@ -172,7 +172,7 @@ export async function addEmbed(res, request, env, event) {
           title = name + " \u00b7 Furry Artist Index";
           desc = "";
           noDesc = true; // no description under the title: the banner already shows the genres
-          link = origin + "/" + artistPathOf(name);
+          link = origin + search.path;
           const stamp = await bannerStamp(env, name);
           if (stamp) {
             // the banner drawn in the admin panel; "v" changes with every upload

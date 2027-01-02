@@ -124,6 +124,7 @@
     var box = el("div", "bl-people");
     var word = list === "block" ? "Unblock" : "Unmute";
     var next = "";
+    var fewer = 0; // taken out since the last ones came, the rest moved up by as many
     var more = A.button("More", false, load);
 
     function row(person) {
@@ -139,6 +140,7 @@
         btn.disabled = true;
         set(person.name, list, !on)
           .then(function (now) {
+            if (now.on !== on) fewer += on ? 1 : -1;
             on = now.on;
             btn.textContent = on ? word : word.slice(2, 3).toUpperCase() + word.slice(3);
             label();
@@ -158,6 +160,8 @@
 
     function load() {
       more.disabled = true;
+      if (next) next = String(Math.max(0, next - fewer));
+      fewer = 0;
       A.api("feed/hidden?list=" + list + (next ? "&from=" + next : "")).then(
         function (got) {
           got.people.forEach(function (person) {

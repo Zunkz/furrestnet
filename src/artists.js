@@ -118,6 +118,8 @@ const MAX_ADDED = 3000;
 const MAX_REMOVED = 6000;
 const lower = (s) => String(s).toLowerCase();
 
+const UNREAD = { error: "The artist list can't be read right now. Try again later.", status: 503 };
+
 let cache = { at: 0, ed: null };
 
 export async function loadArtists(env, force) {
@@ -134,7 +136,8 @@ export async function loadArtists(env, force) {
         edits.removed = raw.removed.filter((n) => typeof n === "string");
     }
   } catch (_) {
-    edits = cache.ed || { ...edits, unread: true }; // storage trouble: not the whole list
+    // storage trouble: not the whole list, and never to be saved back
+    edits = { ...(cache.ed || { ...edits, unread: true }), stale: true };
   }
 
   cache = { at: Date.now(), ed: edits };
@@ -497,6 +500,7 @@ export async function addArtist(env, url, row, ctx) {
   if (cleaned.error) return { error: cleaned.error, status: 400 };
 
   const edits = await loadArtists(env, true);
+  if (edits.stale) return UNREAD;
   const hit = (await blockChecker(env, true))(cleaned.row[0]);
   if (hit)
     return {
@@ -534,6 +538,7 @@ export async function addArtist(env, url, row, ctx) {
    with its new row in "added"; a hand-added one is replaced in place. */
 export async function updateArtist(env, url, offered, edited, ctx, clearGenres) {
   const edits = await loadArtists(env, true);
+  if (edits.stale) return UNREAD;
   const cur = (await liveRows(env, url)).get(lower(offered[0]));
   if (!cur) return { error: `${offered[0]} isn't in the Artist Index any more.`, status: 404 };
 

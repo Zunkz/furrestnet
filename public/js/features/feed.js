@@ -58,9 +58,9 @@
   }
 
   function visit(path) {
-    window.__dropLayers(); // or closing the phone menu goes back from here
+    var had = window.__dropLayers(); // or closing the phone menu goes back from here
     V.hold();
-    history.pushState({ fromHere: 1 }, "", path); // so the arrow can go back
+    history[had ? "replaceState" : "pushState"]({ fromHere: 1 }, "", path); // so the arrow can go back
     window.dispatchEvent(new Event("hashchange"));
   }
 
@@ -94,8 +94,17 @@
 
   // where an address in a text ends: not with the full stop or bracket after it
   function trimmed(address) {
-    var end = address.replace(/[.,;:!?'"\u2019\u201D\]]+$/, "");
-    if (/\)$/.test(end) && end.indexOf("(") < 0) end = end.replace(/\)+$/, "");
+    var end = address;
+    var last;
+    do {
+      last = end;
+      end = end.replace(
+        /[.,;:!?'"\]\u2019\u201D\u2026\u00BB\u3001\u3002\u300D\u300F\u3011\uFF01\uFF09\uFF0C\uFF0E\uFF1A\uFF1B\uFF1F]+$/,
+        ""
+      );
+      // a bracket that was opened in the address belongs to it
+      if (/\)$/.test(end) && end.split(")").length > end.split("(").length) end = end.slice(0, -1);
+    } while (end !== last);
     return end;
   }
 
@@ -275,10 +284,11 @@
   // an address of a post on this site in a text, or ""
   function ownLink(text) {
     var find =
-      /https?:\/\/([^\s\/]+)\/(?:profile\/(?:[\w-]+\/)?status|user\/status|feed)\/[0-9a-z]{8,13}\b\/?/gi;
+      /https?:\/\/([^\s\/]+)\/(?:profile\/(?:[\w-]+\/)?status|user\/status|feed)\/[0-9a-z]{8,13}\b(?!\/\w)\/?(?:[?#][^\s<>"]*)?/gi;
     var match;
     while ((match = find.exec(text)))
-      if (/^(www\.)?furrest\.net$/i.test(match[1]) || match[1] === location.host) return match[0];
+      if (/^(www\.)?furrest\.net$/i.test(match[1]) || match[1] === location.host)
+        return trimmed(match[0]);
     return "";
   }
 
@@ -541,8 +551,12 @@
   }
 
   function recount(id, by) {
+    var counted = []; // an opened post and its card in the Feed can be the same one
     tell(id, function (one) {
-      one.post.replies = Math.max(0, one.post.replies + by);
+      if (counted.indexOf(one.post) < 0) {
+        counted.push(one.post);
+        one.post.replies = Math.max(0, one.post.replies + by);
+      }
       one.paint();
     });
   }
@@ -574,32 +588,48 @@
     return true;
   }
 
-  // like and repost: shown at once, put back when it didn't work
+  // like and repost: shown at once, put back when it didn't work.
+  // One request at a time, or a quick second press could arrive before the first
+  var sending = {};
+
   function toggle(post, key, counter, path) {
     if (stranger()) return;
+    var name = path + post.id;
     var on = !post[key];
-    var turn = (post.turn = (post.turn || 0) + 1);
+    var before = post[counter];
     function set(value, count) {
-      if (post.turn !== turn) return; // pressed again since
       tell(post.id, function (one) {
         one.post[key] = value;
         one.post[counter] = count;
         one.paint();
       });
     }
-    var before = post[counter];
     set(on, before + (on ? 1 : -1));
-    api("feed/" + path, { id: post.id, on: on }).then(
-      function (now) {
-        set(now.on, now.count);
-      },
-      function (err) {
-        set(!on, before);
-        tell(post.id, function (one) {
-          say(one.main, err.message);
-        });
-      }
-    );
+    if (sending[name]) return void (sending[name].want = on);
+    // "on" and "count" are what the server has
+    var job = (sending[name] = { want: on, on: !on, count: before });
+    function done() {
+      delete sending[name];
+      set(job.on, job.count);
+    }
+    function send() {
+      var asked = job.want;
+      api("feed/" + path, { id: post.id, on: asked }).then(
+        function (now) {
+          job.on = now.on;
+          job.count = now.count;
+          if (job.want !== asked) send();
+          else done();
+        },
+        function (err) {
+          done();
+          tell(post.id, function (one) {
+            say(one.main, err.message);
+          });
+        }
+      );
+    }
+    send();
   }
 
   /* ---- Pictures ---- */
@@ -732,23 +762,21 @@
       };
     }
 
-    // a press beside the picture is not the end of an earlier drag
     box.addEventListener("pointerdown", function (e) {
-      if (e.target === box && !all().length) dragged = false;
-    });
-    img.addEventListener("pointerdown", function (e) {
-      if (e.button) return;
+      var off = e.target === box; // beside the picture, a finger there only counts as one of two
+      if (e.button || (!off && e.target !== img)) return;
       if (!all().length) dragged = false;
-      fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
-      img.setPointerCapture(e.pointerId);
+      if (off && e.pointerType !== "touch") return;
+      fingers[e.pointerId] = { x: e.clientX, y: e.clientY, off: off };
+      if (!off) img.setPointerCapture(e.pointerId);
     });
-    img.addEventListener("pointermove", function (e) {
+    box.addEventListener("pointermove", function (e) {
       var one = fingers[e.pointerId];
-      if (!one) return;
+      if (!one || (one.off && !all()[1])) return;
       if (!dragged && !all()[1] && Math.hypot(e.clientX - one.x, e.clientY - one.y) < 5) return;
       dragged = true;
       var was = pinch();
-      fingers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      fingers[e.pointerId] = { x: e.clientX, y: e.clientY, off: one.off };
       var now = pinch();
       if (size > 1) {
         x += now.x - was.x;
@@ -758,10 +786,11 @@
       else paint();
     });
     ["pointerup", "pointercancel"].forEach(function (type) {
-      img.addEventListener(type, function (e) {
-        if (!fingers[e.pointerId]) return;
+      box.addEventListener(type, function (e) {
+        var one = fingers[e.pointerId];
+        if (!one) return;
         delete fingers[e.pointerId];
-        if (type === "pointercancel" || dragged || all().length) return;
+        if (type === "pointercancel" || one.off || dragged || all().length) return;
         if (e.pointerType === "touch") {
           // one tap is not enough on a phone
           var again = Date.now() - tapped < 350;
@@ -1089,7 +1118,8 @@
               });
               if (talk) talk.gone(post);
               else if (post.to) recount(post.to.id, -1);
-              if (big) visit("/");
+              // what is open was under it
+              if (big || card.node.classList.contains("fd-above")) visit("/");
             },
             function (err) {
               hide(false);
@@ -1407,7 +1437,7 @@
     return function (e) {
       if (!plain(e)) return;
       e.preventDefault();
-      visit(path);
+      if (path !== location.pathname) visit(path); // or Back would lead here again
     };
   }
 
@@ -1442,13 +1472,16 @@
     var filmSpot = el("div", "fd-extra");
     var picker = {
       add: function (files) {
+        var wrong = "";
         var rest = [].filter.call(files, function (one) {
           if (me.may.video && !/^audio/.test(one.type) && V.is(one)) putFilm(one);
-          else if (isAudio(one)) putFile(one);
-          else return true;
+          else if (isAudio(one)) {
+            wrong = misfit(one, "audio") || wrong;
+            putFile(one);
+          } else return true;
         });
-        if (!rest.length) return;
-        pics.add(rest);
+        if (rest.length) pics.add(rest);
+        if (wrong) say(main, wrong); // the files that came with it took it away
       },
     };
     var pickPics = takesPics(box, text, picker);
@@ -1638,7 +1671,21 @@
     function drop(address) {
       var as = text.value.indexOf(address) < 0 ? address.replace(/^https:\/\//, "") : address;
       if (text.value.indexOf(as) < 0) return false;
-      text.value = text.value.replace(as, "").replace(/ {2,}/g, " ").trim();
+      var at = text.value.indexOf(as);
+      var before = text.value.slice(0, at);
+      var after = text.value.slice(at + as.length);
+      var cursor = text.selectionEnd;
+      var typed = text.value.slice(0, cursor);
+      if (cursor > at) typed = before + after.slice(0, Math.max(0, cursor - at - as.length));
+      function neat(words) {
+        return words.replace(/ {2,}/g, " ").trimStart();
+      }
+      // a space typed after it stays, or the next word sticks to the one before
+      var end = /\s$/.test(after) ? after.slice(-1) : "";
+      var words = neat(before + after).trimEnd();
+      text.value = words && words + end;
+      if (document.activeElement === text)
+        text.selectionStart = text.selectionEnd = Math.min(neat(typed).length, text.value.length);
       return true;
     }
 
@@ -1709,7 +1756,11 @@
         },
         filmSpot
       );
-      var job = { stop: null };
+      var job = {
+        stop: function () {
+          job.over = true;
+        },
+      };
       job.tell = function (percent) {
         wait.classList.add("fd-shrinks");
         wait.style.setProperty("--done", percent + "%");
@@ -1766,9 +1817,15 @@
       room();
     }
 
-    function pickArtist() {
+    // makes room for an artist, event or poll; a preview that is on its way would take its place
+    function unlink() {
       extra.innerHTML = "";
       link = "";
+      if (loading && loading !== ownLink(window.__withHttps(text.value))) loaded(loading);
+    }
+
+    function pickArtist() {
+      unlink();
       added = null;
       var pick = el("div", "fd-pick usr-pin");
       var field = A.artistField(function (name) {
@@ -1783,8 +1840,7 @@
     }
 
     function pickEvent() {
-      extra.innerHTML = "";
-      link = "";
+      unlink();
       added = null;
       var pick = el("div", "fd-pick usr-pin");
       var input = el("input");
@@ -1825,8 +1881,7 @@
     /* a list of people and artists while a name is typed after an @, or of emoji after a : */
     function pickPoll() {
       if (added && added.poll) return extra.querySelector("input").focus();
-      extra.innerHTML = "";
-      link = "";
+      unlink();
       var form = P.form(room);
       added = { poll: form.poll };
       show(form.node, clear);
@@ -2003,19 +2058,24 @@
     });
     text.addEventListener("click", findPeople);
     text.addEventListener("blur", closeTags);
+    // the cursor can leave the name without anything being typed
+    text.addEventListener("keyup", function () {
+      if (typed !== null) findPeople();
+    });
     text.addEventListener("keydown", function (e) {
-      if (!tags.hidden) {
+      if (e.isComposing || e.keyCode === 229) return; // these keys belong to the keyboard's own list
+      var sends = e.key === "Enter" && (e.ctrlKey || e.metaKey);
+      if (!tags.hidden && !sends) {
         var step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
         if (step) mark(picked + step);
-        else if ((e.key === "Enter" && !e.ctrlKey && !e.metaKey) || e.key === "Tab")
-          tags.children[picked].click();
+        else if (e.key === "Enter" || e.key === "Tab") tags.children[picked].click();
         else if (e.key === "Escape") closeTags();
         else return;
         e.preventDefault();
         e.stopPropagation();
         return;
       }
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !send.disabled) {
+      if (sends && !send.disabled) {
         e.preventDefault();
         post();
       }
@@ -2093,6 +2153,8 @@
         })
         .then(
           function (got) {
+            lost = null;
+            refused = {};
             text.value = "";
             artists = [];
             chosen = [];
@@ -2112,8 +2174,7 @@
           },
           function (err) {
             if (err.status === 401) {
-              if (start)
-                lost = { to: to, text: text.value, quote: quote, artists: artists, gif: gif };
+              lost = { to: to, text: text.value, quote: quote, artists: artists, gif: gif };
               A.show();
             }
             say(main, err.message);
@@ -2158,6 +2219,7 @@
     if (start && start.text) text.value = start.text;
     if (start && start.quote) putQuote(start.quote);
     if (start && start.gif && gifPanel) putGif(start.gif);
+    if (start && start.text) look();
     return box;
   }
 
@@ -2234,6 +2296,8 @@
     var empty = 0; // answers in a row without a post
     var tabs = null;
     var made = []; // written here: an answer from before that doesn't have them yet
+    var gone = {}; // deleted here: an answer from before that still has them
+    var turn = 0; // only the answer to the last question counts
     more.classList.add("fd-more");
     more.hidden = true;
     home.appendChild(more);
@@ -2297,6 +2361,7 @@
     }
 
     mine.forget = function (id) {
+      gone[id] = true;
       made = made.filter(function (post) {
         return post.id !== id;
       });
@@ -2318,26 +2383,33 @@
       list.innerHTML = "";
       mine.next = "";
       mine.at = 0;
+      mine.busy = false;
       more.hidden = true;
       load();
     }
 
     function load(fresh) {
-      if (mine.busy) return;
+      var start = fresh || !mine.next;
+      // a refresh doesn't wait for more of the old posts
+      if (mine.busy && !(fresh && mine.older)) return;
       mine.busy = true;
-      var asked = view;
+      mine.older = !start;
+      var asked = ++turn;
       var wait = list.firstChild ? null : waiting(5);
       if (wait) list.appendChild(wait);
       list.setAttribute("aria-busy", "true");
-      var from = mine.next && !fresh ? "&before=" + mine.next : "&seen=" + seenTop;
+      var from = start ? "&seen=" + seenTop : "&before=" + mine.next;
       api("feed?view=" + view + from)
         .then(
           function (got) {
             if (wait) wait.remove();
-            if (feed !== mine) return;
-            if (asked !== view) return;
+            if (feed !== mine || asked !== turn) return;
             if (got.off) {
               if (tabs) tabs.replaceWith(bar);
+              tabs = null;
+              bar.appendChild(again);
+              mine.at = 0;
+              firstId = "";
               top.innerHTML = "";
               first.innerHTML = "";
               list.innerHTML = "";
@@ -2346,7 +2418,8 @@
               return;
             }
             say(home, "");
-            if (fresh) {
+            if (start) {
+              V.hold();
               list.innerHTML = "";
               got.posts = made
                 .filter(function (post) {
@@ -2359,11 +2432,11 @@
                 })
                 .concat(got.posts);
             }
-            if (fresh) {
+            if (start) {
               first.innerHTML = "";
               firstId = "";
             }
-            if (got.first && !firstId) {
+            if (got.first && !firstId && !gone[got.first.post.id]) {
               var card = postCard(got.first.post, { first: true });
               firstId = got.first.post.id;
               first.appendChild(card);
@@ -2376,8 +2449,9 @@
               tops();
             }
             got.posts.forEach(function (post) {
-              if (post.id !== firstId) list.appendChild(postCard(post));
+              if (post.id !== firstId && !gone[post.id]) list.appendChild(postCard(post));
             });
+            if (start && !home.hidden) V.carry(home); // what is playing goes on
             mine.next = got.next;
             more.hidden = !got.next;
             // few or none on this stretch: look on while the end is in sight
@@ -2396,17 +2470,17 @@
           },
           function (err) {
             if (wait) wait.remove();
-            if (feed !== mine) return;
+            if (feed !== mine || asked !== turn) return;
             more.hidden = false;
             say(home, err.message);
           }
         )
         .then(function () {
+          if (asked !== turn) return;
           mine.busy = false;
           again.classList.remove("fd-spin");
           list.removeAttribute("aria-busy");
           fit();
-          if (feed === mine && asked !== view) load();
         });
     }
     if (me || (A.hinted() && A.offered)) tops(true);
@@ -2494,7 +2568,7 @@
 
     function under(id) {
       return posts.filter(function (post) {
-        return post.to.id === id;
+        return !!post.to && post.to.id === id;
       });
     }
 
@@ -2563,7 +2637,8 @@
       list.slice(0, show).forEach(function (post, at) {
         var card = (cards[post.id] = cards[post.id] || postCard(post, { talk: self }));
         var above = at ? list[at - 1].id : open.id;
-        card.querySelector(".fd-to").hidden = post.to.id === above;
+        // without one it answers someone who can't be seen
+        if (post.to) card.querySelector(".fd-to").hidden = post.to.id === above;
         nodes.push(card);
         if (writing === post.id) nodes.push(writers[post.id]);
       });
@@ -2575,7 +2650,7 @@
 
     function draw() {
       var firsts = posts.filter(function (post) {
-        return post.to.id === open.id || !has(post.to.id);
+        return !post.to || post.to.id === open.id || !has(post.to.id);
       });
       firsts.sort(function (a, b) {
         var by = (fresh[b.id] || 0) - (fresh[a.id] || 0);
@@ -2640,7 +2715,8 @@
           return ids.indexOf(one.id) < 0;
         });
         if (post.to) recount(post.to.id, !open.to && post.to.id === open.id ? -ids.length : -1);
-        if (ids.length && !open.to && post.to.id !== open.id) recount(open.id, -ids.length);
+        if (ids.length && !open.to && !(post.to && post.to.id === open.id))
+          recount(open.id, -ids.length);
         draw();
       },
       hide: function (is) {
@@ -2662,6 +2738,7 @@
     var under = el("div", "fd-list");
     var wait = null;
     var big = null;
+    var upon = ""; // the id of what it answers
     single.appendChild(above);
     single.appendChild(under);
 
@@ -2675,7 +2752,8 @@
         card.classList.add("fd-above");
         above.appendChild(card);
       });
-      var to = posts.length && big.querySelector(".fd-to");
+      // said by the post right above, unless that one is left out
+      var to = posts.length && posts[posts.length - 1].id === upon && big.querySelector(".fd-to");
       if (to) to.remove();
       var by = big.getBoundingClientRect().top - was;
       window.scrollBy({ top: by, behavior: "instant" });
@@ -2696,6 +2774,7 @@
       var path = pathOf(post.by.name, post.num);
       if (location.pathname !== path) history.replaceState(history.state, "", path);
       big = postCard(post, { big: true });
+      upon = post.to ? post.to.id : "";
       talk = conversations(post);
       big.querySelector(".fd-main").appendChild(talk.bar);
       under.appendChild(big);
@@ -2724,7 +2803,7 @@
 
     api("feed?post=" + num).then(
       function (got) {
-        if (postNum() !== num) return;
+        if (postNum() !== num || !under.isConnected) return;
         if (wait) wait.remove();
         if (got.off) {
           under.innerHTML = "";
@@ -2737,7 +2816,8 @@
             ["likes", "reposts", "quotes", "replies", "liked", "reposted"].forEach(function (key) {
               one.post[key] = got.post[key];
             });
-            if (one.poll && got.post.poll) {
+            // not when it was asked for before a vote that is in already
+            if (one.poll && got.post.poll && (got.post.poll.counts || !one.post.poll.counts)) {
               one.post.poll = got.post.poll;
               one.poll.paint();
             }
@@ -2748,10 +2828,15 @@
         fit();
       },
       function (err) {
-        if (postNum() !== num) return;
+        if (postNum() !== num || !under.isConnected) return;
         if (wait) wait.remove();
+        if (!above.querySelector(".fd-above")) above.innerHTML = "";
         if (big && err.status !== 404) return say(big.querySelector(".fd-main"), err.message);
+        above.innerHTML = "";
         under.innerHTML = "";
+        talk = null;
+        delete known[num];
+        askFor(null);
         under.appendChild(none(err.status === 404 ? "This post doesn't exist." : err.message));
         fit();
       }
@@ -2796,6 +2881,7 @@
     function load() {
       var wait = waiting(3);
       more.hidden = true;
+      say(single, "");
       single.appendChild(wait);
       var from = next ? "&before=" + next : "";
       api("feed/activity?post=" + act.num + "&list=" + act.list + from).then(
@@ -2817,6 +2903,11 @@
         },
         function (err) {
           wait.remove();
+          if (!list.isConnected) return;
+          if (next) {
+            more.hidden = false;
+            return say(single, err.message);
+          }
           list.appendChild(none(err.status === 404 ? "This post doesn't exist." : err.message));
         }
       );
@@ -3024,7 +3115,9 @@
     last = "";
     // what is being written stays
     if (!feed) drawHome();
-    else if (Date.now() - feed.at > 60000) feed.refresh(true);
+    // back from a profile: right where it was too
+    else if (!feed.at || (Date.now() - feed.at > 60000 && !(history.state && history.state.y)))
+      feed.refresh(true);
   }
 
   window.addEventListener("hashchange", draw);
@@ -3083,9 +3176,10 @@
         var post = card.post;
         if (!is(post.by) && !is(post.again)) return;
         if (is(post.by) && one.list === "mute") post.muted = one.on || undefined;
-        if (!one.on) return;
+        // reported posts wait for an answer, whoever wrote them
+        if (!one.on || onReports()) return;
         if (card.node.classList.contains("fd-big") && card.node.isConnected) opened = post.by.name;
-        else if (!profile || home.contains(card.node)) card.node.remove();
+        else if (!profile || one.list === "block" || home.contains(card.node)) card.node.remove();
       });
     });
     if (talk && one.on) talk.hide(is);

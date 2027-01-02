@@ -30,7 +30,7 @@
   padding: 7px 18px;
   border: 0;
   background: rgba(var(--tc-edge), 0.16);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   font-size: 16px;
   text-align: left;
@@ -176,5 +176,5 @@ html.lowfx .fp-fresh .fp-row > i {
 }
 .fp-days button[aria-pressed="true"] {
   border-color: rgb(var(--tc-hi));
-  color: #fff;
+  color: rgb(var(--page-ink));
 }

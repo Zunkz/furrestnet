@@ -172,12 +172,12 @@ a {
   z-index: 1;
 }
 .navlink.act {
-  color: #fff;
+  color: rgb(var(--page-ink));
   font-weight: 600;
 }
 .navlink.act:hover {
   background: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 
 #navLogo {
@@ -246,7 +246,7 @@ a {
 }
 .navlink:hover {
   background: rgba(var(--tc-edge), 0.2);
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 
 /* ---- The check of a verified account ---- */
@@ -413,7 +413,7 @@ a {
   backdrop-filter: blur(14px);
   box-shadow:
     0 20px 50px -24px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    inset 0 1px 0 rgba(var(--page-ink), 0.06);
   transition: 0.3s;
 }
 
@@ -451,7 +451,7 @@ a {
   transition: color 0.2s;
 }
 .foot a:hover {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 
 /* ---- Cover wall ---- */
@@ -731,7 +731,7 @@ a {
   background: rgba(var(--tc-c06), 0.62);
   box-shadow:
     0 14px 40px -18px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    inset 0 1px 0 rgba(var(--page-ink), 0.08);
 }
 
 .btn-primary {
@@ -749,7 +749,7 @@ a {
   background: linear-gradient(160deg, rgba(var(--tc-c07), 0.42), rgba(var(--tc-c08), 0.55));
   box-shadow:
     0 24px 54px -26px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    inset 0 1px 0 rgba(var(--page-ink), 0.1);
 }
 
 @keyframes rise {
@@ -944,7 +944,7 @@ a {
   transform: scale(1.08);
   box-shadow:
     0 10px 28px -6px rgba(var(--tc-accent), 0.95),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    inset 0 1px 0 rgba(var(--page-ink), 0.3);
 }
 
 .navlink {
@@ -971,7 +971,7 @@ a {
     backdrop-filter: blur(22px) saturate(1.5);
     box-shadow:
       0 18px 44px -12px rgba(0, 0, 0, 0.8),
-      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      inset 0 1px 0 rgba(var(--page-ink), 0.12);
   }
   .navlink {
     min-width: 92px;
@@ -1093,7 +1093,7 @@ body:has(#radio.on) #radio .btn-ghost:hover {
   box-shadow:
     0 40px 80px -30px rgba(0, 0, 0, 0.75),
     0 0 80px -28px rgba(var(--tc-accent), 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    inset 0 1px 0 rgba(var(--page-ink), 0.12);
 }
 .form::before {
   content: "";
@@ -1111,7 +1111,7 @@ body:has(#radio.on) #radio .btn-ghost:hover {
   );
 }
 .form h3 {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .form p {
   color: var(--soft);
@@ -1149,7 +1149,7 @@ body:has(#radio.on) #radio .btn-ghost:hover {
   min-height: 56px;
   box-shadow:
     0 12px 30px -10px rgba(var(--tc-accent), 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    inset 0 1px 0 rgba(var(--page-ink), 0.28);
 }
 
 @media (max-width: 640px),
@@ -1169,7 +1169,7 @@ body:has(#radio.on) #radio .btn-ghost:hover {
   box-shadow:
     0 24px 54px -26px rgba(0, 0, 0, 0.7),
     0 0 90px -34px rgba(var(--tc-accent), 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    inset 0 1px 0 rgba(var(--page-ink), 0.1);
 }
 .form::before {
   left: 0;
@@ -1246,13 +1246,13 @@ body:has(#radio.on) #radio .btn-ghost:hover {
   gap: 10px;
   box-shadow:
     0 10px 30px -8px rgba(var(--tc-accent), 0.7),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    inset 0 1px 0 rgba(var(--page-ink), 0.28);
 }
 .form .sub:hover {
   transform: translateY(-2px);
   box-shadow:
     0 16px 36px -8px rgba(var(--tc-accent), 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    inset 0 1px 0 rgba(var(--page-ink), 0.28);
 }
 
 @media (max-width: 640px),
@@ -1665,7 +1665,7 @@ html::-webkit-scrollbar {
 }
 
 .zt h2 {
-  color: #fff !important;
+  color: rgb(var(--page-ink)) !important;
 }
 
 /* ---- Phones ---- */
@@ -2000,7 +2000,7 @@ html::-webkit-scrollbar {
 .mosaic .mtile.tlift {
   box-shadow:
     0 22px 46px -12px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(255, 255, 255, 0.14);
+    0 0 0 1px rgba(var(--page-ink), 0.14);
 }
 .mosaic .mtile.tlift:not(.mclone) {
   animation: tshadow 1.8s ease-out both;
@@ -2044,12 +2044,12 @@ html::-webkit-scrollbar {
   from {
     box-shadow:
       0 22px 46px -12px rgba(0, 0, 0, 0),
-      0 0 0 1px rgba(255, 255, 255, 0);
+      0 0 0 1px rgba(var(--page-ink), 0);
   }
   to {
     box-shadow:
       0 22px 46px -12px rgba(0, 0, 0, 0.72),
-      0 0 0 1px rgba(255, 255, 255, 0.14);
+      0 0 0 1px rgba(var(--page-ink), 0.14);
   }
 }
 
@@ -2074,7 +2074,7 @@ html.lg * {
   animation: none;
   box-shadow:
     0 22px 46px -12px rgba(0, 0, 0, calc(0.72 * var(--tq, 0))),
-    0 0 0 1px rgba(255, 255, 255, calc(0.14 * var(--tq, 0)));
+    0 0 0 1px rgba(var(--page-ink), calc(0.14 * var(--tq, 0)));
 }
 .mosaic .mtile.tlift.tdrag:not(.mclone)::after {
   animation: none;
@@ -2172,7 +2172,7 @@ html.lowfx #logo img {
   border-radius: 50%;
   border: 1px solid rgba(var(--tc-edge), 0.35);
   background: rgba(var(--tc-night), 0.7);
-  color: #fff;
+  color: rgb(var(--page-ink));
   cursor: pointer;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -2187,7 +2187,7 @@ html.lowfx #logo img {
   transform: translateY(-2px);
 }
 #sfxBtn.on {
-  color: #fff;
+  color: rgb(var(--page-ink));
   border-color: rgb(var(--tc-cyan));
   box-shadow: 0 0 0 3px rgba(var(--tc-cyan), 0.18);
 }
@@ -2276,7 +2276,7 @@ html.lowfx .pill {
 }
 .navlink:hover {
   background: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
   transform: translateY(-2px) rotate(calc(var(--tilt) - 1.5deg));
 }
 .navlink:hover::after {

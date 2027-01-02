@@ -198,7 +198,7 @@
 }
 .ev-tags button {
   font: inherit;
-  color: #fff;
+  color: rgb(var(--page-ink));
   cursor: pointer;
   padding: 6px 10px;
   border: 2px solid rgba(var(--tc-edge), 0.55);
@@ -236,7 +236,7 @@
   width: 100%;
   padding: 6px 8px;
   font: inherit;
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-align: left;
   cursor: pointer;
   border: 0;
@@ -271,7 +271,7 @@
   max-width: 100%;
   padding: 4px 8px 4px 4px;
   font: inherit;
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-align: left;
   border: 3px solid rgba(var(--tc-edge), 0.35);
   background: rgba(var(--tc-c19), 0.7);
@@ -571,7 +571,7 @@ button.ev-art:focus-visible {
   padding: 0 8px;
   cursor: pointer;
   font-size: 17px !important;
-  color: #fff !important;
+  color: rgb(var(--page-ink)) !important;
   text-shadow: none !important;
 }
 #events .ev-file span {
@@ -696,7 +696,7 @@ button.ev-art:focus-visible {
 .ev-count {
   padding: 2px 12px;
   font-weight: 600;
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: rgb(var(--tc-panel));
   border: 2px solid rgb(var(--tc-cyan));
 }
@@ -849,7 +849,7 @@ button.ev-art:focus-visible {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #fff;
+  color: rgb(var(--page-ink));
   overflow: auto;
 }
 .ev-crop::backdrop {
@@ -1094,7 +1094,7 @@ main#events.view.ev-one {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #fff;
+  color: rgb(var(--page-ink));
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -1113,7 +1113,7 @@ main#events.view.ev-one {
   height: 40px;
   font-size: 28px;
   line-height: 1;
-  color: #fff;
+  color: rgb(var(--page-ink));
   cursor: pointer;
   border: 2px solid rgba(var(--tc-edge), 0.55);
   background: rgba(var(--tc-c19), 0.7);
@@ -1299,7 +1299,7 @@ main#events.view.ev-one {
 
 .ev-chips > .ev-past {
   color: var(--soft);
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(var(--page-ink), 0.1);
   border-color: transparent;
 }
 
@@ -1466,7 +1466,7 @@ main#events.view.ev-one {
 .ev-types span {
   display: block;
   padding: 8px 14px;
-  color: #fff;
+  color: rgb(var(--page-ink));
   border: 3px solid rgba(var(--tc-edge), 0.55);
   background: rgba(var(--tc-c19), 0.7);
 }
@@ -1584,8 +1584,8 @@ main#events.view.ev-one {
   background: linear-gradient(
     105deg,
     transparent 30%,
-    rgba(255, 255, 255, 0.2) 47%,
-    rgba(255, 255, 255, 0.05) 55%,
+    rgba(var(--page-ink), 0.2) 47%,
+    rgba(var(--page-ink), 0.05) 55%,
     transparent 70%
   );
   transform: translateX(-100%);
@@ -1603,7 +1603,7 @@ img.ev-gloss {
   background-image: linear-gradient(
     105deg,
     transparent 30%,
-    rgba(255, 255, 255, 0.25) 50%,
+    rgba(var(--page-ink), 0.25) 50%,
     transparent 70%
   );
   background-size: 300% 100%;
@@ -1740,7 +1740,7 @@ html.lowfx .ev-gloss::after {
     sans-serif;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #fff;
+  color: rgb(var(--page-ink));
   border: 0;
   background: none;
   transform: rotate(-0.8deg);
@@ -2045,7 +2045,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
   margin: 0;
   padding: 8px 36px 8px 12px;
   font: inherit;
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 
 #events .ev-near-x {
@@ -2057,7 +2057,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
   height: 32px;
   font-size: 22px;
   line-height: 1;
-  color: #fff;
+  color: rgb(var(--page-ink));
   cursor: pointer;
   background: none;
   border: 0;
@@ -2362,6 +2362,9 @@ html:has(#events.ev-making.on) .view:not(#events) {
     order: 4;
   }
 
+  #events #ev-form.ev-live .ev-side > .ev-mine {
+    order: 5;
+  }
   #events #ev-form.ev-live .ev-side > button {
     order: 5;
     width: 100%;
@@ -2468,6 +2471,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
   #events #ev-form.ev-live .ev-main {
     order: 2;
   }
+  #events #ev-form.ev-live .ev-side > .ev-mine,
   #events #ev-form.ev-live .ev-side > button {
     order: 3;
   }
@@ -2633,7 +2637,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
   box-sizing: border-box;
   transform: none;
   border: 0;
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: rgba(var(--tc-edge), 0.4);
   clip-path: polygon(0 0, 100% 3%, calc(100% - 10px) 98%, 4px 97%);
 }
@@ -3029,7 +3033,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
   box-sizing: border-box;
   transform: none;
   border: 0;
-  color: #fff;
+  color: rgb(var(--page-ink));
   background: rgba(var(--tc-edge), 0.4);
   clip-path: polygon(0 0, 100% 2%, calc(100% - 10px) 99%, 4px 97%);
 }
@@ -3167,7 +3171,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
   gap: 5px;
   min-width: 0;
   padding: 10px 12px;
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-decoration: none;
   overflow-wrap: anywhere;
 }
@@ -3203,7 +3207,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
   padding: 0;
   border: 0;
   background: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   text-align: left;
 }
@@ -3241,7 +3245,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
     sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #fff;
+  color: rgb(var(--page-ink));
   white-space: nowrap;
 }
 #events .tr-btn {
@@ -3427,7 +3431,7 @@ html:has(#events.ev-making.on) .view:not(#events) {
   padding: 0;
   border: 0;
   background: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
   font-size: 26px;
   line-height: 1;
   cursor: pointer;
@@ -3895,7 +3899,7 @@ html.lowfx #events .ev-page .ev-gloss {
   align-items: center;
   min-width: 0;
   min-height: 62px;
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-decoration: none;
 }
 #events .tr-mini::before,
@@ -3997,7 +4001,7 @@ html.lowfx #events .ev-page .ev-gloss {
     400 16px/1 "Digitalt",
     sans-serif;
   letter-spacing: 0.04em;
-  color: #fff;
+  color: rgb(var(--page-ink));
   cursor: pointer;
   border: 2px solid rgb(var(--tc-edge));
   background: rgb(var(--tc-night));
@@ -4057,7 +4061,7 @@ html.lowfx #events .ev-page .ev-gloss {
   padding: 0;
   border: 0;
   background: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   text-align: left;
 }

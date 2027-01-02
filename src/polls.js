@@ -41,7 +41,7 @@ function count(data, places) {
 }
 
 // "counts" only for who may see them: after voting, for the author, or when it ended
-function show(post, data, me) {
+function show(post, data, me, had) {
   const { answers, ends } = post.poll;
   const counts = count(data, answers.length);
   const votes = data.votes || {};
@@ -52,7 +52,7 @@ function show(post, data, me) {
     ends,
     total: counts.reduce((sum, one) => sum + one, 0),
     voted,
-    counts: mine || voted !== undefined || Date.now() >= ends ? counts : undefined,
+    counts: mine || had || voted !== undefined || Date.now() >= ends ? counts : undefined,
   };
 }
 
@@ -60,7 +60,10 @@ function show(post, data, me) {
 export async function pollOf(env, post, me) {
   if (!post.poll) return undefined;
   const saved = await readJson(env, pollKey(post.id));
-  return show(post, saved ? saved.data : {}, me);
+  const data = saved ? saved.data : {};
+  // voted before the backup: which answer isn't known any more, but they can see the results
+  const had = !!me && !!data.before && !!(await env.ASSET_STORE.head(votedKey(me.id, post.id)));
+  return show(post, data, me, had);
 }
 
 // many at once: the file takes one write a second, so a lost race waits and tries again

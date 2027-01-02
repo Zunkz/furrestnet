@@ -34,7 +34,7 @@ const PARTS = FEED + "search/";
 const PAGE = 20;
 const PARTS_EACH = 6; // read for one answer
 const READ = 200; // posts read at once to fill a part
-const TEXT = 900;
+const TEXT = 2100; // one Korean letter can be three here
 const HOUR = 3600000;
 
 /* The one place that decides who can turn up at all, as the writer of a post or as a person */

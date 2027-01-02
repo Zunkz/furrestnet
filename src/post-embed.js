@@ -8,7 +8,6 @@
 
 import { withHttps } from "./addresses.js";
 import { thumbOf } from "./link-videos.js";
-import { artistPathOf } from "./slug.js";
 
 const MOST_BYTES = 3000; // Discord's limit for the whole layout
 const MOST_TEXT = 2000; // letters in it, above that it stays empty
@@ -24,6 +23,8 @@ export const cut = (text, most) => {
 };
 
 const songOf = (post) => post.song || (post.link && post.link.song);
+// a warning covers the video's card, so its name stays out too
+const videoOf = (post) => (!post.warn && post.link && post.link.video) || null;
 const many = (n, word) => n + " " + word + (n === 1 ? "" : "s");
 
 // the song or video is shown below, so its address is left out, like on the page
@@ -31,11 +32,14 @@ function textOf(post) {
   const text = withHttps(post.text);
   if (!post.link || !(post.link.song || post.link.video)) return text;
   return text
-    .replace(/https?:\/\/[^\s<>"]+/i, (address) => {
+    .replace(/https?:\/\/[^\s<>"]+/i, (all) => {
+      // without the full stop or bracket after it, like trimmed() in public/js/features/feed.js
+      let address = all.replace(/[.,;:!?'"\u2019\u201D\]]+$/, "");
+      if (/\)$/.test(address) && !address.includes("(")) address = address.replace(/\)+$/, "");
       try {
-        return new URL(address).href === post.link.url ? "" : address;
+        return new URL(address).href === post.link.url ? all.slice(address.length) : all;
       } catch (_) {
-        return address;
+        return all;
       }
     })
     .trim();
@@ -44,7 +48,7 @@ function textOf(post) {
 /* ---- For every app ---- */
 
 export function wordsOf(post, event) {
-  const song = songOf(post) || (post.link && post.link.video);
+  const song = songOf(post) || videoOf(post);
   const more = [
     song && [song.name, song.artist || song.by].filter(Boolean).join(" \u00b7 "),
     !song && post.artist && post.artist.name,
@@ -53,7 +57,11 @@ export function wordsOf(post, event) {
     post.poll && post.poll.answers.map((answer) => "\u2022 " + answer).join("\n"),
     post.quote &&
       !post.quote.gone &&
-      "\u201c" + cut(post.quote.text || post.quote.has, 150) + "\u201d @" + post.quote.by.name,
+      (post.quote.text || post.quote.has
+        ? "\u201c" + cut(post.quote.text || post.quote.has, 150) + "\u201d "
+        : "") +
+        "@" +
+        post.quote.by.name,
   ].filter(Boolean);
   if (post.warn) more.unshift("\u26a0 " + post.warn);
   return [textOf(post), ...more].filter(Boolean).join("\n\n");
@@ -183,7 +191,7 @@ function build(
     const name = "\ud83c\udfb5 **" + linkTo(song.name, song.u || post.link?.url || link) + "**";
     inside.push(say(song.artist ? name + "\n" + plain(song.artist) : name));
   } else if (post.artist) {
-    const page = origin + "/" + artistPathOf(post.artist.name);
+    const page = origin + "/artist/" + encodeURIComponent(post.artist.name);
     const lines = ["**" + linkTo(post.artist.name, page) + "**"];
     if (post.artist.genres.length) lines[0] += "\n" + plain(post.artist.genres.join(", "));
     inside.push(...beside(lines, full(post.artist.pic)));
@@ -196,7 +204,7 @@ function build(
     const where = [when, event.place && plain(event.place)].filter(Boolean).join(" \u00b7 ");
     inside.push(say("\ud83d\udcc5 **" + name + "**" + (where && "\n" + where)));
   }
-  const video = post.link && post.link.video;
+  const video = videoOf(post);
   if (video) {
     const name = "\u25b6 **" + linkTo(video.name, post.link.url) + "**";
     inside.push(say(video.by ? name + "\n" + plain(video.by) : name));

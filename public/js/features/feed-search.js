@@ -19,7 +19,11 @@
   function asked() {
     var params = new URLSearchParams(location.search);
     return {
-      q: (params.get("q") || "").trim().slice(0, 100),
+      // never half an emoji at the end, no address can be made of that
+      q: (params.get("q") || "")
+        .trim()
+        .slice(0, 100)
+        .replace(/[\uD800-\uDBFF]$/, ""),
       kind: params.get("in") === "people" ? "people" : "posts",
     };
   }

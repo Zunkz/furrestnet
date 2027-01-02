@@ -61,10 +61,10 @@
   font-weight: 400;
   line-height: 1;
   text-align: center;
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .fd-emoji[aria-selected="true"] span {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 @media (pointer: coarse) {
   .fd-emoji {

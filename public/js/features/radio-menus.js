@@ -312,6 +312,7 @@
     btn.addEventListener("keydown", function (e) {
       if (e.key !== "ArrowDown") return;
       e.preventDefault();
+      e.stopPropagation(); // or the list moves on to its second line
       show(btn, true);
     });
   });
@@ -348,7 +349,7 @@
       e.key === "ArrowDown"
         ? at + 1
         : e.key === "ArrowUp"
-          ? at - 1
+          ? (at < 0 ? links.length : at) - 1
           : e.key === "Home"
             ? 0
             : e.key === "End"

@@ -15,18 +15,14 @@
   // What is still loading then is cut off. If the browser shows the page again as it was (Back),
   // it isn't a GIF that can't be played: it starts over.
   var leaving = false;
-  var boxes = [];
   window.addEventListener("pagehide", function () {
     leaving = true;
   });
   window.addEventListener("pageshow", function (e) {
     leaving = false;
     if (!e.persisted) return;
-    boxes = boxes.filter(function (one) {
-      return one.btn.isConnected;
-    });
-    boxes.forEach(function (one) {
-      one.again();
+    document.querySelectorAll(".fd-gifone").forEach(function (btn) {
+      btn.again();
     });
   });
 
@@ -281,16 +277,13 @@
         paint();
       }, 800);
     });
-    boxes.push({
-      btn: btn,
-      again: function () {
-        old = false;
-        misses = 0;
-        img.removeAttribute("src");
-        film.again();
-        paint();
-      },
-    });
+    btn.again = function () {
+      old = false;
+      misses = 0;
+      img.removeAttribute("src");
+      film.again();
+      paint();
+    };
 
     btn.type = "button";
     btn.style.aspectRatio = shape;

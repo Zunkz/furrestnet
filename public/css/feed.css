@@ -64,7 +64,7 @@
   height: 56px;
   padding: 3px 18px 0;
   border-bottom: 2px solid var(--line2);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 21px/1 "Digitalt",
     "Figtree",
@@ -100,7 +100,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
   cursor: pointer;
   transition: transform 0.2s;
 }
@@ -182,7 +182,7 @@
   cursor: pointer;
 }
 .fd-rest:is(:hover, :focus-visible) {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .fd-rest:focus-visible {
   outline: 2px solid #fff;
@@ -226,7 +226,7 @@
   transform: rotate(45deg);
 }
 .fd-sorted:is(:hover, :focus-visible, [aria-expanded="true"]) {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 /* the Reply button waits beside the empty box */
 .fd-reply:not(.fd-open) .fd-main {
@@ -280,11 +280,11 @@
   text-decoration: none;
 }
 .fd-stats a:is(:hover, :focus-visible) {
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-decoration: underline;
 }
 .fd-stats strong {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .fd-big .fd-acts {
   max-width: none;
@@ -383,7 +383,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   grid-column: 1;
 }
 .fd-again:hover {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .fd-main {
   display: grid;
@@ -409,7 +409,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
 }
 /* 18px of this is as high as 16px of the other */
 .fd-name strong {
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 18px/1.05 "Digitalt",
     "Figtree",
@@ -431,7 +431,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   margin-right: 7px;
 }
 .fd-time:hover {
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-decoration: underline;
 }
 .fd-to {
@@ -442,7 +442,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
 }
 .fd-text {
   margin: 0;
-  color: #fff;
+  color: rgb(var(--page-ink));
   font-size: 16px;
   line-height: 1.45;
   white-space: pre-wrap;
@@ -467,14 +467,14 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   cursor: pointer;
 }
 .fd-unfold:is(:hover, :focus-visible) {
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-decoration: underline;
 }
 .fd-text a {
   color: rgb(var(--tc-cyan));
 }
 .fd-text a:hover {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .fd-main .usr-song,
 .fd-main .usr-artist {
@@ -513,7 +513,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   font-size: 13px;
 }
 .fd-link strong {
-  color: #fff;
+  color: rgb(var(--page-ink));
   font-size: 16px;
 }
 
@@ -551,7 +551,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   height: 19px;
 }
 .fd-act:not(:disabled):is(:hover, :focus-visible) {
-  color: #fff;
+  color: rgb(var(--page-ink));
   transform: translateY(-1px);
 }
 .fd-act:focus-visible {
@@ -572,7 +572,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   fill: currentColor;
 }
 .fd-act.fd-del:is(:hover, :focus-visible) {
-  color: rgb(255, 110, 110);
+  color: rgb(var(--page-red, 255, 110, 110));
 }
 .fd-count:empty {
   display: none;
@@ -588,7 +588,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   border: 0;
   border-radius: 0;
   background: none;
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   font-size: 18px;
   line-height: 1.45;
@@ -654,7 +654,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   height: 32px;
 }
 .fd-who strong {
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 17px/1 "Digitalt",
     "Figtree",
@@ -711,7 +711,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   margin-left: 0;
 }
 .fd-over {
-  color: rgb(255, 110, 110);
+  color: rgb(var(--page-red, 255, 110, 110));
 }
 .fd-extra:empty {
   display: none;
@@ -742,7 +742,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   border: 1px dashed rgba(var(--tc-edge), 0.6);
   border-radius: 0;
   background: rgba(var(--tc-night), 0.5);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   font-size: 16px;
 }
@@ -777,11 +777,11 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
 }
 .fd-tabs button:is(:hover, :focus-visible) {
   background: rgba(var(--tc-hi), 0.06);
-  color: #fff;
+  color: rgb(var(--page-ink));
   outline: none;
 }
 .fd-tabs button[aria-pressed="true"] {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .fd-tabs button[aria-pressed="true"]::after {
   content: "";
@@ -820,7 +820,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   cursor: pointer;
 }
 :is(.usr-fans, .fc-count) button:not(:disabled):is(:hover, :focus-visible) {
-  color: #fff;
+  color: rgb(var(--page-ink));
   text-decoration: underline;
 }
 :is(.usr-fans, .fc-count) button:disabled {
@@ -899,7 +899,7 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   cursor: pointer;
 }
 .fd-title .fd-again-all:is(:hover, :focus-visible) {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .fd-again-all svg {
   display: block;
@@ -941,7 +941,7 @@ html.col-up #music.usr-on.usr-on {
   padding: 11px 14px 12px;
   border: 3px solid rgba(var(--tc-edge), 0.35);
   background: rgba(var(--tc-night), 0.35);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font-size: 15px;
   line-height: 1.4;
   text-decoration: none;
@@ -984,7 +984,7 @@ a.fd-quote:is(:hover, :focus-visible) {
   max-width: 62%;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 17px/1.1 "Digitalt",
     "Figtree",
@@ -1058,7 +1058,7 @@ a.fd-quote:is(:hover, :focus-visible) {
   font-size: 15px;
 }
 .fd-uponwho strong {
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 17px/1.2 "Digitalt",
     "Figtree",
@@ -1091,7 +1091,7 @@ a.fd-quote:is(:hover, :focus-visible) {
   bottom: 100%;
 }
 .fd-menu a {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 .fd-compose {
   width: min(600px, calc(100vw - 24px));
@@ -1174,7 +1174,7 @@ a.fd-quote:is(:hover, :focus-visible) {
 .fc-name {
   display: block;
   margin-top: 12px;
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 25px/1.05 "Digitalt",
     "Figtree",
@@ -1193,7 +1193,7 @@ a.fd-quote:is(:hover, :focus-visible) {
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
-  color: #fff;
+  color: rgb(var(--page-ink));
   font-size: 15px;
   line-height: 1.4;
   white-space: pre-line;
@@ -1213,7 +1213,7 @@ a.fd-quote:is(:hover, :focus-visible) {
   margin-top: 11px;
 }
 .fc-count strong {
-  color: #fff;
+  color: rgb(var(--page-ink));
 }
 /* ---- Pictures ---- */
 
@@ -1352,17 +1352,17 @@ a.fd-quote:is(:hover, :focus-visible) {
   padding: 0;
 }
 .fd-view .fd-shut {
-  top: 9px;
-  right: 14px;
+  top: calc(9px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
   font:
     400 24px/1 "Figtree",
     sans-serif !important;
 }
 .fd-view .fd-prev {
-  left: 14px;
+  left: calc(14px + env(safe-area-inset-left, 0px));
 }
 .fd-view .fd-next {
-  right: 14px;
+  right: calc(14px + env(safe-area-inset-right, 0px));
 }
 .fd-view :is(.fd-prev, .fd-next) {
   top: calc(50% + 20px);
@@ -1564,7 +1564,7 @@ a.fd-quote:is(:hover, :focus-visible) {
     rgba(var(--tc-night), 0.75) 0 18px,
     rgba(var(--tc-night), 0.5) 18px 36px
   );
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   text-align: center;
   cursor: pointer;
@@ -1635,7 +1635,7 @@ p.fd-again {
   border: 1px dashed rgba(var(--tc-edge), 0.6);
   border-radius: 0;
   background: rgba(var(--tc-night), 0.5);
-  color: #fff;
+  color: rgb(var(--page-ink));
   font: inherit;
   font-size: 16px;
 }
@@ -1671,7 +1671,7 @@ p.fd-again {
   }
 }
 .fd-menu a.fd-red {
-  color: rgb(255, 125, 125);
+  color: rgb(var(--page-red, 255, 125, 125));
 }
 .fd-big .fd-head {
   align-items: center;
@@ -1717,7 +1717,7 @@ p.fd-again {
   animation: none !important;
 }
 .fd-done {
-  color: #fff;
+  color: rgb(var(--page-ink));
   font:
     400 19px/1 "Digitalt",
     "Figtree",

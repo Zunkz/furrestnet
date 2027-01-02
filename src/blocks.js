@@ -73,8 +73,10 @@ export async function setHidden(env, me, list, body, endFollows) {
 
 export async function listHidden(env, url, me) {
   const list = url.searchParams.get("list") === "block" ? "block" : "mute";
-  const from = Math.max(0, Math.floor(Number(url.searchParams.get("from"))) || 0);
   const all = (await load(env, me.id))[list] || [];
+  // counted from the end, so taking some out on the way skips nobody
+  const left = Math.floor(Number(url.searchParams.get("from"))) || all.length;
+  const from = Math.max(0, all.length - left);
   const users = await Promise.all(all.slice(from, from + PEOPLE).map((id) => loadUser(env, id)));
   return json({
     people: users
@@ -87,7 +89,7 @@ export async function listHidden(env, url, me) {
         artist: musician(user),
         icon: picUrl(user, "icon"),
       })),
-    next: from + PEOPLE < all.length ? String(from + PEOPLE) : "",
+    next: from + PEOPLE < all.length ? String(all.length - from - PEOPLE) : "",
   });
 }
 

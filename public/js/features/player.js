@@ -16,6 +16,7 @@
     pip: '<path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 12h7v5h-7z" fill="currentColor"/>',
   };
   var playing = null;
+  var context = null; // one for all, browsers only allow a few
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -162,15 +163,12 @@
       } else if (film.webkitEnterFullscreen) film.webkitEnterFullscreen(); // iPhones
     }
     function sized() {
-      if (!node.isConnected) {
-        document.removeEventListener("fullscreenchange", sized);
-        return document.removeEventListener("webkitfullscreenchange", sized);
-      }
       face(whole, isBig() ? "small" : "big", isBig() ? "Exit full screen" : "Full screen");
       wake();
     }
-    document.addEventListener("fullscreenchange", sized);
-    document.addEventListener("webkitfullscreenchange", sized);
+    // not on the document: that would keep every player that was ever opened
+    node.addEventListener("fullscreenchange", sized);
+    node.addEventListener("webkitfullscreenchange", sized);
 
     /* ---- The controls come and go ---- */
 
@@ -239,7 +237,7 @@
     film.volume = 0.5;
     var Context = window.AudioContext || window.webkitAudioContext;
     if (film.volume !== 0.5 && Context) {
-      var context = new Context();
+      context = context || new Context();
       gain = context.createGain();
       context.createMediaElementSource(film).connect(gain);
       gain.connect(context.destination);

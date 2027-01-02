@@ -8,6 +8,7 @@
     loud: '<path d="M4 9v6h4l6 5V4L8 9z" fill="currentColor"/><path d="M17.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2.2"/>',
   };
   var playing = null;
+  var context = null; // one for all, browsers only allow a few
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -56,6 +57,7 @@
     var audio = null;
     var gain = null; // iPhones don't let a page turn a player down, this does
     var held = false;
+    var later = 0; // picked before the length was known: how far in, 0 to 1
     var level = LEVEL; // each player has its own
 
     function show() {
@@ -90,7 +92,7 @@
       audio.volume = 0.5;
       var Context = window.AudioContext || window.webkitAudioContext;
       if (audio.volume !== 0.5 && Context) {
-        var context = new Context();
+        context = context || new Context();
         gain = context.createGain();
         context.createMediaElementSource(audio).connect(gain);
         gain.connect(context.destination);
@@ -101,10 +103,16 @@
       ["play", "pause", "ended"].forEach(function (name) {
         audio.addEventListener(name, show);
       });
+      audio.addEventListener("loadedmetadata", function () {
+        if (later && isFinite(audio.duration)) audio.currentTime = later * audio.duration;
+        later = 0;
+      });
       ["timeupdate", "loadedmetadata", "ended"].forEach(function (name) {
         audio.addEventListener(name, move);
       });
       audio.addEventListener("error", function () {
+        audio = gain = null; // the next click tries again
+        show();
         clock.textContent = "Can't be played.";
       });
       turn();
@@ -129,6 +137,7 @@
       held = false;
       if (audio && isFinite(audio.duration))
         audio.currentTime = (seek.value / 1000) * audio.duration;
+      else later = seek.value / 1000;
       move();
     });
     loud.addEventListener("input", function () {
