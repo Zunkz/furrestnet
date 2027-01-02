@@ -954,11 +954,160 @@
       });
   }
 
+  // as small as "max" bytes, and never more pixels than the server takes
+  var MOST_SIDE = 4096;
+
+  function squeeze(file, max) {
+    return file.type === "image/gif" ? squeezeGif(file, max) : squeezePic(file, max);
+  }
+
+  function squeezePic(file, max) {
+    return new Promise(function (done, failed) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      function over(run, what) {
+        URL.revokeObjectURL(url);
+        run(what);
+      }
+      img.onerror = function () {
+        over(failed);
+      };
+      img.onload = function () {
+        var scale = Math.min(1, MOST_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = el("canvas");
+        var clear = false; // has see-through parts
+        function paint() {
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+          var pen = canvas.getContext("2d");
+          pen.imageSmoothingQuality = "high";
+          pen.drawImage(img, 0, 0, canvas.width, canvas.height);
+          return pen;
+        }
+        function seeThrough() {
+          if (file.type === "image/jpeg") return false;
+          var small = el("canvas");
+          small.width = small.height = 64;
+          var pen = small.getContext("2d");
+          pen.drawImage(img, 0, 0, 64, 64);
+          var all = pen.getImageData(0, 0, 64, 64).data;
+          for (var i = 3; i < all.length; i += 4) if (all[i] < 250) return true;
+          return false;
+        }
+        // Safari can't make WebP and gives a PNG instead: a JPEG then, where nothing is see-through
+        var type = "image/webp";
+        function attempt(quality) {
+          canvas.toBlob(
+            function (blob) {
+              if (!blob) return over(failed);
+              if (type === "image/webp" && blob.type !== type) {
+                type = clear ? "image/png" : "image/jpeg";
+                return attempt(quality);
+              }
+              if (blob.size <= max)
+                return over(done, new File([blob], file.name, { type: blob.type }));
+              if (quality > 0.7 && type !== "image/png") return attempt(quality - 0.1);
+              if (canvas.width < 200 && canvas.height < 200) return over(failed);
+              scale *= Math.max(0.5, Math.min(0.85, Math.sqrt(max / blob.size)));
+              paint();
+              attempt(0.85);
+            },
+            type,
+            quality
+          );
+        }
+        try {
+          clear = seeThrough();
+          paint();
+          attempt(0.9);
+        } catch (_) {
+          over(failed);
+        }
+      };
+      img.src = url;
+    });
+  }
+
+  // one that moves goes on moving (gif-crop.js)
+  function squeezeGif(file, max) {
+    return new Promise(function (done, failed) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onerror = failed;
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var from = document.querySelector('script[src*="features/feed.js"]').src;
+        var worker = new Worker(from.replace("feed.js", "gif-crop.js"));
+        worker.onerror = function () {
+          worker.terminate();
+          failed();
+        };
+        worker.onmessage = function (e) {
+          worker.terminate();
+          if (e.data.gif) done(new File([e.data.gif], file.name, { type: "image/gif" }));
+          else if (e.data.still) squeezePic(file, max).then(done, failed);
+          else failed();
+        };
+        worker.postMessage({
+          file: file,
+          x: 0,
+          y: 0,
+          w: img.naturalWidth,
+          h: img.naturalHeight,
+          out: Math.min(img.naturalWidth, 1000),
+          max: max,
+        });
+      };
+      img.src = url;
+    });
+  }
+
+  // whether a WebP moves: those can't be made smaller here
+  function movingWebp(file) {
+    if (file.type !== "image/webp") return Promise.resolve(false);
+    return file.slice(0, 64).arrayBuffer().then(function (buffer) {
+      return String.fromCharCode.apply(null, new Uint8Array(buffer)).indexOf("ANIM") > -1;
+    });
+  }
+
   // The pictures of a post that is being written: { node, files(), add(files), clear() }.
   // "changed" runs with an error to show, or ""; "misfit" gives what is wrong with a file, or "".
   function picPicker(changed, misfit) {
     var box = el("div", "fd-picked");
     var list = [];
+
+    // too big ones are made smaller first, the post waits for them
+    function smaller(one, max) {
+      var was = one.file;
+      one.busy = true;
+      one.node.classList.add("shine", "fd-busy");
+      movingWebp(was)
+        .then(function (moves) {
+          if (moves) throw 0;
+          return squeeze(was, max);
+        })
+        .then(
+          function (file) {
+            var at = list.indexOf(one);
+            if (at < 0) return;
+            one.file = file;
+            one.busy = false;
+            one.node.classList.remove("shine", "fd-busy");
+            list.splice(at, 1); // not counted twice
+            var wrong = misfit(file, "pics");
+            list.splice(at, 0, one);
+            if (wrong) take(one);
+            changed(wrong);
+          },
+          function () {
+            if (list.indexOf(one) < 0) return;
+            one.busy = false;
+            var wrong = was.size > max ? misfit(was, "pics") : "That picture can't be used.";
+            take(one);
+            changed(wrong);
+          }
+        );
+    }
 
     function add(files) {
       var wrong = "";
@@ -966,7 +1115,7 @@
         var problem = "";
         if (PIC_TYPES.indexOf(file.type) < 0) problem = usable();
         else if (me.may.pics && list.length >= PICS) problem = PICS + " pictures at most.";
-        else problem = misfit(file, "pics");
+        else if (!me.may.pics || file.size <= me.may.pics.max) problem = misfit(file, "pics");
         if (problem) wrong = problem;
         else show(file);
       });
@@ -988,6 +1137,16 @@
       one.node.appendChild(drop);
       box.appendChild(one.node);
       list.push(one);
+      var max = me.may.pics.max;
+      if (file.size > max) smaller(one, max);
+      // light enough, but with more pixels than the server takes
+      else
+        img.addEventListener("load", function () {
+          var w = img.naturalWidth;
+          var h = img.naturalHeight;
+          var heavy = Math.max(w, h) > 2 * MOST_SIDE || w * h > MOST_SIDE * MOST_SIDE;
+          if (heavy && file.type !== "image/gif") smaller(one, max);
+        });
     }
 
     function take(one) {
@@ -1002,6 +1161,11 @@
       files: function () {
         return list.map(function (one) {
           return one.file;
+        });
+      },
+      busy: function () {
+        return list.some(function (one) {
+          return one.busy;
         });
       },
       clear: function () {
@@ -1654,6 +1818,7 @@
         busy ||
         !!loading ||
         !!filming ||
+        pics.busy() ||
         rest < 0 ||
         (!text.value.trim() &&
           !added &&
@@ -3451,6 +3616,7 @@
     fresh: fresh,
     face: face,
     fit: fit,
+    look: lookAt,
     known: function (post) {
       known[post.num] = post;
     },

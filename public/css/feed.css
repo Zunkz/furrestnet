@@ -2021,3 +2021,8 @@ html.fd-slide #feed > .fd-wrap {
   padding: 0 13px;
   font-size: 16px;
 }
+
+/* being made smaller */
+.fd-busy img {
+  opacity: 0.35;
+}

@@ -1115,10 +1115,15 @@
       veilBox && veilBox.height
         ? Math.max(0, Math.min(1, (box.top + box.height / 2 - veilBox.top) / veilBox.height))
         : 0.5;
+    // the same colors as .veil and .mdim in css/main.css, from whichever theme is on
+    var theme = getComputedStyle(document.documentElement);
+    function color(name) {
+      return theme.getPropertyValue("--tc-" + name).split(",").map(Number);
+    }
     var stops = [
-      [0, 20, 15, 67, 0.48],
-      [0.5, 22, 17, 78, 0.66],
-      [1, 38, 32, 126, 0.88],
+      [0].concat(color("night"), 0.48),
+      [0.5].concat(color("c12"), 0.66),
+      [1].concat(color("c13"), 0.88),
     ];
     var i = depth < 0.5 ? 0 : 1;
     var from = stops[i];
@@ -1128,7 +1133,7 @@
       return from[k] + (to[k] - from[k]) * mix;
     });
     var veilAlpha = veilColor[3];
-    var tint = [29, 24, 98];
+    var tint = color("c21");
     var tintAlpha = 0.36;
     var alpha = 1 - (1 - tintAlpha) * (1 - veilAlpha);
     var rgb = [0, 1, 2].map(function (k) {

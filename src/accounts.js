@@ -1270,7 +1270,7 @@ export async function onAccount(request, env, isAdmin) {
       ring: borderOf(user),
       may: await limitsFor(env, user, await isAdmin()), // what they can post
       ask: user.adult ? undefined : true, // for the birthday
-      look: user.look || "",
+      look: LOOKS.includes(user.look) ? user.look : "",
     });
   }
   if (request.method === "GET" && !action) {
@@ -1291,7 +1291,7 @@ export async function onAccount(request, env, isAdmin) {
       display: shownName(user),
       pronouns: user.pronouns || "",
       bio: user.bio || "",
-      look: user.look || "",
+      look: LOOKS.includes(user.look) ? user.look : "",
       kind: kindOf(user.kind, mine.length),
       logins: user.logins.map((login) => PROVIDERS[login.p].label),
       events,
@@ -1377,6 +1377,7 @@ const OWN_ACTIONS = {
 
 /* ---- What someone sets on their profile ---- */
 
+const LOOKS = ["", "dark", "oled"]; // there was "light" once
 const SECTIONS = ["song", "posts", "artists", "events", "favorites"];
 const COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"]; // names of theme colors
 
@@ -1508,7 +1509,7 @@ async function saveProfile(request, env, user, body, isAdmin) {
       return json({ error: "Use a hex color like #A86BFF." }, 400);
     set.ring = ring;
   }
-  if (["", "light", "dark", "oled"].includes(body.look)) set.look = body.look; // the site theme, only for them
+  if (LOOKS.includes(body.look)) set.look = body.look; // the site theme, only for them
   if (body.links) {
     set.links = [];
     const blocked = await blockChecker(env);

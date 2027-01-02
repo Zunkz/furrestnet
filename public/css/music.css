@@ -6986,3 +6986,11 @@ html.on-profile .view.on.on {
     grid-row: 7;
   }
 }
+/* opens as a big picture */
+.usr-large {
+  cursor: zoom-in;
+}
+.usr-large:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}

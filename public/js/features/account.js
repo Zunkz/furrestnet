@@ -1167,6 +1167,34 @@
     });
   }
 
+  // Runs once "node" is scrolled out of sight, hidden or gone, also when the page is changed.
+  function onceAway(node, run) {
+    if (!window.IntersectionObserver) return;
+    var seen = false;
+    var eye = new IntersectionObserver(
+      function (list) {
+        var now = list[list.length - 1].isIntersecting;
+        if (seen && !now) run();
+        seen = now;
+        if (!node.isConnected) eye.disconnect();
+      },
+      { rootMargin: "60px 0px" }
+    );
+    eye.observe(node);
+    return eye;
+  }
+
+  // YouTube and SoundCloud can be told to pause. Gives false for the others.
+  function pausePlayer(frame) {
+    var site = new URL(frame.src).origin;
+    if (!/soundcloud|youtube/.test(site)) return false;
+    var what = /soundcloud/.test(site)
+      ? { method: "pause" }
+      : { event: "command", func: "pauseVideo", args: [] };
+    if (frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(what), site);
+    return true;
+  }
+
   // "out": opens in a new tab instead of playing here
   function songBox(song, out) {
     var box = el("div", "usr-song");
@@ -1193,7 +1221,24 @@
         quiet(frame);
         box.appendChild(frame);
         box.classList.add("usr-playing");
+        box.style.minHeight = "";
         frame.focus();
+        var loaded = false;
+        frame.addEventListener("load", function () {
+          loaded = true;
+        });
+        var eye = onceAway(box, function () {
+          if (document.fullscreenElement === frame) return;
+          // one that is still loading would start out of sight
+          if (loaded && pausePlayer(frame)) return;
+          // the rest have no way to be paused, so back to the Play button. It keeps its height,
+          // or everything under it would jump.
+          if (eye) eye.disconnect();
+          box.style.minHeight = box.offsetHeight ? box.offsetHeight + "px" : "";
+          frame.remove();
+          box.classList.remove("usr-playing");
+          box.appendChild(play);
+        });
       });
     } else {
       play = el("a", "btn qbtn btn-primary qbtn-lit", "Open");
@@ -1258,6 +1303,25 @@
     gif.src = src;
   }
 
+  // a click on someone's picture or banner shows it as big as it is
+  function large(box, what) {
+    function show() {
+      var img = box.querySelector("img");
+      if (!img || !img.naturalWidth || !window.__feed) return;
+      window.__feed.look([{ src: img.src, w: img.naturalWidth, h: img.naturalHeight }], 0);
+    }
+    box.classList.add("usr-large");
+    box.tabIndex = 0;
+    box.setAttribute("role", "button");
+    box.setAttribute("aria-label", "Show " + what);
+    box.addEventListener("click", show);
+    box.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      show();
+    });
+  }
+
   // One of the two. While editing, "draft" holds what is new: a picked picture as a data: URL,
   // "" for a removed one. Nothing is sent before Save.
   var cropping = null; // the open banner crop
@@ -1279,7 +1343,10 @@
         if (draft.gifs && draft.gifs[kind]) preview(draft.gifs[kind]);
       } else if (!waits) moving(box, (user.gifs || {})[kind]);
       if (waits) box.appendChild(el("span", "usr-waits", "Waiting for approval"));
-      if (!draft) return;
+      if (!draft) {
+        if (src) large(box, what);
+        return;
+      }
       var row = el("div", "usr-edit");
       var pick = el("input");
       pick.type = "file";
@@ -2657,7 +2724,6 @@
 
   var LOOKS = [
     ["", "Default"],
-    ["light", "Light"],
     ["dark", "Dark"],
     ["oled", "OLED"],
   ]; // css/themes.css
@@ -2990,6 +3056,7 @@
     hinted: hinted,
     icon: icon,
     offered: !!offered,
+    onceAway: onceAway,
     picture: picture,
     quiet: quiet,
     ring: ring,

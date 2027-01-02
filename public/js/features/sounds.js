@@ -55,6 +55,7 @@
     var volume = el("label", "fa-vol");
     var loud = range("", "Volume", 1);
     var audio = null;
+    var watched = false;
     var gain = null; // iPhones don't let a page turn a player down, this does
     var held = false;
     var later = 0; // picked before the length was known: how far in, 0 to 1
@@ -87,6 +88,12 @@
     }
 
     function make() {
+      // it only plays while it's in sight
+      if (!watched && window.__account)
+        window.__account.onceAway(node, function () {
+          if (audio && !audio.paused) audio.pause();
+        });
+      watched = true;
       audio = new Audio();
       audio.preload = "auto";
       audio.volume = 0.5;
