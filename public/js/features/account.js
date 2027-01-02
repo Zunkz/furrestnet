@@ -364,8 +364,8 @@
         function () {
           close();
           asked = null;
-          if (sets) drawSettings("Request sent.");
-          else say("Request sent.");
+          say("Request sent.");
+          if (editing) editing.lists();
         },
         function (err) {
           send.disabled = false;
@@ -668,7 +668,7 @@
     });
   }
 
-  // the lists in Settings: artists, events and what was asked for
+  // the lists in the editor: artists, events and what was asked for
   function accountLists(box, me, again, failed) {
     artists(box, me.artists, again, failed);
     linked(box, me.events);
@@ -793,37 +793,15 @@
     return match ? match[1] : "";
   }
 
-  function tint(name) {
-    return 'style="fill:rgb(var(--tc-' + name + '))"';
+  // for people and artists without a picture, the same one an artist's card has
+  function blank() {
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   }
 
-  // Patterns for artists without a picture. Which one is drawn follows from the name.
-  var COVERS = [
-    '<circle cx="64" cy="32" r="18" F(ice)/><path d="M0 78 24 46l22 28 22-34 32 40v20H0z" F(c05)/><path d="m0 90 34-26 26 24 22-22 18 18v16H0z" F(night)/>',
-    '<circle cx="50" cy="48" r="40" F(c05)/><circle cx="50" cy="48" r="30" F(surface)/><circle cx="50" cy="48" r="21" F(cyan)/><circle cx="50" cy="48" r="11" F(surface)/><circle cx="50" cy="48" r="4" F(hi)/>',
-    '<path d="M6 0h9l-40 100h-9zM42 0h9L11 100H2zM78 0h9L47 100h-9zM114 0h9L83 100h-9z" F(lav)/><path d="M24 0h9L-7 100h-9zM60 0h9L29 100h-9zM96 0h9L65 100h-9z" F(c05)/>',
-    '<path d="M10 46h8v28h-8zM34 38h8v36h-8zM46 14h8v60h-8zM70 22h8v52h-8zM82 52h8v22h-8z" F(hi)/><path d="M22 28h8v46h-8zM58 34h8v40h-8z" F(cyan)/>',
-    '<path d="m50 12 38 64H12z" F(cyan)/><path d="m50 32 22 38H28z" F(surface)/><circle cx="50" cy="59" r="7" F(hi)/>',
-    '<path d="m0 24 16-12 17 12 17-12 17 12 17-12 16 12v8L84 20 67 32 50 20 33 32 16 20 0 32z" F(c05)/><path d="m0 46 16-12 17 12 17-12 17 12 17-12 16 12v8L84 42 67 54 50 42 33 54 16 42 0 54z" F(lav)/><path d="m0 68 16-12 17 12 17-12 17 12 17-12 16 12v8L84 64 67 76 50 64 33 76 16 64 0 76z" F(ice)/>',
-    '<path d="M18 16h40v40H18z" F(lav)/><path d="M40 34h40v40H40z" F(cyan)/>',
-    '<path d="M50 8c28 18 28 48 0 64-28-16-28-46 0-64z" F(cyan)/><path d="M48 20h4v80h-4zM50 40l16-12v6L50 47zM50 56l18-12v6L50 63zM50 40v7L34 34v-6zM50 56v7L32 50v-6z" F(surface)/>',
-    '<path d="m50 8 12 30 32 2-25 20 9 32-28-18-28 18 9-32L6 40l32-2z" F(hi)/>',
-    '<path d="m50 10 40 40-40 40-40-40z" F(ice)/><path d="m50 32 18 18-18 18-18-18z" F(surface)/>',
-  ];
-  var COVER_BACKS = ["c14", "surface", "c07", "c13", "accent-dk", "c04"];
-
-  function cover(name) {
-    var sum = 7;
-    for (var i = 0; i < name.length; i++) sum = (sum * 31 + name.charCodeAt(i)) % 9973;
-    return (
-      '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 0h100v100H0z" ' +
-      tint(COVER_BACKS[(sum >> 4) % COVER_BACKS.length]) +
-      "/>" +
-      COVERS[sum % COVERS.length].replace(/F\(([\w-]+)\)/g, function (all, color) {
-        return tint(color);
-      }) +
-      "</svg>"
-    );
+  // the border someone picked for their picture on the timeline
+  function ring(frame, person) {
+    if (person.ring) frame.style.setProperty("--ring", "rgb(var(--tc-" + person.ring + "))");
+    return frame;
   }
 
   // a picture, or the drawing that stands in for it
@@ -869,7 +847,7 @@
     var box = el("div", "usr-artist");
     var open = artistLink("usr-open", artist.name);
     var text = el("span", "usr-text");
-    open.appendChild(picture("usr-pic", artist.pic, cover(artist.name)));
+    open.appendChild(picture("usr-pic", artist.pic, blank()));
     text.appendChild(el("strong", "", artist.name));
     if (artist.genres.length) text.appendChild(genresOf(artist, 3));
     open.appendChild(text);
@@ -885,7 +863,7 @@
     function add(artist) {
       var tile = moved ? el("div", "usr-tile") : artistLink("usr-tile", artist.name);
       var text = el("span", "usr-cap");
-      tile.appendChild(picture("usr-tilepic", artist.pic, cover(artist.name)));
+      tile.appendChild(picture("usr-tilepic", artist.pic, blank()));
       text.appendChild(el("strong", "", artist.name));
       if (artist.genres.length) text.appendChild(genresOf(artist, 2));
       tile.appendChild(text);
@@ -1228,7 +1206,7 @@
   /* ---- Their picture and banner ---- */
 
   var PICS = {
-    icon: { w: 500, h: 500, out: 500, gif: 360, type: "image/jpeg", title: "Crop picture" },
+    icon: { w: 400, h: 400, out: 400, gif: 360, type: "image/jpeg", title: "Crop picture" },
     banner: { w: 1600, h: 640, out: 1600, gif: 1200, type: "image/jpeg", title: "Crop banner" },
   };
   var GIF_MAX = 2 * 1024 * 1024;
@@ -1290,7 +1268,7 @@
         waits = "";
       }
       box.innerHTML = "";
-      if (src || kind === "icon") box.appendChild(picture("usr-own", src, cover(user.name)));
+      if (src || kind === "icon") box.appendChild(picture("usr-own", src, blank()));
       if (draft && draft[kind] !== undefined) {
         if (draft.gifs && draft.gifs[kind]) preview(draft.gifs[kind]);
       } else if (!waits) moving(box, (user.gifs || {})[kind]);
@@ -1416,7 +1394,7 @@
 
   /* what isn't saved yet: in the editor, or in Settings */
   var editing = null; // { draft, start }
-  var setting = null; // { order, hidden, color }
+  var setting = null; // { look }
 
   function unsaved() {
     if (setting) return true;
@@ -1511,6 +1489,9 @@
     if (draft.links) more.links = draft.links;
     if (draft.favorites) more.favorites = draft.favorites;
     if (draft.pin !== undefined) more.pin = draft.pin;
+    ["sections", "color", "ring"].forEach(function (key) {
+      if (draft[key] !== undefined) more[key] = draft[key];
+    });
     if (Object.keys(more).length) {
       jobs.unshift(function () {
         return api("account/profile", more);
@@ -1527,7 +1508,8 @@
       }, Promise.resolve())
       .then(
         function () {
-          var saved = Object.keys(more).length ? reload() : drawUser(user);
+          if (more.ring !== undefined) drawFace();
+          var saved = Object.keys(more).length || user.old ? reload() : drawUser(user);
           return Promise.resolve(saved).then(function () {
             if (requested) say("Request sent.");
           });
@@ -1750,6 +1732,12 @@
           draft.favorites = names;
         };
       box.appendChild(favoriteTiles(user.favorites, moved));
+      var bars = !draft && topGenres(user.favorites);
+      if (!bars) return;
+      var head = heading("Top genres");
+      head.classList.add("usr-sub");
+      box.appendChild(head);
+      box.appendChild(bars);
     },
 
     posts: function (user, box, secret, shows, draft) {
@@ -1772,25 +1760,17 @@
         box.appendChild(list.node);
       });
     },
-
-    // of their favorites, so it is as public as those are
-    genres: function (user, box, secret) {
-      var bars = topGenres(user.favorites);
-      if (!bars) return;
-      box.appendChild(heading("Top genres", 0, null, secret));
-      box.appendChild(bars);
-    },
   };
 
   // the open tab, so it stays open when the page is drawn again
   var tabbed = { user: "", name: "" };
 
   // Everything below the pinned song, one tab each. Tabs with nothing in them are left out, also
-  // on your own page: Settings has the same buttons.
+  // on your own page: the editor has the same buttons.
   function tabsOf(user, rest, shows, draft) {
     var row = el("div", "usr-tabs");
     var boxes = {};
-    var names = user.order.concat("genres").filter(function (name) {
+    var names = user.order.filter(function (name) {
       // artists stand under the picture, where there is room for them
       return name !== "song" && name !== "artists";
     });
@@ -1839,7 +1819,7 @@
     if (wait) rest.appendChild(wait);
     var posts = names.map(function (name) {
       var box = (boxes[name] = el("section", "usr-part usr-part-" + name));
-      var like = { genres: "favorites", replies: "posts" }[name] || name;
+      var like = name === "replies" ? "posts" : name;
       var secret = user.mine && user.hidden.indexOf(like) > -1;
       box.hidden = true;
       if (secret) box.classList.add("usr-hidden");
@@ -2238,7 +2218,7 @@
 
   function drawUser(user, draft) {
     if (cropping) cropping.stop();
-    editing = draft ? { draft: draft, start: JSON.stringify(draft) } : null;
+    editing = draft ? { draft: draft, start: JSON.stringify(draft), lists: function () {} } : null;
     page.user = user;
     markMine(user.mine);
     page.inert = false;
@@ -2262,7 +2242,7 @@
       );
       row.appendChild(
         button("Cancel", false, function () {
-          if (draft.partly) reload();
+          if (draft.partly || user.old) reload();
           else drawUser(user);
         })
       );
@@ -2332,10 +2312,27 @@
 
     if (draft) {
       var fields = el("div", "usr-fields");
+      fields.appendChild(heading("Color"));
+      fields.appendChild(
+        swatches("Color", COLORS, user.color, function (name) {
+          draft.color = name;
+          setColor(name);
+        })
+      );
+      fields.appendChild(heading("Timeline border"));
+      fields.appendChild(
+        swatches("Timeline border", [""].concat(COLORS), user.ring, function (name) {
+          draft.ring = name;
+        })
+      );
       fields.appendChild(heading("Links"));
       fields.appendChild(linkFields(draft));
       fields.appendChild(heading("Pinned song"));
       fields.appendChild(songField(user, draft));
+      fields.appendChild(heading("Sections"));
+      fields.appendChild(sectionField(user, draft));
+      fields.appendChild(heading("Artists and events"));
+      fields.appendChild(listField(user));
       body.appendChild(fields);
     }
     body.appendChild(rest);
@@ -2362,7 +2359,6 @@
     favorites: "Favorite artists",
     posts: "Posts",
     replies: "Replies",
-    genres: "Top genres",
   };
   var COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"];
 
@@ -2373,6 +2369,123 @@
       row.appendChild(node);
     });
     return row;
+  }
+
+  // "" is the border everyone has
+  function swatches(label, names, now, pick) {
+    var box = el("div", "usr-colors");
+    names.forEach(function (name, at) {
+      var btn = el("button");
+      btn.type = "button";
+      btn.style.setProperty("--one", "var(--tc-" + (name || "edge") + ")");
+      btn.setAttribute("aria-pressed", String(name === now));
+      btn.setAttribute("aria-label", label + " " + (at + 1));
+      btn.addEventListener("click", function () {
+        pick(name);
+        [].forEach.call(box.children, function (other) {
+          other.setAttribute("aria-pressed", String(other === btn));
+        });
+      });
+      box.appendChild(btn);
+    });
+    return box;
+  }
+
+  // what is shown, and in which order
+  function sectionField(user, draft) {
+    // these have their own place on the page, so only the tabs can be moved
+    function fixed(name) {
+      return name === "song" || name === "artists";
+    }
+    var all = user.order.filter(function (name) {
+      return name !== "artists" || user.kind !== "listener";
+    });
+    var order = all.filter(fixed).concat(
+      all.filter(function (name) {
+        return !fixed(name);
+      })
+    );
+    var hidden = user.hidden.slice();
+    function changed() {
+      draft.sections = { order: order, hidden: hidden };
+    }
+    var list = el("div");
+    function drawSections(focus) {
+      list.innerHTML = "";
+      order.forEach(function (name, at) {
+        var moves = [
+          ["up", -1],
+          ["down", 1],
+        ].map(function (item) {
+          var btn = el("button", "usr-move");
+          btn.type = "button";
+          btn.appendChild(icon(item[0]));
+          btn.setAttribute("aria-label", "Move " + SECTIONS[name] + " " + item[0]);
+          btn.disabled = !order[at + item[1]] || fixed(order[at + item[1]]);
+          if (fixed(name)) btn.style.visibility = "hidden";
+          btn.addEventListener("click", function () {
+            order[at] = order[at + item[1]];
+            order[at + item[1]] = name;
+            changed();
+            drawSections([name, item[0]]);
+          });
+          btn.dataset.move = name + " " + item[0];
+          return btn;
+        });
+        var who = el("span", "usr-who");
+        ["Everyone", "Only me"].forEach(function (text, secret) {
+          var btn = el("button", "", text);
+          btn.type = "button";
+          btn.setAttribute("aria-pressed", String(hidden.indexOf(name) > -1 === !!secret));
+          btn.setAttribute("aria-label", SECTIONS[name] + ": " + text);
+          btn.addEventListener("click", function () {
+            hidden = hidden.filter(function (one) {
+              return one !== name;
+            });
+            if (secret) hidden.push(name);
+            changed();
+            [].forEach.call(who.children, function (other) {
+              other.setAttribute("aria-pressed", String(other === btn));
+            });
+          });
+          who.appendChild(btn);
+        });
+        var row = setRow(SECTIONS[name], [who]);
+        row.insertBefore(moves[1], row.firstChild);
+        row.insertBefore(moves[0], row.firstChild);
+        list.appendChild(row);
+      });
+      if (!focus) return;
+      var same = list.querySelector('[data-move="' + focus.join(" ") + '"]');
+      if (same.disabled) same = same.parentNode.querySelector(".usr-move:not(:disabled)");
+      if (same) same.focus({ preventScroll: true });
+    }
+    drawSections();
+    return list;
+  }
+
+  // These change right away, so only this list is drawn again: the rest of the editor stays.
+  function listField(user) {
+    var box = el("div", "usr-lists");
+    function failed(err) {
+      say(err.message);
+    }
+    function draw() {
+      box.innerHTML = "";
+      accountLists(box, self, again, failed);
+    }
+    function again() {
+      asked = null;
+      user.old = true; // the page under the editor still has what was there before
+      api("account").then(function (me) {
+        if (!box.isConnected || !me.name) return;
+        self = me;
+        draw();
+      }, failed);
+    }
+    editing.lists = again;
+    draw();
+    return box;
   }
 
   /* ---- Settings, a popup over any page ---- */
@@ -2423,7 +2536,6 @@
     was.box.remove();
     if (!page || !page.user || !isMe(page.user.name)) return;
     if (was.saved && !editing) reload();
-    else setColor(page.user.color);
   }
 
   // false when there is something to save first
@@ -2483,34 +2595,11 @@
 
   // "kept" is what was changed here before the page had to be drawn again
   function settings(user, kept) {
-    var order = user.order.filter(function (name) {
-      return name !== "artists" || user.kind !== "listener";
-    });
-    var hidden = user.hidden.slice();
-    var color = user.color;
-    var look = self.look;
-    if (kept) {
-      order.sort(function (a, b) {
-        return kept.order.indexOf(a) - kept.order.indexOf(b);
-      });
-      hidden = kept.hidden;
-      color = kept.color;
-      look = kept.look;
-    }
-
-    // these have their own place on the page, so only the tabs can be moved
-    function fixed(name) {
-      return name === "song" || name === "artists";
-    }
-    order = order.filter(fixed).concat(
-      order.filter(function (name) {
-        return !fixed(name);
-      })
-    );
+    var look = kept ? kept.look : self.look;
 
     function changed() {
       save.disabled = false;
-      setting = { order: order, hidden: hidden, color: color, look: look };
+      setting = { look: look };
     }
 
     setting = null;
@@ -2523,27 +2612,14 @@
       busy(false);
       sayThere(err.message);
     }
-    function tint(name) {
-      box.style.setProperty("--usr", "var(--tc-" + name + ")");
-      if (page && page.user && isMe(page.user.name)) setColor(name);
-    }
     busy(false);
-    tint(color);
+    box.style.setProperty("--usr", "var(--tc-" + user.color + ")");
     body.innerHTML = "";
     var save = button("Save", true, function () {
       busy(true);
-      api("account/profile", {
-        sections: { order: order, hidden: hidden },
-        color: color,
-        look: look,
-      }).then(function () {
+      api("account/profile", { look: look }).then(function () {
         window.__look(look, true);
         setting = null;
-        // for the editor that may be open behind this
-        if (page && page.user && isMe(page.user.name))
-          Object.assign(page.user, { order: order, hidden: hidden, color: color });
-        if (!sets) return;
-        sets.saved = true;
         closeSettings();
       }, failed);
     });
@@ -2562,78 +2638,6 @@
       });
       return box;
     }
-
-    /* what is shown, and in which order */
-    var list = el("div");
-    function drawSections(focus) {
-      list.innerHTML = "";
-      order.forEach(function (name, at) {
-        var moves = [
-          ["up", -1],
-          ["down", 1],
-        ].map(function (item) {
-          var btn = el("button", "usr-move");
-          btn.type = "button";
-          btn.appendChild(icon(item[0]));
-          btn.setAttribute("aria-label", "Move " + SECTIONS[name] + " " + item[0]);
-          btn.disabled = !order[at + item[1]] || fixed(order[at + item[1]]);
-          if (fixed(name)) btn.style.visibility = "hidden";
-          btn.addEventListener("click", function () {
-            order[at] = order[at + item[1]];
-            order[at + item[1]] = name;
-            changed();
-            drawSections([name, item[0]]);
-          });
-          btn.dataset.move = name + " " + item[0];
-          return btn;
-        });
-        var who = el("span", "usr-who");
-        ["Everyone", "Only me"].forEach(function (text, secret) {
-          var btn = el("button", "", text);
-          btn.type = "button";
-          btn.setAttribute("aria-pressed", String(hidden.indexOf(name) > -1 === !!secret));
-          btn.setAttribute("aria-label", SECTIONS[name] + ": " + text);
-          btn.addEventListener("click", function () {
-            hidden = hidden.filter(function (one) {
-              return one !== name;
-            });
-            if (secret) hidden.push(name);
-            changed();
-            [].forEach.call(who.children, function (other) {
-              other.setAttribute("aria-pressed", String(other === btn));
-            });
-          });
-          who.appendChild(btn);
-        });
-        var row = setRow(SECTIONS[name], [who]);
-        row.insertBefore(moves[1], row.firstChild);
-        row.insertBefore(moves[0], row.firstChild);
-        list.appendChild(row);
-      });
-      if (!focus) return;
-      var same = list.querySelector('[data-move="' + focus.join(" ") + '"]');
-      if (same.disabled) same = same.parentNode.querySelector(".usr-move:not(:disabled)");
-      if (same) same.focus({ preventScroll: true });
-    }
-    drawSections();
-
-    var colors = el("div", "usr-colors");
-    COLORS.forEach(function (name, at) {
-      var btn = el("button");
-      btn.type = "button";
-      btn.style.setProperty("--one", "var(--tc-" + name + ")");
-      btn.setAttribute("aria-pressed", String(name === color));
-      btn.setAttribute("aria-label", "Color " + (at + 1));
-      btn.addEventListener("click", function () {
-        color = name;
-        tint(name);
-        changed();
-        [].forEach.call(colors.children, function (other) {
-          other.setAttribute("aria-pressed", String(other === btn));
-        });
-      });
-      colors.appendChild(btn);
-    });
 
     var looks = el("div", "usr-who usr-looks");
     LOOKS.forEach(function (one) {
@@ -2686,6 +2690,7 @@
         drawFace();
         if (!sets) return;
         sets.name = now.name;
+        sets.saved = true;
         drawSettings("Saved.");
       }, failed);
     });
@@ -2752,20 +2757,7 @@
     var both = el("div", "usr-settings");
     var left = el("div");
     var right = el("div");
-    left.appendChild(group("Sections", [list]));
     left.appendChild(group("Site theme", [looks]));
-    left.appendChild(group("Color", [colors]));
-    var lists = el("div", "usr-lists");
-    accountLists(
-      lists,
-      self,
-      function () {
-        if (sets) sets.saved = true; // the profile behind it shows them too
-        drawSettings();
-      },
-      failed
-    );
-    left.appendChild(group("Artists and events", [lists]));
     // only there when someone is in them
     var hides = el("div");
     left.appendChild(hides);
@@ -2918,10 +2910,10 @@
     artistCard: artistCard,
     artistField: artistField,
     artistLink: artistLink,
+    blank: blank,
     button: button,
     check: check,
     close: close,
-    cover: cover,
     dialog: card,
     el: el,
     hinted: hinted,
@@ -2929,6 +2921,7 @@
     offered: !!offered,
     picture: picture,
     quiet: quiet,
+    ring: ring,
     show: show,
     songBox: songBox,
     songList: songList,
@@ -2985,11 +2978,11 @@
         window.__look(setting ? setting.look : me.look, !setting);
         if (page && isMe(page.dataset.name)) markMine(true);
         if (me.ask) askBirthday();
-        var shown = picture("usr-own", me.icon, cover(me.name));
+        var shown = picture("usr-own", me.icon, blank());
         var img = shown.querySelector("img");
         if (img)
           img.onerror = function () {
-            shown.replaceWith(picture("usr-own", "", cover(me.name)));
+            shown.replaceWith(picture("usr-own", "", blank()));
           };
         face.replaceChildren(shown);
       },
@@ -3102,10 +3095,7 @@
         Object.assign(shown.user, user);
         box.innerHTML = "";
         var secret = user.hidden.indexOf("favorites") > -1;
-        var genres = shown.querySelector(".usr-part-genres");
         PARTS.favorites(user, box, secret);
-        genres.innerHTML = "";
-        PARTS.genres(user, genres, secret);
         // not while the first ones are still on their way
         if (!shown.querySelector(".usr-tabs[aria-busy]")) shown.fill();
       },

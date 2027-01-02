@@ -131,7 +131,7 @@
       var line = el("div", "fd-person");
       var link = el("a", "fd-who");
       link.href = "/profile/" + person.name;
-      link.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
+      link.appendChild(A.picture("fd-pic", person.icon, A.blank()));
       link.appendChild(A.check(el("strong", "", person.display), person));
       link.appendChild(el("span", "", "@" + person.name));
       line.appendChild(link);

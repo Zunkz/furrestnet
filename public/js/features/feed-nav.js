@@ -145,7 +145,7 @@
         function (me) {
           if (!me.name || !profile.isConnected) return;
           profile.href = "/profile/" + me.name;
-          var face = A.picture("fn-face", me.icon, A.cover(me.name));
+          var face = A.picture("fn-face", me.icon, A.blank());
           profile.insertBefore(face, profile.firstChild);
         },
         function () {}

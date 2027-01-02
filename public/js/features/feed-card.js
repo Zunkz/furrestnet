@@ -45,9 +45,9 @@
     node.innerHTML = "";
     var path = "/profile/" + me.name;
     var top = el("div", "fc-top");
-    var face = el("a", "fd-face");
+    var face = A.ring(el("a", "fd-face"), me);
     face.href = path;
-    face.appendChild(A.picture("fd-pic", me.icon, A.cover(me.name)));
+    face.appendChild(A.picture("fd-pic", me.icon, A.blank()));
     top.appendChild(face);
     if (!me.mine) {
       var follow = A.button(me.followed ? "Following" : "Follow", !me.followed, function () {

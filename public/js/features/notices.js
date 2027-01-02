@@ -82,12 +82,12 @@
   }
 
   function face(person, cls) {
-    var link = el("a", cls);
+    var link = A.ring(el("a", cls), person);
     link.href = profile(person);
     link.dataset.person = person.name;
     link.setAttribute("aria-hidden", "true");
     link.tabIndex = -1;
-    link.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
+    link.appendChild(A.picture("fd-pic", person.icon, A.blank()));
     return link;
   }
 
@@ -203,7 +203,7 @@
       var row = el("a", "nt-one");
       row.href = profile(person);
       row.dataset.person = person.name;
-      row.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
+      row.appendChild(A.picture("fd-pic", person.icon, A.blank()));
       row.appendChild(A.check(el("strong", "", person.display), person));
       row.appendChild(el("span", "", "@" + person.name));
       list.appendChild(row);

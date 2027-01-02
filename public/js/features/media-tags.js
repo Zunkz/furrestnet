@@ -151,7 +151,7 @@
       var row = el("button", "fd-who tg-row");
       row.type = "button";
       row.person = person;
-      row.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
+      row.appendChild(A.picture("fd-pic", person.icon, A.blank()));
       var words = row.appendChild(el("span", "tg-who"));
       words.appendChild(A.check(el("strong", "", person.display), person));
       words.appendChild(el("span", "", "@" + person.name));

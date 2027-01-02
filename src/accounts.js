@@ -11,7 +11,7 @@
 //   POST /api/account/unlink                 { artist }  stops managing it
 //   POST /api/account/picture                { kind, data }  kind: icon or banner; no data removes it
 //   POST /api/account/claim                  { artist }  asks to manage an artist in the index
-//   POST /api/account/profile                { display, pronouns, bio, sections, color, links, pin, favorites }  only what
+//   POST /api/account/profile                { display, pronouns, bio, sections, color, ring, links, pin, favorites }  only what
 //                                            is sent changes; an empty display goes back to the username
 //   POST /api/account/rename                 { name }  a new username; the old one keeps leading here
 //   POST /api/account/unlogin                { p }  removes a login, never the last way in
@@ -31,7 +31,7 @@
 // In R2, all under accounts/:
 //   settings.json         { open }
 //   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }],
-//                           sections, color, links, pin, code, renamed, was, pronouns, bio, verified,
+//                           sections, color, ring, links, pin, code, renamed, was, pronouns, bio, verified,
 //                           media: see limits.js,
 //                           suspended: { at, until } }  "banned" is true then too, so all of it is
 //                           out of sight; "until" 0 is until an admin ends it
@@ -1085,6 +1085,7 @@ async function createByAdmin(env, body) {
 
 const PIC_MAX = 1300000; // bytes
 const PIC_SIDE = 2000;
+const ICON_SIDE = 400; // what the site makes of a profile picture, see PICS in account.js
 const picKey = (id, kind) => ACCOUNTS + "pics/" + id + "-" + kind;
 
 // "v" is a new random code for each picture. Without the right one there is no answer, so
@@ -1223,6 +1224,33 @@ async function answerPicture(env, user, kind, v, ok) {
   return done !== false;
 }
 
+// For "Shrink pictures" in the admin panel, which makes the smaller one in the browser.
+// The etag says which file it was made from, so a picture changed meanwhile stays.
+async function iconFile(env, id) {
+  const user = await loadUser(env, id);
+  const obj = user && user.icon && (await env.ASSET_STORE.get(picKey(user.id, "icon")));
+  if (!obj) return json({ error: "Not found" }, 404);
+  return new Response(obj.body, {
+    headers: {
+      "content-type": "image/jpeg",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-file": obj.etag,
+    },
+  });
+}
+
+async function shrinkIcon(env, user, body) {
+  const bytes = readPicture(body.data);
+  if (!bytes || Math.max(...jpegSize(bytes)) > ICON_SIDE || !body.file)
+    return json({ error: "That picture can't be used." }, 400);
+  const put = await env.ASSET_STORE.put(picKey(user.id, "icon"), bytes, {
+    onlyIf: { etagMatches: String(body.file) },
+    httpMetadata: { contentType: "image/jpeg" },
+  });
+  return json({ ok: !!put });
+}
+
 async function servePicture(env, url) {
   const none = new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
   const kind = url.pathname.endsWith("/icon") ? "icon" : "banner";
@@ -1309,6 +1337,7 @@ export async function onAccount(request, env, isAdmin) {
       name: user.name,
       display: shownName(user),
       icon: picUrl({ name: user.name, ...user.waiting }, "icon") || picUrl(user, "icon"),
+      ring: user.ring,
       may: await limitsFor(env, user, await isAdmin()), // what they can post
       ask: user.adult ? undefined : true, // for the birthday
       look: user.look || "",
@@ -1513,6 +1542,11 @@ async function saveProfile(request, env, user, body, isAdmin) {
     if (!COLORS.includes(body.color)) return json({ error: "Pick a color." }, 400);
     set.color = body.color;
   }
+  // the border of their picture on the timeline, "" for the usual one
+  if (body.ring !== undefined) {
+    if (body.ring !== "" && !COLORS.includes(body.ring)) return json({ error: "Pick a color." }, 400);
+    set.ring = body.ring;
+  }
   if (["", "light", "dark", "oled"].includes(body.look)) set.look = body.look; // the site theme, only for them
   if (body.links) {
     set.links = [];
@@ -1539,6 +1573,7 @@ async function saveProfile(request, env, user, body, isAdmin) {
     if (data.pin === null) delete data.pin;
     if (!data.pronouns) delete data.pronouns;
     if (!data.bio) delete data.bio;
+    if (!data.ring) delete data.ring;
     if (plain) delete data.display;
   });
   if (Array.isArray(body.favorites)) await orderFavs(env, user.id, body.favorites);
@@ -1846,6 +1881,7 @@ async function publicProfile(request, env, url) {
     ...fans,
     muted: sides.mute.has(user.id) || undefined,
     color: user.color || COLORS[0],
+    ring: mine ? user.ring || "" : undefined,
     links: linksOf(user),
     song: see("song") ? pinned(user, rows, profiles) : null,
     icon: picUrl(user, "icon"),
@@ -2020,6 +2056,8 @@ export async function adminAccounts(route, request, env) {
       ? json({ ...details(user), media: await describeMedia(env, user) })
       : json({ error: "That account is gone." }, 404);
   }
+  if (route === "accounts/icon" && request.method === "GET")
+    return iconFile(env, new URL(request.url).searchParams.get("id"));
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const body = (await request.json().catch(() => null)) || {};
 
@@ -2086,6 +2124,7 @@ export async function adminAccounts(route, request, env) {
 
   const user = await loadUser(env, body.id);
   if (!user) return json({ error: "That account is gone." }, 404);
+  if (route === "accounts/shrink") return shrinkIcon(env, user, body);
   if (route === "accounts/ban") {
     const banned = body.banned === true;
     await changeUser(env, user, (data) => {

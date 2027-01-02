@@ -86,7 +86,7 @@
   function row(name) {
     var node = el("div", "fd-who fd-whoart");
     node.setAttribute("role", "option");
-    node.appendChild(A.picture("fd-pic", "", A.cover(name)));
+    node.appendChild(A.picture("fd-pic", "", A.blank()));
     node.appendChild(el("strong", "", name));
     node.appendChild(el("span", "fd-kind", "Artist"));
     return node;

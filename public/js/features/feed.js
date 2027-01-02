@@ -238,7 +238,7 @@
     var path = pathOf(quote.by.name, quote.num);
     var card = el(still ? "div" : "a", "fd-quote");
     var head = el("span", "fd-qhead");
-    head.appendChild(A.picture("fd-pic", quote.by.icon, A.cover(quote.by.name)));
+    head.appendChild(A.picture("fd-pic", quote.by.icon, A.blank()));
     head.appendChild(A.check(el("strong", "", quote.by.display), quote.by));
     head.appendChild(el("span", "", "@" + quote.by.name));
     head.appendChild(el("span", "fd-qtime", when(quote.at)));
@@ -308,6 +308,7 @@
       name: now.name,
       display: now.display || now.name,
       icon: now.icon,
+      ring: now.ring,
       may: now.may, // what can be posted, see limitsFor() in src/limits.js
     };
   }
@@ -422,7 +423,7 @@
     if (ask.hidden) return;
     ask.innerHTML = "";
     var line = ask.appendChild(el("span", "fd-askin"));
-    line.appendChild(A.picture("fd-pic", me.icon, A.cover(me.name)));
+    line.appendChild(A.picture("fd-pic", me.icon, A.blank()));
     line.appendChild(el("span", "", "Write your reply"));
     ask.onclick = function () {
       compose({ to: post });
@@ -512,12 +513,12 @@
   }
 
   function face(person) {
-    var link = el("a", "fd-face");
+    var link = A.ring(el("a", "fd-face"), person);
     link.href = "/profile/" + person.name;
     link.dataset.person = person.name;
     link.setAttribute("aria-hidden", "true");
     link.tabIndex = -1;
-    link.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
+    link.appendChild(A.picture("fd-pic", person.icon, A.blank()));
     return link;
   }
 
@@ -1042,9 +1043,50 @@
     return btn;
   }
 
-  // Pin, warning and delete, for who may
+  // Delete, pin and warning, for who may
   function ownItems(post, card, failed, big) {
     var items = [];
+    if (post.del)
+      items.push([
+        "Delete post",
+        function () {
+          if (!confirm("Delete this post?")) return;
+          // gone from the page right away, and back if that didn't work
+          function hide(on) {
+            tell(post.id, function (one) {
+              if (one.main === card.main && big) one.node.style.opacity = on ? 0.4 : "";
+              else one.node.style.display = on ? "none" : "";
+            });
+          }
+          hide(true);
+          api("feed/delete", { id: post.id }).then(
+            function () {
+              tell(post.id, function (one) {
+                one.node.remove();
+              });
+              delete known[post.num];
+              if (feed) feed.forget(post.id);
+              Object.keys(drawn).forEach(function (id) {
+                drawn[id].forEach(function (one) {
+                  if (!one.post.quote || one.post.quote.num !== post.num) return;
+                  one.post.quote = { gone: true };
+                  var frame = one.main.querySelector(":scope > .fd-quote");
+                  if (frame) frame.replaceWith(quoteCard(one.post.quote));
+                });
+              });
+              if (talk) talk.gone(post);
+              else if (post.to) recount(post.to.id, -1);
+              // what is open was under it
+              if (big || card.node.classList.contains("fd-above")) visit("/");
+            },
+            function (err) {
+              hide(false);
+              failed(err);
+            }
+          );
+        },
+        "fd-red",
+      ]);
     if (post.mine && !post.to)
       items.push([
         post.pinned ? "Unpin from profile" : "Pin to profile",
@@ -1087,47 +1129,6 @@
             });
           }, failed);
         },
-      ]);
-    if (post.del)
-      items.push([
-        "Delete post",
-        function () {
-          if (!confirm("Delete this post?")) return;
-          // gone from the page right away, and back if that didn't work
-          function hide(on) {
-            tell(post.id, function (one) {
-              if (one.main === card.main && big) one.node.style.opacity = on ? 0.4 : "";
-              else one.node.style.display = on ? "none" : "";
-            });
-          }
-          hide(true);
-          api("feed/delete", { id: post.id }).then(
-            function () {
-              tell(post.id, function (one) {
-                one.node.remove();
-              });
-              delete known[post.num];
-              if (feed) feed.forget(post.id);
-              Object.keys(drawn).forEach(function (id) {
-                drawn[id].forEach(function (one) {
-                  if (!one.post.quote || one.post.quote.num !== post.num) return;
-                  one.post.quote = { gone: true };
-                  var frame = one.main.querySelector(":scope > .fd-quote");
-                  if (frame) frame.replaceWith(quoteCard(one.post.quote));
-                });
-              });
-              if (talk) talk.gone(post);
-              else if (post.to) recount(post.to.id, -1);
-              // what is open was under it
-              if (big || card.node.classList.contains("fd-above")) visit("/");
-            },
-            function (err) {
-              hide(false);
-              failed(err);
-            }
-          );
-        },
-        "fd-red",
       ]);
     return items;
   }
@@ -1196,10 +1197,13 @@
     function report() {
       reportPost(post);
     }
-    if (post.mine) return ownItems(post, card, failed, big);
-    return [post.flagged ? ["Reported"] : ["Report", report]].concat(
+    var own = ownItems(post, card, failed, big);
+    if (post.mine) return own;
+    // Delete stays on top
+    return own.splice(0, post.del ? 1 : 0).concat(
+      [post.flagged ? ["Reported"] : ["Report", report]],
       window.__block.items(post.by, post.muted, failed),
-      ownItems(post, card, failed, big)
+      own
     );
   }
 
@@ -1927,7 +1931,7 @@
       people.forEach(function (person) {
         var row = el("div", "fd-who");
         row.setAttribute("role", "option");
-        row.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
+        row.appendChild(A.picture("fd-pic", person.icon, A.blank()));
         row.appendChild(A.check(el("strong", "", person.display), person));
         row.appendChild(el("span", "", "@" + person.name));
         // before the text loses the cursor
@@ -2926,7 +2930,7 @@
     var line = el("div", "fd-person");
     var link = el("a", "fd-who");
     link.href = "/profile/" + person.name;
-    link.appendChild(A.picture("fd-pic", person.icon, A.cover(person.name)));
+    link.appendChild(A.picture("fd-pic", person.icon, A.blank()));
     link.appendChild(A.check(el("strong", "", person.display), person));
     link.appendChild(el("span", "", "@" + person.name));
     line.appendChild(link);

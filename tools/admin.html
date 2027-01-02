@@ -6092,6 +6092,7 @@ summary.acc-h:focus-visible,
   <div class="acc-make">
     <button class="btn sm" id="accNew" type="button" aria-expanded="false" aria-controls="accForm">Create account</button>
     <button class="btn sm" id="accInvite" type="button">Create invite link</button>
+    <button class="btn sm" id="accShrink" type="button">Shrink pictures</button>
   </div>
 </div>
 <form class="acc-bform" id="accForm" hidden>
@@ -20034,6 +20035,67 @@ summary.acc-h:focus-visible,
       renderAccounts();
       $("#accInvitesSec").scrollIntoView({ block: "nearest" });
     });
+  });
+  // Profile pictures from before they were made 400x400. Smaller ones stay as they are.
+  var ACC_SIDE = 400;
+
+  function accShrinkOne(user) {
+    return fetch("/api/admin/accounts/icon?id=" + encodeURIComponent(user.id), {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "X-Admin": "1" },
+    }).then(function (res) {
+      if (res.status === 404) return false; // only a banner
+      if (!res.ok) throw new Error("Request failed (" + res.status + ")");
+      var file = res.headers.get("x-file");
+      return res.blob().then(createImageBitmap).then(function (img) {
+        var scale = ACC_SIDE / Math.max(img.width, img.height);
+        if (scale >= 1) return false;
+        var sheet = document.createElement("canvas");
+        sheet.width = Math.max(1, Math.round(img.width * scale));
+        sheet.height = Math.max(1, Math.round(img.height * scale));
+        var ctx = sheet.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, sheet.width, sheet.height);
+        return api("/api/admin/accounts/shrink", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: user.id, file: file, data: sheet.toDataURL("image/jpeg", 0.9) }),
+        }).then(function (now) {
+          return now.ok;
+        });
+      });
+    });
+  }
+
+  $("#accShrink").addEventListener("click", function () {
+    var btn = this;
+    var users = ((accData && accData.users) || []).filter(function (user) {
+      return user.pics;
+    });
+    if (!confirm("Shrink all profile pictures to 400x400? This can't be undone.")) return;
+    var done = 0;
+    var failed = 0;
+    btn.disabled = true;
+    users
+      .reduce(function (before, user, at) {
+        return before.then(function () {
+          btn.textContent = at + 1 + " / " + users.length;
+          return accShrinkOne(user).then(
+            function (made) {
+              if (made) done++;
+            },
+            function () {
+              failed++;
+            }
+          );
+        });
+      }, Promise.resolve())
+      .then(function () {
+        btn.disabled = false;
+        btn.textContent = "Shrink pictures";
+        toast(done + " shrunk" + (failed ? ", " + failed + " failed" : "") + ".", !!failed);
+      });
   });
   $("#accOnly").addEventListener("click", function () {
     if (accData && accData.open) accSend("/open", { open: false }, "Only you can log in now.");

@@ -2620,7 +2620,7 @@ html.no-audio #sfxBtn {
   }
 }
 
-/* ---- Pine forest at the foot of the Feed and Rules (Trees in the Theme tab) ---- */
+/* ---- Pine forest at the foot of the Feed, Rules and profiles (Trees in the Theme tab) ---- */
 
 #pines {
   display: none;
@@ -2633,12 +2633,14 @@ html.no-audio #sfxBtn {
   pointer-events: none;
 }
 html[data-trees] body:has(#feed.on) #pines,
-html[data-trees] body:has(#rules.on) #pines {
+html[data-trees] body:has(#rules.on) #pines,
+html[data-trees].on-profile #pines {
   display: block;
 }
 /* the small background stars stop above the trees */
 html[data-trees] body:has(#feed.on)::before,
-html[data-trees] body:has(#rules.on)::before {
+html[data-trees] body:has(#rules.on)::before,
+html[data-trees].on-profile body::before {
   -webkit-mask: linear-gradient(#000 68%, transparent 82%);
   mask: linear-gradient(#000 68%, transparent 82%);
 }

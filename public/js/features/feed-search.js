@@ -204,7 +204,7 @@
     var link = el("a", "fd-who");
     link.href = "/profile/" + one.name;
     link.dataset.person = one.name;
-    link.appendChild(A.picture("fd-pic", one.icon, A.cover(one.name)));
+    link.appendChild(A.picture("fd-pic", one.icon, A.blank()));
     link.appendChild(A.check(el("strong", "", one.display), one));
     link.appendChild(el("span", "", "@" + one.name));
     line.appendChild(link);

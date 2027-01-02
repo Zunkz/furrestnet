@@ -321,6 +321,7 @@ async function reader(env, request, me, admin) {
     staff: isStaff(user),
     artist: musician(user),
     icon: picUrl(user, "icon"),
+    ring: user.ring,
     kind: kindOf(user.kind),
   });
 
@@ -461,6 +462,7 @@ async function card(request, env, url, me) {
     staff: isStaff(user),
     artist: musician(user),
     icon: picUrl(user, "icon"),
+    ring: user.ring,
     kind: kindOf(user.kind),
     pronouns: user.pronouns || "",
     bio: user.bio || "",
@@ -704,6 +706,7 @@ const mineOf = async (me, env, admin) =>
         name: me.name,
         display: shownName(me),
         icon: picUrl(me, "icon"),
+        ring: me.ring,
         may: await limitsFor(env, me, admin),
       }
     : null;

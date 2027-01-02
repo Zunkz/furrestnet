@@ -6121,8 +6121,14 @@ html.on-profile .view.on.on {
   padding: 0;
   border: 0;
 }
-.usr-tabs ~ .usr-part .usr-hd:not(:has(.usr-hb, .usr-secret)) {
+.usr-tabs ~ .usr-part .usr-hd:not(.usr-sub, :has(.usr-hb, .usr-secret)) {
   display: none;
+}
+.usr-tabs ~ .usr-part .usr-hd.usr-sub {
+  margin-top: 28px;
+}
+.usr-tabs ~ .usr-part .usr-sub h2 {
+  display: block;
 }
 .usr-bars {
   display: grid;
@@ -6771,7 +6777,8 @@ html.on-profile .view.on.on {
   }
   .usr-colors {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     gap: 8px;
   }
   .usr-colors button {
