@@ -2903,6 +2903,18 @@
 
     function draw() {
       paint(ctx, spec.w, spec.h);
+      // thirds, only on the screen; a dark edge keeps them visible on a light picture
+      var line = spec.w / (canvas.clientWidth || 360);
+      [
+        ["rgba(0, 0, 0, 0.35)", 3],
+        ["rgba(255, 255, 255, 0.75)", 1],
+      ].forEach(function (pen) {
+        ctx.fillStyle = pen[0];
+        for (var n = 1; n < 3; n++) {
+          ctx.fillRect((spec.w * n) / 3 - (line * pen[1]) / 2, 0, line * pen[1], spec.h);
+          ctx.fillRect(0, (spec.h * n) / 3 - (line * pen[1]) / 2, spec.w, line * pen[1]);
+        }
+      });
     }
 
     // dx, dy in canvas pixels

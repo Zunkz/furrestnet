@@ -1290,10 +1290,12 @@
         pick.value = "";
       });
       row.appendChild(pick);
-      var change = button(src ? "Change" : "Add", false, function () {
+      var change = button("", false, function () {
         pick.click();
       });
-      change.setAttribute("aria-label", (src ? "Change " : "Add ") + what);
+      change.appendChild(icon("picture"));
+      change.title = (src ? "Change " : "Add ") + what;
+      change.setAttribute("aria-label", change.title);
       row.appendChild(change);
       if (src) {
         var remove = button("\u00d7", false, function () {
@@ -1302,7 +1304,8 @@
           show();
         });
         remove.classList.add("usr-x", "usr-red");
-        remove.setAttribute("aria-label", "Remove " + what);
+        remove.title = "Remove " + what;
+        remove.setAttribute("aria-label", remove.title);
         row.appendChild(remove);
       }
       box.appendChild(row);
@@ -1493,7 +1496,7 @@
     if (draft.pronouns.trim() !== user.pronouns) more.pronouns = draft.pronouns;
     if (draft.bio.trim() !== (user.bio || "")) more.bio = draft.bio;
     if (draft.place.trim() !== (user.place || "")) more.place = draft.place;
-    if (draft.web.trim() !== (user.web || "")) more.web = draft.web;
+    if (draft.web.trim() !== short(user.web)) more.web = draft.web;
     if (draft.links) more.links = draft.links;
     if (draft.favorites) more.favorites = draft.favorites;
     if (draft.pin !== undefined) more.pin = draft.pin;
@@ -2021,7 +2024,7 @@
   }
 
   function pronounField(user, draft) {
-    var input = el("input", "usr-pron");
+    var input = el("input", "usr-pron usr-in");
     input.type = "text";
     input.autocomplete = "off";
     input.spellcheck = false;
@@ -2042,9 +2045,9 @@
   function bioField(draft) {
     var MOST = 240;
     var box = el("div", "usr-bioedit");
-    var text = el("textarea", "usr-bio");
+    var text = el("textarea", "usr-bio usr-in");
     var left = el("span", "usr-left");
-    text.rows = 3;
+    text.rows = 1;
     text.value = draft.bio;
     text.placeholder = "Bio";
     text.setAttribute("aria-label", "Bio");
@@ -2067,14 +2070,24 @@
     return box;
   }
 
+  // what stands beside the name
+  function signs(node, user) {
+    check(node, {
+      staff: user.kind === STAFF,
+      verified: user.verified,
+      artist: user.kind === "artist",
+    });
+  }
+
   // where they live and a page of theirs
   function factFields(user, draft) {
-    var row = el("div", "usr-factedit");
+    var row = el("div", "usr-facts");
     [
-      ["place", "Location", 30],
-      ["web", "Link", 200],
+      ["place", "Location", 30, "place"],
+      ["web", "Link", 200, "link"],
     ].forEach(function (item) {
-      var input = el("input", "usr-pron");
+      var box = el("label", "usr-fact");
+      var input = el("input", "usr-in");
       input.type = "text";
       input.maxLength = item[2];
       input.autocomplete = "off";
@@ -2089,33 +2102,47 @@
       input.addEventListener("keydown", function (e) {
         if (e.key === "Enter") saveProfile(user, draft);
       });
-      row.appendChild(input);
+      box.appendChild(icon(item[3]));
+      box.appendChild(input);
+      row.appendChild(box);
     });
+    row.appendChild(joined(user));
     return row;
   }
 
-  function facts(user) {
-    var row = el("div", "usr-facts");
-    function fact(sign, node) {
-      var box = row.appendChild(el("span", "usr-fact"));
-      box.appendChild(icon(sign));
-      box.appendChild(node);
-    }
-    if (user.place) fact("place", el("span", "", user.place));
-    if (user.web) {
-      var link = el("a", "", user.web.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""));
-      link.href = user.web;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer nofollow ugc";
-      link.title = user.web;
-      fact("link", link);
-    }
+  function fact(sign, node) {
+    var box = el("span", "usr-fact");
+    box.appendChild(icon(sign));
+    box.appendChild(node);
+    return box;
+  }
+
+  function joined(user) {
     var month = new Date(user.joined + "-01T00:00:00Z").toLocaleDateString("en-US", {
       month: "long",
       year: "numeric",
       timeZone: "UTC",
     });
-    fact("date", el("span", "", "Joined " + month));
+    return fact("date", el("span", "", "Joined " + month));
+  }
+
+  // an address the way it is typed
+  function short(web) {
+    return (web || "").replace(/^https:\/\//, "").replace(/^([^/]+)\/$/, "$1");
+  }
+
+  function facts(user) {
+    var row = el("div", "usr-facts");
+    if (user.place) row.appendChild(fact("place", el("span", "", user.place)));
+    if (user.web) {
+      var link = el("a", "", short(user.web).replace(/^(http:\/\/)?(www\.)?/, ""));
+      link.href = user.web;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer nofollow ugc";
+      link.title = user.web;
+      row.appendChild(fact("link", link));
+    }
+    row.appendChild(joined(user));
     return row;
   }
 
@@ -2124,23 +2151,30 @@
     var title = el("div", "usr-title");
     var meta = el("div", "usr-meta");
     if (draft) {
-      var name = el("input", "usr-name");
+      var row = el("h1");
+      var name = el("input", "usr-name usr-in");
       name.type = "text";
       name.autocomplete = "off";
       name.spellcheck = false;
       name.value = draft.display;
       name.placeholder = user.name;
       name.setAttribute("aria-label", "Display name");
-      name.style.setProperty("--len", Math.max(Array.from(draft.display).length, 6));
+      var fit = function () {
+        row.style.setProperty("--len", Math.max(Array.from(name.value).length, 6));
+      };
+      fit();
       name.addEventListener("input", function () {
         var letters = Array.from(name.value); // an emoji counts as one
         if (letters.length > 30) name.value = letters.slice(0, 30).join("");
         draft.display = name.value;
+        fit();
       });
       name.addEventListener("keydown", function (e) {
         if (e.key === "Enter") saveProfile(user, draft);
       });
-      title.appendChild(name);
+      row.appendChild(name);
+      signs(row, user);
+      title.appendChild(row);
       title.appendChild(meta);
       title.appendChild(bioField(draft));
       title.appendChild(factFields(user, draft));
@@ -2171,11 +2205,7 @@
     } else {
       var head = el("h1", "", user.display);
       head.style.setProperty("--len", Math.max(Array.from(user.display).length, 6));
-      check(head, {
-        staff: user.kind === STAFF,
-        verified: user.verified,
-        artist: user.kind === "artist",
-      });
+      signs(head, user);
       title.appendChild(head);
       window.__copyLink(head, location.origin + "/profile/" + user.name, user.display);
     }
@@ -2328,7 +2358,7 @@
             pronouns: user.pronouns,
             bio: user.bio || "",
             place: user.place || "",
-            web: user.web || "",
+            web: short(user.web),
             kind: user.kind,
           });
           window.scrollTo(0, 0);
@@ -2356,7 +2386,7 @@
     }
 
     var title = titleOf(user, draft);
-    if (!draft && given(user).length) title.querySelector(".usr-meta").after(badges(user));
+    if (given(user).length) title.querySelector(".usr-meta").after(badges(user));
     var side = el("div", "usr-side");
     var frame = el("div", "usr-card");
     frame.appendChild(face);
@@ -2382,6 +2412,11 @@
 
     if (draft) {
       var fields = el("div", "usr-fields");
+      var types = title.querySelector(".usr-kinds");
+      if (types) {
+        fields.appendChild(heading("Account type"));
+        fields.appendChild(types);
+      }
       fields.appendChild(heading("Border color"));
       fields.appendChild(
         borderField(user.ring, function (color) {

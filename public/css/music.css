@@ -5080,25 +5080,30 @@ button.mx-takedown {
   font-size: 12px;
   text-align: center;
 }
+/* in the middle; a click beside the buttons is one on the picture */
 .usr-edit {
   position: absolute;
+  inset: 0;
   display: flex;
-  gap: 6px;
-}
-.usr-cover .usr-edit {
-  top: 12px;
-  right: 12px;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  pointer-events: none;
 }
 .usr-icon .usr-edit {
-  right: 0;
-  bottom: 6px;
-  left: 0;
-  justify-content: center;
+  gap: 6px;
 }
-.usr-page .usr-edit .qbtn {
-  min-height: 36px;
-  padding: 0 12px;
-  font-size: 15px;
+.usr-page .usr-edit .qbtn.qbtn {
+  width: 48px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  justify-content: center;
+  pointer-events: auto;
+}
+.usr-page .usr-icon .usr-edit .qbtn.qbtn {
+  width: 40px;
+  min-height: 40px;
 }
 .usr-saving {
   opacity: 0.5;
@@ -5177,28 +5182,6 @@ button.mx-takedown {
 }
 
 /* editing: dashed around what can be changed, the rest steps back */
-.usr-name {
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  max-width: 640px;
-  margin: 0 0 6px;
-  padding: 4px 10px 0;
-  border: 2px dashed rgba(var(--tc-hi), 0.7);
-  border-radius: 0;
-  background: rgba(var(--tc-night), 0.5);
-  color: rgb(var(--page-ink));
-  font:
-    400 clamp(30px, 4.6vw, 52px)/1.1 "Digitalt",
-    "Figtree",
-    sans-serif;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-.usr-name:focus {
-  border-style: solid;
-  outline: none;
-}
 .usr-editing :is(.usr-cover, .usr-icon) {
   cursor: pointer;
 }
@@ -5521,68 +5504,6 @@ button.usr-badge:focus-visible {
 }
 .usr-bio a {
   color: rgb(var(--tc-ice));
-}
-.usr-bioedit {
-  position: relative;
-  max-width: 640px;
-  margin: 0 0 14px;
-}
-textarea.usr-bio {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 10px 12px 26px;
-  border: 2px dashed rgba(var(--tc-hi), 0.7);
-  border-radius: 0;
-  background: rgba(var(--tc-night), 0.5);
-  font: inherit;
-  font-size: 16px;
-  white-space: pre-wrap;
-  resize: none;
-  overflow: hidden;
-}
-textarea.usr-bio::placeholder {
-  color: rgb(var(--tc-mute));
-  opacity: 1;
-}
-textarea.usr-bio:focus {
-  border-style: solid;
-  outline: none;
-}
-.usr-left {
-  position: absolute;
-  right: 12px;
-  bottom: 7px;
-  color: rgb(var(--tc-mute));
-  font-size: 13px;
-  pointer-events: none;
-}
-input.usr-pron {
-  box-sizing: border-box;
-  width: 230px;
-  max-width: 100%;
-  height: 44px;
-  margin: 0;
-  padding: 0 12px;
-  border: 2px dashed rgba(var(--tc-hi), 0.7);
-  border-radius: 0;
-  background: rgba(var(--tc-night), 0.5);
-  color: rgb(var(--page-ink));
-  font: inherit;
-  font-size: 16px;
-}
-input.usr-pron::placeholder {
-  color: rgb(var(--tc-mute));
-  opacity: 1;
-}
-input.usr-pron:focus {
-  border-style: solid;
-  outline: none;
-}
-.usr-editing .usr-meta {
-  margin: 8px 0 14px;
 }
 .usr-type {
   padding: 6px 12px 4px;
@@ -6033,7 +5954,7 @@ input.usr-pron:focus {
 .usr-fan .usr-title > * + * {
   margin-top: 12px;
 }
-.usr-fan:not(.usr-editing) .usr-title > .usr-meta {
+.usr-fan .usr-title > .usr-meta {
   align-items: baseline;
   gap: 4px 7px;
   margin-top: 6px;
@@ -6042,13 +5963,104 @@ input.usr-pron:focus {
   content: "\00b7";
   margin-right: 7px;
 }
-.usr-fan:not(.usr-editing) .usr-meta > * {
+.usr-fan .usr-meta > :not(.usr-in) {
   margin: 0;
+}
+.usr-fan .usr-meta > * {
   font-size: 16px;
   line-height: 1.3;
 }
 .usr-fan .usr-title > :is(.usr-bio, .usr-fans) {
   font-size: 16px;
+}
+/* Editing: the page itself, each part in a dashed box around the very same text. The box reaches
+   out over the gaps (--out: how far), so nothing is anywhere else than it will be. */
+.usr-editing {
+  --out: 4px;
+}
+.usr-in.usr-in {
+  box-sizing: border-box;
+  height: calc(1.3em + 2 * var(--out));
+  max-width: 100%;
+  margin: calc(-1 * var(--out)) -6px;
+  padding: calc(var(--out) - 2px) 4px;
+  border: 2px dashed rgba(var(--tc-hi), 0.7);
+  border-radius: 0;
+  background: rgba(var(--tc-night), 0.5);
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-shadow: inherit;
+  field-sizing: content;
+  min-width: 5em;
+}
+.usr-in.usr-in:focus {
+  border-style: solid;
+  outline: none;
+}
+.usr-in.usr-in::placeholder {
+  color: rgb(var(--tc-mute));
+  opacity: 1;
+}
+.usr-editing h1 {
+  display: flex;
+  align-items: center;
+}
+.usr-editing h1 .usr-in {
+  height: calc(1em + 8px);
+  min-width: 4em;
+  margin: -4px 0 -4px -10px;
+  padding: 2px 8px;
+}
+.usr-editing h1 .ck {
+  flex: none;
+}
+.usr-fan.usr-editing .usr-title > .usr-meta {
+  margin-top: 10px;
+}
+.usr-editing .usr-at::after {
+  content: "\00b7";
+  margin-left: 7px;
+  color: rgb(var(--tc-soft));
+}
+.usr-editing .usr-meta .usr-in {
+  margin-left: -2px;
+  color: rgb(var(--tc-soft));
+}
+.usr-bioedit {
+  position: relative;
+}
+.usr-bioedit .usr-in {
+  display: block;
+  width: calc(100% + 20px);
+  height: auto;
+  max-width: none;
+  margin-inline: -10px;
+  padding-inline: 8px;
+  color: rgb(var(--page-ink));
+  line-height: 1.45;
+  white-space: pre-wrap;
+  resize: none;
+  overflow: hidden;
+  field-sizing: fixed;
+}
+/* on the edge of the box, while writing */
+.usr-left {
+  position: absolute;
+  right: 0;
+  bottom: -13px;
+  z-index: 1;
+  padding: 0 6px;
+  background: rgb(var(--tc-panel));
+  color: rgb(var(--tc-soft));
+  font-size: 13px;
+  line-height: 18px;
+  pointer-events: none;
+  visibility: hidden;
+}
+.usr-in:focus ~ .usr-left {
+  visibility: visible;
 }
 .usr-facts {
   display: flex;
@@ -6080,14 +6092,6 @@ input.usr-pron:focus {
 }
 .usr-fact a:is(:hover, :focus-visible) {
   color: rgb(var(--page-ink));
-}
-.usr-factedit {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.usr-factedit input.usr-pron {
-  width: 100%;
 }
 .usr-fan .usr-fans {
   display: flex;
@@ -6260,7 +6264,7 @@ html.on-profile .view.on.on {
 .usr-cropping.usr-fan .usr-body * {
   pointer-events: none;
 }
-.usr-cropping.usr-fan .usr-name {
+.usr-cropping .usr-in.usr-in {
   border-color: transparent;
   background: none;
 }
@@ -6676,9 +6680,6 @@ html.on-profile .view.on.on {
     width: 100px;
     margin-top: -52px;
   }
-  .usr-editing .usr-card {
-    width: 132px;
-  }
   .usr-fan .usr-title {
     margin-top: 12px;
   }
@@ -6752,7 +6753,7 @@ html.on-profile .view.on.on {
 }
 
 /* the fields are as wide as the page */
-.usr-fan :is(.usr-name, .usr-bioedit, .usr-pin) {
+.usr-fan .usr-pin {
   max-width: none;
 }
 
