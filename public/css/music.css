@@ -165,6 +165,31 @@
   white-space: nowrap;
 }
 
+/* the platforms, always there under the search */
+.mx-plats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+@media (max-width: 640px) {
+  /* one row that slides, out to the edges */
+  .mx-plats {
+    flex-wrap: nowrap;
+    margin: 8px -18px 0;
+    padding: 2px 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .mx-plats::-webkit-scrollbar {
+    display: none;
+  }
+  .mx-plats .mx-gp.mx-gp {
+    flex: none;
+    min-height: 40px;
+  }
+}
+
 .mx-active {
   display: flex;
   flex-wrap: wrap;

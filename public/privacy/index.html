@@ -11,10 +11,10 @@
     <link rel="icon" type="image/png" href="/assets/icons/favicon.png" />
     <!-- Same fonts and stylesheets as the rest of the site, so design and theme changes carry over -->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" />
-    <script src="/js/core/look.js?v=00b69eea"></script>
-    <link rel="stylesheet" href="/css/themes.css?v=00b69eea" />
-    <link rel="stylesheet" href="/css/main.css?v=00b69eea" />
-    <link rel="stylesheet" href="/css/mobile-menu.css?v=00b69eea" />
+    <script src="/js/core/look.js?v=0af56053"></script>
+    <link rel="stylesheet" href="/css/themes.css?v=0af56053" />
+    <link rel="stylesheet" href="/css/main.css?v=0af56053" />
+    <link rel="stylesheet" href="/css/mobile-menu.css?v=0af56053" />
     <style>
       .pv {
         box-sizing: border-box;
@@ -49,9 +49,27 @@
       @media (max-width: 860px) {
         .pv { width: calc(100% - 24px); }
       }
+      /* fits the screen, and what doesn't scrolls inside; on phones the page scrolls */
+      @media (min-width: 861px) and (min-height: 560px) {
+        .pv {
+          display: flex;
+          flex-direction: column;
+          height: 100vh;
+          height: 100dvh;
+          padding-bottom: 40px;
+        }
+        .pv-box {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          scrollbar-width: thin;
+          scrollbar-color: rgba(var(--tc-edge), 0.7) transparent;
+        }
+      }
     </style>
   </head>
   <body>
+    <div id="pines" aria-hidden="true"><i></i><i></i><i></i></div>
     <!-- Site navigation; no tab is marked active because this isn't one of them -->
     <header class="top">
       <div class="wrap nav">
@@ -67,7 +85,7 @@
     <main class="pv">
       <h1>Privacy</h1>
       <p class="pv-date">Updated January 1, 2027</p>
-      <div class="pv-box">
+      <div class="pv-box" tabindex="0" role="region" aria-label="Privacy">
         <h2 data-provider="discord google fluxer">Logging in</h2>
         <p data-provider="discord">Discord sends your account ID, username and profile info. Only the ID is saved.</p>
         <p data-provider="google">Google only sends your account ID.</p>
@@ -119,7 +137,7 @@
     </main>
 
     <!-- Shared logo data and the site's starfield -->
-    <script src="/js/data/logo.js?v=00b69eea"></script>
+    <script src="/js/data/logo.js?v=0af56053"></script>
     <script>document.getElementById("pvLogo").src = window.FURREST_LOGO;</script>
     <script>
       document.getElementById("menuBtn").addEventListener("click", function () {
@@ -127,7 +145,7 @@
         this.setAttribute("aria-expanded", open);
       });
     </script>
-    <script src="/js/core/top-bar.js?v=00b69eea"></script>
-    <script src="/js/features/stars.js?v=00b69eea"></script>
+    <script src="/js/core/top-bar.js?v=0af56053"></script>
+    <script src="/js/features/stars.js?v=0af56053"></script>
   </body>
 </html>

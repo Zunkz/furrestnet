@@ -608,13 +608,6 @@ export const TEXTS = [
     "default": "Extra"
   },
   {
-    "key": "music.fh.plat",
-    "kind": "text",
-    "group": "Artist Index page",
-    "label": "Filter section: Platform",
-    "default": "Platform"
-  },
-  {
     "key": "music.fh.genre",
     "kind": "text",
     "group": "Artist Index page",

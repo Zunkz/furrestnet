@@ -518,7 +518,6 @@
 
     var genPop = document.createElement("dialog");
     var genList = document.createElement("div");
-    var genT = 0;
     var radPop = document.createElement("dialog");
     genPop.className = "mx-pop mx-genpop";
     genPop.setAttribute("aria-label", T("js.mx.moregenres", "More genres"));
@@ -530,7 +529,6 @@
     document.body.appendChild(radPop);
 
     function closePops() {
-      clearTimeout(genT);
       if (genPop.open) genPop.close();
       if (radPop.open) radPop.close();
     }
@@ -587,7 +585,6 @@
     }
 
     function openGenres(more) {
-      clearTimeout(genT);
       if (genPop.open && genPop._for === more) return;
       var card = more.closest(".mx-card");
       genList.innerHTML = "";
@@ -599,20 +596,6 @@
       openAt(genPop, more);
       genPop._for = more;
     }
-
-    function closeGenresSoon() {
-      clearTimeout(genT);
-      genT = setTimeout(function () {
-        if (genPop.open) genPop.close();
-      }, 140);
-    }
-
-    genPop.addEventListener("pointerenter", function (e) {
-      if (e.pointerType === "mouse") clearTimeout(genT);
-    });
-    genPop.addEventListener("pointerleave", function (e) {
-      if (e.pointerType === "mouse") closeGenresSoon();
-    });
 
     grid.addEventListener("click", function (e) {
       var more = e.target.closest(".mx-more"),
@@ -630,7 +613,7 @@
         e.stopPropagation();
       } else if (more) {
         if (genPop.open && genPop._for === more) {
-          if (e.pointerType !== "mouse") closePops();
+          closePops();
         } else {
           openGenres(more);
         }
@@ -645,21 +628,11 @@
     });
 
     grid.addEventListener("pointerover", function (e) {
-      var more = e.pointerType === "mouse" && e.target.closest(".mx-more");
-      if (more && !(e.relatedTarget && more.contains(e.relatedTarget))) openGenres(more);
       var star = e.pointerType === "mouse" && e.target.closest(".mx-star");
       if (star && !(e.relatedTarget && star.contains(e.relatedTarget))) openAt(radPop, star);
     });
 
     grid.addEventListener("pointerout", function (e) {
-      var more = e.pointerType === "mouse" && e.target.closest(".mx-more");
-      if (
-        more &&
-        !(e.relatedTarget && (more.contains(e.relatedTarget) || genPop.contains(e.relatedTarget)))
-      ) {
-        closeGenresSoon();
-      }
-
       var star = e.pointerType === "mouse" && e.target.closest(".mx-star");
       if (star && !(e.relatedTarget && star.contains(e.relatedTarget)) && radPop.open) {
         radPop.close();
@@ -2366,20 +2339,21 @@
         terms.length || active
           ? T("js.mx.count.of", "{n} of {total}", { n: shown, total: cards.length })
           : T("js.mx.count.all", "{total} artists", { total: cards.length });
-      fnum.textContent = active;
-      fnum.hidden = !active;
+      // the platforms have a row of their own, which shows what is picked
+      var inPanel = active - Object.keys(selP).length;
+      fnum.textContent = inPanel;
+      fnum.hidden = !inPanel;
       done.textContent =
         shown === 1
           ? T("js.mx.show.one", "Show {n} artist", { n: shown })
           : T("js.mx.show.many", "Show {n} artists", { n: shown });
 
       act.innerHTML = "";
-      act.hidden = !active;
+      act.hidden = !inPanel;
       [
         [selN, "new"],
         [selR, "radio"],
         [selG, "gen"],
-        [selP, "plat"],
       ].forEach(function (group) {
         Object.keys(group[0]).forEach(function (name) {
           var btn = document.createElement("button");
@@ -2625,7 +2599,7 @@
         btn.hidden = !match;
         if (match) shown++;
       });
-      [$("mxSecR"), $("mxSecP"), $("mxSecG")].filter(Boolean).forEach(function (section) {
+      [$("mxSecR"), $("mxSecG")].filter(Boolean).forEach(function (section) {
         section.hidden = !section.querySelector(".mx-gp:not([hidden])");
       });
       none.hidden = shown > 0;
@@ -3082,7 +3056,6 @@
         if (
           !scrolled &&
           pageYOffset > 0 &&
-          !window.__gliding &&
           !(window.__route && window.__route() === "events")
         ) {
           scrolled = true;

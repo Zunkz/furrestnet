@@ -2801,7 +2801,6 @@
     if (window.__route && window.__route() === "events") load();
   }
 
-  window.__loadEvents = load; // fetched before the page glides up to Events
   window.addEventListener("hashchange", function () {
     sync();
     maybeLoad();

@@ -2620,7 +2620,7 @@ html.no-audio #sfxBtn {
   }
 }
 
-/* ---- Pine forest at the foot of the Feed, Rules and profiles (Trees in the Theme tab) ---- */
+/* ---- Pine forest at the foot of every page but Music (Trees in the Theme tab) ---- */
 
 #pines {
   display: none;
@@ -2632,15 +2632,18 @@ html.no-audio #sfxBtn {
   z-index: -1;
   pointer-events: none;
 }
-html[data-trees] body:has(#feed.on) #pines,
-html[data-trees] body:has(#rules.on) #pines,
+html[data-trees] body:has(:is(#feed, #rules, #events, #music).on, .pv) #pines,
 html[data-trees].on-profile #pines {
   display: block;
+  transition: opacity 0.35s;
+}
+/* Music and the Artist Index are one page: there only while the Index is in sight (scroll-gate.js) */
+html[data-trees]:not(.on-index, .on-profile) body:has(#music.on) #pines {
+  opacity: 0;
 }
 /* the small background stars stop above the trees */
-html[data-trees] body:has(#feed.on)::before,
-html[data-trees] body:has(#rules.on)::before,
-html[data-trees].on-profile body::before {
+html[data-trees] body:has(:is(#feed, #rules, #events).on, .pv)::before,
+html[data-trees]:is(.on-index, .on-profile) body::before {
   -webkit-mask: linear-gradient(#000 68%, transparent 82%);
   mask: linear-gradient(#000 68%, transparent 82%);
 }

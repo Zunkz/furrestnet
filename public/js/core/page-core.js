@@ -178,7 +178,7 @@ window.FURREST_MOBILE_MQ =
         (/\/artist\//.test(path) && document.documentElement.classList.contains("on-profile")))
     )
       return "feed";
-    return page === "music" || page === "events" ? "radio" : page;
+    return page === "music" ? "radio" : page;
   }
 
   function moveBubble(page) {
@@ -581,11 +581,6 @@ window.FURREST_MOBILE_MQ =
 
     clearScrub();
 
-    // scroll-gate already glided there, so skip the animation
-    if (window.__glided) {
-      show();
-      return;
-    }
     views.forEach(function (name) {
       var el = document.getElementById(name);
       if (!el.classList.contains("on")) el.style.animation = "";

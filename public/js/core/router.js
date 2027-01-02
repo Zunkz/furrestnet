@@ -612,16 +612,6 @@ window.TA = function (key, fallback, values) {
       return;
     }
 
-    if (
-      !fileMode &&
-      view === "events" &&
-      route() === "radio" &&
-      window.__glideEvents &&
-      window.__glideEvents()
-    ) {
-      return;
-    }
-
     go(view);
   });
 })();

@@ -1137,25 +1137,21 @@ main#events.view.ev-one {
 #events .rhead::after {
   display: none;
 }
+/* only read out, nobody sees it */
 #events .rhead h1.ev-title {
+  position: absolute;
   top: 0;
-  margin-bottom: 24px;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-@media (max-width: 820px) {
-  #events .rhead h1.ev-title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  /* no title there, so start the panels below the logo */
-  #events > .wrap.ev-wrap {
-    margin-top: 40px;
-  }
+/* so the panels start below the logo */
+#events > .wrap.ev-wrap {
+  margin-top: 40px;
 }
 
 /* side by side: the list is as tall as the calendar and scrolls inside */
