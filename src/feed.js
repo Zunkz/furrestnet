@@ -524,7 +524,11 @@ async function listPeople(request, env, url, me) {
     if (page.truncated) next = ids[ids.length - 1];
   }
   const shown = ids.filter((id) => !blocked.has(id));
-  return json({ people: await peopleOf(env, shown, me), next });
+  return json({
+    user: { name: user.name, display: shownName(user) },
+    people: await peopleOf(env, shown, me),
+    next,
+  });
 }
 
 async function peopleOf(env, ids, me) {
@@ -538,6 +542,7 @@ async function peopleOf(env, ids, me) {
       verified: checked(one),
       staff: isStaff(one),
       artist: musician(one),
+      bio: one.bio || "",
       icon: picUrl(one, "icon"),
       followed: mine.has(one.id),
       mine: !!me && me.id === one.id,

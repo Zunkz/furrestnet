@@ -5735,10 +5735,6 @@ button.mx-takedown {
 .usr-page.usr-fan {
   min-height: 1600px;
 }
-/* without a picture it needs less room */
-.usr-fan:not(.usr-editing) .usr-cover:not(:has(img)) {
-  aspect-ratio: 4/1;
-}
 .usr-fan .usr-body {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -6944,6 +6940,7 @@ html.on-profile .view.on.on {
 }
 .usr-fan .usr-tabs button {
   z-index: 0;
+  max-width: 190px; /* one or two don't fill the row */
 }
 .usr-fan .usr-tabs button:is(:hover, :focus-visible) {
   background: none;
@@ -6952,7 +6949,7 @@ html.on-profile .view.on.on {
   inset: 5px 4px 0;
   z-index: -1;
   height: auto;
-  clip-path: polygon(2% 8%, 98% 0, 100% 100%, 0 100%);
+  clip-path: polygon(4px 8%, calc(100% - 4px) 0, 100% 100%, 0 100%);
 }
 @media (max-width: 1120px) {
   .usr-fan .usr-links a {

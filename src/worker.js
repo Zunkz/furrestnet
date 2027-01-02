@@ -159,6 +159,8 @@ const handle = {
     const postPath = /^\/profile\/(?:[\w-]+\/)?status\/[1-9]\d{7,11}(\/(quotes|reposts))?\/?$/.test(
       url.pathname
     );
+    // the Feed with someone's followers, or who they follow
+    const crowdPath = /^\/profile\/[\w-]+\/(followers|following)\/?$/.test(url.pathname);
     const oldPost = /^\/(?:feed\/([0-9a-z]{13})|profile\/status\/([1-9]\d{7,11}))\/?$/.exec(
       url.pathname
     );
@@ -167,14 +169,14 @@ const handle = {
       if (now) return Response.redirect(url.origin + now, 302); // the name in it can change
     }
     const deepPath =
-      artistPath || userPath || eventPath || askPath || loginPath || postPath || feedPath;
+      artistPath || userPath || eventPath || askPath || loginPath || postPath || crowdPath || feedPath;
     let assetReq = embedRequest(request);
     if (deepPath && (request.method === "GET" || request.method === "HEAD")) {
       const page = new URL(request.url);
       page.pathname =
         artistPath || userPath
           ? "/music/index/"
-          : loginPath || postPath || feedPath
+          : loginPath || postPath || crowdPath || feedPath
             ? "/feed/"
             : "/events/";
       page.search = "";

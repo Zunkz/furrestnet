@@ -1435,6 +1435,8 @@ function webOf(raw) {
   }
 }
 
+// The links to other sites are switched off for now, here and in public/js/features/account.js
+const SHOW_LINKS = false;
 const linksOf = (user) =>
   (user.links || [])
     .filter((link) => SITES[link.site])
@@ -1844,7 +1846,7 @@ async function publicProfile(request, env, url) {
     ...fans,
     muted: sides.mute.has(user.id) || undefined,
     ring: borderOf(user),
-    links: linksOf(user),
+    links: SHOW_LINKS ? linksOf(user) : [],
     song: see("song") ? pinned(user, rows, profiles) : null,
     icon: picUrl(user, "icon"),
     banner: picUrl(user, "banner"),

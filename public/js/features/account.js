@@ -1825,6 +1825,9 @@
 
   /* ---- The editor's own fields ---- */
 
+  // Bluesky, Twitter and so on are switched off for now, here and in src/accounts.js (SHOW_LINKS).
+  // What people had filled in is kept.
+  var SHOW_LINKS = false;
   var SITES = [
     "Bluesky",
     "Telegram",
@@ -2201,7 +2204,7 @@
       title.appendChild(bio);
     }
     if (!draft && user.joined) title.appendChild(facts(user));
-    if (user.links.length && !draft) title.appendChild(links(user));
+    if (SHOW_LINKS && user.links.length && !draft) title.appendChild(links(user));
     if (!draft) title.appendChild(fans(user));
     return title;
   }
@@ -2395,8 +2398,10 @@
           ring(page, { ring: color });
         })
       );
-      fields.appendChild(heading("Links"));
-      fields.appendChild(linkFields(draft));
+      if (SHOW_LINKS) {
+        fields.appendChild(heading("Links"));
+        fields.appendChild(linkFields(draft));
+      }
       fields.appendChild(heading("Pinned song"));
       fields.appendChild(songField(user, draft));
       fields.appendChild(heading("Sections"));

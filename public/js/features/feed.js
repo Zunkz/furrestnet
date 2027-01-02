@@ -38,6 +38,12 @@
     return match && { path: match[1], num: match[2], list: match[3] };
   }
 
+  // the page with someone's followers, or who they follow: { name, list }
+  function crowd() {
+    var match = /\/profile\/([\w-]+)\/(followers|following)\/?$/.exec(location.pathname);
+    return match && { name: match[1], list: match[2] };
+  }
+
   function pathOf(name, num) {
     return "/profile/" + name + "/status/" + num;
   }
@@ -3224,6 +3230,11 @@
     link.appendChild(A.check(el("strong", "", person.display), person));
     link.appendChild(el("span", "", "@" + person.name));
     line.appendChild(link);
+    if (person.bio) {
+      var bio = written(person.bio, {});
+      bio.className = "fd-bio";
+      line.appendChild(bio);
+    }
     if (person.mine) return line;
     var btn = A.button("", false, function () {
       if (!A.hinted()) return A.show();
@@ -3247,6 +3258,8 @@
     });
     function paint() {
       btn.textContent = person.followed ? "Following" : "Follow";
+      btn.classList.toggle("btn-primary", !person.followed);
+      btn.classList.toggle("qbtn-lit", !person.followed);
     }
     paint();
     line.appendChild(btn);
@@ -3254,35 +3267,76 @@
   }
 
   function people(name, which) {
-    var box = A.dialog(which === "following" ? "Following" : "Followers");
-    var list = el("div", "fd-people");
-    var wait = waiting(3);
+    visit("/profile/" + name + "/" + which);
+  }
+
+  function drawCrowd(of) {
+    single.innerHTML = "";
+    talk = null;
+    var path = "/profile/" + of.name;
+    var bar = backBar(of.name, path);
+    var whose = bar.lastChild;
+    whose.className = "fd-whose";
+    whose.appendChild(el("small", "", "@" + of.name));
+    var title = of.list === "following" ? "Following" : "Followers";
+    if (window.__pageTitle) window.__pageTitle(title);
+    var tabs = el("div", "fd-title fd-tabs fd-shares");
+    var list = el("div", "fd-list fd-crowd");
     var next = "";
     var more = A.button("More", false, load);
-    box.classList.add("fd-compose");
+    tabs.setAttribute("role", "group");
+    tabs.setAttribute("aria-label", "Show");
+    [
+      ["followers", "Followers"],
+      ["following", "Following"],
+    ].forEach(function (item) {
+      var btn = el("button", "", item[1]);
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(of.list === item[0]));
+      btn.addEventListener("click", function () {
+        if (of.list === item[0]) return;
+        // the arrow still leads to the profile
+        history.replaceState(history.state, "", path + "/" + item[0]);
+        window.dispatchEvent(new Event("hashchange"));
+        single.querySelector('.fd-shares [aria-pressed="true"]').focus();
+      });
+      tabs.appendChild(btn);
+    });
     more.classList.add("fd-more");
     more.hidden = true;
-    box.appendChild(list);
-    box.appendChild(wait);
-    box.appendChild(more);
+    [bar, tabs, list, more].forEach(function (node) {
+      single.appendChild(node);
+    });
 
     function load() {
-      more.disabled = true;
-      api("feed/fans?name=" + name + "&list=" + which + (next ? "&before=" + next : "")).then(
+      var wait = waiting(3);
+      more.hidden = true;
+      say(single, "");
+      single.appendChild(wait);
+      var from = next ? "&before=" + next : "";
+      api("feed/fans?name=" + of.name + "&list=" + of.list + from).then(
         function (got) {
           wait.remove();
+          if (!list.isConnected) return;
+          whose.firstChild.textContent = got.user.display;
+          whose.lastChild.textContent = "@" + got.user.name;
           got.people.forEach(function (person) {
-            list.appendChild(personRow(person, box));
+            list.appendChild(personRow(person, single));
           });
           next = got.next;
           more.hidden = !next;
-          more.disabled = false;
-          if (!list.firstChild && !next) list.appendChild(none("Nobody yet."));
+          if (!list.firstChild && !next)
+            list.appendChild(none(of.list === "following" ? "Not following anyone yet." : "No followers yet."));
+          fit();
         },
         function (err) {
           wait.remove();
-          more.disabled = false;
-          say(box, err.message);
+          if (!list.isConnected) return;
+          if (next) {
+            more.hidden = false;
+            return say(single, err.message);
+          }
+          list.appendChild(none(err.status === 404 ? "This account doesn't exist." : err.message));
         }
       );
     }
@@ -3383,6 +3437,7 @@
       }
       if (postNum()) drawPost(postNum());
       else if (shares()) drawShares(shares());
+      else if (crowd()) drawCrowd(crowd());
       else if (onNotes()) drawNotes();
       else if (onSaved()) drawSaved();
       else if (onReports()) window.__reports.draw();
@@ -3436,13 +3491,14 @@
             ? "reports"
             : "";
     var act = shares();
-    N.draw(num || act ? "" : other || "home");
-    single.hidden = !num && !act;
+    var of = crowd();
+    N.draw(num || act || of ? "" : other || "home");
+    single.hidden = !num && !act && !of;
     notes.hidden = other !== "notes";
     kept.hidden = other !== "saved";
     found.hidden = other !== "search";
     document.getElementById("fdReports").hidden = other !== "reports";
-    home.hidden = !!(num || act || other);
+    home.hidden = !!(num || act || of || other);
     root.classList.toggle("fd-one", !!num);
     if (!num || last !== num) askFor(null);
     if (num) {
@@ -3458,6 +3514,13 @@
       last = act.num + act.list;
       window.scrollTo(0, 0);
       return drawShares(act);
+    }
+    if (of) {
+      if (last === of.name + of.list) return;
+      if (!last) spot = feed ? window.pageYOffset : 0;
+      last = of.name + of.list;
+      window.scrollTo(0, 0);
+      return drawCrowd(of);
     }
     if (!other) V.carry(home);
     single.innerHTML = "";

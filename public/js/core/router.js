@@ -77,6 +77,8 @@ window.TA = function (key, fallback, values) {
 
   // /profile/<name>/status/<number>: a post, with /quotes or /reposts who shared it
   if (/\/status\/\d+\/(quotes|reposts)$/.test(parts.join("/"))) parts.pop();
+  // /profile/<name>/followers or /following
+  if (/(^|\/)profile\/[\w-]+\/(followers|following)$/i.test(parts.join("/"))) parts.splice(-3);
   var post = /(^|\/)profile\/([\w-]+\/)?status\/[1-9]\d{7,11}$/.exec(parts.join("/"));
   if (post) parts.splice(post[2] ? -4 : -3);
 
@@ -185,7 +187,7 @@ window.TA = function (key, fallback, values) {
       return true;
     } else if (/^\/music\/index$/i.test(path)) path += "/";
     else if (
-      !/^\/(music(\/request|\/index\/request)?|events(\/\d+)?|rules|notifications|bookmarks|reports|profile\/[\w-]+(\/status\/\d+(\/(quotes|reposts))?)?)$/i.test(
+      !/^\/(music(\/request|\/index\/request)?|events(\/\d+)?|rules|notifications|bookmarks|reports|profile\/[\w-]+(\/(followers|following)|\/status\/\d+(\/(quotes|reposts))?)?)$/i.test(
         path
       )
     )
