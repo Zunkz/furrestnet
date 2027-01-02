@@ -5341,21 +5341,6 @@ button.mx-takedown {
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
-.usr-verified {
-  --badge: rgb(var(--tc-hi));
-}
-.usr-musician {
-  --badge: rgb(var(--tc-cyan));
-}
-.usr-crew {
-  --badge: rgb(var(--tc-ice));
-}
-:is(.usr-verified, .usr-signed) .ck {
-  width: 1.05em;
-  height: 1.05em;
-  margin-right: 7px;
-  vertical-align: -0.12em;
-}
 button.usr-badge {
   cursor: pointer;
 }
@@ -5873,62 +5858,73 @@ input.usr-pron:focus {
   background: rgba(var(--tc-night), 0.8);
   touch-action: none;
 }
-/* ---- A listener's page: picture on the left, the banner behind ---- */
+/* ---- The page: the banner, the picture over its edge with the buttons beside it, then the rest ---- */
 
 .usr-fan {
+  --pad: clamp(18px, 3vw, 28px);
   background: rgb(var(--tc-panel));
 }
 /* never lower than a filled one, like /profile/Zunkz */
 .usr-page.usr-fan {
   min-height: 1600px;
 }
-.usr-fan .usr-cover {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
+/* without a picture it needs less room */
+.usr-fan:not(.usr-editing) .usr-cover:not(:has(img)) {
+  aspect-ratio: 4/1;
 }
-.usr-fan .usr-cover::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(
-    rgba(var(--tc-panel), 0.2),
-    rgba(var(--tc-panel), 0.45) 55%,
-    rgb(var(--tc-panel)) 98%
-  );
-  pointer-events: none;
-}
-.usr-fan .usr-waits,
-.usr-fan .usr-cover .usr-edit {
-  z-index: 3;
-}
-.usr-fan .usr-body {
-  position: relative;
-  z-index: 2;
-  pointer-events: none;
-}
-.usr-fan .usr-body > * > * {
-  pointer-events: auto;
-}
-.usr-editing.usr-fan .usr-body {
-  padding-top: 64px;
-}
-/* the picture beside the name, everything else below in the whole width */
 .usr-fan .usr-body {
   display: grid;
-  grid-template-columns: 204px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-content: start;
-  column-gap: 28px;
-  padding-top: 40px;
+  padding: 0 var(--pad) 32px;
 }
 .usr-fan .usr-body > *,
-.usr-side > * {
+.usr-side > *,
+.usr-fan .usr-head > * {
   grid-column: 1 / -1;
 }
-.usr-fan .usr-side {
+.usr-fan .usr-side,
+.usr-fan .usr-head {
   display: contents;
+}
+.usr-fan .usr-card {
+  grid-row: 1;
+  grid-column: 1;
+}
+.usr-fan .usr-tools {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: end;
+  justify-content: flex-end;
+}
+.usr-fan .usr-title {
+  grid-row: 2;
+}
+.usr-fan .usr-body > .usr-say {
+  grid-row: 3;
+}
+.usr-fan .usr-duo {
+  grid-row: 4;
+}
+.usr-fan .usr-body > :is(.usr-fields, .usr-none) {
+  grid-row: 5;
+}
+.usr-fan .usr-rest {
+  grid-row: 6;
+}
+.usr-fan .usr-last {
+  grid-row: 7;
+}
+/* quieter than the tabs below */
+.usr-fan .usr-duo .usr-hd {
+  min-height: 0;
+  margin: 22px 0 10px;
+  padding: 0;
+  border: 0;
+}
+.usr-fan .usr-duo :is(h2, .usr-hd b) {
+  color: rgb(var(--tc-soft));
+  font-size: 18px;
 }
 @media (min-width: 641px) {
   .usr-both {
@@ -5990,15 +5986,6 @@ input.usr-pron:focus {
     display: none;
   }
 }
-.usr-side > .usr-card {
-  grid-row: 1;
-  grid-column: 1;
-  align-self: start;
-}
-.usr-fan .usr-body > .usr-head {
-  grid-row: 1;
-  grid-column: 2;
-}
 /* the artists they manage */
 .usr-side .usr-hd {
   flex-wrap: wrap;
@@ -6007,44 +5994,41 @@ input.usr-pron:focus {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .usr-card {
-  box-sizing: border-box;
-  padding: 12px;
-  border: 4px solid var(--ring, rgba(var(--tc-edge), 0.6));
-  background: rgb(var(--tc-surface));
-  transform: rotate(-1.5deg);
-  z-index: 1; /* the message of a badge, over what is below */
+  position: relative;
+  z-index: 1;
+  width: 136px;
+  margin-top: -74px;
+  transform: rotate(-2deg);
 }
 .usr-card .usr-icon {
   width: 100%;
   height: auto;
   aspect-ratio: 1;
   margin: 0;
-  border: 3px solid var(--ring, rgba(var(--tc-edge), 0.6));
+  border: 4px solid var(--ring, rgb(var(--tc-edge)));
   transform: none;
 }
-.usr-card .usr-badges {
+.usr-fan .usr-title {
+  position: relative; /* for the message of a badge */
+  min-width: 0;
+  margin-top: 16px;
+}
+.usr-fan h1 {
+  font-size: clamp(30px, calc(min(660px, 100vw - 90px) / var(--len, 12) * 1.5), 44px);
+  line-height: 1;
+}
+.usr-fan h1 .ck {
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: -0.1em;
+  vertical-align: 0;
+}
+.usr-fan .usr-badges {
   margin-top: 14px;
 }
-.usr-card .usr-badge {
-  flex: 1 1 auto;
-  text-align: center;
-}
-.usr-fan .usr-head {
-  flex-flow: column;
-  align-items: flex-start;
-  min-height: 0;
-  padding-top: 16px;
-}
-.usr-fan .usr-title {
-  flex: none;
-  width: 100%;
-}
-.usr-fan h1 {
-  font-size: clamp(38px, min(calc(110vw / var(--len, 12)), 7vw), 92px);
-  line-height: 0.95;
-}
-.usr-fan h1 {
-  text-shadow: 0 4px 0 rgba(var(--tc-night), 0.75);
+.usr-fan .usr-badge {
+  padding: 5px 10px 3px;
+  font-size: 15px;
 }
 .usr-fan .usr-type {
   display: none;
@@ -6053,7 +6037,8 @@ input.usr-pron:focus {
 .usr-tabs {
   position: relative; /* for the place of the open tab, account.js */
   display: flex;
-  margin: 28px 0 18px;
+  margin: 22px calc(-1 * var(--pad)) 18px;
+  padding-inline: calc(var(--pad) - 14px);
   border-bottom: 3px solid rgba(var(--tc-edge), 0.6);
   overflow-x: auto;
   scrollbar-width: none;
@@ -6113,6 +6098,18 @@ html.on-profile .view.on.on {
   height: 5px;
   background: linear-gradient(90deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
 }
+/* posts go from edge to edge, only lines between them */
+.usr-tabs ~ .usr-part > .fd-list {
+  margin: 0 calc(-1 * var(--pad));
+  padding: 0;
+}
+.usr-tabs ~ .usr-part > .fd-list::before,
+.usr-tabs ~ .usr-part > .fd-list::after {
+  display: none;
+}
+.usr-tabs:has(~ .usr-part:not([hidden]) > .fd-list) {
+  margin-bottom: 0;
+}
 .usr-tabs i {
   flex: 1;
   height: 22px;
@@ -6166,7 +6163,6 @@ html.on-profile .view.on.on {
 
 /* ---- Cropping the banner in its place ---- */
 
-/* it looks like the finished page: same place, same fade, and the picture and the name on top */
 .usr-cropping .usr-cover {
   cursor: default;
 }
@@ -6204,30 +6200,7 @@ html.on-profile .view.on.on {
 .usr-cropping.usr-fan :is(.usr-tools, .usr-fields, .usr-rest, .usr-last) {
   visibility: hidden;
 }
-.usr-page.usr-cropping.usr-fan .usr-body {
-  padding-top: 44px;
-}
-.usr-cropping.usr-fan .usr-name {
-  height: auto;
-  padding: 0;
-  font-size: clamp(38px, min(calc(110vw / var(--len, 12)), 7vw), 92px);
-  line-height: 0.95;
-}
-.usr-cropping.usr-fan .usr-head {
-  padding-top: 16px;
-}
-/* the name fits beside the picture */
-@media (min-width: 641px) {
-  .usr-fan h1,
-  .usr-cropping.usr-fan .usr-name {
-    font-size: clamp(32px, calc(min(660px, 100vw - 180px) / var(--len, 12)), 62px);
-  }
-}
 @media (max-width: 640px) {
-  /* the card would cover nearly all of it */
-  .usr-page.usr-page.usr-fan .usr-body {
-    padding-top: calc(25vw - 30px);
-  }
   /* a clipped banner would clip the bar too */
   .usr-page.usr-cropping .usr-cover {
     background: none;
@@ -6626,36 +6599,26 @@ html.on-profile .view.on.on {
   .usr-page.usr-fan {
     min-height: 2060px;
   }
-  /* picture, name, artists, then the rest */
-  .usr-fan .usr-body {
-    display: flex;
-    flex-direction: column;
-    padding-top: 26px;
+  .usr-fan {
+    --pad: 16px;
   }
   .usr-side .usr-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .usr-fan .usr-card {
-    order: -2;
-    align-self: flex-start;
-  }
-  .usr-fan .usr-head {
-    order: -1;
-  }
   .usr-card {
-    width: 148px;
-    padding: 10px;
+    width: 100px;
+    margin-top: -52px;
   }
-  .usr-card:has(.usr-badges) {
-    display: grid;
-    grid-template-columns: 124px 1fr;
-    gap: 14px;
-    width: 100%;
+  .usr-editing .usr-card {
+    width: 132px;
   }
-  .usr-card .usr-badges {
-    align-self: start;
-    align-content: start;
-    margin: 0;
+  .usr-fan .usr-title {
+    margin-top: 12px;
+  }
+  .usr-fan .usr-tools .qbtn {
+    min-height: 42px;
+    padding: 0 14px;
+    font-size: 17px;
   }
   .usr-wall {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -6721,8 +6684,13 @@ html.on-profile .view.on.on {
   }
 }
 
+/* the fields are as wide as the page */
+.usr-fan :is(.usr-name, .usr-bioedit, .usr-pin) {
+  max-width: none;
+}
+
 .usr-last {
-  display: none;
+  display: flex;
   gap: 12px;
   margin-top: 22px;
 }
@@ -6785,11 +6753,8 @@ html.on-profile .view.on.on {
   html.on-profile #music {
     padding-bottom: 0;
   }
-  .usr-body {
-    padding-inline: 14px;
-  }
-  .usr-last {
-    display: flex;
+  .usr-kinds label {
+    max-width: none;
   }
   .usr-hd {
     flex-wrap: wrap;

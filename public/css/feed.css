@@ -845,8 +845,13 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   text-align: center;
 }
 .usr-fans {
+  margin-top: 14px;
   color: rgb(var(--tc-soft));
   font-size: 16px;
+}
+.usr-fans b {
+  color: rgb(var(--page-ink));
+  font-weight: 600;
 }
 .usr-fans[hidden] {
   display: none;

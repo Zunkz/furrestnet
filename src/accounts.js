@@ -896,12 +896,14 @@ const changeBadges = (env, fn) =>
 const badgesOf = ({ list, given }, id) =>
   list.filter((badge) => (given[id] || []).includes(badge.id));
 
-// on a profile the default ones ("auto": everyone, or one account type) come first; someone
-// verified isn't called a user as well
-const badgesFor = (badges, id, kind, verified) => {
-  const type = kind === "listener" && verified ? "" : kind;
-  const auto = badges.list.filter((badge) => badge.auto === "all" || (type && badge.auto === type));
-  return [...auto, ...badgesOf(badges, id).filter((badge) => !auto.includes(badge))];
+// on a profile the ones for everyone ("auto": "all") come first. What kind of account it is shows
+// as a sign beside the name, so the ones for a kind aren't shown.
+const badgesFor = (badges, id) => {
+  const auto = badges.list.filter((badge) => badge.auto === "all");
+  return [
+    ...auto,
+    ...badgesOf(badges, id).filter((badge) => !auto.includes(badge) && !ALL_KINDS.includes(badge.auto)),
+  ];
 };
 
 // These three return [error to show, status], or null when it worked
@@ -1892,7 +1894,7 @@ async function publicProfile(request, env, url) {
     icon: picUrl(user, "icon"),
     banner: picUrl(user, "banner"),
     gifs: { icon: gifUrl(user, "icon"), banner: gifUrl(user, "banner") },
-    badges: badgesFor(badges, user.id, kindOf(user.kind, own.length), user.verified === true).map(
+    badges: badgesFor(badges, user.id).map(
       ({ text, note, color }) => ({ text, note, color })
     ),
     artists: see("artists") ? names.map(card) : [],

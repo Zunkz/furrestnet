@@ -1532,37 +1532,19 @@
     return badge.text.trim().toLowerCase() === "staff";
   }
 
-  function hasBadges(user) {
-    return !!(user.verified || user.kind !== "listener" || user.badges.length);
+  function given(user) {
+    return user.badges.filter(function (badge) {
+      return user.kind !== STAFF || !isTitle(badge);
+    });
   }
 
-  // given out by the admin; the message shows on hover, focus or tap
+  // given out by the admin; the message shows on hover, focus or tap. Verified, Staff and Musician
+  // are signs beside the name
   function badges(user) {
     var row = el("div", "usr-badges");
-    function own(cls, person, text) {
-      var mark = el("span", "usr-badge " + cls);
-      var icon = check(el("span"), person).lastChild;
-      icon.setAttribute("aria-hidden", "true");
-      icon.removeAttribute("title");
-      mark.appendChild(icon);
-      mark.appendChild(document.createTextNode(text));
-      row.appendChild(mark);
-    }
-    if (user.verified) own("usr-verified", { verified: true }, "Verified");
-    // a "Staff" made by the admin has the sign in it, so it isn't there twice
-    var made = user.badges.some(isTitle);
-    if (user.kind === STAFF && !made) own("usr-verified usr-crew", { staff: true }, "Staff");
-    if (user.kind === "artist") own("usr-verified usr-musician", { artist: true }, KINDS.artist);
-    user.badges.forEach(function (badge) {
+    given(user).forEach(function (badge) {
       var node = el(badge.note ? "button" : "span", "usr-badge", badge.text);
       node.style.setProperty("--badge", badge.color);
-      if (user.kind === STAFF && isTitle(badge)) {
-        var sign = check(el("span"), { staff: true }).lastChild;
-        sign.setAttribute("aria-hidden", "true");
-        sign.removeAttribute("title");
-        node.classList.add("usr-signed");
-        node.insertBefore(sign, node.firstChild);
-      }
       if (badge.note) {
         node.type = "button";
         node.addEventListener("click", function () {
@@ -1827,11 +1809,9 @@
       row.removeAttribute("aria-busy");
       row.hidden = !some.length;
       some.forEach(function (name) {
-        var btn = el("button", "", SECTIONS[name]);
-        var count = boxes[name].querySelector(".usr-hd b");
+        var btn = el("button", "", name === "favorites" ? "Favorites" : SECTIONS[name]);
         btn.type = "button";
         btn.dataset.tab = name;
-        if (count) btn.appendChild(el("b", "", count.textContent));
         btn.addEventListener("click", function () {
           tabbed.name = name;
           pick(name);
@@ -2135,13 +2115,17 @@
     } else {
       var head = el("h1", "", user.display);
       head.style.setProperty("--len", Math.max(Array.from(user.display).length, 6));
+      check(head, {
+        staff: user.kind === STAFF,
+        verified: user.verified,
+        artist: user.kind === "artist",
+      });
       title.appendChild(head);
       window.__copyLink(head, location.origin + "/profile/" + user.name, user.display);
     }
     meta.appendChild(el("span", "usr-at", "@" + user.name));
     if (draft) meta.appendChild(pronounField(user, draft));
     else if (user.pronouns) meta.appendChild(el("span", "usr-pron", user.pronouns));
-    if (!draft) meta.appendChild(fans(user));
     if ((!draft || user.kind === STAFF) && !user.blocked) {
       meta.appendChild(
         el(
@@ -2159,6 +2143,7 @@
       title.appendChild(bio);
     }
     if (user.links.length && !draft) title.appendChild(links(user));
+    if (!draft) title.appendChild(fans(user));
     return title;
   }
 
@@ -2224,13 +2209,15 @@
   });
 
   function fans(user) {
-    var box = el("span", "usr-fans");
+    var box = el("div", "usr-fans");
     [
       ["following", user.following || 0, " following"],
       ["followers", user.followers || 0, user.followers === 1 ? " follower" : " followers"],
     ].forEach(function (item) {
       if (!item[1]) return;
-      var btn = el("button", "", item[1] + item[2]);
+      var btn = el("button");
+      btn.appendChild(el("b", "", item[1].toLocaleString("en-US")));
+      btn.appendChild(document.createTextNode(item[2]));
       btn.type = "button";
       btn.addEventListener("click", function () {
         window.__feed.people(user.name, item[0]);
@@ -2310,11 +2297,10 @@
     }
 
     var title = titleOf(user, draft);
-    // the picture stands to the left of everything
+    if (!draft && given(user).length) title.querySelector(".usr-meta").after(badges(user));
     var side = el("div", "usr-side");
     var frame = el("div", "usr-card");
     frame.appendChild(face);
-    if (hasBadges(user)) frame.appendChild(badges(user));
     side.appendChild(frame);
     var theirs = el("section", "usr-part usr-part-artists");
     var alone = user.mine && user.hidden.indexOf("artists") > -1;
@@ -2365,7 +2351,7 @@
       duo.classList.toggle("usr-both", duo.children.length > 1 && user.artists.length < 3);
     }
     page.fill = tabsOf(user, rest, shows, draft);
-    // phones: the page is long, so once more at the end
+    // the page is long, so once more at the end
     if (draft) body.appendChild(saving(el("div", "usr-last")));
   }
 

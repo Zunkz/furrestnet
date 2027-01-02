@@ -372,6 +372,10 @@ body .fn .soc a:is(:hover, :focus-visible) img {
   .fn.fn-events-on {
     display: grid;
   }
+  /* the buttons for cropping a banner are there then */
+  body:has(.usr-cropping) .fn.fn {
+    display: none;
+  }
   #events.on {
     padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
