@@ -188,6 +188,11 @@ body .fn .soc a:is(:hover, :focus-visible) img {
   --mark: url("../assets/icons/social-discord.svg");
 }
 
+/* Events only has it on phones */
+.fn.fn-events-on {
+  display: none;
+}
+
 /* only the icons when there is no room for the words */
 @media (max-width: 1199px) {
   .fn .soc {
@@ -319,6 +324,11 @@ body .fn .soc a:is(:hover, :focus-visible) img {
     width: auto;
     min-height: 56px;
   }
+  /* Events comes before Notifications here */
+  .fn-notes,
+  .fn-notes ~ :not(.fn-events) {
+    order: 1;
+  }
   .fn-to:is(:hover, :focus-visible) {
     transform: none;
   }
@@ -356,7 +366,14 @@ body .fn .soc a:is(:hover, :focus-visible) img {
     min-height: 58px;
     margin: 0;
   }
-  .on-profile .fn-new.fn-new {
+  .fn.fn-events-on {
+    display: grid;
+  }
+  #events.on {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .on-profile .fn-new.fn-new,
+  .fn-events-on .fn-new.fn-new {
     display: none;
   }
   .fn-new .fn-i {

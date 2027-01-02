@@ -21,7 +21,7 @@
   var SHEET = '<path d="M4 6h16v14.5H4z';
   var TOP = '<path d="M4 10.5h16M8 3v5M16 3v5" fill="none" stroke="currentColor" stroke-width="2.2"/>';
   var ICONS = {
-    events: [SHEET + LINE + TOP],
+    events: [SHEET + LINE + TOP, SHEET + LINE + TOP + '<path d="M4 10.5h16v10H4z' + FULL],
     home: [HOUSE + LINE, HOUSE + FULL],
     notes: ['<path d="' + BELL + LINE + RING, '<path d="' + BELL + FULL + RING],
     profile: [HEAD + LINE + BODY + LINE, HEAD + FULL + BODY + FULL],
@@ -105,19 +105,25 @@
 
   var html = document.documentElement;
 
+  function onEvents() {
+    return window.__route() === "events";
+  }
+
   function events() {
-    entry("events", "Events", "/events", false, function () {
-      if (!window.__inPlace("/events")) location.href = "/events";
+    entry("events", "Events", "/events", shown === "events", function () {
+      if (/^\/events\/?$/.test(location.pathname)) window.scrollTo({ top: 0, behavior: "smooth" });
+      else if (!window.__inPlace("/events")) location.href = "/events";
     });
   }
 
-  // "page": home, search, notes, profile for your own, or "" for a post or someone's profile
+  // "page": home, search, notes, events, profile for your own, or "" for a post or someone's profile
   function draw(page) {
     shown = page;
     var member = A.hinted() && A.offered;
     var there = html.classList.contains("on-profile");
     // the Feed is out of sight there
-    (there ? document.body : root).appendChild(bar);
+    (there || page === "events" ? document.body : root).appendChild(bar);
+    bar.classList.toggle("fn-events-on", page === "events");
     bar.innerHTML = "";
     entry("home", "Home", "/", page === "home", function () {
       if (page === "home") window.__feed.refresh();
@@ -187,15 +193,19 @@
       });
   });
 
-  // on a profile, for phones
-  function onProfile() {
-    if (html.classList.contains("on-profile"))
+  // on a profile, and on Events for phones
+  function elsewhere() {
+    if (onEvents()) draw("events");
+    else if (html.classList.contains("on-profile"))
       draw(html.classList.contains("on-own") ? "profile" : "");
     else root.appendChild(bar);
   }
-  window.addEventListener("furrest-profile", onProfile);
-  window.addEventListener("furrest-account", onProfile);
-  onProfile();
+  window.addEventListener("furrest-profile", elsewhere);
+  window.addEventListener("furrest-account", elsewhere);
+  window.addEventListener("hashchange", function () {
+    if (onEvents() || shown === "events") elsewhere();
+  });
+  elsewhere();
 
   window.__feedNav = { draw: draw };
 })();
