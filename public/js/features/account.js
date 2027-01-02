@@ -2370,9 +2370,13 @@
     if (alone) theirs.classList.add("usr-hidden");
     theirs.inert = !!draft;
     if (!user.blocked) PARTS.artists(user, theirs, alone);
-    // up to two artists have the pinned song beside them
+    // one or two artists stand beside the name and bio, more get a row of their own
     var duo = el("div", "usr-duo");
-    if (theirs.firstChild) duo.appendChild(theirs);
+    if (theirs.firstChild && user.artists.length < 3) {
+      theirs.classList.add("usr-beside");
+      body.classList.add("usr-sided");
+      side.appendChild(theirs);
+    } else if (theirs.firstChild) duo.appendChild(theirs);
     side.appendChild(duo);
     body.appendChild(side);
     head.appendChild(title);
@@ -2418,7 +2422,6 @@
       if (secret) song.classList.add("usr-hidden");
       PARTS.song(user, song, secret);
       if (song.firstChild) duo.appendChild(song);
-      duo.classList.toggle("usr-both", duo.children.length > 1 && user.artists.length < 3);
     }
     page.fill = tabsOf(user, rest, shows, draft);
     // the page is long, so once more at the end

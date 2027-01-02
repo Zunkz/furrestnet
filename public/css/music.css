@@ -5779,75 +5779,15 @@ button.mx-takedown {
   grid-row: 7;
 }
 /* quieter than the tabs below */
-.usr-fan .usr-duo .usr-hd {
+.usr-fan :is(.usr-duo, .usr-beside) .usr-hd {
   min-height: 0;
   margin: 22px 0 10px;
   padding: 0;
   border: 0;
 }
-.usr-fan .usr-duo :is(h2, .usr-hd b) {
+.usr-fan :is(.usr-duo, .usr-beside) :is(h2, .usr-hd b) {
   color: rgb(var(--tc-soft));
   font-size: 18px;
-}
-@media (min-width: 641px) {
-  .usr-both {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 24px;
-  }
-  .usr-side .usr-both .usr-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .usr-both .usr-hd {
-    flex-wrap: nowrap;
-    box-sizing: border-box;
-    min-height: 44px;
-  }
-  .usr-both .usr-hd h2 {
-    font-size: 20px;
-    white-space: nowrap;
-  }
-  /* only its plus */
-  .usr-both .usr-hb .qbtn:has(.usr-i) {
-    gap: 0;
-    font-size: 0;
-  }
-  /* both always as high as the other */
-  .usr-both > .usr-part {
-    display: flex;
-    flex-direction: column;
-  }
-  .usr-both .usr-grid,
-  .usr-both .usr-song {
-    flex: 1 0 auto;
-  }
-  .usr-both .usr-open {
-    align-self: stretch;
-  }
-  .usr-both .usr-pic {
-    align-self: stretch;
-    height: auto;
-    min-height: 92px;
-  }
-  .usr-both .usr-song {
-    box-sizing: border-box;
-    gap: 12px 14px;
-    padding: 8px 14px;
-  }
-  .usr-both .usr-songt {
-    flex-basis: 110px;
-  }
-  .usr-both .usr-songt strong {
-    display: -webkit-box;
-    overflow: hidden;
-    font-size: 20px;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
-  .usr-both .usr-song > .usr-i {
-    display: none;
-  }
 }
 /* the artists they manage */
 .usr-side .usr-hd {
@@ -6938,18 +6878,55 @@ html.on-profile .view.on.on {
   border-color: rgb(var(--tc-cyan));
   transform: rotate(0) translateY(-2px);
 }
+/* every tab is a little card on the line, the open one is lit and stands taller */
+.usr-fan .usr-tabs {
+  gap: 6px;
+  align-items: flex-end;
+  padding-inline: var(--pad);
+}
 .usr-fan .usr-tabs button {
   z-index: 0;
+  flex: 1 1 0;
   max-width: 190px; /* one or two don't fill the row */
+  min-height: 44px;
+  padding: 4px 8px 0;
+  font-size: 18px;
 }
 .usr-fan .usr-tabs button:is(:hover, :focus-visible) {
   background: none;
 }
-.usr-fan .usr-tabs button[aria-pressed="true"]::after {
-  inset: 5px 4px 0;
+.usr-fan .usr-tabs button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   z-index: -1;
+  background: rgba(var(--tc-edge), 0.2);
+  clip-path: polygon(4px 0, calc(100% - 4px) 4px, 100% 100%, 0 100%);
+}
+.usr-fan .usr-tabs button:nth-child(even)::after {
+  clip-path: polygon(4px 4px, calc(100% - 4px) 0, 100% 100%, 0 100%);
+}
+.usr-fan .usr-tabs button:is(:hover, :focus-visible)::after {
+  background: rgba(var(--tc-edge), 0.42);
+}
+.usr-fan .usr-tabs button[aria-pressed="true"] {
+  min-height: 52px;
+}
+.usr-fan .usr-tabs button[aria-pressed="true"]::after {
+  inset: 0;
   height: auto;
-  clip-path: polygon(4px 8%, calc(100% - 4px) 0, 100% 100%, 0 100%);
+  background: linear-gradient(90deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+}
+@media (max-width: 640px) {
+  .usr-fan .usr-tabs {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .usr-fan .usr-tabs button {
+    flex: 1 0 auto;
+    padding-inline: 7px;
+    font-size: 16px;
+  }
 }
 @media (max-width: 1120px) {
   .usr-fan .usr-links a {
@@ -6966,5 +6943,45 @@ html.on-profile .view.on.on {
   }
   .usr-fan:not(.usr-cropping) .usr-cover::before {
     clip-path: polygon(0 calc(100% - 12px), 100% calc(100% - 5px), 100% 100%, 0 100%);
+  }
+}
+/* a musician's artist card, beside their name and bio */
+@media (min-width: 641px) {
+  .usr-fan .usr-sided {
+    grid-template-columns: auto minmax(0, 1fr) min(44%, 300px);
+  }
+  .usr-fan .usr-sided .usr-tools {
+    grid-column: 2 / -1;
+  }
+  .usr-fan .usr-sided .usr-title {
+    grid-column: 1 / 3;
+    padding-right: 24px;
+  }
+  .usr-fan .usr-beside {
+    grid-row: 2;
+    grid-column: 3;
+    align-self: center;
+    margin-top: 16px;
+  }
+  .usr-beside .usr-hd {
+    display: none;
+  }
+  .usr-beside .usr-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .usr-fan .usr-beside {
+    grid-row: 4;
+  }
+  .usr-fan .usr-sided .usr-duo {
+    grid-row: 5;
+  }
+  .usr-fan .usr-sided > :is(.usr-fields, .usr-none) {
+    grid-row: 6;
+  }
+  .usr-fan .usr-sided > .usr-rest {
+    grid-row: 7;
   }
 }
