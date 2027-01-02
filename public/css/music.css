@@ -4847,12 +4847,19 @@ button.mx-takedown {
 .acct-menu a {
   color: rgb(var(--page-ink));
 }
+/* on a computer Bookmarks is in the menu beside the Feed */
+.acct-menu a.acct-saved {
+  display: none;
+}
 /* on phones Settings and Log out are right in the menu, without the picture */
 @media (max-width: 640px),
   (pointer: coarse) and (min-width: 641px) and (max-width: 900px) and (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) {
   #pill .navlink.nav-me,
   .acct-menu .acct-own {
     display: none;
+  }
+  .acct-menu a.acct-saved {
+    display: block;
   }
   .acct-menu {
     position: static;

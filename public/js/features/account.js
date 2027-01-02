@@ -3073,6 +3073,7 @@
     link.href = "#";
     link.setAttribute("role", "button");
     if (item[0] === "Profile") link.className = "acct-own"; // phones have it at the bottom
+    if (item[0] === "Bookmarks") link.className = "acct-saved"; // only for phones
     link.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
