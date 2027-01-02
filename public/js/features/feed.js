@@ -994,23 +994,24 @@
           for (var i = 3; i < all.length; i += 4) if (all[i] < 250) return true;
           return false;
         }
-        // Safari can't make WebP and gives a PNG instead: a JPEG then, where nothing is see-through
-        var type = "image/webp";
+        // It stays the kind of file it was. Only a PNG that is still too big becomes a JPEG, or a
+        // WebP when parts of it are see-through. Safari can't make WebP and gives a PNG instead.
+        var type = file.type;
         function attempt(quality) {
           canvas.toBlob(
             function (blob) {
               if (!blob) return over(failed);
-              if (type === "image/webp" && blob.type !== type) {
-                type = clear ? "image/png" : "image/jpeg";
-                return attempt(quality);
-              }
               if (blob.size <= max)
                 return over(done, new File([blob], file.name, { type: blob.type }));
-              if (quality > 0.7 && type !== "image/png") return attempt(quality - 0.1);
+              if (type === "image/png") {
+                type = clear ? "image/webp" : "image/jpeg";
+                return attempt(0.95);
+              }
+              if (quality > 0.75 && blob.type === type) return attempt(quality - 0.07);
               if (canvas.width < 200 && canvas.height < 200) return over(failed);
               scale *= Math.max(0.5, Math.min(0.85, Math.sqrt(max / blob.size)));
               paint();
-              attempt(0.85);
+              attempt(0.9);
             },
             type,
             quality
@@ -1019,7 +1020,7 @@
         try {
           clear = seeThrough();
           paint();
-          attempt(0.9);
+          attempt(0.95);
         } catch (_) {
           over(failed);
         }
