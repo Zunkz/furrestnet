@@ -6771,10 +6771,15 @@ html.on-profile .view.on.on {
 @media (max-width: 640px) {
   #music .usr-page {
     width: auto;
-    margin: 18px 10px 40px;
+    margin: 0;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); /* clear of the menu */
+    border: 0;
+  }
+  html.on-profile #music {
+    padding-bottom: 0;
   }
   .usr-body {
-    padding-inline: 12px;
+    padding-inline: 14px;
   }
   .usr-last {
     display: flex;
