@@ -2807,7 +2807,13 @@
     function group(first) {
       var list = whole(first, []);
       var show = 1;
-      while (show < LEAD && list[show] && list[show].to.id === list[show - 1].id) show++;
+      // a thread, one post after the other by who began it, is shown to its end
+      var own = first.by.name === open.by.name;
+      while (list[show] && list[show].to.id === list[show - 1].id) {
+        own = own && list[show].by.name === open.by.name;
+        if (!own && show >= LEAD) break;
+        show++;
+      }
       if (
         spread[first.id] ||
         list.length <= show + 1 ||
@@ -2837,8 +2843,12 @@
       var firsts = posts.filter(function (post) {
         return !post.to || post.to.id === open.id || !has(post.to.id);
       });
+      // the next post of a thread comes before what others said
+      var next = answers(open)[0];
+      next = next && next.by.name === open.by.name && !fresh[next.id] ? next : null;
       firsts.sort(function (a, b) {
         var by = (fresh[b.id] || 0) - (fresh[a.id] || 0);
+        if (!by && sort === SORTS[0]) by = (b === next) - (a === next);
         if (!by && sort === SORTS[0]) by = weight(b) - weight(a);
         if (!by && sort === SORTS[2]) by = b.likes - a.likes;
         return by || (sort === SORTS[1] ? b.at - a.at : a.at - b.at);
