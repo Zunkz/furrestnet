@@ -249,42 +249,89 @@
       return String(name).replace(/^[^\p{L}\p{N}]+/u, "") || String(name);
     }
 
-    var sorted = window.FM_ARTISTS.slice().sort(function (a, b) {
-      return (
-        sortKey(a[0]).localeCompare(sortKey(b[0]), undefined, { sensitivity: "base" }) ||
-        String(a[0]).localeCompare(String(b[0]))
-      );
-    });
+    // one collator for the whole list is many times faster than localeCompare on each pair
+    var loose = new Intl.Collator(undefined, { sensitivity: "base" }).compare;
+    var exact = new Intl.Collator().compare;
+    var sorted = window.FM_ARTISTS.map(function (row) {
+      return [sortKey(row[0]), String(row[0]), row];
+    })
+      .sort(function (a, b) {
+        return loose(a[0], b[0]) || exact(a[1], b[1]);
+      })
+      .map(function (item) {
+        return item[2];
+      });
 
-    // row = [name, genres, platforms, on the radio, Spotify id, links, hidden links]
-    sorted.forEach(function (row) {
-      var el = document.createElement("article");
+    // What's on a card. It's made when the card comes near the screen, the rest when the browser
+    // has nothing to do: all of them at once froze slow phones for a moment.
+    function build(el) {
+      if (el._built) return;
+      el._built = true;
       var title = document.createElement("h3");
       var genres = document.createElement("div");
-      el.className = "mx-card";
       genres.className = "mx-genres";
-      title.textContent = row[0];
-
-      el._new = isNew(row[0]);
+      title.textContent = el._n;
       if (el._new) {
-        tn++;
         var badge = document.createElement("span");
         badge.className = "mx-new";
         badge.textContent = T("js.mx.new", "New");
         badge.title = T("js.mx.new.title", "Added recently");
         title.appendChild(badge);
       }
-
       var share = document.createElement("button");
       share.type = "button";
       share.className = "mx-share";
       share.title = T("js.mx.share", "Copy link to this artist");
       share.setAttribute(
         "aria-label",
-        T("js.mx.share.aria", "Copy link to {name}", { name: row[0] })
+        T("js.mx.share.aria", "Copy link to {name}", { name: el._n })
       );
       share.innerHTML = ICON_LINK;
       title.appendChild(share);
+
+      el._g.forEach(function (genre) {
+        var tag = document.createElement("span");
+        tag.textContent = genre;
+        genres.appendChild(tag);
+      });
+      el.appendChild(title);
+      el.appendChild(genres);
+      if (el._r) {
+        var star = document.createElement("button");
+        star.type = "button";
+        star.className = "mx-star";
+        star.setAttribute("aria-label", T("js.mx.radio", "Furry Radio"));
+        star.setAttribute("aria-haspopup", "true");
+        star.innerHTML =
+          '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="currentColor"/></svg>';
+        el.appendChild(star);
+      }
+    }
+
+    function buildRest() {
+      var at = 0;
+      var idle =
+        window.requestIdleCallback ||
+        function (fn) {
+          return setTimeout(fn, 60);
+        };
+      function some(time) {
+        var end = performance.now() + (time ? Math.min(time.timeRemaining(), 8) : 4);
+        while (at < cards.length && performance.now() < end) build(cards[at++]);
+        if (at < cards.length) idle(some);
+      }
+      idle(some);
+    }
+
+    // row = [name, genres, platforms, on the radio, Spotify id, links, hidden links]
+    sorted.forEach(function (row) {
+      var el = document.createElement("article");
+      el.className = "mx-card";
+
+      el._new = isNew(row[0]);
+      if (el._new) {
+        tn++;
+      }
 
       el._g = row[1]
         ? row[1]
@@ -365,9 +412,6 @@
       el._pc = el._p.length;
 
       el._g.forEach(function (genre) {
-        var tag = document.createElement("span");
-        tag.textContent = genre;
-        genres.appendChild(tag);
         tg[genre] = (tg[genre] || 0) + 1;
         allG[genre.toLowerCase()] = genre;
       });
@@ -375,23 +419,11 @@
         tp[plat] = (tp[plat] || 0) + 1;
       });
 
-      el.appendChild(title);
-      el.appendChild(genres);
       el._r = !!row[3];
       if (el._r) tr++;
-      if (row[3]) {
-        var star = document.createElement("button");
-        star.type = "button";
-        star.className = "mx-star";
-        star.setAttribute("aria-label", T("js.mx.radio", "Furry Radio"));
-        star.setAttribute("aria-haspopup", "true");
-        star.innerHTML =
-          '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" fill="currentColor"/></svg>';
-        el.classList.add("mx-hasstar");
-        el.appendChild(star);
-      }
+      if (el._r) el.classList.add("mx-hasstar");
 
-      cards.push(el);
+      el._az = cards.push(el); // its place from A to Z
       frag.appendChild(el);
     });
 
@@ -402,6 +434,7 @@
     frag.appendChild(empty);
     hideSkeleton();
     grid.appendChild(frag);
+    buildRest();
 
     // The spotlighted artist's card looks like the pop-up: blurred picture behind it, coloured tags.
     // Their name comes from data-artist on #spot, filled in by the Worker.
@@ -416,6 +449,7 @@
       })[0];
       if (!card) return;
       spotCard = card;
+      build(card);
       card._pin = true;
       grid.insertBefore(card, grid.firstChild);
 
@@ -1998,6 +2032,7 @@
     // Fits the genre tags on one line and puts the rest behind a "+N" button.
     // All cards are measured first and changed after, to save on layouts.
     function fitCards(list) {
+      list.forEach(build);
       // content-visibility skips far-off cards; bring them back in one go, not one layout each
       var skipped = list.filter(function (card) {
         return (
@@ -2195,10 +2230,7 @@
     var sortBox = $("mxSort");
 
     function cmpName(a, b) {
-      return (
-        sortKey(a._n).localeCompare(sortKey(b._n), undefined, { sensitivity: "base" }) ||
-        String(a._n).localeCompare(String(b._n))
-      );
+      return a._az - b._az;
     }
 
     var CMP = {
@@ -2246,7 +2278,6 @@
         frag.appendChild(card);
       });
       grid.insertBefore(frag, empty);
-      epoch++;
       fitAll();
     }
 

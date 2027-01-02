@@ -5303,60 +5303,6 @@ button.mx-takedown {
 .usr-whichrow .qbtn[aria-pressed="true"] {
   --frame: rgb(var(--tc-cyan));
 }
-.usr-badges {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.usr-badge {
-  max-width: 100%;
-  padding: 6px 12px 4px;
-  border: 2px solid var(--badge);
-  border-left-width: 6px;
-  background: rgba(var(--tc-night), 0.75);
-  color: rgb(var(--page-ink));
-  font:
-    400 16px/1.1 "Digitalt",
-    "Figtree",
-    sans-serif;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-button.usr-badge {
-  cursor: pointer;
-}
-button.usr-badge:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-.usr-note {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 3;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(360px, 100%);
-  padding: 10px 14px;
-  border: 3px solid rgb(var(--tc-edge));
-  background: rgb(var(--tc-panel));
-  font-size: 15px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.usr-badge:is(:hover, :focus) + .usr-note {
-  visibility: visible;
-  opacity: 1;
-}
-/* only one at a time: the one under the pointer */
-.usr-badges:has(.usr-badge:hover) .usr-badge:focus:not(:hover) + .usr-note {
-  visibility: hidden;
-}
 :is(.usr-page, .set-pop) .qbtn {
   min-height: 46px;
   padding: 0 18px;
@@ -5930,7 +5876,6 @@ button.usr-badge:focus-visible {
   transform: none;
 }
 .usr-fan .usr-title {
-  position: relative; /* for the message of a badge */
   min-width: 0;
   margin-top: 16px;
 }
@@ -6096,10 +6041,6 @@ button.usr-badge:focus-visible {
 .usr-fan .usr-fans {
   display: flex;
   line-height: 1.3;
-}
-.usr-fan .usr-badge {
-  padding: 5px 10px 3px;
-  font-size: 15px;
 }
 .usr-fan .usr-type {
   display: none;
@@ -6961,5 +6902,72 @@ html.on-profile .view.on.on {
     max-width: 100%;
     margin-top: 44px;
     margin-right: 0;
+  }
+}
+
+/* profiles, a bit less tidy: a crooked banner, stickers and tabs that stick up */
+.usr-fan:not(.usr-cropping) .usr-cover {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 12px));
+}
+.usr-fan:not(.usr-cropping) .usr-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, rgb(var(--tc-accent)), rgb(var(--tc-accent2)));
+  clip-path: polygon(0 calc(100% - 18px), 100% calc(100% - 6px), 100% 100%, 0 100%);
+  pointer-events: none;
+}
+.usr-card {
+  transform: rotate(-2deg);
+}
+.usr-fan .usr-links {
+  gap: 10px;
+}
+.usr-fan .usr-links a {
+  padding: 8px 12px 6px;
+  border: 2px solid rgba(var(--tc-edge), 0.75);
+  background: rgba(var(--tc-night), 0.5);
+  text-decoration: none;
+  transform: rotate(-1deg);
+  transition: transform 0.15s;
+}
+.usr-fan .usr-links a:nth-child(even) {
+  transform: rotate(0.8deg);
+}
+.usr-fan .usr-links a:nth-child(3n) {
+  transform: rotate(-0.5deg);
+}
+.usr-fan .usr-links a:is(:hover, :focus-visible) {
+  border-color: rgb(var(--tc-cyan));
+  transform: rotate(0) translateY(-2px);
+}
+.usr-fan .usr-tabs button {
+  z-index: 0;
+}
+.usr-fan .usr-tabs button:is(:hover, :focus-visible) {
+  background: none;
+}
+.usr-fan .usr-tabs button[aria-pressed="true"]::after {
+  inset: 5px 4px 0;
+  z-index: -1;
+  height: auto;
+  clip-path: polygon(2% 8%, 98% 0, 100% 100%, 0 100%);
+}
+@media (max-width: 1120px) {
+  .usr-fan .usr-links a {
+    padding: 11px 13px 9px;
+  }
+  .usr-fan .usr-title > .usr-links,
+  .usr-fan .usr-title > .usr-links + * {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .usr-fan:not(.usr-cropping) .usr-cover {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - 7px));
+  }
+  .usr-fan:not(.usr-cropping) .usr-cover::before {
+    clip-path: polygon(0 calc(100% - 12px), 100% calc(100% - 5px), 100% 100%, 0 100%);
   }
 }

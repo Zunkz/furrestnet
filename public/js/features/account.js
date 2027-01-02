@@ -1534,41 +1534,6 @@
       });
   }
 
-  function isTitle(badge) {
-    return badge.text.trim().toLowerCase() === "staff";
-  }
-
-  function given(user) {
-    return user.badges.filter(function (badge) {
-      return user.kind !== STAFF || !isTitle(badge);
-    });
-  }
-
-  // given out by the admin; the message shows on hover, focus or tap. Verified, Staff and Musician
-  // are signs beside the name
-  function badges(user) {
-    var row = el("div", "usr-badges");
-    given(user).forEach(function (badge) {
-      var node = el(badge.note ? "button" : "span", "usr-badge", badge.text);
-      node.style.setProperty("--badge", badge.color);
-      if (badge.note) {
-        node.type = "button";
-        node.addEventListener("click", function () {
-          node.focus(); // Safari doesn't focus a clicked button
-        });
-      }
-      row.appendChild(node);
-      if (badge.note) {
-        var note = el("span", "usr-note", badge.note);
-        note.setAttribute("role", "tooltip");
-        note.id = "usrNote" + row.childNodes.length;
-        node.setAttribute("aria-describedby", note.id);
-        row.appendChild(note);
-      }
-    });
-    return row;
-  }
-
   /* ---- Drawing the page ---- */
 
   // Everything a profile page is made from. "self" is your own account, {} when signed out.
@@ -1778,7 +1743,8 @@
     };
   });
 
-  // the open tab, so it stays open when the page is drawn again
+  // The open tab, so it stays open when the page is drawn again or someone comes Back to it.
+  // Otherwise a profile opens with the first one.
   var tabbed = { user: "", name: "" };
 
   // Everything below the pinned song, one tab each. Tabs with nothing in them are left out, also
@@ -1791,8 +1757,10 @@
       return name !== "song" && name !== "artists";
     });
     names.splice(names.indexOf("posts") + 1, 0, "replies", "media", "audio");
-    if (tabbed.user !== user.name) tabbed = { user: user.name, name: "" };
-    if (draft && user.favorites.length) tabbed.name = "favorites";
+    if (tabbed.user.toLowerCase() !== user.name.toLowerCase())
+      tabbed = { user: user.name, name: "" };
+    // the editor only has these to change, the open tab is left as it was
+    var open = draft && user.favorites.length ? "favorites" : tabbed.name;
 
     function pick(name) {
       names.forEach(function (one) {
@@ -1819,12 +1787,16 @@
         btn.type = "button";
         btn.dataset.tab = name;
         btn.addEventListener("click", function () {
-          tabbed.name = name;
+          open = name;
+          if (!draft) {
+            tabbed.name = name;
+            history.replaceState(Object.assign({}, history.state, { tab: name }), "");
+          }
           pick(name);
         });
         row.appendChild(btn);
       });
-      pick(some.indexOf(tabbed.name) > -1 ? tabbed.name : some[0]);
+      pick(some.indexOf(open) > -1 ? open : some[0]);
     }
 
     var wait = window.__feed && window.__feed.waiting(3);
@@ -2386,7 +2358,6 @@
     }
 
     var title = titleOf(user, draft);
-    if (given(user).length) title.querySelector(".usr-meta").after(badges(user));
     var side = el("div", "usr-side");
     var frame = el("div", "usr-card");
     frame.appendChild(face);
@@ -2927,6 +2898,7 @@
   }
 
   function showUser(name, straight) {
+    tabbed = { user: name, name: (history.state && history.state.tab) || "" };
     page = el("div", "wrap usr-page usr-fan usr-loading");
     page.setAttribute("aria-busy", "true");
     page.dataset.name = name;
