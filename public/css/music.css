@@ -6882,6 +6882,7 @@ html.on-profile .view.on.on {
 .usr-fan .usr-tabs {
   gap: 6px;
   align-items: flex-end;
+  justify-content: safe center; /* from the left when they have to scroll */
   padding-inline: var(--pad);
 }
 .usr-fan .usr-tabs button {
@@ -6960,8 +6961,8 @@ html.on-profile .view.on.on {
   .usr-fan .usr-beside {
     grid-row: 2;
     grid-column: 3;
-    align-self: center;
-    margin-top: 16px;
+    align-self: start; /* right under the buttons, however long the bio is */
+    margin-top: 6px;
   }
   .usr-beside .usr-hd {
     display: none;
