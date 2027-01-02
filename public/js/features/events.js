@@ -332,7 +332,31 @@
 
   // over six hours after the start; a "tbd" event is stored as noon, so it lasts until its day ends
   function over(event) {
-    return event.start <= Date.now() - (event.tbd ? 12 : 6) * 3600000;
+    return lastStart(event) <= Date.now() - (event.tbd || event.days ? 12 : 6) * 3600000;
+  }
+
+  // a convention can last several days ("days"), anything else is one day
+  function lastStart(event) {
+    return event.start + ((event.days || 1) - 1) * 864e5;
+  }
+
+  // every day it's on, by the venue's clock
+  function daysOf(event) {
+    var first = venueDate(event.start, venueZone(event));
+    var all = [];
+    for (var i = 0; i < (event.days || 1); i++)
+      all.push(new Date(first.getFullYear(), first.getMonth(), first.getDate() + i, 12));
+    return all;
+  }
+
+  // "Fri, Jan 15 \u2013 Sun, Jan 17"
+  function daySpan(event) {
+    var all = daysOf(event);
+    return [all[0], all[all.length - 1]]
+      .map(function (date) {
+        return say(date, "en", { weekday: "short", month: "short", day: "numeric" });
+      })
+      .join(" \u2013 ");
   }
 
   var events = [];
@@ -848,8 +872,10 @@
     el(
       "span",
       (isRelease(event) ? "Out " : "") +
-        say(when, "en", { weekday: "long" }) +
-        (event.tbd
+        (event.days ? daySpan(event) : say(when, "en", { weekday: "long" })) +
+        (event.days
+          ? ""
+          : event.tbd
           ? ", time TBD"
           : " at " +
             say(
@@ -866,7 +892,7 @@
     if (event.icon) iconOf(event, header);
   }
 
-  /* ---- Single event page (music/events/<number>) ---- */
+  /* ---- Single event page (events/<number>) ---- */
 
   // shown in place of the calendar and the request form
   var view = document.getElementById("events");
@@ -880,11 +906,11 @@
   view.appendChild(page);
 
   function home() {
-    return new URL("music/events/", document.baseURI).pathname;
+    return new URL("events/", document.baseURI).pathname;
   }
 
   function urlNum() {
-    var match = /\/music\/events\/(\d+)\/?$/i.exec(location.pathname);
+    var match = /\/events\/(\d+)\/?$/i.exec(location.pathname);
     return match ? match[1] : "";
   }
 
@@ -913,7 +939,8 @@
   }
 
   // updates every minute until the page is redrawn or left
-  function countdown(when, chip, tour, tbd) {
+  function countdown(when, chip, tour, tbd, days) {
+    var runs = days ? (days - 1) * 24 + 12 : 6; // hours until it is over
     chip.className = "ev-count";
     (function tick() {
       if (tbd) {
@@ -921,11 +948,12 @@
         var midnight = function (date) {
           return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
         };
-        var days = Math.round((midnight(tbd) - midnight(new Date())) / 864e5);
-        if (days > 0) chip.textContent = (tour ? "Next in " : "Starts in ") + days + "d";
-        else if (days === 0) chip.textContent = "Today";
-        else chip.textContent = tour ? "Past tour" : "Past event";
-        chip.classList.toggle("ev-past", days < 0);
+        var wait = Math.round((midnight(tbd) - midnight(new Date())) / 864e5);
+        var past = wait <= -(days || 1);
+        if (wait > 0) chip.textContent = (tour ? "Next in " : "Starts in ") + wait + "d";
+        else if (past) chip.textContent = tour ? "Past tour" : "Past event";
+        else chip.textContent = days ? "On now" : "Today";
+        chip.classList.toggle("ev-past", past);
         return;
       }
 
@@ -938,9 +966,9 @@
         chip.textContent =
           (tour ? "Next in " : "Starts in ") +
           (d ? d + "d " + h + "h" : h ? h + "h " + m + "m" : m + "m");
-      } else if (left > -6 * 3600000) chip.textContent = "Started";
+      } else if (left > -runs * 3600000) chip.textContent = days ? "On now" : "Started";
       else chip.textContent = tour ? "Past tour" : "Past event";
-      chip.classList.toggle("ev-past", left <= -6 * 3600000);
+      chip.classList.toggle("ev-past", left <= -runs * 3600000);
 
       if (left > 0) {
         setTimeout(
@@ -1263,7 +1291,7 @@
     var back = el("a", "Back", page);
     back.className = "ev-back";
     back.insertAdjacentHTML("afterbegin", '<span class="arw arw-l" aria-hidden="true"></span> ');
-    back.href = "music/events/";
+    back.href = "events/";
 
     var card = el("article", "", page);
     card.className = "card ev-full";
@@ -1322,7 +1350,13 @@
       var off = el("span", "Cancelled", chips);
       off.className = "ev-count ev-past";
     } else {
-      countdown(when, el("span", "", chips), !!e.stops, e.tbd && venueDate(e.start, venueZone(e)));
+      countdown(
+        when,
+        el("span", "", chips),
+        !!e.stops,
+        e.tbd && venueDate(e.start, venueZone(e)),
+        e.days
+      );
     }
 
     var cols = el("div", "", body);
@@ -1362,7 +1396,7 @@
     var info = el("div", "", facts);
     el(
       "strong",
-      at.toLocaleString("en", { weekday: "long" }) +
+      (e.days ? daySpan(e) : at.toLocaleString("en", { weekday: "long" })) +
         (at.getFullYear() === new Date().getFullYear() ? "" : ", " + at.getFullYear()),
       info
     );
@@ -1392,7 +1426,8 @@
       }
     }
 
-    if (e.artists || (e.tags && e.tags.length)) el("h4", "Lineup", main);
+    if (e.artists || (e.tags && e.tags.length))
+      el("h4", /Convention/.test(e.type || "") ? "Music" : "Lineup", main);
     if (e.artists) el("p", e.artists, main).className = "ev-with";
     if (
       !e.stops &&
@@ -1568,7 +1603,7 @@
     stops.forEach(function (stop) {
       var link = el("a", "", box);
       link.className = "tr-mini" + (over(stop) ? " tr-off" : "");
-      link.href = "music/events/" + stop.num;
+      link.href = "events/" + stop.num;
       dayTile(venueDate(stop.start, venueZone(stop)), stop.start, link);
       el("strong", city(stop.place).name, link).className = "tr-town";
       follow(link, function () {
@@ -1578,7 +1613,7 @@
 
     var all = el("a", "Tour dates", box);
     all.className = "tr-mini tr-all";
-    all.href = "music/events/" + event.tourNum;
+    all.href = "events/" + event.tourNum;
     follow(all, function () {
       visit(home() + event.tourNum, { ev: 1 });
     });
@@ -1611,7 +1646,7 @@
 
       var link = el("a", "", row);
       link.className = "tr-at";
-      link.href = "music/events/" + stop.num;
+      link.href = "events/" + stop.num;
       el("strong", where.name, link);
       el(
         "span",
@@ -1925,10 +1960,25 @@
     var grid = $("grid");
     var list = $("list");
 
-    // no types ticked means all types
-    var want = [].map.call($("filter").querySelectorAll("input:checked"), function (box) {
-      return box.value;
-    });
+    // what is ticked in each dropdown; none means all
+    var want = [].map
+      .call($("filter").querySelectorAll(".ev-drop"), function (drop) {
+        return [].map.call(drop.querySelectorAll("input:checked"), function (box) {
+          return box.value;
+        });
+      })
+      .filter(function (list) {
+        return list.length;
+      });
+    // one from every dropdown that has something ticked
+    function ticked(event) {
+      var types = String(event.type || "").split(", ");
+      return want.every(function (list) {
+        return list.some(function (type) {
+          return types.indexOf(type) > -1;
+        });
+      });
+    }
 
     // near a chosen city
     var near = window.FMNear && window.FMNear.city();
@@ -1940,22 +1990,20 @@
       return miles !== null && miles <= reach;
     });
 
+    function here(date) {
+      return date.getFullYear() === year && date.getMonth() === monthIndex;
+    }
     var inMonth = pool.filter(function (event) {
-      var date = venueDate(event.start, venueZone(event));
-      var types = String(event.type || "").split(", ");
-      return (
-        date.getFullYear() === year &&
-        date.getMonth() === monthIndex &&
-        (!want.length ||
-          want.some(function (type) {
-            return types.indexOf(type) > -1;
-          }))
-      );
+      return daysOf(event).some(here) && ticked(event);
     });
     var busy = {};
 
     inMonth.forEach(function (event) {
-      busy[venueDate(event.start, venueZone(event)).getDate()] = 1;
+      daysOf(event)
+        .filter(here)
+        .forEach(function (date) {
+          busy[date.getDate()] = 1;
+        });
     });
     $("month").textContent = month.toLocaleDateString("en", { month: "long", year: "numeric" });
     grid.innerHTML = list.innerHTML = "";
@@ -1992,21 +2040,16 @@
       })(num);
 
     var shown = inMonth.filter(function (event) {
-      return !day || venueDate(event.start, venueZone(event)).getDate() === day;
+      return (
+        !day ||
+        daysOf(event).some(function (date) {
+          return here(date) && date.getDate() === day;
+        })
+      );
     });
     if ((near || artist) && loaded) {
-      var ticked = function (event) {
-        var types = String(event.type || "").split(", ");
-        return (
-          !want.length ||
-          want.some(function (type) {
-            return types.indexOf(type) > -1;
-          })
-        );
-      };
-
       var ahead = function (event) {
-        return event.start >= Date.now() - 432e5;
+        return lastStart(event) >= Date.now() - 432e5;
       };
       // a search covers every upcoming month unless a day is picked
       if (!day)
@@ -2053,7 +2096,7 @@
 
       var link = el("a", "", card);
       link.className = "ev-open";
-      link.href = "music/events/" + event.num;
+      link.href = "events/" + event.num;
       head(event, link);
       if (near) {
         var away = Math.round(window.FMNear.distance(event));
@@ -2078,16 +2121,16 @@
 
   var dlg = $("dlg");
   var pressedOutside = false;
-  // /music/events/request turns the page into a mock-up of an event page, filled in place
+  // /events/request turns the page into a mock-up of an event page, filled in place
   function asking() {
     return /\/events\/request\/?$/i.test(location.pathname);
   }
   var making = asking();
-  // the same form edits an event linked to your account: /music/events/request?edit=<number>
+  // the same form edits an event linked to your account: /events/request?edit=<number>
   var editing = making ? Number((/[?&]edit=(\d+)/.exec(location.search) || [])[1]) || 0 : 0;
   var editTour = false;
 
-  // the form used to be at /music/events/#request
+  // the form used to be at /events/#request
   if (/^#request(=|$)/.test(location.hash)) {
     var oldDate = location.hash.split("=")[1];
     location.replace(home() + "request" + (oldDate ? "?date=" + oldDate : ""));
@@ -2121,6 +2164,11 @@
     var when = $("form").elements.date;
 
     var tile = function () {
+      var until = $("form").elements.until;
+      until.min = when.value;
+      until.max = when.value
+        ? new Date(Date.parse(when.value + "T00:00Z") + 13 * 864e5).toISOString().slice(0, 10)
+        : "";
       var date = when.value ? new Date(when.value + "T12:00") : null;
       $("m").textContent = date ? date.toLocaleString("en", { month: "short" }) : "Date";
       $("d").textContent = date ? date.getDate() : "?";
@@ -2410,12 +2458,19 @@
         });
       };
 
-      var tour = has("Tour") && !release;
+      // nobody has to play at these
+      function plain(type) {
+        return type === "Convention" || type === "Meetup";
+      }
+      var gathering = has("Convention") || has("Meetup");
+      var tour = has("Tour") && !release && !gathering;
       var virtual = has("Virtual Reality") && !release;
       // releases don't mix with events, nor tours with virtual ones: hide the other side
       kinds.forEach(function (box) {
         var away =
           (on.length > 0 && isSong(box) !== release) ||
+          (tour && plain(box.value)) ||
+          (gathering && box.value === "Tour") ||
           (tour && box.value === "Virtual Reality") ||
           (virtual && !tour && box.value === "Tour") ||
           (editing && !editTour && box.value === "Tour");
@@ -2435,6 +2490,15 @@
         tours(tour);
       }
 
+      var until = form.elements.until;
+      until.parentNode.hidden = !has("Convention") || tour || release;
+      if (until.parentNode.hidden) until.value = "";
+      form.elements.artists.placeholder = has("Convention")
+        ? "Musicians (optional)"
+        : gathering
+          ? "DJ or artists (optional)"
+          : "DJ or artists";
+
       var name = form.elements.title;
       var date = form.elements.date;
       name.placeholder = release ? "Song title" : tour ? "Tour name" : "Event name";
@@ -2451,7 +2515,7 @@
       form.elements.link.placeholder = release ? "Listen or pre-save link" : "Ticket or event link";
       if (!form.elements.icon.files.length)
         $("icon-name").textContent = release ? "+ Cover" : "+ Icon";
-      $("lineup").textContent = release ? "Artists" : "Lineup";
+      $("lineup").textContent = release ? "Artists" : has("Convention") ? "Music" : "Lineup";
       $("w").setAttribute("data-release", release ? "1" : "");
       placeZones.check();
       tile();
@@ -2513,7 +2577,53 @@
     draw();
   }
 
-  $("filter").onchange = draw;
+  /* the two dropdowns above the calendar */
+  var drops = [].slice.call($("filter").querySelectorAll(".ev-drop"));
+
+  function closeDrops(but) {
+    drops.forEach(function (drop) {
+      if (drop !== but) drop.open = false;
+    });
+  }
+
+  // the button says what is picked
+  function nameDrops() {
+    drops.forEach(function (drop) {
+      var picked = [].map.call(drop.querySelectorAll("input:checked + span"), function (name) {
+        return name.textContent;
+      });
+      var button = drop.querySelector("summary");
+      button.firstChild.textContent = picked.join(", ") || drop.dataset.name;
+      button.classList.toggle("on", picked.length > 0);
+      button.setAttribute(
+        "aria-label",
+        drop.querySelector(".ev-drop-list").getAttribute("aria-label") +
+          (picked.length ? ": " + picked.join(", ") : "")
+      );
+    });
+  }
+
+  $("filter").onchange = function () {
+    nameDrops();
+    draw();
+  };
+  drops.forEach(function (drop) {
+    drop.addEventListener("toggle", function () {
+      if (drop.open) closeDrops(drop);
+    });
+    drop.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !drop.open) return;
+      drop.open = false;
+      drop.querySelector("summary").focus();
+    });
+    drop.addEventListener("focusout", function (e) {
+      if (e.relatedTarget && !drop.contains(e.relatedTarget)) drop.open = false;
+    });
+  });
+  document.addEventListener("pointerdown", function (e) {
+    closeDrops(e.target.closest && e.target.closest(".ev-drop"));
+  });
+  nameDrops(); // the browser may bring ticks back
   if (window.FMNear) window.FMNear.onChange(draw);
   $("prev").onclick = function () {
     move(-1);
@@ -2618,7 +2728,7 @@
       row: function (parent) {
         var link = el("a", "", parent);
         link.className = "mx-ev";
-        link.href = "music/events/" + event.num;
+        link.href = "events/" + event.num;
         dayTile(venueDate(event.start, zone), event.start, link);
 
         var text = el("span", "", link);
@@ -2630,7 +2740,9 @@
           [
             isRelease(event)
               ? "Song release"
-              : event.tbd && !playsAt
+              : event.days && !playsAt
+                ? daySpan(event)
+                : event.tbd && !playsAt
                 ? "Time TBD"
                 : new Date(playsAt || event.start).toLocaleString("en-US", {
                     hour: "numeric",
@@ -3107,6 +3219,11 @@
     data.tbd = !!form.elements.time.tbd;
     if (!stops && placeZones && placeZones.read()) data.zone = placeZones.read();
     data.start = venueStart(data.date + "T" + (data.tbd ? "12:00" : data.time), venueZone(data));
+    if (data.until)
+      data.days =
+        Math.round((Date.parse(data.until + "T00:00Z") - Date.parse(data.date + "T00:00Z")) / 864e5) +
+        1;
+    delete data.until;
     if (!stops) data.times = cast.moments(data.date, venueZone(data));
 
     button.disabled = true;
@@ -3253,6 +3370,12 @@
       var at = clockOf(event.start, zone);
       form.elements.date.value = at.date;
       form.elements.time.value = at.time;
+      if (event.days)
+        form.elements.until.value = new Date(
+          Date.parse(at.date + "T00:00Z") + (event.days - 1) * 864e5
+        )
+          .toISOString()
+          .slice(0, 10);
       oneTime.setTbd(!!event.tbd);
       form.elements.place.value = event.place || "";
       form.elements.link.value = event.link || "";

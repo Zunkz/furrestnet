@@ -14,7 +14,7 @@ import vm from "node:vm";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FROM = path.join(ROOT, "public");
 const TO = path.join(ROOT, ".site");
-const OLD = ["dist", "events"]; // leftovers from the first version of the site
+const OLD = ["dist/", "music/events/"]; // leftovers: the first version of the site, the old events page
 
 // a "/" after one of these starts a regular expression, elsewhere it divides
 const BEFORE_REGEX =
@@ -219,7 +219,7 @@ function publish() {
     if (!entry.isFile()) continue;
     const file = path.join(entry.parentPath || entry.path, entry.name);
     const name = path.relative(FROM, file);
-    if (OLD.includes(name.split(path.sep)[0])) continue;
+    if (OLD.some((old) => name.split(path.sep).join("/").startsWith(old))) continue;
 
     let content = fs.readFileSync(file);
     const clean = CLEAN[path.extname(name).toLowerCase()];

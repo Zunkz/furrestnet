@@ -182,9 +182,12 @@ export async function describeAnalytics(env, days = 30) {
         "radioLinks",
       ])
         for (const key in rec[field] || {}) {
-          const name = field === "paths" ? key.replace(/^\/radio(?=\/|$)/, "/music") : key;
+          const name =
+            field === "paths"
+              ? key.replace(/^\/radio(?=\/|$)/, "/music").replace(/^\/music(?=\/events(\/|$))/, "")
+              : key;
           sum[field][name] = (sum[field][name] || 0) + rec[field][key];
-        } // days counted before the move to /music count under the new address
+        } // days counted before a move (/radio, /music/events) count under the new address
       for (const artist in rec.artistPlat || {}) {
         const counts = sum.artistPlat[artist] || (sum.artistPlat[artist] = plain());
         for (const platform in rec.artistPlat[artist])

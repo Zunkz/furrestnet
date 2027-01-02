@@ -18,7 +18,10 @@
   var BODY = '<path d="M4 20.5c.4-4.6 3.8-6 8-6s7.6 1.4 8 6z';
   var LENS = '<circle cx="10.5" cy="10.5" r="6.3';
   var STICK = '<path d="m15.5 15.5 5 5" fill="none" stroke="currentColor" stroke-width="2.8"/>';
+  var SHEET = '<path d="M4 6h16v14.5H4z';
+  var TOP = '<path d="M4 10.5h16M8 3v5M16 3v5" fill="none" stroke="currentColor" stroke-width="2.2"/>';
   var ICONS = {
+    events: [SHEET + LINE + TOP],
     home: [HOUSE + LINE, HOUSE + FULL],
     notes: ['<path d="' + BELL + LINE + RING, '<path d="' + BELL + FULL + RING],
     profile: [HEAD + LINE + BODY + LINE, HEAD + FULL + BODY + FULL],
@@ -102,6 +105,12 @@
 
   var html = document.documentElement;
 
+  function events() {
+    entry("events", "Events", "/events", false, function () {
+      if (!window.__inPlace("/events")) location.href = "/events";
+    });
+  }
+
   // "page": home, search, notes, profile for your own, or "" for a post or someone's profile
   function draw(page) {
     shown = page;
@@ -119,13 +128,17 @@
       else window.__feed.visit("/search");
     });
     root.classList.toggle("fn-guest", !member);
-    if (!member) return void bar.appendChild(social);
+    if (!member) {
+      events();
+      return void bar.appendChild(social);
+    }
 
     var notes = entry("notes", "Notifications", "/notifications", page === "notes", function () {
       if (page === "notes") window.__feed.renew();
       else window.__feed.visit("/notifications");
     });
     notes.querySelector(".fn-i").appendChild(el("b", "fn-count"));
+    events();
     if (reports !== undefined)
       entry("reports", "Reports", "/reports", page === "reports", function () {
         if (page === "reports") window.__reports.draw();

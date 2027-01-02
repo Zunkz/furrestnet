@@ -55,6 +55,13 @@ const handle = {
       return Response.redirect(url.toString(), 301);
     }
 
+    // the events were at /music/events, and shared links still lead there
+    const events = /^\/music\/events(\/.*)?$/i.exec(url.pathname);
+    if ((request.method === "GET" || request.method === "HEAD") && events) {
+      url.pathname = "/events" + (events[1] || "/").toLowerCase();
+      return Response.redirect(url.toString(), 301);
+    }
+
     // /Music/Index -> /music/index: the files are all lower case
     if (
       (request.method === "GET" || request.method === "HEAD") &&
@@ -137,12 +144,12 @@ const handle = {
     if (url.pathname === "/js/data/artists.js" && request.method === "GET" && env.ASSET_STORE)
       return serveArtists(request, env);
 
-    // /artist/<name> is the Music Index with that profile open, /music/events/<number> the Events
+    // /artist/<name> is the Music Index with that profile open, /events/<number> the Events
     // page with that event open. Always built fresh, so the link preview is up to date.
     const artistPath = /^\/artist\/[^/]+\/?$/i.test(url.pathname);
-    const eventPath = /^\/music\/events\/\d+\/?$/.test(url.pathname);
+    const eventPath = /^\/events\/\d+\/?$/.test(url.pathname);
     // the Events page with its request form open
-    const askPath = /^\/music\/events\/request\/?$/.test(url.pathname);
+    const askPath = /^\/events\/request\/?$/.test(url.pathname);
     // the Artist Index with someone's profile open (accounts.js)
     const userPath = /^\/profile\/[\w-]+\/?$/.test(url.pathname);
     // the Feed with the login window open
@@ -169,7 +176,7 @@ const handle = {
           ? "/music/index/"
           : loginPath || postPath || feedPath
             ? "/feed/"
-            : "/music/events/";
+            : "/events/";
       page.search = "";
       const headers = new Headers(request.headers);
       headers.delete("if-none-match");
@@ -197,7 +204,7 @@ const handle = {
 
     const event =
       request.method === "GET" && eventPath
-        ? eventPreview(env, Number(url.pathname.split("/")[3])).catch(() => undefined) // unknown, not missing
+        ? eventPreview(env, Number(url.pathname.split("/")[2])).catch(() => undefined) // unknown, not missing
         : null;
     let res = await env.ASSETS.fetch(assetReq);
     if (request.method !== "GET") return res;
@@ -286,7 +293,7 @@ export default {
         rules: "/rules",
         feed: "/feed",
         music: "/music/index",
-        events: "/music/events",
+        events: "/events",
       };
       const query = url.searchParams;
       const view = VIEWS[query.get("v")];

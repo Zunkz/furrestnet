@@ -275,8 +275,8 @@
       var row = el("div");
       var link = el("a", "", event.title);
       var edit = el("a", "btn qbtn", "Edit");
-      link.href = "/music/events/" + event.num;
-      edit.href = "/music/events/request?edit=" + event.num;
+      link.href = "/events/" + event.num;
+      edit.href = "/events/request?edit=" + event.num;
       edit.setAttribute("aria-label", "Edit " + event.title);
       row.appendChild(link);
       row.appendChild(edit);
@@ -686,7 +686,7 @@
       location.href = "/music/index/request/";
     });
     add("Request event", function () {
-      location.href = "/music/events/request";
+      location.href = "/events/request";
     });
     if (me.kind !== "listener") {
       add("Manage artist", function () {
@@ -1710,7 +1710,7 @@
 
     events: function (user, box, secret, shows) {
       var own = user.mine && user.kind !== "listener";
-      var buttons = own ? [requestButton("/music/events/request", "event")] : [];
+      var buttons = own ? [requestButton("/events/request", "event")] : [];
       shows.then(function (found) {
         if (!found.rows.length) return;
         box.appendChild(heading("Upcoming events", found.rows.length, buttons, secret));

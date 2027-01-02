@@ -68,20 +68,11 @@ window.TA = function (key, fallback, values) {
   }
 
   if (
-    parts.length > 3 &&
+    parts.length > 2 &&
     /^(\d+|request)$/i.test(parts[parts.length - 1]) &&
-    parts[parts.length - 2].toLowerCase() === "events" &&
-    parts[parts.length - 3].toLowerCase() === "music"
+    parts[parts.length - 2].toLowerCase() === "events"
   ) {
     parts.pop();
-  }
-
-  if (
-    parts.length > 2 &&
-    parts[parts.length - 1].toLowerCase() === "events" &&
-    parts[parts.length - 2].toLowerCase() === "music"
-  ) {
-    parts.splice(-2);
   }
 
   // /profile/<name>/status/<number>: a post, with /quotes or /reposts who shared it
@@ -90,7 +81,7 @@ window.TA = function (key, fallback, values) {
   if (post) parts.splice(post[2] ? -4 : -3);
 
   if (
-    ["home", "music", "feed", "notifications", "search", "reports", "rules", "login"].indexOf(
+    ["home", "music", "events", "feed", "notifications", "search", "reports", "rules", "login"].indexOf(
       parts[parts.length - 1].toLowerCase()
     ) > -1
   )
@@ -113,7 +104,7 @@ window.TA = function (key, fallback, values) {
     if (/^(artist|profile)\/[^\/]+$/i.test(path)) return "music";
     if (path === "music" || path === "music/request") return "radio";
     if (path === "music/index" || path === "music/index/request") return "music";
-    if (/^music\/events(\/(\d+|request))?$/.test(path)) return "events";
+    if (/^events(\/(\d+|request))?$/.test(path)) return "events";
     return path === "rules" ? path : "feed"; // the Feed is the first page
   }
 
@@ -121,7 +112,6 @@ window.TA = function (key, fallback, values) {
     if (view === "feed") return "";
     if (view === "music") return "music/index/";
     if (view === "radio") return "music";
-    if (view === "events") return "music/events";
     return view;
   }
 
@@ -168,7 +158,9 @@ window.TA = function (key, fallback, values) {
   // the address a link has on the site that is open, "" when it leads to another one
   window.__ownPath = function (link) {
     if (link.host !== location.host && !OURS.test(link.hostname)) return "";
-    var path = link.pathname.replace(/^\/radio(?=\/|$)/i, "/music");
+    var path = link.pathname
+      .replace(/^\/radio(?=\/|$)/i, "/music")
+      .replace(/^\/music\/events(?=\/|$)/i, "/events"); // where the events were before
     // the first page of furryradio.com is Music
     if (path === "/" && /^(www\.)?furryradio\.com$/i.test(link.hostname)) path = "/music";
     return path + link.search + link.hash;
@@ -193,7 +185,7 @@ window.TA = function (key, fallback, values) {
       return true;
     } else if (/^\/music\/index$/i.test(path)) path += "/";
     else if (
-      !/^\/(music(\/request|\/index\/request|\/events(\/\d+)?)?|rules|notifications|reports|profile\/[\w-]+(\/status\/\d+(\/(quotes|reposts))?)?)$/i.test(
+      !/^\/(music(\/request|\/index\/request)?|events(\/\d+)?|rules|notifications|reports|profile\/[\w-]+(\/status\/\d+(\/(quotes|reposts))?)?)$/i.test(
         path
       )
     )
@@ -225,7 +217,7 @@ window.TA = function (key, fallback, values) {
       radio: ["Furry Radio", "music/"],
       feed: ["", ""],
       rules: ["Community Rules", "rules/"],
-      events: ["Furry Music Events", "music/events/"],
+      events: ["Furry Events", "events/"],
       music: ["Furry Artist Index", "music/index/"],
     };
     var site = document.querySelector('meta[property="og:site_name"]');
@@ -594,7 +586,7 @@ window.TA = function (key, fallback, values) {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var link = e.target.closest && e.target.closest("a[href]");
     if (!link) return;
-    var match = /^(feed|music|rules|music\/events|music\/index)\/?$/.exec(
+    var match = /^(feed|music|rules|events|music\/index)\/?$/.exec(
       link.getAttribute("href")
     );
     if (!match) return;
@@ -604,9 +596,7 @@ window.TA = function (key, fallback, values) {
         ? "music"
         : match[1] === "music"
           ? "radio"
-          : match[1] === "music/events"
-            ? "events"
-            : match[1];
+          : match[1];
 
     // Radio and the Index are one page, so just scroll and leave the address alone
     if (

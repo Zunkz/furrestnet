@@ -25,7 +25,7 @@ COPIES = {
     "music": "../",  # the Radio page
     "rules": "../",
     "feed": "../",
-    "music/events": "../../",
+    "events": "../",
     "music/index": "../../",  # the Music Index
     "music/index/request": "../../../",  # the Index with its request form open
     "music/request": "../../",  # the Radio page with its request panel open

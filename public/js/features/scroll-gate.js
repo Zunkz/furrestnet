@@ -520,7 +520,7 @@
     }, 200);
   }
 
-  // For the Music Events button on PC. False means switch pages the normal way.
+  // For the Events button on PC. False means switch pages the normal way.
   window.__glideEvents = function () {
     if (busy) return true;
     if (!events || mobile() || !radio.classList.contains("on")) return false;

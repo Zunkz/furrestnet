@@ -1,6 +1,6 @@
 // Link previews: the og: / twitter: tags Discord, Bluesky, X, Telegram and friends read.
 //   - an artist link (/artist/Name or /music/index/?artist=Name) shows that artist's banner
-//   - an event link (/music/events/<number>) shows the event's card or banner
+//   - an event link (/events/<number>) shows the event's card or banner
 //   - a post link shows the post, on Discord with a layout of its own (post-embed.js)
 //   - a profile link shows their picture, bio and banner, on Discord all three
 //   - everything else shows the site's own image (assets/icons/embed.png)
@@ -19,7 +19,7 @@ import { searchTags, pageInfo } from "./sitemap.js";
 const MUSIC = /^\/music\/index(?:\/(?:index\.html)?)?$/;
 const ARTIST_PATH = /^\/artist\/([^/]+)\/?$/i;
 const USER_PATH = /^\/profile\/([\w-]{3,20})\/?$/;
-const EVENT_PATH = /^\/music\/events\/(\d+)\/?$/;
+const EVENT_PATH = /^\/events\/(\d+)\/?$/;
 const DEFAULT_IMAGE = "/assets/icons/embed.png"; // 1200 x 630
 const SQUARE = "/assets/icons/app-512.png"; // for small cards
 const X_TITLE = 70; // letters
@@ -279,13 +279,13 @@ export async function addEmbed(res, request, env, event) {
         if (found === null) search.missing = true;
         if (found) {
           search.name = found.title;
-          search.path = "/music/events/" + found.num;
+          search.path = "/events/" + found.num;
           search.event = found;
           search.rows = await liveRows(env, request.url).catch(() => null);
-          title = found.title + " \u00b7 Furry Music Events";
+          title = found.title + " \u00b7 Furry Events";
           desc = "";
           noDesc = true; // like artist links: the card says it all
-          link = origin + "/music/events/" + found.num;
+          link = origin + "/events/" + found.num;
           alt = found.title + " on The Furrest";
           const pic = await eventPicture(env, found);
           if (pic) image = origin + pic;

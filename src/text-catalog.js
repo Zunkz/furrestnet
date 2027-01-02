@@ -190,8 +190,8 @@ export const TEXTS = [
     "key": "radio.btn.events",
     "kind": "text",
     "group": "Radio page",
-    "label": "Music Events button: text",
-    "default": "Music Events"
+    "label": "Events button: text",
+    "default": "Events"
   },
   {
     "key": "radio.spot.label",

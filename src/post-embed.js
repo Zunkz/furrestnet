@@ -199,7 +199,7 @@ function build(
   if (post.warn) inside.push(say("\u26a0 " + plain(post.warn)));
   if (post.sound) inside.push(say("\ud83d\udd0a **" + plain(post.sound.name) + "**"));
   if (event) {
-    const name = linkTo(event.title, origin + "/music/events/" + event.num);
+    const name = linkTo(event.title, origin + "/events/" + event.num);
     const when = event.start > 0 && "<t:" + Math.floor(event.start / 1000) + ":D>";
     const where = [when, event.place && plain(event.place)].filter(Boolean).join(" \u00b7 ");
     inside.push(say("\ud83d\udcc5 **" + name + "**" + (where && "\n" + where)));

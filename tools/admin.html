@@ -9392,7 +9392,7 @@ summary.acc-h:focus-visible,
     ["feed", "Feed", "/", ["Whole site", "Feed page", "Social buttons"]],
     ["radio", "Radio", "/music", ["Whole site", "Radio page", "Music player"]],
     ["rules", "Rules", "/rules", ["Whole site", "Rules page"]],
-    ["events", "Events", "/music/events/", ["Whole site"]],
+    ["events", "Events", "/events/", ["Whole site"]],
     ["music", "Artist Index", "/music/index/", ["Whole site", "Artist Index page", "Music player"]],
     ["404", "404", "/this-page-does-not-exist", ["Whole site", "404 page"]],
   ];
@@ -17762,20 +17762,27 @@ summary.acc-h:focus-visible,
     // 12 hours of slack, so tonight's show stays under Upcoming
     var cut = Date.now() - 432e5;
     var published = evTours(evData.published, cut);
+    function last(ev) {
+      return ev.start + ((ev.days || 1) - 1) * 864e5; // the last day of a convention
+    }
     return {
       req: evTours(evData.pending, cut),
       up: published.filter(function (ev) {
-        return ev.start >= cut;
+        return last(ev) >= cut;
       }),
       past: published
         .filter(function (ev) {
-          return ev.start < cut;
+          return last(ev) < cut;
         })
         .reverse(),
     };
   }
 
   function evWhen(ev) {
+    return evStarts(ev) + (ev.days ? ", " + ev.days + " days" : "");
+  }
+
+  function evStarts(ev) {
     if (ev.tbd) {
       return (
         new Date(ev.start).toLocaleDateString(undefined, {
@@ -18072,7 +18079,7 @@ summary.acc-h:focus-visible,
     });
     if (!pending && ev.num) {
       button("View", "", function () {
-        window.open("/music/events/" + ev.num, "_blank", "noopener");
+        window.open("/events/" + ev.num, "_blank", "noopener");
       });
     }
 
@@ -18697,7 +18704,15 @@ summary.acc-h:focus-visible,
     var types = (
       tour
         ? ["DJ set", "Show"]
-        : ["DJ set", "Show", "Song release", "Real World", "Virtual Reality"]
+        : [
+            "DJ set",
+            "Show",
+            "Song release",
+            "Convention",
+            "Meetup",
+            "Real World",
+            "Virtual Reality",
+          ]
     ).map(function (type) {
       var label = el("label");
       var check = el("input");
@@ -18742,6 +18757,13 @@ summary.acc-h:focus-visible,
     startCell.appendChild(startRow);
 
     var tbd = tbdBox(fields.start, saved.tbd && !tour, startCell);
+    var daysBox = input("number");
+    daysBox.min = 1;
+    daysBox.max = 14;
+    var daysRow = add("days", "Days", daysBox, saved.days || 1);
+    daysRow.className = "meta";
+    daysRow.style.marginTop = "10px";
+    startCell.appendChild(daysRow);
     var placeRow = add("place", "Place", input("text", 120), saved.place || "");
 
     placeRow.className = "meta";
@@ -18761,6 +18783,7 @@ summary.acc-h:focus-visible,
     placeCell.appendChild(placeRow);
     placeCell.appendChild(zones.box);
     section(tour ? "Lineup for every date" : "Lineup");
+    var lineupHead = card.lastChild;
 
     var slot = slots(tour ? {} : saved, function () {
       return fields.start;
@@ -18808,6 +18831,11 @@ summary.acc-h:focus-visible,
 
     function updateLabels() {
       var release = isRelease();
+      var convention = types.some(function (check) {
+        return check.checked && check.value === "Convention";
+      });
+      daysRow.style.display = convention ? "block" : "none";
+      if (!tour) lineupHead.textContent = convention ? "Music" : "Lineup";
       placeCell.style.display = release ? "none" : "";
       zones.check();
       tbd.parentNode.style.display = release ? "none" : "";
@@ -18902,6 +18930,7 @@ summary.acc-h:focus-visible,
             start: start,
             zone: picked,
             tbd: tbd.checked,
+            days: Number(fields.days.value),
             banner: pics[0],
             icon: pics[1],
             removeIcon: removeIcon.checked,

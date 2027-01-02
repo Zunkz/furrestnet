@@ -110,7 +110,7 @@
     "Radio page",
     "Artist Index button: text"
   ],
-  "radio.btn.events": ["Radio page", "Music Events button: text"],
+  "radio.btn.events": ["Radio page", "Events button: text"],
   "radio.spot.label": [
     "Radio page",
     "Spotlight: small heading",

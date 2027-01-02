@@ -12,7 +12,7 @@
       (seg.length === 2 && views.indexOf(first) > -1 && /^index\.html?$/i.test(seg[1])) ||
       (first === "music" && seg.length >= 2 && seg.length <= 3 && /^index(\.html?)?$/i.test(seg[1]) && (seg.length === 2 || /^index\.html?$/i.test(seg[2]))) ||
       (first === "music" && /^index$/i.test(seg[1] || "") && /^request$/i.test(seg[2] || "") && (seg.length === 3 || (seg.length === 4 && /^index\.html?$/i.test(seg[3])))) ||
-      (first === "music" && /^events$/i.test(seg[1] || "") && (seg.length === 2 || (seg.length === 3 && /^(index(\.html?)?|\d+|request)$/i.test(seg[2])))) ||
+      (first === "events" && (seg.length === 1 || (seg.length === 2 && /^(index(\.html?)?|\d+|request)$/i.test(seg[1])))) ||
       (first === "music" && /^request$/i.test(seg[1] || "") && (seg.length === 2 || (seg.length === 3 && /^index\.html?$/i.test(seg[2])))) ||
       (first === "profile" && /^profile\/([\w-]+\/)?status\/[1-9]\d{7,11}(\/(quotes|reposts))?$/.test(seg.join("/"))) ||
       ((first === "artist" || first === "profile") && seg.length === 2 && !!seg[1]);
@@ -37,9 +37,9 @@
 })();
 </script>
     <base href="../" />
-    <script src="js/core/router.js?v=67d1dd42"></script>
-    <script src="js/core/low-effects-mode.js?v=67d1dd42"></script>
-    <script defer src="js/core/debug-downloads.js?v=67d1dd42"></script>
+    <script src="js/core/router.js?v=acf78f6d"></script>
+    <script src="js/core/low-effects-mode.js?v=acf78f6d"></script>
+    <script defer src="js/core/debug-downloads.js?v=acf78f6d"></script>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -47,7 +47,7 @@
     <meta name="version" content="8.60" />
     <meta name="theme-color" content="#140F43" />
     <meta name="embed-color" content="#7f1fea" />
-    <script src="js/core/look.js?v=67d1dd42"></script>
+    <script src="js/core/look.js?v=acf78f6d"></script>
     <meta name="color-scheme" content="dark" />
     <title data-t="meta.title">The Furrest</title>
     <meta
@@ -75,25 +75,25 @@
         rel="stylesheet"
     /></noscript>
     <link rel="preload" href="assets/fonts/Digitalt.woff" as="font" type="font/woff" crossorigin />
-    <link rel="stylesheet" href="css/themes.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/main.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/radio-player.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/music.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/events.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/feed.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/artist-tags.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/sounds.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/videos.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/player.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/media-tags.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/gifs.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/notices.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/block.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/feed-nav.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/feed-search.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/feed-poll.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/mobile-menu.css?v=67d1dd42" />
-    <link rel="stylesheet" href="css/install.css?v=67d1dd42" />
+    <link rel="stylesheet" href="css/themes.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/main.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/radio-player.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/music.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/events.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/feed.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/artist-tags.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/sounds.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/videos.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/player.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/media-tags.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/gifs.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/notices.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/block.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/feed-nav.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/feed-search.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/feed-poll.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/mobile-menu.css?v=acf78f6d" />
+    <link rel="stylesheet" href="css/install.css?v=acf78f6d" />
   </head>
   <body>
     <div id="pines" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -139,7 +139,7 @@
             </h1>
             <span class="rlogo" aria-hidden="true"><svg class="wm" viewBox="0 0 1424 588" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><linearGradient id="wmGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="588"><stop class="wm-top" offset="0"/><stop class="wm-bot" offset="1"/></linearGradient><g id="wmText" font-family="Digitalt, sans-serif" font-weight="400"><text id="wmFurry" x="-1.85" y="360.9" font-size="556">FURRY</text><text id="wmMusic" x="360.15" y="561.45" font-size="284.75">MUSIC</text></g></defs><use class="wm-o" href="#wmText" stroke="url(#wmGrad)" stroke-width="48" stroke-linejoin="round" stroke-linecap="round" fill="none"/><use class="wm-f1" href="#wmFurry"/><use class="wm-f2" href="#wmMusic"/></svg></span>
             <div class="row rlinks">
-              <a class="btn rbtn rbtn-index rbtn-events" href="music/events/"><span class="rico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="rlab" data-t="radio.btn.events">Music Events</span><svg class="rarr rarr-go" viewBox="96 96 1008 1008" aria-hidden="true"><path d="M120 480H648V288c0-20 23-31 39-19L1095 581c12 10 12 28 0 38L687 931c-16 12-39 1-39-19V720H120c-13 0-24-11-24-24V504c0-13 11-24 24-24Z" transform="rotate(-90 600 600)" style="fill:currentColor;stroke:none"/></svg></a
+              <a class="btn rbtn rbtn-index rbtn-events" href="events/"><span class="rico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="rlab" data-t="radio.btn.events">Events</span><svg class="rarr rarr-go" viewBox="96 96 1008 1008" aria-hidden="true"><path d="M120 480H648V288c0-20 23-31 39-19L1095 581c12 10 12 28 0 38L687 931c-16 12-39 1-39-19V720H120c-13 0-24-11-24-24V504c0-13 11-24 24-24Z" transform="rotate(-90 600 600)" style="fill:currentColor;stroke:none"/></svg></a
               ><div class="rrow2"></div
               ><a class="btn rbtn rbtn-index" href="music/index/"><span class="rico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span class="rlab" data-t="radio.btn.index">Artist Index</span><svg class="rarr rarr-go" viewBox="96 96 1008 1008" aria-hidden="true"><path d="M120 480H648V288c0-20 23-31 39-19L1095 581c12 10 12 28 0 38L687 931c-16 12-39 1-39-19V720H120c-13 0-24-11-24-24V504c0-13 11-24 24-24Z" transform="rotate(90 600 600)" style="fill:currentColor;stroke:none"/></svg></a
               ><a
@@ -351,13 +351,13 @@
 
     <main id="events" class="view">
       <div class="wrap rhead">
-        <h1 class="ev-title">Music Events</h1>
+        <h1 class="ev-title">Events</h1>
       </div>
       <div class="wrap ev-wrap">
         <div>
           <div class="card">
             <div class="ev-bar"><button class="btn btn-ghost qbtn qbtn-dark" type="button" id="ev-prev" aria-label="Previous month"><span class="arw arw-l" aria-hidden="true"></span></button><h2 id="ev-month"></h2><button class="btn btn-ghost qbtn qbtn-dark" type="button" id="ev-next" aria-label="Next month"><span class="arw" aria-hidden="true"></span></button></div>
-            <div class="ev-types ev-filter" id="ev-filter" role="group" aria-label="Filter events by type"><label><input type="checkbox" value="DJ set" /><span>DJ set</span></label><label><input type="checkbox" value="Show" /><span>Show</span></label><label><input type="checkbox" value="Song release" /><span>Song release</span></label><label><input type="checkbox" value="Tour" /><span>Tour</span></label><label><input type="checkbox" value="Real World" /><span>In-Person</span></label><label><input type="checkbox" value="Virtual Reality" /><span>Virtual</span></label></div>
+            <div class="ev-filter" id="ev-filter"><details class="ev-drop" data-name="Type"><summary class="field" aria-label="Filter by type"><span>Type</span></summary><div class="ev-drop-list" role="group" aria-label="Filter by type"><label><input type="checkbox" value="Convention" /><span>Convention</span></label><label><input type="checkbox" value="Meetup" /><span>Meetup</span></label><label><input type="checkbox" value="DJ set" /><span>DJ set</span></label><label><input type="checkbox" value="Show" /><span>Show</span></label><label><input type="checkbox" value="Song release" /><span>Song release</span></label><label><input type="checkbox" value="Tour" /><span>Tour</span></label></div></details><details class="ev-drop" data-name="Where"><summary class="field" aria-label="Filter by where"><span>Where</span></summary><div class="ev-drop-list" role="group" aria-label="Filter by where"><label><input type="checkbox" value="Real World" /><span>In-Person</span></label><label><input type="checkbox" value="Virtual Reality" /><span>Virtual</span></label></div></details></div>
             <div class="ev-near" role="search" aria-label="Find events">
               <div class="ev-near-city"><input class="field" id="ev-near" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Near a city" aria-label="Show events near a city" role="combobox" aria-autocomplete="list" aria-controls="ev-near-sug" aria-expanded="false" /><button type="button" class="ev-near-x" id="ev-near-clear" aria-label="Stop filtering by city" hidden>×</button><div class="ev-sug" id="ev-near-sug" role="listbox" aria-label="Cities"></div></div>
               <div class="ev-near-city"><input class="field" id="ev-artist" type="text" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Artist" aria-label="Show events with an artist" role="combobox" aria-autocomplete="list" aria-controls="ev-artist-sug" aria-expanded="false" /><button type="button" class="ev-near-x" id="ev-artist-clear" aria-label="Stop filtering by artist" hidden>×</button><div class="ev-sug" id="ev-artist-sug" role="listbox" aria-label="Artists"></div></div>
@@ -376,8 +376,8 @@
           <form id="ev-form" class="ev-live card ev-full">
             <div class="ev-banner ev-l-banner"><label class="btn btn-ghost qbtn qbtn-dark ev-file"><span id="ev-file-name">+ Add your banner</span><input name="banner" type="file" required aria-describedby="ev-banner-size" accept="image/jpeg,image/png,image/webp" /></label><small class="ev-size" id="ev-banner-size">1500 × 500 px</small></div>
             <div class="ev-body"><div class="ev-cols">
-            <div class="ev-head"><div class="ev-icon ev-l-icon"><label class="btn btn-ghost qbtn qbtn-dark ev-file"><span id="ev-icon-name">+ Icon</span><input name="icon" type="file" aria-describedby="ev-icon-size" accept="image/jpeg,image/png,image/webp" /></label><small class="ev-size" id="ev-icon-size">500 × 500 px</small></div><div class="ev-htext ev-l-name"><div class="fg"><input class="field" aria-label="Event name" placeholder="Event name" name="title" type="text" maxlength="100" required /></div><div class="fg ev-types ev-pick" role="group" aria-labelledby="ev-types-label"><b id="ev-types-label">Type</b><label><input type="checkbox" name="type" value="DJ set" /><span>DJ set</span></label><label><input type="checkbox" name="type" value="Show" /><span>Show</span></label><label><input type="checkbox" name="type" value="Song release" /><span>Song release</span></label><label><input type="checkbox" name="type" value="Tour" /><span>Tour</span></label></div><div class="fg ev-types ev-pick ev-where" role="group" aria-labelledby="ev-where-label"><b id="ev-where-label">Where</b><label><input type="checkbox" name="type" value="Real World" /><span>In-Person</span></label><label><input type="checkbox" name="type" value="Virtual Reality" /><span>Virtual</span></label></div></div></div>
-            <aside class="ev-side ev-l-side"><div class="ev-facts"><time class="ev-day"><span id="ev-m">Date</span><strong id="ev-d">?</strong></time><div><strong id="ev-w">Pick a date</strong><div class="fg"><input class="field" aria-label="Date" placeholder="Date" name="date" type="date" required /></div><div class="fg"><input class="field" aria-label="Time" placeholder="Time" name="time" type="time" required /></div><div class="fg"><input class="field" aria-label="Venue" placeholder="Address or world" title="For in-person events: street, city, state ZIP or country" name="place" type="text" maxlength="120" /></div></div></div><div class="fg"><input class="field" aria-label="Link" placeholder="Ticket or event link" name="link" type="url" maxlength="300" /></div><button class="btn btn-primary sub qbtn qbtn-lit" type="submit">Send request</button><div id="ev-status" role="status"></div></aside>
+            <div class="ev-head"><div class="ev-icon ev-l-icon"><label class="btn btn-ghost qbtn qbtn-dark ev-file"><span id="ev-icon-name">+ Icon</span><input name="icon" type="file" aria-describedby="ev-icon-size" accept="image/jpeg,image/png,image/webp" /></label><small class="ev-size" id="ev-icon-size">500 × 500 px</small></div><div class="ev-htext ev-l-name"><div class="fg"><input class="field" aria-label="Event name" placeholder="Event name" name="title" type="text" maxlength="100" required /></div><div class="fg ev-types ev-pick" role="group" aria-labelledby="ev-types-label"><b id="ev-types-label">Type</b><label><input type="checkbox" name="type" value="Convention" /><span>Convention</span></label><label><input type="checkbox" name="type" value="Meetup" /><span>Meetup</span></label><label><input type="checkbox" name="type" value="DJ set" /><span>DJ set</span></label><label><input type="checkbox" name="type" value="Show" /><span>Show</span></label><label><input type="checkbox" name="type" value="Song release" /><span>Song release</span></label><label><input type="checkbox" name="type" value="Tour" /><span>Tour</span></label></div><div class="fg ev-types ev-pick ev-where" role="group" aria-labelledby="ev-where-label"><b id="ev-where-label">Where</b><label><input type="checkbox" name="type" value="Real World" /><span>In-Person</span></label><label><input type="checkbox" name="type" value="Virtual Reality" /><span>Virtual</span></label></div></div></div>
+            <aside class="ev-side ev-l-side"><div class="ev-facts"><time class="ev-day"><span id="ev-m">Date</span><strong id="ev-d">?</strong></time><div><strong id="ev-w">Pick a date</strong><div class="fg"><input class="field" aria-label="Date" placeholder="Date" name="date" type="date" required /></div><div class="fg ev-until" hidden><label for="ev-until">Last day</label><input class="field" id="ev-until" name="until" type="date" /></div><div class="fg"><input class="field" aria-label="Time" placeholder="Time" name="time" type="time" required /></div><div class="fg"><input class="field" aria-label="Venue" placeholder="Address or world" title="For in-person events: street, city, state ZIP or country" name="place" type="text" maxlength="120" /></div></div></div><div class="fg"><input class="field" aria-label="Link" placeholder="Ticket or event link" name="link" type="url" maxlength="300" /></div><button class="btn btn-primary sub qbtn qbtn-lit" type="submit">Send request</button><div id="ev-status" role="status"></div></aside>
             <div class="ev-main ev-l-main"><fieldset class="tr-set" id="ev-tour" disabled hidden><h4>Dates</h4><div class="tr-list" id="ev-dates"></div><button class="btn btn-ghost qbtn qbtn-dark tr-add" id="ev-add-date" type="button">+ Add date</button></fieldset><h4 id="ev-lineup">Lineup</h4><div class="fg"><div class="ev-tags" id="ev-tags"></div><input class="field" aria-label="DJ or artists" placeholder="DJ or artists" name="artists" id="ev-artists" type="text" maxlength="200" autocomplete="off" /><div class="ev-sug" id="ev-sug"></div></div><h4>Details</h4><div class="fg"><textarea class="field" aria-label="Details" placeholder="Details" name="details" maxlength="1000" rows="4"></textarea></div><h4>Only we see this</h4><div class="fg"><input class="field" aria-label="Your contact" placeholder="Your contact" name="contact" type="text" maxlength="100" required /></div></div>
             </div></div>
             <div class="req-trap" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" data-protonpass-ignore="true" /></div>
@@ -447,20 +447,20 @@
 
     <button id="mxTop" class="mx-top" type="button" aria-label="Back to top" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
 
-    <script src="js/data/logo.js?v=67d1dd42"></script>
-    <script src="js/data/covers.js?v=67d1dd42"></script>
-    <script src="js/core/top-bar.js?v=67d1dd42"></script>
-    <script src="js/core/page-core.js?v=67d1dd42"></script>
-    <script src="js/features/near.js?v=67d1dd42"></script>
-    <script src="js/features/events.js?v=67d1dd42"></script>
-    <script src="js/core/scroll-fit.js?v=67d1dd42"></script>
-    <script src="js/features/scroll-gate.js?v=67d1dd42"></script>
-    <script src="js/features/throw-physics.js?v=67d1dd42"></script>
-    <script src="js/features/stars.js?v=67d1dd42"></script>
-    <script src="js/features/snow.js?v=67d1dd42"></script>
-    <script src="js/features/fireworks.js?v=67d1dd42"></script>
-    <script src="js/features/cover-mosaic.js?v=67d1dd42"></script>
-    <script src="js/features/music.js?v=67d1dd42"></script>
+    <script src="js/data/logo.js?v=acf78f6d"></script>
+    <script src="js/data/covers.js?v=acf78f6d"></script>
+    <script src="js/core/top-bar.js?v=acf78f6d"></script>
+    <script src="js/core/page-core.js?v=acf78f6d"></script>
+    <script src="js/features/near.js?v=acf78f6d"></script>
+    <script src="js/features/events.js?v=acf78f6d"></script>
+    <script src="js/core/scroll-fit.js?v=acf78f6d"></script>
+    <script src="js/features/scroll-gate.js?v=acf78f6d"></script>
+    <script src="js/features/throw-physics.js?v=acf78f6d"></script>
+    <script src="js/features/stars.js?v=acf78f6d"></script>
+    <script src="js/features/snow.js?v=acf78f6d"></script>
+    <script src="js/features/fireworks.js?v=acf78f6d"></script>
+    <script src="js/features/cover-mosaic.js?v=acf78f6d"></script>
+    <script src="js/features/music.js?v=acf78f6d"></script>
     <button
       id="sfxBtn"
       type="button"
@@ -495,31 +495,31 @@
         <path d="M16 9l5 6M21 9l-5 6" />
       </svg>
     </button>
-    <script src="js/features/sounds-and-music.js?v=67d1dd42"></script>
-    <script src="js/features/spotlight-theme.js?v=67d1dd42"></script>
-    <script src="js/features/radio-menus.js?v=67d1dd42"></script>
-    <script src="js/features/request-form.js?v=67d1dd42"></script>
-    <script src="js/features/request-overlay.js?v=67d1dd42"></script>
-    <script src="js/features/takedown.js?v=67d1dd42"></script>
-    <script src="js/features/artist-submit.js?v=67d1dd42"></script>
-    <script src="js/features/block.js?v=67d1dd42"></script>
-    <script src="js/features/account.js?v=67d1dd42"></script>
-    <script src="js/features/install.js?v=67d1dd42"></script>
-    <script src="js/features/notices.js?v=67d1dd42"></script>
-    <script src="js/features/feed-nav.js?v=67d1dd42"></script>
-    <script src="js/features/feed-search.js?v=67d1dd42"></script>
-    <script src="js/features/reports.js?v=67d1dd42"></script>
-    <script src="js/features/addresses.js?v=67d1dd42"></script>
-    <script src="js/features/artist-tags.js?v=67d1dd42"></script>
-    <script src="js/features/emoji.js?v=67d1dd42"></script>
-    <script src="js/features/feed-poll.js?v=67d1dd42"></script>
-    <script src="js/features/sounds.js?v=67d1dd42"></script>
-    <script src="js/features/player.js?v=67d1dd42"></script>
-    <script src="js/features/videos.js?v=67d1dd42"></script>
-    <script src="js/features/media-tags.js?v=67d1dd42"></script>
-    <script src="js/features/gifs.js?v=67d1dd42"></script>
-    <script src="js/features/feed.js?v=67d1dd42"></script>
-    <script src="js/features/pull.js?v=67d1dd42"></script>
-    <script src="js/features/feed-card.js?v=67d1dd42"></script>
+    <script src="js/features/sounds-and-music.js?v=acf78f6d"></script>
+    <script src="js/features/spotlight-theme.js?v=acf78f6d"></script>
+    <script src="js/features/radio-menus.js?v=acf78f6d"></script>
+    <script src="js/features/request-form.js?v=acf78f6d"></script>
+    <script src="js/features/request-overlay.js?v=acf78f6d"></script>
+    <script src="js/features/takedown.js?v=acf78f6d"></script>
+    <script src="js/features/artist-submit.js?v=acf78f6d"></script>
+    <script src="js/features/block.js?v=acf78f6d"></script>
+    <script src="js/features/account.js?v=acf78f6d"></script>
+    <script src="js/features/install.js?v=acf78f6d"></script>
+    <script src="js/features/notices.js?v=acf78f6d"></script>
+    <script src="js/features/feed-nav.js?v=acf78f6d"></script>
+    <script src="js/features/feed-search.js?v=acf78f6d"></script>
+    <script src="js/features/reports.js?v=acf78f6d"></script>
+    <script src="js/features/addresses.js?v=acf78f6d"></script>
+    <script src="js/features/artist-tags.js?v=acf78f6d"></script>
+    <script src="js/features/emoji.js?v=acf78f6d"></script>
+    <script src="js/features/feed-poll.js?v=acf78f6d"></script>
+    <script src="js/features/sounds.js?v=acf78f6d"></script>
+    <script src="js/features/player.js?v=acf78f6d"></script>
+    <script src="js/features/videos.js?v=acf78f6d"></script>
+    <script src="js/features/media-tags.js?v=acf78f6d"></script>
+    <script src="js/features/gifs.js?v=acf78f6d"></script>
+    <script src="js/features/feed.js?v=acf78f6d"></script>
+    <script src="js/features/pull.js?v=acf78f6d"></script>
+    <script src="js/features/feed-card.js?v=acf78f6d"></script>
   </body>
 </html>

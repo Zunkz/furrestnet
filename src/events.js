@@ -1,4 +1,4 @@
-// Music events calendar. Visitors request an event; once approved it shows on /music/events.
+// Events calendar: music, conventions and meetups. Visitors request an event; once approved it shows on /events.
 //   GET  /api/events                 approved events
 //   POST /api/events                 public request (JSON)
 //   GET  /api/events/banner?id=      an event's banner (admin only until the event is approved)
@@ -28,8 +28,9 @@ const MAX_PENDING = 100;
 const MAX_PUBLISHED = 500;
 
 // an event can be several types at once, kept as "DJ set, Real World"
-const TYPES = ["DJ set", "Show", "Song release", "Tour", "Real World", "Virtual Reality"];
+const TYPES = ["Convention", "Meetup", "DJ set", "Show", "Song release", "Tour", "Real World", "Virtual Reality"];
 const MAX_DATES = 20; // in one tour
+const MAX_DAYS = 14; // of a convention
 
 const eventTypes = (v) => {
   const picked = String(v || "")
@@ -44,7 +45,7 @@ const json = (obj, status = 200) =>
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 
-// The number in /music/events/<number>. Events from before numbers existed get one from their id.
+// The number in /events/<number>. Events from before numbers existed get one from their id.
 const withNum = (event) =>
   event.num
     ? event
@@ -182,6 +183,17 @@ const keepZone = (item, v) => {
   else delete item.zone;
 };
 
+// how many days a convention lasts, only kept when it's more than one
+const keepDays = (item, v) => {
+  const days = Number(v);
+  if (item.type.includes("Convention") && Number.isInteger(days) && days > 1 && days <= MAX_DAYS)
+    item.days = days;
+  else delete item.days;
+};
+
+// nobody has to play at these
+const needsLineup = (type) => !/Convention|Meetup/.test(type);
+
 const badLink = (s) => s && !/^https?:\/\/\S+$/i.test(s);
 
 // The fields that differ per tour date. "tbd" = only the day is known, "start" is noon on it.
@@ -205,7 +217,7 @@ const tourDate = (raw) => {
 
 // a tour is always in person, never a song release or virtual
 const tourType = (v) =>
-  eventTypes(String(v || "").replace(/Song release|Virtual Reality/g, "") + ",Tour,Real World");
+  eventTypes(String(v || "").replace(/Song release|Virtual Reality|Convention|Meetup/g, "") + ",Tour,Real World");
 const bothPlaces = (t) => t.includes("Real World") && t.includes("Virtual Reality");
 
 const plainType = (v) =>
@@ -297,6 +309,7 @@ export async function onEvents(request, env, isAdmin) {
   else {
     keepTimes(event, setTimes(body.times, event.tags, event.start));
     keepZone(event, body.zone);
+    keepDays(event, body.days);
   }
 
   if (body.tbd && !dates && event.type !== "Song release") event.tbd = true;
@@ -306,10 +319,17 @@ export async function onEvents(request, env, isAdmin) {
   if (
     !event.title ||
     !event.type ||
-    !stops.every((stop) => stop.artists || stop.tags.length) ||
+    (needsLineup(event.type) && !stops.every((stop) => stop.artists || stop.tags.length)) ||
     !event.contact
   )
-    return json({ error: "Name, type, DJ or artists, and contact are required." }, 400);
+    return json(
+      {
+        error: needsLineup(event.type)
+          ? "Name, type, DJ or artists, and contact are required."
+          : "Name, type and contact are required.",
+      },
+      400
+    );
 
   const now = Date.now();
   if (!stops.every((stop) => stop.start > now - 864e5 && stop.start < now + 2 * 366 * 864e5))
@@ -496,6 +516,7 @@ export async function saveEvent(env, body) {
     Object.assign(item, fields);
     keepTimes(item, setTimes(body.times, fields.tags, fields.start));
     keepZone(item, body.zone);
+    keepDays(item, body.days);
     if (body.tbd && fields.type !== "Song release") item.tbd = true;
     else delete item.tbd;
 
@@ -711,7 +732,7 @@ async function saveOwn(request, env, items, body, isAdmin) {
 
   if (!clean(body.title, 100) || !type || !clean(body.contact, 100) || !stops.length)
     return { error: "Name, type and contact are required." };
-  if (!stops.every((stop) => stop.artists || stop.tags.length))
+  if (needsLineup(type) && !stops.every((stop) => stop.artists || stop.tags.length))
     return { error: "DJ or artists are required." };
 
   // a date that is over may stay, but not be picked

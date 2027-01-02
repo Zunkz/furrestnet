@@ -25,8 +25,8 @@ const PAGES = {
   "music/request": ["Furry Radio", "/music/"], // the same page with its form open
   "music/index": ["Furry Artist Index", "/music/index/"],
   "music/index/request": ["Furry Artist Index", "/music/index/"],
-  "music/events": ["Furry Music Events", "/music/events/"],
-  "music/events/request": ["Request an event", "/music/events/"],
+  events: ["Furry Events", "/events/"],
+  "events/request": ["Request an event", "/events/"],
   feed: ["", "/"],
   notifications: ["Notifications", "/notifications"],
   search: ["Search", "/search"],
@@ -40,7 +40,7 @@ export function pageInfo(pathname) {
   const page =
     PAGES[key] ||
     (key.startsWith("artist/") && PAGES["music/index"]) ||
-    (key.startsWith("music/events/") && PAGES["music/events"]) ||
+    (key.startsWith("events/") && PAGES["events"]) ||
     (key.startsWith("feed/") && PAGES.feed);
   return page ? { name: page[0], path: page[1] } : { name: "", path: pathname };
 }
@@ -112,10 +112,19 @@ function eventData({ event, path, image, rows }) {
 
   return {
     "@context": "https://schema.org",
-    "@type": "MusicEvent",
+    "@type": /DJ set|Show|Tour/.test(type) ? "MusicEvent" : "Event",
     name: event.title,
     url: SITE + path,
     startDate: startDate(event),
+    ...(event.days
+      ? {
+          endDate: startDate({
+            ...event,
+            start: event.start + (event.days - 1) * 864e5,
+            tbd: true,
+          }),
+        }
+      : {}),
     eventStatus: "https://schema.org/Event" + (event.cancelled ? "Cancelled" : "Scheduled"),
     eventAttendanceMode:
       "https://schema.org/" + (virtual ? "Online" : "Offline") + "EventAttendanceMode",
@@ -128,7 +137,10 @@ function eventData({ event, path, image, rows }) {
 }
 
 // same as over() in public/js/features/events.js
-const over = (event) => event.start <= Date.now() - (event.tbd ? 12 : 6) * 3600000;
+const over = (event) => {
+  const days = event.days || 1;
+  return event.start + (days - 1) * 864e5 <= Date.now() - (event.tbd || days > 1 ? 12 : 6) * 3600000;
+};
 
 /* ---- Files ---- */
 
@@ -170,8 +182,8 @@ export async function serveSitemap(request, env) {
     if (!/^\/(login|feed|notifications|search)/.test(path)) urls.set(path, ""); // these stay out of search
   for (const event of events.published) {
     if (over(event)) continue;
-    if (event.tourNum) urls.set("/music/events/" + event.tourNum, "");
-    urls.set("/music/events/" + event.num, "");
+    if (event.tourNum) urls.set("/events/" + event.tourNum, "");
+    urls.set("/events/" + event.num, "");
   }
   const counts = slugCounts(rows);
   for (const [key, row] of rows) {
