@@ -44,6 +44,13 @@
   function draw(node, me) {
     node.innerHTML = "";
     var path = "/profile/" + me.name;
+    // the same banner as on the profile, or the usual colors without one
+    var cover = el("a", "fc-cover");
+    cover.href = path;
+    cover.tabIndex = -1;
+    cover.setAttribute("aria-hidden", "true");
+    if (me.banner) cover.appendChild(A.picture("fc-banner", me.banner, ""));
+    node.appendChild(cover);
     var top = el("div", "fc-top");
     var face = A.ring(el("a", "fd-face"), me);
     face.href = path;

@@ -1847,7 +1847,11 @@ async function publicProfile(request, env, url) {
     muted: sides.mute.has(user.id) || undefined,
     ring: borderOf(user),
     links: SHOW_LINKS ? linksOf(user) : [],
-    song: see("song") ? pinned(user, rows, profiles) : null,
+    // not for musicians, their artist card already leads to their music
+    song:
+      see("song") && !own.length && kindOf(user.kind) !== "artist"
+        ? pinned(user, rows, profiles)
+        : null,
     icon: picUrl(user, "icon"),
     banner: picUrl(user, "banner"),
     gifs: { icon: gifUrl(user, "icon"), banner: gifUrl(user, "banner") },

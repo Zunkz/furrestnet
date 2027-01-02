@@ -1989,3 +1989,35 @@ html.fd-slide #feed > .fd-wrap {
 .fd-bio a {
   color: rgb(var(--tc-cyan));
 }
+
+/* the banner on the little card over a name */
+.fc-cover {
+  display: block;
+  aspect-ratio: 3/1;
+  margin: -15px -15px 0;
+  background: linear-gradient(
+    135deg,
+    rgb(var(--tc-accent)),
+    rgb(var(--tc-accent2)) 55%,
+    rgb(var(--tc-cyan))
+  );
+  clip-path: polygon(0 0, 100% 5px, 100% 100%, 1px calc(100% - 7px));
+}
+.fc-banner,
+.fc-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fc-cover + .fc-top {
+  position: relative;
+  align-items: flex-end;
+  margin-top: -32px;
+}
+.fc-cover + .fc-top .qbtn {
+  min-height: 34px;
+  margin-bottom: -4px;
+  padding: 0 13px;
+  font-size: 16px;
+}

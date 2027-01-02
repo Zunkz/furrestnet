@@ -1638,14 +1638,9 @@
   // each part of the page: fills "box", or leaves it empty when there is nothing to show
   var PARTS = {
     song: function (user, box, secret) {
-      // someone with artists of their own can pin right here, everyone else in the editor
-      var own = user.mine && self.artists.length > 0;
-      if (!user.song && !own) return;
-      var pin = button(user.song ? "Change" : "Pin song", false, function () {
-        pinSong(user);
-      });
-      box.appendChild(heading("Pinned song", 0, own ? [pin] : null, secret));
-      if (user.song) box.appendChild(songBox(user.song, true));
+      if (!user.song) return;
+      box.appendChild(heading("Pinned song", 0, null, secret));
+      box.appendChild(songBox(user.song, true));
     },
 
     artists: function (user, box, secret) {
@@ -1895,61 +1890,29 @@
     return box;
   }
 
-  // Your own artists' songs first, then a box for any other artist. Staff can have too many
-  // artists to load all of their songs.
+  // a box for an artist, then their songs
   function songPicker(pick) {
     var box = el("div", "usr-pin");
     var found = el("div");
     var last = "";
-    if (self.artists.length < 3) {
-      self.artists.forEach(function (name) {
-        if (self.artists.length > 1) box.appendChild(el("strong", "usr-by", name));
-        box.appendChild(songList(name, pick));
-      });
-    }
     var field = artistField(function (name) {
       if (name === last) return;
       last = name;
       found.innerHTML = "";
       if (name) found.appendChild(songList(name, pick));
     });
-    if (self.artists.length) field.input.placeholder = "Another artist";
     [field.input, field.list, found].forEach(function (node) {
       box.appendChild(node);
     });
     return box;
   }
 
-  // the picker in a card, straight from the profile
-  function pinSong(user) {
-    var box = card("Pin song");
-    function save(pin) {
-      api("account/profile", { pin: pin }).then(
-        function () {
-          close();
-          reload();
-        },
-        function (err) {
-          message(box, err.message);
-        }
-      );
-    }
-    box.appendChild(songPicker(save));
-    if (user.song) {
-      box.appendChild(
-        smallRow([
-          [
-            "Remove pinned song",
-            function () {
-              save(null);
-            },
-          ],
-        ])
-      );
-    }
+  // musicians have no pinned song, their artist card already leads to their music
+  function pins(user) {
+    return user.kind !== "artist" && !self.artists.length;
   }
 
-  // the same in the editor, where it is saved with the rest
+  // saved with the rest of the editor
   function songField(user, draft) {
     var box = el("div");
     var now = user.song;
@@ -2406,8 +2369,10 @@
         fields.appendChild(heading("Links"));
         fields.appendChild(linkFields(draft));
       }
-      fields.appendChild(heading("Pinned song"));
-      fields.appendChild(songField(user, draft));
+      if (pins(user)) {
+        fields.appendChild(heading("Pinned song"));
+        fields.appendChild(songField(user, draft));
+      }
       fields.appendChild(heading("Sections"));
       fields.appendChild(sectionField(user, draft));
       fields.appendChild(heading("Artists and events"));
@@ -2501,6 +2466,7 @@
       return name === "song" || name === "artists";
     }
     var all = user.order.filter(function (name) {
+      if (name === "song") return pins(user);
       return name !== "artists" || user.kind !== "listener";
     });
     var order = all.filter(fixed).concat(

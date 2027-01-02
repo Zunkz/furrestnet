@@ -483,6 +483,7 @@ async function card(request, env, url, me) {
     staff: isStaff(user),
     artist: musician(user),
     icon: picUrl(user, "icon"),
+    banner: picUrl(user, "banner"),
     ring: borderOf(user),
     kind: kindOf(user.kind),
     pronouns: user.pronouns || "",
