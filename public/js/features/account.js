@@ -1073,6 +1073,7 @@
     flag: '<path d="M6 21V4h12l-2.5 4L18 12H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
     picture:
       '<path d="M3.5 4.5h17v15h-17zM4 17l5-5.5 4 4 3-3 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="15.5" cy="9" r="1.7" fill="currentColor"/>',
+    place: '<path d="M12 21.5c-4.6-5-7-8.6-7-11.8a7 7 0 0 1 14 0c0 3.2-2.4 6.8-7 11.8zM12 7.6a2.2 2.2 0 1 0 .01 0z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
     date: '<path d="M4 6h16v14.5H4zM4 10.5h16M8 3v5M16 3v5" fill="none" stroke="currentColor" stroke-width="2.2"/>',
     poll: '<path d="M4 5h16M4 12h10M4 19h13" fill="none" stroke="currentColor" stroke-width="4"/>',
     trash:
@@ -1212,7 +1213,7 @@
 
   var PICS = {
     icon: { w: 400, h: 400, out: 400, gif: 360, type: "image/jpeg", title: "Crop picture" },
-    banner: { w: 1600, h: 640, out: 1600, gif: 1200, type: "image/jpeg", title: "Crop banner" },
+    banner: { w: 1500, h: 500, out: 1500, gif: 1200, type: "image/jpeg", title: "Crop banner" },
   };
   var GIF_MAX = 2 * 1024 * 1024;
 
@@ -1491,6 +1492,8 @@
     if (draft.display.trim() !== user.display) more.display = draft.display;
     if (draft.pronouns.trim() !== user.pronouns) more.pronouns = draft.pronouns;
     if (draft.bio.trim() !== (user.bio || "")) more.bio = draft.bio;
+    if (draft.place.trim() !== (user.place || "")) more.place = draft.place;
+    if (draft.web.trim() !== (user.web || "")) more.web = draft.web;
     if (draft.links) more.links = draft.links;
     if (draft.favorites) more.favorites = draft.favorites;
     if (draft.pin !== undefined) more.pin = draft.pin;
@@ -2064,6 +2067,58 @@
     return box;
   }
 
+  // where they live and a page of theirs
+  function factFields(user, draft) {
+    var row = el("div", "usr-factedit");
+    [
+      ["place", "Location", 30],
+      ["web", "Link", 200],
+    ].forEach(function (item) {
+      var input = el("input", "usr-pron");
+      input.type = "text";
+      input.maxLength = item[2];
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      if (item[0] === "web") input.autocapitalize = "none";
+      input.value = draft[item[0]];
+      input.placeholder = item[1];
+      input.setAttribute("aria-label", item[1]);
+      input.addEventListener("input", function () {
+        draft[item[0]] = input.value;
+      });
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") saveProfile(user, draft);
+      });
+      row.appendChild(input);
+    });
+    return row;
+  }
+
+  function facts(user) {
+    var row = el("div", "usr-facts");
+    function fact(sign, node) {
+      var box = row.appendChild(el("span", "usr-fact"));
+      box.appendChild(icon(sign));
+      box.appendChild(node);
+    }
+    if (user.place) fact("place", el("span", "", user.place));
+    if (user.web) {
+      var link = el("a", "", user.web.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""));
+      link.href = user.web;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer nofollow ugc";
+      link.title = user.web;
+      fact("link", link);
+    }
+    var month = new Date(user.joined + "-01T00:00:00Z").toLocaleDateString("en-US", {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+    fact("date", el("span", "", "Joined " + month));
+    return row;
+  }
+
   // the head: name, @username, pronouns, bio, type and links. With a "draft" it is the editor.
   function titleOf(user, draft) {
     var title = el("div", "usr-title");
@@ -2088,6 +2143,7 @@
       title.appendChild(name);
       title.appendChild(meta);
       title.appendChild(bioField(draft));
+      title.appendChild(factFields(user, draft));
       if (user.kind !== STAFF) {
         var which = null;
         var types = null;
@@ -2142,6 +2198,7 @@
       bio.className = "usr-bio";
       title.appendChild(bio);
     }
+    if (!draft && user.joined) title.appendChild(facts(user));
     if (user.links.length && !draft) title.appendChild(links(user));
     if (!draft) title.appendChild(fans(user));
     return title;
@@ -2270,6 +2327,8 @@
             display: user.display,
             pronouns: user.pronouns,
             bio: user.bio || "",
+            place: user.place || "",
+            web: user.web || "",
             kind: user.kind,
           });
           window.scrollTo(0, 0);

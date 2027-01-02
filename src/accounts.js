@@ -11,7 +11,7 @@
 //   POST /api/account/unlink                 { artist }  stops managing it
 //   POST /api/account/picture                { kind, data }  kind: icon or banner; no data removes it
 //   POST /api/account/claim                  { artist }  asks to manage an artist in the index
-//   POST /api/account/profile                { display, pronouns, bio, sections, ring, links, pin, favorites }  only what
+//   POST /api/account/profile                { display, pronouns, bio, place, web, sections, ring, links, pin, favorites }  only what
 //                                            is sent changes; an empty display goes back to the username
 //   POST /api/account/rename                 { name }  a new username; the old one keeps leading here
 //   POST /api/account/unlogin                { p }  removes a login, never the last way in
@@ -1497,6 +1497,19 @@ function handleOf(site, raw) {
   return /^[\w.-]{2,60}$/.test(text) && /\w/.test(text) ? text : "";
 }
 
+// a page of their own: any address, "https://" is added. "" when it isn't one
+function webOf(raw) {
+  const text = String(raw || "").trim();
+  if (!text || text.length > 200 || /\s/.test(text)) return "";
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(text) && !/^[\w.-]+:\d/.test(text) ? text : "https://" + text);
+    const named = /^([a-z\d-]+\.)+[a-z][a-z\d-]+$/i.test(url.hostname);
+    return /^https?:$/.test(url.protocol) && named && !url.username && !url.password ? url.href : "";
+  } catch (_) {
+    return "";
+  }
+}
+
 const linksOf = (user) =>
   (user.links || [])
     .filter((link) => SITES[link.site])
@@ -1544,6 +1557,19 @@ async function saveProfile(request, env, user, body, isAdmin) {
     if ([...set.bio].length > 240)
       return json({ error: "Use 240 characters or fewer for your bio." }, 400);
   }
+  if (typeof body.place === "string") {
+    set.place = cleanDisplay(body.place);
+    if ([...set.place].length > 30)
+      return json({ error: "Use 30 characters or fewer for your location." }, 400);
+    if (set.place && !(await isAdmin()) && (await blockChecker(env))(set.place))
+      return json({ error: "That location can't be used." }, 400);
+  }
+  if (typeof body.web === "string") {
+    set.web = webOf(body.web);
+    const host = set.web && new URL(set.web).hostname.replace(/^www\./, "");
+    if ((body.web.trim() && !set.web) || (host && (await blockChecker(env))(host)))
+      return json({ error: "Check your link." }, 400);
+  }
   if (body.sections) {
     const list = (raw) => (Array.isArray(raw) ? raw.filter((one) => SECTIONS.includes(one)) : []);
     const order = [...new Set(list(body.sections.order))];
@@ -1581,6 +1607,8 @@ async function saveProfile(request, env, user, body, isAdmin) {
     if (data.pin === null) delete data.pin;
     if (!data.pronouns) delete data.pronouns;
     if (!data.bio) delete data.bio;
+    if (!data.place) delete data.place;
+    if (!data.web) delete data.web;
     if (set.ring !== undefined) delete data.color;
     if (plain) delete data.display;
   });
@@ -1882,6 +1910,9 @@ async function publicProfile(request, env, url) {
     verified: user.verified === true || undefined, // a badge there, staff have their own
     pronouns: user.pronouns || "",
     bio: user.bio || "",
+    place: user.place || "",
+    web: user.web || "",
+    joined: new Date(user.created).toISOString().slice(0, 7), // only the month
     kind: kindOf(user.kind, own.length),
     order,
     // visitors only hear about these, so the page doesn't say there is nothing
@@ -1921,12 +1952,12 @@ const listing = (user) => ({
   verified: user.verified ? "1" : "",
   pics: user.icon || user.banner ? "1" : "",
   icon: user.icon || "-", // its v; files from before this don't have the key
-  links: user.links && user.links.length ? "1" : "",
+  links: user.web || (user.links && user.links.length) ? "1" : "",
   waiting: PICS.map((kind) => (user.waiting || {})[kind] || "").join(","),
   kind: user.kind || "",
   display: encodeURIComponent(user.display || ""),
   pronouns: encodeURIComponent(user.pronouns || ""),
-  ...(user.bio ? { bio: "1" } : {}),
+  ...(user.bio || user.place ? { bio: "1" } : {}),
 });
 
 // the ones still waiting to be used; old ones are thrown away
@@ -1959,10 +1990,10 @@ async function findIcons(env, users) {
 const details = (user) => ({
   icon: user.banned ? "" : picUrl(user, "icon"),
   banner: user.banned ? "" : picUrl(user, "banner"),
-  links: linksOf(user),
+  links: [...linksOf(user), ...(user.web ? [{ site: "Link", url: user.web }] : [])],
   display: user.display || "",
   pronouns: user.pronouns || "",
-  bio: user.bio || "",
+  bio: [user.bio, user.place && "Location: " + user.place].filter(Boolean).join("\n"),
   logins: listing(user).logins.split(", ").filter(Boolean),
   was: user.was || [],
 });
@@ -2204,7 +2235,10 @@ export async function adminAccounts(route, request, env) {
   } else if (route === "accounts/unpronoun") {
     await changeUser(env, user, (data) => void delete data.pronouns);
   } else if (route === "accounts/unbio") {
-    await changeUser(env, user, (data) => void delete data.bio);
+    await changeUser(env, user, (data) => {
+      delete data.bio;
+      delete data.place;
+    });
   } else if (route === "accounts/code") {
     // whoever was logged in with the old one is out
     await changeUser(env, user, (data) => void data.epoch++);
@@ -2214,7 +2248,10 @@ export async function adminAccounts(route, request, env) {
     const problem = await giveBadge(env, user.id, body.badge, body.on === true);
     if (problem) return json({ error: problem[0] }, problem[1]);
   } else if (route === "accounts/unlinks") {
-    await changeUser(env, user, (data) => void delete data.links);
+    await changeUser(env, user, (data) => {
+      delete data.links;
+      delete data.web;
+    });
   } else if (route === "accounts/unpicture") {
     await changeUser(env, user, (data) => {
       delete data.icon;

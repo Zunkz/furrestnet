@@ -5046,7 +5046,7 @@ button.mx-takedown {
 /* the same shape everywhere, so what was cropped is what shows */
 .usr-cover {
   position: relative;
-  aspect-ratio: 5/2;
+  aspect-ratio: 3/1;
   overflow: hidden;
   background: linear-gradient(
     135deg,
@@ -5894,7 +5894,7 @@ input.usr-pron:focus {
 .usr-fan .usr-tools {
   grid-row: 1;
   grid-column: 2;
-  align-self: end;
+  align-self: center;
   justify-content: flex-end;
 }
 .usr-fan .usr-title {
@@ -6021,10 +6021,77 @@ input.usr-pron:focus {
   width: 0.72em;
   height: 0.72em;
   margin-left: -0.1em;
-  vertical-align: 0;
+  vertical-align: -0.07em;
 }
-.usr-fan .usr-badges {
-  margin-top: 14px;
+.usr-fan h1 .ck svg {
+  overflow: visible;
+}
+/* every line of the head starts at the same edge, with the same space between them */
+.usr-fan .usr-title > * {
+  margin-block: 0;
+}
+.usr-fan .usr-title > * + * {
+  margin-top: 12px;
+}
+.usr-fan:not(.usr-editing) .usr-title > .usr-meta {
+  align-items: baseline;
+  gap: 4px 7px;
+  margin-top: 6px;
+}
+.usr-fan:not(.usr-editing) .usr-at + .usr-pron::before {
+  content: "\00b7";
+  margin-right: 7px;
+}
+.usr-fan:not(.usr-editing) .usr-meta > * {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.usr-fan .usr-title > :is(.usr-bio, .usr-fans) {
+  font-size: 16px;
+}
+.usr-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: rgb(var(--tc-soft));
+  font-size: 16px;
+  line-height: 1.3;
+}
+.usr-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.usr-fact > :last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.usr-fact svg {
+  width: 18px;
+  height: 18px;
+}
+.usr-fact a {
+  color: rgb(var(--tc-ice));
+}
+.usr-fact a:is(:hover, :focus-visible) {
+  color: rgb(var(--page-ink));
+}
+.usr-factedit {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.usr-factedit input.usr-pron {
+  width: 100%;
+}
+.usr-fan .usr-fans {
+  display: flex;
+  line-height: 1.3;
 }
 .usr-fan .usr-badge {
   padding: 5px 10px 3px;
@@ -6037,7 +6104,7 @@ input.usr-pron:focus {
 .usr-tabs {
   position: relative; /* for the place of the open tab, account.js */
   display: flex;
-  margin: 22px calc(-1 * var(--pad)) 18px;
+  margin: 14px calc(-1 * var(--pad)) 18px;
   padding-inline: calc(var(--pad) - 14px);
   border-bottom: 3px solid rgba(var(--tc-edge), 0.6);
   overflow-x: auto;
@@ -6734,6 +6801,11 @@ html.on-profile .view.on.on {
   }
   .usr-links a {
     padding: 10px 0;
+  }
+  /* what is added for fingers doesn't show as space */
+  .usr-fan .usr-title > .usr-links,
+  .usr-fan .usr-title > .usr-links + * {
+    margin-top: 2px;
   }
   .acct-sug button {
     min-height: 44px;
