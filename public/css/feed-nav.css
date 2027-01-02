@@ -355,6 +355,9 @@ body .fn .soc a:is(:hover, :focus-visible) img {
     height: 100%;
     object-fit: cover;
   }
+  .fn-to.fn-saved {
+    display: none;
+  }
   .fn-face + .fn-i {
     display: none;
   }

@@ -29,6 +29,10 @@
       '<path d="M6 21V4h12l-2.5 4L18 12H6' + LINE,
       '<path d="M6 21V4h12l-2.5 4L18 12H6' + FULL,
     ],
+    saved: [
+      '<path d="M6 4h12v16.5l-6-4.7-6 4.7z' + LINE,
+      '<path d="M6 4h12v16.5l-6-4.7-6 4.7z' + FULL,
+    ],
     search: [LENS + LINE + STICK, LENS + FULL + STICK],
     write: ['<path d="m4 20 1.2-4.7L16.3 4.2l3.5 3.5L8.7 18.8zM13.5 7l3.5 3.5' + LINE],
   };
@@ -116,7 +120,7 @@
     });
   }
 
-  // "page": home, search, notes, events, profile for your own, or "" for a post or someone's profile
+  // "page": home, search, notes, saved, events, profile for your own, or "" for a post or someone's profile
   function draw(page) {
     shown = page;
     var member = A.hinted() && A.offered;
@@ -145,6 +149,11 @@
     });
     notes.querySelector(".fn-i").appendChild(el("b", "fn-count"));
     events();
+    // on phones it is in the menu at the top
+    entry("saved", "Bookmarks", "/bookmarks", page === "saved", function () {
+      if (page === "saved") window.__feed.renew();
+      else window.__feed.visit("/bookmarks");
+    });
     if (reports !== undefined)
       entry("reports", "Reports", "/reports", page === "reports", function () {
         if (page === "reports") window.__reports.draw();

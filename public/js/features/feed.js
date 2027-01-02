@@ -12,6 +12,7 @@
   var home = document.getElementById("fdHome");
   var single = document.getElementById("fdPost");
   var notes = document.getElementById("fdNotes");
+  var kept = document.getElementById("fdSaved");
   var found = document.getElementById("fdSearch"); // feed-search.js
   var N = window.__feedNav;
   var AT = window.__artistTags;
@@ -43,6 +44,10 @@
 
   function onNotes() {
     return /\/notifications\/?$/.test(location.pathname);
+  }
+
+  function onSaved() {
+    return /\/bookmarks\/?$/.test(location.pathname);
   }
 
   function onReports() {
@@ -390,6 +395,48 @@
     text.setSelectionRange(text.value.length, text.value.length);
   }
 
+  // an own post, its words once more in the box
+  function change(post) {
+    if (!me)
+      return api("account/me").then(function (now) {
+        if (now.out || !now.name) return A.show();
+        me = whoFrom(now);
+        change(post);
+      });
+    var box = A.dialog("Edit post");
+    box.classList.add("fd-compose");
+    var form = writer(
+      null,
+      function (now) {
+        tell(post.id, function (one) {
+          ["text", "tags", "artists", "link", "warn", "edited"].forEach(function (key) {
+            one.post[key] = now[key];
+          });
+          one.again();
+        });
+        if (box.isConnected) A.close();
+        fit();
+      },
+      {
+        edit: post,
+        text: post.text,
+        given: true,
+        artists: Object.keys(post.artists || {}).map(function (name) {
+          return post.artists[name];
+        }),
+        full: function (on) {
+          if (on) box.dataset.keep = "1";
+          else delete box.dataset.keep;
+        },
+      }
+    );
+    form.classList.add("fd-open");
+    box.appendChild(form);
+    var text = form.querySelector("textarea");
+    text.focus();
+    text.setSelectionRange(text.value.length, text.value.length);
+  }
+
   // the post that is answered, above what is written
   function answered(post) {
     var is = asQuote(post);
@@ -590,7 +637,7 @@
     return true;
   }
 
-  // like and repost: shown at once, put back when it didn't work.
+  // like, repost and bookmark (without a "counter"): shown at once, put back when it didn't work.
   // One request at a time, or a quick second press could arrive before the first
   var sending = {};
 
@@ -602,7 +649,7 @@
     function set(value, count) {
       tell(post.id, function (one) {
         one.post[key] = value;
-        one.post[counter] = count;
+        if (counter) one.post[counter] = count;
         one.paint();
       });
     }
@@ -1088,6 +1135,14 @@
         },
         "fd-red",
       ]);
+    // what was voted on stays the same
+    if (post.mine && !post.poll && !post.held)
+      items.push([
+        "Edit post",
+        function () {
+          change(post);
+        },
+      ]);
     if (post.mine && !post.to)
       items.push([
         post.pinned ? "Unpin from profile" : "Pin to profile",
@@ -1253,6 +1308,14 @@
     });
     time.href = path;
     time.appendChild(stamp);
+    if (post.edited) {
+      var later = el("span", "fd-edited", "Edited");
+      later.title = new Date(post.edited).toLocaleString("en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+      time.appendChild(later);
+    }
     head.appendChild(name);
     if (opts.big) card.appendChild(head);
     else {
@@ -1367,6 +1430,12 @@
       like.classList.add("fd-like");
       like.setAttribute("aria-pressed", String(post.liked));
       row.appendChild(like);
+      var save = act("save", 0, post.saved ? "Remove bookmark" : "Bookmark", function () {
+        toggle(post, "saved", "", "save");
+      });
+      save.classList.add("fd-save");
+      save.setAttribute("aria-pressed", String(!!post.saved));
+      row.appendChild(save);
       var copy = act("link", 0, "Copy link", function () {
         navigator.clipboard.writeText(location.origin + path).then(
           function () {
@@ -1434,6 +1503,16 @@
       });
     time.addEventListener("click", open(path));
     if (to) to.addEventListener("click", open(pathOf(post.to.name, post.to.num)));
+    // after it was edited: the same card with everything in it made again
+    self.again = function () {
+      var now = postCard(post, opts);
+      var next = drawn[post.id].pop();
+      card.replaceChildren.apply(card, [].slice.call(now.childNodes));
+      next.node = card;
+      ["main", "poll", "media", "paint", "follow", "did"].forEach(function (key) {
+        self[key] = next[key];
+      });
+    };
     (drawn[post.id] = drawn[post.id] || []).push(self);
     return card;
   }
@@ -1450,6 +1529,7 @@
 
   // the box to write in; "to" is the post it answers, "done" gets what was posted
   function writer(to, done, start) {
+    var old = start && start.edit; // the post whose words are changed, nothing else of it
     var chain = start && start.chain; // it is one of the posts in a thread, see threads()
     var self = { stuck: true };
     var box = el("form", "fd-new" + (to ? " fd-reply" : ""));
@@ -1569,7 +1649,15 @@
         !!loading ||
         !!filming ||
         rest < 0 ||
-        (!text.value.trim() && !added && !quote && !gif && !file && !film && !pics.files().length);
+        (!text.value.trim() &&
+          !added &&
+          !quote &&
+          !gif &&
+          !file &&
+          !film &&
+          !pics.files().length &&
+          !(old && (pictured(old) || old.sound || old.quote || old.song || old.artist || old.event)));
+      if (old && text.value.trim() === old.text) self.stuck = true;
       if (added && added.poll && (!text.value.trim() || added.poll.answers.length < 2))
         self.stuck = true;
       send.disabled = self.stuck;
@@ -1700,6 +1788,7 @@
 
     // a preview for the first address in the text
     function look() {
+      if (old) return; // the server looks at a new one
       var whole = window.__withHttps(text.value);
       var own = quote ? "" : ownLink(whole);
       if (refused[own]) own = "";
@@ -2163,9 +2252,13 @@
       var named = AT.used(text.value, artists);
       if (named.length) body.artists = named;
       var sent;
+      if (old) {
+        body = { id: old.id, text: body.text, artists: body.artists };
+        if (firstLink(text.value) !== firstLink(old.text)) body.link = firstLink(text.value);
+      }
       return filmed()
         .then(function () {
-          return api("feed/post", whole(body));
+          return old ? api("feed/edit", body) : api("feed/post", whole(body));
         })
         .then(
           function (got) {
@@ -2192,7 +2285,7 @@
           },
           function (err) {
             if (err.status === 401) {
-              lost = { to: to, text: text.value, quote: quote, artists: artists, gif: gif };
+              if (!old) lost = { to: to, text: text.value, quote: quote, artists: artists, gif: gif };
               A.show();
             }
             say(main, err.message);
@@ -2220,7 +2313,12 @@
       bar.appendChild(btn);
     });
     if (!me.may.pics && !me.may.audio && !me.may.video) bar.firstChild.remove(); // Media
-    if (gifPanel) bar.insertBefore(gifPanel.btn, bar.querySelector("[title=Artist]"));
+    if (old) {
+      bar.innerHTML = "";
+      send.textContent = "Save";
+      text.setAttribute("aria-label", "Post");
+    }
+    if (gifPanel && !old) bar.insertBefore(gifPanel.btn, bar.querySelector("[title=Artist]"));
     if (chain) {
       var plus = A.button("", false, chain.add);
       plus.classList.add("fd-plus");
@@ -2245,6 +2343,7 @@
     box.appendChild(face(me));
     box.appendChild(main);
     requestAnimationFrame(room);
+    if (old) text.placeholder = "";
     if (start && start.text) text.value = start.text;
     if (start && start.quote) putQuote(start.quote);
     if (start && start.gif && gifPanel) putGif(start.gif);
@@ -3210,6 +3309,69 @@
       );
   }
 
+  function drawSaved() {
+    kept.innerHTML = "";
+    if (window.__pageTitle) window.__pageTitle("Bookmarks");
+    kept.appendChild(el("div", "fd-title", "Bookmarks"));
+    if (!A.hinted()) {
+      var top = kept.appendChild(el("div", "fd-top"));
+      if (A.offered)
+        top.appendChild(
+          A.button("Log in", true, function () {
+            A.show();
+          })
+        );
+      return;
+    }
+    var list = kept.appendChild(el("div", "fd-list"));
+    var next = "";
+    var busy = false;
+    var more = A.button("More", false, load);
+    more.classList.add("fd-more");
+    more.hidden = true;
+    kept.appendChild(more);
+    if (window.IntersectionObserver)
+      new IntersectionObserver(
+        function (seen) {
+          if (seen[0].isIntersecting && !more.hidden) load();
+        },
+        { rootMargin: "600px" }
+      ).observe(more);
+
+    function load() {
+      if (busy) return;
+      busy = true;
+      more.hidden = true;
+      say(kept, "");
+      var wait = list.appendChild(waiting(3));
+      api("feed?view=saved" + (next ? "&before=" + next : "")).then(
+        function (got) {
+          wait.remove();
+          busy = false;
+          if (!list.isConnected) return;
+          if (got.off) return list.appendChild(none(got.error));
+          if (got.me) me = got.me;
+          got.posts.forEach(function (post) {
+            list.appendChild(postCard(post));
+          });
+          next = got.next;
+          more.hidden = !next;
+          if (!list.firstChild && !next) list.appendChild(none("No bookmarks yet."));
+          fit();
+        },
+        function (err) {
+          wait.remove();
+          busy = false;
+          if (!list.isConnected) return;
+          if (err.status === 401) return A.show();
+          say(kept, err.message);
+          more.hidden = false;
+        }
+      );
+    }
+    load();
+  }
+
   window.__feed = {
     // the page that is open, once more; gives a function that says whether it is still at it
     again: function () {
@@ -3222,6 +3384,7 @@
       if (postNum()) drawPost(postNum());
       else if (shares()) drawShares(shares());
       else if (onNotes()) drawNotes();
+      else if (onSaved()) drawSaved();
       else if (onReports()) window.__reports.draw();
       return function () {
         return !!root.querySelector(".fd-wrap:not([hidden]) .fd-wait");
@@ -3244,7 +3407,8 @@
       refresh();
     },
     renew: function () {
-      drawNotes();
+      if (onSaved()) drawSaved();
+      else drawNotes();
     },
     say: say,
     visit: visit,
@@ -3262,11 +3426,20 @@
     }
     place();
     var num = postNum();
-    var other = onNotes() ? "notes" : onSearch() ? "search" : onReports() ? "reports" : "";
+    var other = onNotes()
+      ? "notes"
+      : onSaved()
+        ? "saved"
+        : onSearch()
+          ? "search"
+          : onReports()
+            ? "reports"
+            : "";
     var act = shares();
     N.draw(num || act ? "" : other || "home");
     single.hidden = !num && !act;
     notes.hidden = other !== "notes";
+    kept.hidden = other !== "saved";
     found.hidden = other !== "search";
     document.getElementById("fdReports").hidden = other !== "reports";
     home.hidden = !!(num || act || other);
@@ -3296,6 +3469,7 @@
       window.scrollTo(0, 0);
       if (other === "search") window.__search.draw();
       else if (other === "reports") window.__reports.draw();
+      else if (other === "saved") drawSaved();
       else drawNotes();
       return fit();
     }
@@ -3386,10 +3560,40 @@
 
   /* ---- On a profile ---- */
 
-  // { count, node }: someone's latest posts or replies, or null while the Feed is closed
-  window.__postsOf = function (name, replies) {
-    var path = "feed?view=" + (replies ? "replies" : "user") + "&name=" + encodeURIComponent(name);
-    var list = el("div", "fd-list fd-col");
+  // the pictures of a post as squares that lead to it, or its video
+  function tiles(post) {
+    var path = pathOf(post.by.name, post.num);
+    var all = post.pics || [{ src: post.video.pic, film: true }];
+    if (post.warn) all = [{}];
+    return all.map(function (pic) {
+      var link = el("a", "fd-tile");
+      link.href = path;
+      link.setAttribute("aria-label", post.warn || (pic.film ? "Video" : "Picture"));
+      if (pic.src) {
+        var img = new Image();
+        img.alt = "";
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.src = pic.src;
+        link.appendChild(img);
+        if (pic.moves) G.freeze(img);
+      }
+      if (post.warn || pic.film) {
+        var sign = el("span", "fd-tsign");
+        sign.appendChild(A.icon(post.warn ? "warn" : "play"));
+        link.appendChild(sign);
+      }
+      link.addEventListener("click", open(path));
+      return link;
+    });
+  }
+
+  // { count, node }: someone's latest posts, or null while the Feed is closed.
+  // "kind": replies, media (only the pictures and videos) or audio
+  window.__postsOf = function (name, kind) {
+    var view = kind === true ? "replies" : kind || "user";
+    var path = "feed?view=" + view + "&name=" + encodeURIComponent(name);
+    var list = el("div", view === "media" ? "fd-tiles fd-col" : "fd-list fd-col");
     var wide = window.matchMedia("(min-width: 641px)");
     var wait = [];
     var next = "";
@@ -3413,7 +3617,11 @@
 
     function add(posts) {
       posts.forEach(function (post) {
-        list.insertBefore(postCard(post, { profile: true }), more);
+        (view === "media" ? tiles(post) : [postCard(post, { profile: true })]).forEach(
+          function (node) {
+            list.insertBefore(node, more);
+          }
+        );
       });
       more.hidden = !wait.length && !next;
       more.disabled = false;
@@ -3439,7 +3647,7 @@
             function () {}
           );
         });
-        var first = wide.matches ? got.posts.length : 3;
+        var first = wide.matches || view === "media" ? got.posts.length : 3;
         wait = got.posts.slice(first);
         next = got.next;
         add(got.posts.slice(0, first));

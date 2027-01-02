@@ -12,6 +12,7 @@
 // What causes a notice keeps "<whose>/<id>" of it under "noted", so undoing it finds the file, and
 // doing it again soon doesn't make a new one.
 import { json, loadUser, readJson, write } from "./accounts.js";
+import { forgetDevices, tellDevices } from "./push.js";
 
 const NOTES = "accounts/feed/notes/";
 const SEEN = "accounts/feed/seen/";
@@ -54,6 +55,10 @@ export async function notify(env, note, about) {
       httpMetadata: { contentType: "application/json" },
       customMetadata,
     });
+    // after the answer, so nobody waits for it
+    const told = tellDevices(env, note, about, timeOf(note.slice(-13)));
+    if (env.later) env.later(told);
+    else await told;
     // someone who never looks doesn't pile them up
     if (Math.random() < 0.02) await tidy(env, note.slice(0, note.indexOf("/")));
   } catch (_) {}
@@ -78,7 +83,7 @@ export function notesFor(post, managers = []) {
     if (told.has(who)) continue;
     told.add(who);
     const note = noteFor(post, "post-" + who, post.by, who, true);
-    if (note) notes.push([note, { k, f: post.by, p: post.id }]);
+    if (note) notes.push([note, { k, f: post.by, p: post.id }, "post-" + who]);
   }
   return notes;
 }
@@ -103,6 +108,7 @@ export async function forgetNotes(env, id) {
     more = page.truncated;
   }
   await env.ASSET_STORE.delete(SEEN + id + ".json");
+  await forgetDevices(env, id);
 }
 
 /* ---- Reading ---- */

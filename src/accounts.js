@@ -363,6 +363,9 @@ async function findSession(request, env) {
   return { key, ...found.data };
 }
 
+/* The R2 key of the login a request comes with, or "" */
+export const loginKey = async (request, env) => ((await readSession(request, env)) || {}).key || "";
+
 const userKey = (id) => USERS + id + ".json";
 // a suspension that has run out ends by itself
 function current(user) {

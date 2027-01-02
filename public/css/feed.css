@@ -1833,3 +1833,77 @@ html.fd-slide #feed > .fd-wrap {
     font-size: 17px;
   }
 }
+
+/* ---- Edited posts, bookmarks and the Media tab ---- */
+
+.fd-edited::before {
+  content: "\00b7";
+  margin: 0 7px;
+}
+.fd-save[aria-pressed="true"] svg path {
+  fill: currentColor;
+}
+.fd-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.fd-tiles > .fd-more {
+  grid-column: 1 / -1;
+}
+.fd-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: rgba(var(--tc-night), 0.6);
+  color: rgb(var(--tc-cyan));
+}
+.fd-tile :is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s;
+}
+.fd-tile:is(:hover, :focus-visible) :is(img, canvas) {
+  transform: scale(1.05);
+}
+.fd-tile:focus-visible {
+  outline: 3px solid rgb(var(--tc-hi));
+  outline-offset: -3px;
+}
+.fd-tsign {
+  position: relative;
+}
+.fd-tile img ~ .fd-tsign {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 40px;
+  border: 3px solid rgb(var(--tc-hi));
+  background: rgba(var(--tc-night), 0.85);
+  color: #fff;
+  transform: skew(-4deg, 1deg);
+}
+.fd-tsign svg {
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+.fd-tile img ~ .fd-tsign svg {
+  width: 20px;
+  height: 20px;
+}
+.nt-on.nt-on {
+  min-height: 36px;
+  margin: -3px -8px 0 auto;
+  padding: 0 14px;
+  font-size: 16px;
+}
+.nt-on[hidden] {
+  display: none;
+}

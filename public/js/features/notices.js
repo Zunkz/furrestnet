@@ -267,7 +267,7 @@
   function draw(node) {
     var mine = (last = { next: "", busy: false, seen: -1 });
     node.innerHTML = "";
-    node.appendChild(el("div", "fd-title", "Notifications"));
+    var head = node.appendChild(el("div", "fd-title", "Notifications"));
     if (!A.hinted()) {
       var top = el("div", "fd-top");
       if (A.offered)
@@ -279,6 +279,29 @@
       node.appendChild(top);
       return;
     }
+
+    // for when the site is closed; once it is on, the way to turn it off is in Settings
+    if (window.__push && A.mine)
+      A.mine.then(
+        function (me) {
+          if (!me.name || !head.isConnected) return;
+          var btn = window.__push.button(
+            me.name,
+            function (err) {
+              say(node, err.message);
+            },
+            function (on) {
+              btn.hidden = on;
+              if (on) say(node, "");
+            }
+          );
+          if (!btn) return;
+          btn.classList.add("nt-on");
+          btn.hidden = true;
+          head.appendChild(btn);
+        },
+        function () {}
+      );
 
     var list = el("div", "nt-list");
     var more = A.button("More", false, function () {

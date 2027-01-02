@@ -65,7 +65,7 @@ const handle = {
     // /Music/Index -> /music/index: the files are all lower case
     if (
       (request.method === "GET" || request.method === "HEAD") &&
-      /^\/(music|feed|notifications|search|reports|rules|home|events|admin|index\.html)(\/|$)/i.test(
+      /^\/(music|feed|notifications|bookmarks|search|reports|rules|home|events|admin|index\.html)(\/|$)/i.test(
         url.pathname
       ) &&
       /[A-Z]/.test(url.pathname)
@@ -155,7 +155,7 @@ const handle = {
     // the Feed with the login window open
     const loginPath = isLoginPage(url);
     // the Feed with one post open
-    const feedPath = /^\/(notifications|search|reports)\/?$/.test(url.pathname);
+    const feedPath = /^\/(notifications|bookmarks|search|reports)\/?$/.test(url.pathname);
     const postPath = /^\/profile\/(?:[\w-]+\/)?status\/[1-9]\d{7,11}(\/(quotes|reposts))?\/?$/.test(
       url.pathname
     );
@@ -321,7 +321,8 @@ export default {
       return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
     }
 
-    const res = await handle.fetch(request, env);
+    // "later": what can go on after the answer was sent
+    const res = await handle.fetch(request, { ...env, later: (work) => ctx.waitUntil(work) });
     try {
       let kind = "";
       if (request.method === "POST" && url.pathname === "/api/request") kind = "request";

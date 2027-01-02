@@ -81,7 +81,7 @@ window.TA = function (key, fallback, values) {
   if (post) parts.splice(post[2] ? -4 : -3);
 
   if (
-    ["home", "music", "events", "feed", "notifications", "search", "reports", "rules", "login"].indexOf(
+    ["home", "music", "events", "feed", "notifications", "bookmarks", "search", "reports", "rules", "login"].indexOf(
       parts[parts.length - 1].toLowerCase()
     ) > -1
   )
@@ -185,7 +185,7 @@ window.TA = function (key, fallback, values) {
       return true;
     } else if (/^\/music\/index$/i.test(path)) path += "/";
     else if (
-      !/^\/(music(\/request|\/index\/request)?|events(\/\d+)?|rules|notifications|reports|profile\/[\w-]+(\/status\/\d+(\/(quotes|reposts))?)?)$/i.test(
+      !/^\/(music(\/request|\/index\/request)?|events(\/\d+)?|rules|notifications|bookmarks|reports|profile\/[\w-]+(\/status\/\d+(\/(quotes|reposts))?)?)$/i.test(
         path
       )
     )

@@ -49,7 +49,7 @@ const FILES = [
   { is: /^accounts\/names\/[a-z0-9_-]{3,20}$/, json: true, max: 200 },
   { is: /^accounts\/logins\/(discord|google|fluxer)-\d{1,64}$/, json: true, max: 200 },
   {
-    is: /^accounts\/feed\/((posts|polls)\/[0-9a-z]{13}|nums\/\d{8,12}|(follows|seen|blocks|pins)\/[0-9a-f-]{36}|reports|settings|top)\.json$/,
+    is: /^accounts\/feed\/((posts|polls)\/[0-9a-z]{13}|nums\/\d{8,12}|(follows|seen|blocks|pins|saved)\/[0-9a-f-]{36}|reports|settings|top)\.json$/,
     json: true,
     max: 2 * MB,
   },

@@ -2339,20 +2339,19 @@
         terms.length || active
           ? T("js.mx.count.of", "{n} of {total}", { n: shown, total: cards.length })
           : T("js.mx.count.all", "{total} artists", { total: cards.length });
-      // the platforms have a row of their own, which shows what is picked
-      var inPanel = active - Object.keys(selP).length;
-      fnum.textContent = inPanel;
-      fnum.hidden = !inPanel;
+      fnum.textContent = active;
+      fnum.hidden = !active;
       done.textContent =
         shown === 1
           ? T("js.mx.show.one", "Show {n} artist", { n: shown })
           : T("js.mx.show.many", "Show {n} artists", { n: shown });
 
       act.innerHTML = "";
-      act.hidden = !inPanel;
+      act.hidden = !active;
       [
         [selN, "new"],
         [selR, "radio"],
+        [selP, "plat"],
         [selG, "gen"],
       ].forEach(function (group) {
         Object.keys(group[0]).forEach(function (name) {
@@ -2599,7 +2598,7 @@
         btn.hidden = !match;
         if (match) shown++;
       });
-      [$("mxSecR"), $("mxSecG")].filter(Boolean).forEach(function (section) {
+      [$("mxSecR"), $("mxSecP"), $("mxSecG")].filter(Boolean).forEach(function (section) {
         section.hidden = !section.querySelector(".mx-gp:not([hidden])");
       });
       none.hidden = shown > 0;

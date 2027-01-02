@@ -1068,6 +1068,7 @@
       '<path d="M4 12V7h13M14 3.5 17.5 7 14 10.5M20 12v5H7M10 13.5 6.5 17 10 20.5" fill="none" stroke="currentColor" stroke-width="2.2"/>',
     like: '<path d="M12 20.5 4.2 12.9a5 5 0 0 1 7.1-7.1l.7.7.7-.7a5 5 0 0 1 7.1 7.1z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
     link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1-1" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+    save: '<path d="M6 4h12v16.5l-6-4.7-6 4.7z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
     dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="square"/>',
     flag: '<path d="M6 21V4h12l-2.5 4L18 12H6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>',
     picture:
@@ -1766,6 +1767,29 @@
     },
   };
 
+  // what is in someone's posts: only asked whether there is any, the rest comes with the tab
+  ["media", "audio"].forEach(function (kind) {
+    PARTS[kind] = function (user, box, secret, shows, draft) {
+      if (!window.__postsOf || draft) return null;
+      user.kinds = user.kinds || api("feed?view=kinds&name=" + encodeURIComponent(user.name));
+      return user.kinds.then(
+        function (has) {
+          if (!has[kind]) return;
+          box.appendChild(heading(SECTIONS[kind], 0, null, secret));
+          box.fill = function () {
+            box.fill = null;
+            var wait = box.appendChild(window.__feed.waiting(2));
+            window.__postsOf(user.name, kind).then(function (list) {
+              wait.remove();
+              if (list && list.count) box.appendChild(list.node);
+            });
+          };
+        },
+        function () {}
+      );
+    };
+  });
+
   // the open tab, so it stays open when the page is drawn again
   var tabbed = { user: "", name: "" };
 
@@ -1778,7 +1802,7 @@
       // artists stand under the picture, where there is room for them
       return name !== "song" && name !== "artists";
     });
-    names.splice(names.indexOf("posts") + 1, 0, "replies");
+    names.splice(names.indexOf("posts") + 1, 0, "replies", "media", "audio");
     if (tabbed.user !== user.name) tabbed = { user: user.name, name: "" };
     if (draft && user.favorites.length) tabbed.name = "favorites";
 
@@ -1786,6 +1810,7 @@
       names.forEach(function (one) {
         boxes[one].hidden = one !== name;
       });
+      if (name && boxes[name].fill) boxes[name].fill();
       row.querySelectorAll("button").forEach(function (btn) {
         btn.setAttribute("aria-pressed", String(btn.dataset.tab === name));
         // on a phone they don't all fit
@@ -1823,7 +1848,7 @@
     if (wait) rest.appendChild(wait);
     var posts = names.map(function (name) {
       var box = (boxes[name] = el("section", "usr-part usr-part-" + name));
-      var like = name === "replies" ? "posts" : name;
+      var like = /^(replies|media|audio)$/.test(name) ? "posts" : name;
       var secret = user.mine && user.hidden.indexOf(like) > -1;
       box.hidden = true;
       if (secret) box.classList.add("usr-hidden");
@@ -2353,6 +2378,8 @@
     favorites: "Favorite artists",
     posts: "Posts",
     replies: "Replies",
+    media: "Media",
+    audio: "Audio",
   };
   var COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"];
 
@@ -2774,6 +2801,8 @@
     var left = el("div");
     var right = el("div");
     left.appendChild(group("Site theme", [looks]));
+    var alerts = window.__push && window.__push.button(user.name, failed);
+    if (alerts) left.appendChild(group("Notifications", [setRow("This device", [alerts])]));
     // only there when someone is in them
     var hides = el("div");
     left.appendChild(hides);
@@ -3017,6 +3046,12 @@
       "Profile",
       function () {
         show("", true);
+      },
+    ],
+    [
+      "Bookmarks",
+      function () {
+        if (!window.__inPlace("/bookmarks")) location.href = "/bookmarks";
       },
     ],
     [

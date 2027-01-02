@@ -1,7 +1,9 @@
 // The Feed: short posts by people with an account. Anyone can read it.
 //   GET  /api/feed?view=all|following&before=<cursor>   a page of posts, newest first
 //   GET  /api/feed?view=user&name=<username>&before=    what one person posted, or with
-//                                view=replies only what they answered
+//                                view=replies only what they answered, view=media and
+//                                view=audio only what has pictures or a video, or a sound
+//   GET  /api/feed?view=kinds&name=<username>           { media, audio }: whether there is any
 //   GET  /api/feed?post=<number or id>                  one post with what is above and below it
 //   GET  /api/feed/card?name=<username>                 the little card over a picture
 //   GET  /api/feed/fans?name=&list=followers|following&before=  the people behind the two numbers
@@ -21,6 +23,9 @@
 //   POST /api/feed/like     { id, on }      POST /api/feed/repost { id, on }
 //   POST /api/feed/follow   { name, on }    POST /api/feed/delete { id }
 //   POST /api/feed/pin      { id, on }      POST /api/feed/warn   { id, on, text? }
+//   POST /api/feed/edit     { id, text, artists?, link? }  link: when another page is linked now
+//   POST /api/feed/save     { id, on }   a bookmark, only for who made it (view=saved shows them)
+//   GET, POST /api/feed/push   notifications while the site is closed, see push.js
 //   POST /api/feed/top      { id, on }  on top of everyone's Feed until they saw it (admin only)
 //   POST /api/feed/keep     { id }   the reports are dealt with, it is shown again (admin only)
 //   POST /api/feed/report   { id, kind?, text? }  kind: one of REASONS, text: for "Other"
@@ -32,7 +37,9 @@
 //   nums/<number>.json           { p: <id> }, for the address /profile/<name>/status/<number>
 //   all/<id>                     one empty file for each line of the Feed: a post or a repost,
 //                                with what is in it: "m" an artist or song, "e" an event
-//   by/<account>/<id>            the same for one person, their replies too
+//   by/<account>/<id>            the same for one person, their replies too; "k" says what is in it:
+//                                "m" pictures or a video, "a" a sound ("" in older ones: not known)
+//   saved/<account>.json         { list: [posts] }, their bookmarks
 //   threads/<first post>/<...>   the replies under a post, oldest first
 //   quotes/<post>/<id>           the posts that quote it
 //   follows/<account>.json       who they follow
@@ -55,6 +62,7 @@ import {
   json,
   kindOf,
   loadUser,
+  loginKey,
   namesLike,
   borderOf,
   picUrl,
@@ -110,6 +118,7 @@ import {
   unread,
 } from "./notices.js";
 import { forgetVotes, pollKeys, pollOf, readPoll, startPoll, vote } from "./polls.js";
+import { pushKey, setDevice } from "./push.js";
 import { loadProfiles, songKey } from "./profiles.js";
 import { imageSize, isLight, sanitizeImage } from "./sanitize.js";
 import { slugOf } from "./slug.js";
@@ -128,12 +137,14 @@ const FOLLOWS = FEED + "follows/";
 const FANS = FEED + "fans/";
 const PICS = FEED + "pics/";
 const PINS = FEED + "pins/";
+const SAVED = FEED + "saved/";
 const REPORTS = FEED + "reports.json";
 
 const LETTERS = 700;
 const PAGE = 20;
 const REPLIES = 100; // shown under one post
 const FOLLOWS_EACH = 1000;
+const SAVED_EACH = 2000;
 
 const lower = (s) => String(s).toLowerCase();
 
@@ -339,6 +350,13 @@ async function reader(env, request, me, admin) {
     return (await mine) === post.id || undefined;
   };
 
+  let kept = null; // the visitor's bookmarks
+  const isSaved = async (post) => {
+    if (!me) return undefined;
+    kept = kept || savedOf(env, me.id).then((list) => new Set(list));
+    return (await kept).has(post.id) || undefined;
+  };
+
   const isMine = (post) => !!me && post.by === me.id;
 
   // the post in the frame of one that quotes it
@@ -427,7 +445,9 @@ async function reader(env, request, me, admin) {
       people: await taggedIn(post, me, sides.blocked, { person, who, follow }),
       gif: post.gif,
       warn: post.warn,
+      edited: post.edited,
       pinned: await isPinned(post),
+      saved: await isSaved(post),
       first: admin ? first.p === post.id : undefined,
       followed: await follow(post.by),
       likes: post.likes.length,
@@ -608,6 +628,49 @@ async function pin(env, me, body, one) {
   return json({ ok: true, on });
 }
 
+/* ---- Bookmarks ---- */
+
+const savedOf = async (env, id) =>
+  ((await readJson(env, SAVED + id + ".json")) || { data: { list: [] } }).data.list;
+
+async function save(env, me, body, one) {
+  const on = body.on === true;
+  if (on && (await sidesOf(env, me)).blocked.has(one.by)) return notAvailable();
+  let full = false;
+  await change(env, SAVED + me.id + ".json", { list: [] }, (data) => {
+    if (data.list.includes(one.id) === on) return false;
+    if ((full = on && data.list.length >= SAVED_EACH)) return false;
+    const rest = data.list.filter((id) => id !== one.id);
+    data.list = on ? [one.id, ...rest] : rest;
+  });
+  if (full) return json({ error: "You have " + SAVED_EACH + " bookmarks already." }, 400);
+  return json({ ok: true, on });
+}
+
+// the last one that was saved first; "before" is the last post of the page before
+async function bookmarks(env, request, url, me, admin) {
+  if (!me) return json({ error: "Please log in." }, 401);
+  const list = await savedOf(env, me.id);
+  const read = await reader(env, request, me, admin);
+  const gone = [];
+  const posts = [];
+  let at = list.indexOf(url.searchParams.get("before") || "") + 1;
+  for (let looks = 0; posts.length < PAGE && at < list.length && looks < 5; looks++) {
+    const ids = list.slice(at, at + PAGE - posts.length);
+    at += ids.length;
+    const all = await Promise.all(ids.map((id) => loadPost(env, id)));
+    gone.push(...ids.filter((id, i) => !all[i]));
+    posts.push(...(await Promise.all(all.map((one) => one && read.show(one)))).filter(Boolean));
+  }
+  const next = at < list.length ? list.slice(0, at).filter((id) => !gone.includes(id)).pop() : "";
+  // deleted by who wrote them
+  if (gone.length)
+    await change(env, SAVED + me.id + ".json", { list: [] }, (data) => {
+      data.list = data.list.filter((id) => !gone.includes(id));
+    }).catch(() => {});
+  return json({ posts, next: next || "", me: await mineOf(me, env, admin) });
+}
+
 // the one on top of everyone's Feed; "at" is new each time, so it is shown again
 const TOP = FEED + "top.json";
 const topOf = async (env) => ((await readJson(env, TOP)) || { data: {} }).data;
@@ -712,6 +775,49 @@ const mineOf = async (me, env, admin) =>
       }
     : null;
 
+/* ---- What is in someone's posts ---- */
+
+const kindsIn = (one) =>
+  ((one.pics && one.pics.length) || one.video ? "m" : "") + (one.sound ? "a" : "");
+
+// Posts from before this was written down are looked at once, the newest first
+const LOOK = 150;
+async function withKinds(env, prefix, lines) {
+  const unknown = lines.filter((line) => !line.p && line.k === undefined).slice(0, LOOK);
+  await Promise.all(
+    unknown.map(async (line) => {
+      const one = await loadPost(env, line.id);
+      if (!one) return;
+      line.k = kindsIn(one);
+      await mark(env, prefix + line.id, {
+        b: line.b,
+        ...(line.r ? { r: line.r } : {}),
+        k: line.k,
+      }).catch(() => {});
+    })
+  );
+  return lines;
+}
+
+// For the tabs of a profile, so nothing of them is loaded before they are opened
+async function kindsOf(env, url, me, admin) {
+  const user = await userNamed(env, url.searchParams.get("name") || "");
+  if (!user || user.banned) return json({ error: "Not found" }, 404);
+  const own = !!me && me.id === user.id;
+  const none = json({ media: false, audio: false });
+  if (!own && !admin && sectionsOf(user).hidden.includes("posts")) return none;
+  if (!own && (await sidesOf(env, me)).blocked.has(user.id)) return none;
+  const prefix = BY + user.id + "/";
+  const page = await env.ASSET_STORE.list({ prefix, limit: 1000, include: ["customMetadata"] });
+  const lines = await withKinds(
+    env,
+    prefix,
+    page.objects.map((obj) => ({ id: obj.key.slice(prefix.length), ...(obj.customMetadata || {}) }))
+  );
+  const has = (kind) => lines.some((line) => !line.p && (line.k || "").includes(kind));
+  return json({ media: has("m"), audio: has("a") });
+}
+
 async function timeline(env, request, url, me, admin) {
   const view = url.searchParams.get("view") || "all";
   const before = url.searchParams.get("before") || "";
@@ -719,7 +825,8 @@ async function timeline(env, request, url, me, admin) {
   let wanted = null; // the accounts to show, null for all
   let pinned = "";
   const replies = view === "replies";
-  const person = replies || view === "user";
+  const kind = { media: "m", audio: "a" }[view];
+  const person = replies || !!kind || view === "user";
 
   if (view === "following") {
     if (!me) return json({ error: "Please log in." }, 401);
@@ -731,7 +838,7 @@ async function timeline(env, request, url, me, admin) {
     if (!own && !admin && sectionsOf(user).hidden.includes("posts"))
       return json({ posts: [], next: "", me: await mineOf(me, env, admin) });
     prefix = BY + user.id + "/";
-    if (!replies) pinned = await pinOf(env, user.id);
+    if (!replies && !kind) pinned = await pinOf(env, user.id);
   }
 
   const read = await reader(env, request, me, admin);
@@ -764,11 +871,16 @@ async function timeline(env, request, url, me, admin) {
       include: ["customMetadata"],
     });
     more = page.truncated;
-    const lines = page.objects
-      .map((obj) => ({ id: obj.key.slice(prefix.length), ...(obj.customMetadata || {}) }))
+    const all = page.objects.map((obj) => ({
+      id: obj.key.slice(prefix.length),
+      ...(obj.customMetadata || {}),
+    }));
+    if (kind) await withKinds(env, prefix, all);
+    const lines = all
       // reposts are for followers and the profile, not for Everyone
       .filter(
-        (line) => !line.r === !replies && (wanted ? wanted.has(line.b) : !line.p || prefix !== ALL)
+        (line) =>
+          (kind ? !line.p && (line.k || "").includes(kind) : !line.r === !replies) && (wanted ? wanted.has(line.b) : !line.p || prefix !== ALL)
       )
       .filter((line) => !without.has(line.b));
     if (page.objects.length) after = page.objects[page.objects.length - 1].key;
@@ -1309,7 +1421,11 @@ async function post(env, request, me, body, admin, may, { files, sound: file, po
     }
   } else await write(env, postKey(id), made);
   let orphan = false; // what it answers was deleted while this was on its way
-  await mark(env, BY + me.id + "/" + id, { b: me.id, ...(parent ? { r: "1" } : {}) });
+  await mark(env, BY + me.id + "/" + id, {
+    b: me.id,
+    ...(parent ? { r: "1" } : {}),
+    k: kindsIn(made),
+  });
   if (parent) {
     await mark(env, threadKey(made.root, id));
     const more = (one) => void one.replies++;
@@ -1332,6 +1448,54 @@ async function post(env, request, me, body, admin, may, { files, sound: file, po
 
   const read = await reader(env, request, me, admin);
   return json({ post: await read.show(made) });
+}
+
+/* Only the words change, with the people, artists and the page in them. What was voted on stays. */
+async function edit(env, request, me, body, one, admin) {
+  if (one.by !== me.id) return json({ error: "Not allowed." }, 403);
+  if (one.poll) return json({ error: "A poll can't be edited." }, 400);
+  if (one.held) return json({ error: "This post is hidden after reports." }, 400);
+  const text = cleanText(body.text);
+  if ([...text].length > LETTERS)
+    return json({ error: "Use " + LETTERS + " characters or fewer." }, 400);
+  const holds = one.artist || one.event || one.quote || one.sound || hasPictures({ ...one, link: 0 });
+  if (!text && !holds) return json({ error: "Write something first." }, 400);
+  const { blocked } = await sidesOf(env, me);
+  const artists = await findArtists(env, request.url, text, body.artists, cleanText);
+  if (artists.keys.length > ARTISTS) return json({ error: ARTISTS + " artists at most." }, 400);
+  const tags = await findTags(env, artists.rest, blocked);
+  let link = one.link;
+  if (typeof body.link === "string") {
+    const wanted = body.link.trim();
+    link = undefined;
+    if (wanted && !one.artist && !one.event && withHttps(text).includes(wanted))
+      link = (await readLink(wanted)) || undefined;
+  }
+  const managers = (await heardBy(env, artists.keys)).filter((who) => !blocked.has(who));
+  let notes = [];
+  let now = null;
+  const done = await changePost(env, one.id, (post) => {
+    if (post.text === text) return void (now = post);
+    const had = new Set(Object.keys(post.noted || {}));
+    post.text = text;
+    post.tags = tags;
+    if (artists.keys.length) post.artists = artists.keys;
+    else delete post.artists;
+    if (link) post.link = link;
+    else delete post.link;
+    if (post.warn && !hasPictures(post)) delete post.warn;
+    post.edited = Date.now();
+    // who was told before isn't told again
+    notes = notesFor(post, managers).filter(([, about, name]) => !had.has(name));
+    now = post;
+  });
+  if (!done) return json({ error: "That post is gone." }, 404);
+  await Promise.all([
+    addToSearch(env, now),
+    ...notes.map(([note, about]) => notify(env, note, about)),
+  ]);
+  const read = await reader(env, request, me, admin);
+  return json({ post: await read.show(now) });
 }
 
 async function like(env, me, body) {
@@ -1512,6 +1676,7 @@ export async function forgetPosts(env, user) {
   await removeAll(env, [
     FOLLOWS + user.id + ".json",
     PINS + user.id + ".json",
+    SAVED + user.id + ".json",
     ...(saved ? noteKeys(saved.data) : []),
     ...follows.map((id) => FANS + id + "/" + user.id),
     ...fans.objects.map((obj) => obj.key),
@@ -1625,6 +1790,9 @@ const LIMITS = {
   pin: 60,
   top: 60,
   warn: 60,
+  edit: 60,
+  save: 600,
+  push: 60,
 };
 
 export async function onFeed(request, env, isAdmin) {
@@ -1677,7 +1845,12 @@ export async function onFeed(request, env, isAdmin) {
     if (me && !(await limitsFor(env, me, admin)).gifs) return notAllowed("gifs");
     return findGifs(request, env, url, me);
   }
+  if (request.method === "GET" && action === "push")
+    return me ? pushKey(env) : json({ error: "Please log in." }, 401);
   if (request.method === "GET" && !action) {
+    const view = url.searchParams.get("view");
+    if (view === "kinds") return kindsOf(env, url, me, admin);
+    if (view === "saved") return bookmarks(env, request, url, me, admin);
     const id = url.searchParams.get("post");
     return id === null
       ? timeline(env, request, url, me, admin)
@@ -1749,6 +1922,7 @@ export async function onFeed(request, env, isAdmin) {
   if (action === "block" || action === "mute")
     return setHidden(env, me, action, body, endFollows(env));
   if (action === "seen") return markSeen(env, me, body);
+  if (action === "push") return setDevice(env, me, body, await loginKey(request, env));
   if (action === "people") return people(env, me, body);
   if (action === "preview") {
     const own = await ownPost(env, request, body.url);
@@ -1765,6 +1939,8 @@ export async function onFeed(request, env, isAdmin) {
     return vote(env, me, body, one);
   }
   if (action === "pin") return pin(env, me, body, one);
+  if (action === "save") return save(env, me, body, one);
+  if (action === "edit") return edit(env, request, me, body, one, admin);
   if (action === "keep") {
     if (!admin) return json({ error: "Not allowed." }, 403);
     await keep(env, one.id);

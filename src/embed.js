@@ -194,7 +194,7 @@ export async function addEmbed(res, request, env, event) {
     }
 
     if (
-      /^\/(login|feed|notifications|search|reports|profile\/([\w-]+\/)?status)(\/|$)/.test(
+      /^\/(login|feed|notifications|bookmarks|search|reports|profile\/([\w-]+\/)?status)(\/|$)/.test(
         url.pathname
       )
     )
