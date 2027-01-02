@@ -28,18 +28,18 @@
 .fd-compose .acct-title {
   flex: none;
 }
-.fd-compose .fd-new {
+.fd-compose > :is(.fd-new, .fd-chain) {
   min-height: 0;
   margin: 0 -23px -21px;
   padding: 6px 23px 21px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.fd-compose:has(.fd-tag:not([hidden])) .fd-new {
+.fd-compose:has(.fd-tag:not([hidden])) > :is(.fd-new, .fd-chain) {
   min-height: min(440px, 60dvh);
 }
 .fd-compose:has(.fd-tag:not([hidden])):not(:has(.fd-added, .fd-gifs:not([hidden]))),
-.fd-compose:has(.fd-tag:not([hidden])):not(:has(.fd-added, .fd-gifs:not([hidden]))) .fd-new {
+.fd-compose:has(.fd-tag:not([hidden])):not(:has(.fd-added, .fd-gifs:not([hidden]))) > :is(.fd-new, .fd-chain) {
   min-height: 0;
   overflow: visible;
 }

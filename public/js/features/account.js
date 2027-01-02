@@ -798,9 +798,13 @@
     return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#cbd5dc"/><path d="M50 18c-9 0-16 6-16 19 0 9 6 14 16 14s16-5 16-14c0-13-7-19-16-19z" fill="#677686"/><path d="M20 100c4-17 17-28 30-28s26 11 30 28z" fill="#677686"/></svg>';
   }
 
-  // the border someone picked for their picture on the timeline
+  // The border someone picked for their picture: the name of a theme color, a "#rrggbb", or "" for
+  // the usual one. On the timeline and on their profile.
   function ring(frame, person) {
-    if (person.ring) frame.style.setProperty("--ring", "rgb(var(--tc-" + person.ring + "))");
+    var is = person.ring || "";
+    if (/^#[0-9a-f]{6}$/i.test(is)) frame.style.setProperty("--ring", is);
+    else if (/^[a-z0-9-]+$/.test(is)) frame.style.setProperty("--ring", "rgb(var(--tc-" + is + "))");
+    else frame.style.removeProperty("--ring");
     return frame;
   }
 
@@ -1489,7 +1493,7 @@
     if (draft.links) more.links = draft.links;
     if (draft.favorites) more.favorites = draft.favorites;
     if (draft.pin !== undefined) more.pin = draft.pin;
-    ["sections", "color", "ring"].forEach(function (key) {
+    ["sections", "ring"].forEach(function (key) {
       if (draft[key] !== undefined) more[key] = draft[key];
     });
     if (Object.keys(more).length) {
@@ -2212,10 +2216,6 @@
     return box;
   }
 
-  function setColor(name) {
-    page.style.setProperty("--usr", "var(--tc-" + name + ")");
-  }
-
   function drawUser(user, draft) {
     if (cropping) cropping.stop();
     editing = draft ? { draft: draft, start: JSON.stringify(draft), lists: function () {} } : null;
@@ -2225,7 +2225,7 @@
     page.innerHTML = "";
     page.className = "wrap usr-page usr-fan" + (draft ? " usr-editing" : "");
     page.dataset.name = user.name;
-    setColor(user.color);
+    ring(page, user);
     page.appendChild(own("banner", user, draft));
 
     var body = el("div", "usr-body");
@@ -2312,17 +2312,11 @@
 
     if (draft) {
       var fields = el("div", "usr-fields");
-      fields.appendChild(heading("Color"));
+      fields.appendChild(heading("Border color"));
       fields.appendChild(
-        swatches("Color", COLORS, user.color, function (name) {
-          draft.color = name;
-          setColor(name);
-        })
-      );
-      fields.appendChild(heading("Timeline border"));
-      fields.appendChild(
-        swatches("Timeline border", [""].concat(COLORS), user.ring, function (name) {
-          draft.ring = name;
+        borderField(user.ring, function (color) {
+          draft.ring = color;
+          ring(page, { ring: color });
         })
       );
       fields.appendChild(heading("Links"));
@@ -2371,16 +2365,37 @@
     return row;
   }
 
-  // "" is the border everyone has
-  function swatches(label, names, now, pick) {
+  // theme colors to pick from, or a hex color of their own; "" is the border everyone has
+  function borderField(now, pick) {
+    var all = el("div", "usr-border");
     var box = el("div", "usr-colors");
-    names.forEach(function (name, at) {
+    var row = el("label", "usr-site");
+    var hex = el("input");
+    hex.type = "text";
+    hex.maxLength = 7;
+    hex.autocomplete = "off";
+    hex.spellcheck = false;
+    hex.placeholder = "#A86BFF";
+    hex.value = /^#/.test(now) ? now.toUpperCase() : "";
+    hex.addEventListener("input", function () {
+      var typed = hex.value.trim().replace(/^#/, "");
+      if (/^[0-9a-f]{3}$/i.test(typed)) typed = typed.replace(/./g, "$&$&");
+      // half a color is sent as it is, so that Save says what is wrong with it
+      pick(typed ? "#" + typed.toLowerCase() : "");
+      [].forEach.call(box.children, function (btn, at) {
+        btn.setAttribute("aria-pressed", String(!typed && !at));
+      });
+    });
+    row.appendChild(el("span", "", "Hex"));
+    row.appendChild(hex);
+    [""].concat(COLORS).forEach(function (name, at) {
       var btn = el("button");
       btn.type = "button";
       btn.style.setProperty("--one", "var(--tc-" + (name || "edge") + ")");
       btn.setAttribute("aria-pressed", String(name === now));
-      btn.setAttribute("aria-label", label + " " + (at + 1));
+      btn.setAttribute("aria-label", "Border color " + (at + 1));
       btn.addEventListener("click", function () {
+        hex.value = "";
         pick(name);
         [].forEach.call(box.children, function (other) {
           other.setAttribute("aria-pressed", String(other === btn));
@@ -2388,7 +2403,9 @@
       });
       box.appendChild(btn);
     });
-    return box;
+    all.appendChild(box);
+    all.appendChild(row);
+    return all;
   }
 
   // what is shown, and in which order
@@ -2613,7 +2630,6 @@
       sayThere(err.message);
     }
     busy(false);
-    box.style.setProperty("--usr", "var(--tc-" + user.color + ")");
     body.innerHTML = "";
     var save = button("Save", true, function () {
       busy(true);

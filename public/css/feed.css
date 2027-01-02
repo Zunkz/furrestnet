@@ -710,6 +710,51 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
 .fd-left:not([hidden]) + [type="submit"] {
   margin-left: 0;
 }
+/* a thread: one under the other, with the buttons only at the one that is written */
+.fd-plus {
+  margin-left: auto;
+}
+.fd-plus ~ :is(.fd-left, [type="submit"]) {
+  margin-left: 0;
+}
+.fd-chain > .fd-new:not(.fd-now) .fd-bar {
+  display: none;
+}
+.fd-chain > .fd-new:not(:last-child) {
+  border-bottom: 0;
+}
+.fd-chain > .fd-new:not(.fd-now) {
+  opacity: 0.6;
+}
+.fd-chain > .fd-new:not(.fd-now) textarea {
+  min-height: 46px;
+}
+.fd-chain > .fd-new:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 64px;
+  bottom: -12px;
+  left: 40px;
+  width: 3px;
+  background: rgba(var(--tc-edge), 0.45);
+}
+.fd-compose .fd-chain > .fd-new:not(:last-child)::after {
+  top: 56px;
+  bottom: -4px;
+  left: 22px;
+}
+.fd-chain > .fd-new:has(> .fd-off) .fd-field {
+  padding-right: 48px;
+}
+.fd-new > .fd-off.fd-off {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+}
+.fd-compose .fd-new > .fd-off.fd-off {
+  top: 8px;
+  right: 0;
+}
 .fd-over {
   color: rgb(var(--page-red, 255, 110, 110));
 }
@@ -722,7 +767,8 @@ html.lowfx :is(.fd-wait i, .fd-wait .fd-face, .shine) {
   align-items: start;
   gap: 10px;
 }
-.fd-added .usr-x.usr-x {
+.fd-added .usr-x.usr-x,
+.fd-new > .fd-off.fd-off {
   --frame: rgb(234, 79, 107);
   width: 42px;
   min-height: 42px;
@@ -1114,6 +1160,9 @@ a.fd-quote:is(:hover, :focus-visible) {
 }
 .fd-compose textarea {
   min-height: 92px;
+}
+.fd-compose .fd-chain > .fd-new:not(:last-child) {
+  padding-bottom: 12px;
 }
 
 /* ---- The card over a picture ---- */
@@ -1509,7 +1558,7 @@ a.fd-quote:is(:hover, :focus-visible) {
     margin-left: -53px;
   }
   .fd-bar .qbtn:not([type="submit"]) {
-    width: 38px;
+    width: clamp(30px, calc((100vw - 164px) / 6), 38px);
     min-width: 0;
     min-height: 44px;
   }
@@ -1521,6 +1570,15 @@ a.fd-quote:is(:hover, :focus-visible) {
   }
   .fd-left:not([hidden]) + [type="submit"] {
     margin-left: auto;
+  }
+  .fd-plus ~ [type="submit"][type="submit"] {
+    margin-left: 0;
+  }
+  .fd-chain > .fd-new:not(:last-child)::after {
+    left: 33px;
+  }
+  .fd-compose .fd-chain > .fd-new:not(:last-child)::after {
+    left: 20px;
   }
   .fd-strip {
     margin-right: -14px;

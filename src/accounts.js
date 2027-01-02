@@ -11,7 +11,7 @@
 //   POST /api/account/unlink                 { artist }  stops managing it
 //   POST /api/account/picture                { kind, data }  kind: icon or banner; no data removes it
 //   POST /api/account/claim                  { artist }  asks to manage an artist in the index
-//   POST /api/account/profile                { display, pronouns, bio, sections, color, ring, links, pin, favorites }  only what
+//   POST /api/account/profile                { display, pronouns, bio, sections, ring, links, pin, favorites }  only what
 //                                            is sent changes; an empty display goes back to the username
 //   POST /api/account/rename                 { name }  a new username; the old one keeps leading here
 //   POST /api/account/unlogin                { p }  removes a login, never the last way in
@@ -31,7 +31,7 @@
 // In R2, all under accounts/:
 //   settings.json         { open }
 //   users/<id>.json       { id, name, display, kind, icon, banner, waiting, created, epoch, banned, invited, logins: [{ p, id }],
-//                           sections, color, ring, links, pin, code, renamed, was, pronouns, bio, verified,
+//                           sections, ring, links, pin, code, renamed, was, pronouns, bio, verified,
 //                           media: see limits.js,
 //                           suspended: { at, until } }  "banned" is true then too, so all of it is
 //                           out of sight; "until" 0 is until an admin ends it
@@ -1337,7 +1337,7 @@ export async function onAccount(request, env, isAdmin) {
       name: user.name,
       display: shownName(user),
       icon: picUrl({ name: user.name, ...user.waiting }, "icon") || picUrl(user, "icon"),
-      ring: user.ring,
+      ring: borderOf(user),
       may: await limitsFor(env, user, await isAdmin()), // what they can post
       ask: user.adult ? undefined : true, // for the birthday
       look: user.look || "",
@@ -1450,6 +1450,12 @@ const OWN_ACTIONS = {
 const SECTIONS = ["song", "posts", "artists", "events", "favorites"];
 const COLORS = ["hi", "cyan", "accent", "accent2", "grad-mid", "ice"]; // names of theme colors
 
+// The border of someone's picture, on the timeline and on their profile: the name of a theme color,
+// a "#rrggbb" of their own, or "" for the usual one. Before "ring" there was "color", where "hi" was
+// saved for everyone who never picked one.
+export const borderOf = (user) =>
+  user.ring !== undefined ? user.ring : user.color && user.color !== "hi" ? user.color : "";
+
 // site -> address before the name
 const SITES = {
   Bluesky: "https://bsky.app/profile/",
@@ -1538,14 +1544,11 @@ async function saveProfile(request, env, user, body, isAdmin) {
     const order = [...new Set(list(body.sections.order))];
     set.sections = { order, hidden: [...new Set(list(body.sections.hidden))] };
   }
-  if (body.color !== undefined) {
-    if (!COLORS.includes(body.color)) return json({ error: "Pick a color." }, 400);
-    set.color = body.color;
-  }
-  // the border of their picture on the timeline, "" for the usual one
   if (body.ring !== undefined) {
-    if (body.ring !== "" && !COLORS.includes(body.ring)) return json({ error: "Pick a color." }, 400);
-    set.ring = body.ring;
+    const ring = lower(String(body.ring));
+    if (ring && !COLORS.includes(ring) && !/^#[0-9a-f]{6}$/.test(ring))
+      return json({ error: "Use a hex color like #A86BFF." }, 400);
+    set.ring = ring;
   }
   if (["", "light", "dark", "oled"].includes(body.look)) set.look = body.look; // the site theme, only for them
   if (body.links) {
@@ -1573,7 +1576,7 @@ async function saveProfile(request, env, user, body, isAdmin) {
     if (data.pin === null) delete data.pin;
     if (!data.pronouns) delete data.pronouns;
     if (!data.bio) delete data.bio;
-    if (!data.ring) delete data.ring;
+    if (set.ring !== undefined) delete data.color;
     if (plain) delete data.display;
   });
   if (Array.isArray(body.favorites)) await orderFavs(env, user.id, body.favorites);
@@ -1805,7 +1808,7 @@ const closedProfile = (user, own) => ({
   display: shownName(user),
   kind: kindOf(user.kind),
   icon: picUrl(user, "icon"),
-  color: user.color || COLORS[0],
+  ring: borderOf(user),
   blocked: own ? "me" : "them",
   events: [],
   pronouns: "",
@@ -1880,8 +1883,7 @@ async function publicProfile(request, env, url) {
     hidden: mine ? hidden : hidden.filter((one) => ["events", "artists", "posts"].includes(one)),
     ...fans,
     muted: sides.mute.has(user.id) || undefined,
-    color: user.color || COLORS[0],
-    ring: mine ? user.ring || "" : undefined,
+    ring: borderOf(user),
     links: linksOf(user),
     song: see("song") ? pinned(user, rows, profiles) : null,
     icon: picUrl(user, "icon"),

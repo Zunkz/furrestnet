@@ -193,17 +193,31 @@ const CLEAN = {
   ".svg": cleanHtml,
 };
 
-// a new address, or browsers keep the copy with comments they already have
-const restamp = (text) =>
-  text.replace(/\?v=([0-9a-f]{8})\b/g, (all, v) => {
-    return (
-      "?v=" +
-      createHash("sha1")
-        .update(v + " clean")
-        .digest("hex")
-        .slice(0, 8)
-    );
+// Browsers keep css and js for a year (public/_headers), so their address has to change whenever
+// one of them does: the ?v= is made here from what goes online, also when build.py wasn't run.
+const stamp = (text, v) => text.replace(/\?v=[0-9a-f]{8}\b/g, "?v=" + v);
+
+// The pages ask for their stylesheets as one file: a row of links becomes a single link.
+const SHEETS = /(?:[ \t]*<link rel="stylesheet" href="\/?css\/[\w-]+\.css\?v=[0-9a-f]{8}" \/>\r?\n){2,}/g;
+
+function joinSheets(html, files) {
+  return html.replace(SHEETS, (row) => {
+    const names = [...row.matchAll(/href="(\/?)(css\/[\w-]+\.css)/g)];
+    const css = names.map((found) => {
+      const file = files.get(found[2]);
+      if (!file) throw new Error(found[2] + " is missing");
+      return file.toString("utf8");
+    });
+    const text = css.join("\n");
+    if (/@(import|charset)\b/.test(text)) throw new Error("@import can't be joined");
+    let n = 1;
+    let name = "css/all.css";
+    while (files.has(name) && files.get(name).toString("utf8") !== text)
+      name = "css/all-" + ++n + ".css"; // other pages use fewer of them
+    files.set(name, Buffer.from(text));
+    return '    <link rel="stylesheet" href="' + names[0][1] + name + '?v=00000000" />\n';
   });
+}
 
 function put(file, content) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -213,7 +227,7 @@ function put(file, content) {
 }
 
 function publish() {
-  const made = new Set();
+  const files = new Map(); // what goes online, by address
   let saved = 0;
   for (const entry of fs.readdirSync(FROM, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue;
@@ -226,15 +240,24 @@ function publish() {
     if (clean) {
       const before = content.length;
       try {
-        content = Buffer.from(restamp(clean(content.toString("utf8"))));
+        content = Buffer.from(clean(content.toString("utf8")));
       } catch (err) {
         throw new Error("public/" + name + ": " + err.message);
       }
       saved += before - content.length;
     }
-    put(path.join(TO, name), content);
-    made.add(name);
+    files.set(name.split(path.sep).join("/"), content);
   }
+
+  const hash = createHash("sha1");
+  for (const name of [...files.keys()].sort())
+    if (/^(css|js)\/.*\.(css|js)$/.test(name)) hash.update(name).update(files.get(name));
+  const v = hash.digest("hex").slice(0, 8);
+  for (const name of [...files.keys()].filter((one) => one.endsWith(".html")).sort())
+    files.set(name, Buffer.from(stamp(joinSheets(files.get(name).toString("utf8"), files), v)));
+
+  const made = new Set([...files.keys()].map((name) => path.normalize(name)));
+  for (const [name, content] of files) put(path.join(TO, name), content);
 
   for (const entry of fs.readdirSync(TO, { recursive: true, withFileTypes: true })) {
     const file = path.join(entry.parentPath || entry.path, entry.name);

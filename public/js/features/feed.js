@@ -343,8 +343,7 @@
       });
     var box = A.dialog(opts.to ? "Reply" : opts.quote ? "Quote post" : "New post");
     box.classList.add("fd-compose");
-    var form = writer(
-      opts.to || null,
+    var form = (opts.to ? writer.bind(null, opts.to) : threads)(
       function (post) {
         if (opts.to) {
           if (post && talk && talk.about(opts.to)) talk.add(post);
@@ -374,6 +373,8 @@
         given: opts.given,
         artists: opts.artists,
         gif: opts.gif,
+        more: opts.more,
+        after: opts.after,
         // a click beside it doesn't throw away what is written, only the x does
         full: function (on) {
           if (on) box.dataset.keep = "1";
@@ -381,7 +382,7 @@
         },
       }
     );
-    form.classList.add("fd-open");
+    (opts.to ? form : form.firstChild).classList.add("fd-open");
     if (opts.to) box.appendChild(answered(opts.to));
     box.appendChild(form);
     var text = form.querySelector("textarea");
@@ -1449,6 +1450,8 @@
 
   // the box to write in; "to" is the post it answers, "done" gets what was posted
   function writer(to, done, start) {
+    var chain = start && start.chain; // it is one of the posts in a thread, see threads()
+    var self = { stuck: true };
     var box = el("form", "fd-new" + (to ? " fd-reply" : ""));
     var main = el("div", "fd-main");
     var text = el("textarea");
@@ -1561,14 +1564,16 @@
       left.textContent = rest;
       left.classList.toggle("fd-over", rest < 0);
       left.hidden = rest > 60;
-      send.disabled =
+      self.stuck =
         busy ||
         !!loading ||
         !!filming ||
         rest < 0 ||
         (!text.value.trim() && !added && !quote && !gif && !file && !film && !pics.files().length);
       if (added && added.poll && (!text.value.trim() || added.poll.answers.length < 2))
-        send.disabled = true;
+        self.stuck = true;
+      send.disabled = self.stuck;
+      if (chain) chain.changed();
       if (start && start.full)
         start.full(
           !!(
@@ -2081,7 +2086,7 @@
       }
       if (sends && !send.disabled) {
         e.preventDefault();
-        post();
+        go();
       }
     });
     // one line until someone wants to write
@@ -2095,7 +2100,7 @@
       }).observe(box);
     box.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (!send.disabled) post();
+      if (!send.disabled) go();
     });
     // Enter in the pickers must not send the post
     extra.addEventListener("keydown", function (e) {
@@ -2137,7 +2142,13 @@
       return form;
     }
 
-    function post() {
+    function go() {
+      if (chain) chain.send();
+      else post();
+    }
+
+    // "upon": the post before it in a thread. Gives { post } once it is there
+    function post(upon) {
       busy = true;
       box.inert = true;
       room();
@@ -2146,17 +2157,19 @@
       if (link) body.link = link;
       if (quote) body.quote = quote.num;
       if (gif) body.gif = gif;
-      if (to) body.to = to.id;
+      if (to || upon) body.to = (to || upon).id;
       if (covers() && !warnText.hidden) body.warn = warnText.value.trim() || true;
       if (inIt.names().length) body.people = inIt.names();
       var named = AT.used(text.value, artists);
       if (named.length) body.artists = named;
-      filmed()
+      var sent;
+      return filmed()
         .then(function () {
           return api("feed/post", whole(body));
         })
         .then(
           function (got) {
+            sent = got;
             lost = null;
             refused = {};
             text.value = "";
@@ -2172,6 +2185,7 @@
               gifPanel.close();
               putGif(null);
             }
+            if (chain) return;
             if (document.activeElement) document.activeElement.blur();
             box.classList.remove("fd-open");
             done(got.post);
@@ -2188,6 +2202,7 @@
           busy = false;
           box.inert = false;
           room();
+          return sent;
         });
     }
 
@@ -2206,6 +2221,16 @@
     });
     if (!me.may.pics && !me.may.audio && !me.may.video) bar.firstChild.remove(); // Media
     if (gifPanel) bar.insertBefore(gifPanel.btn, bar.querySelector("[title=Artist]"));
+    if (chain) {
+      var plus = A.button("", false, chain.add);
+      plus.classList.add("fd-plus");
+      plus.appendChild(A.icon("plus"));
+      plus.title = "Add to thread";
+      plus.setAttribute("aria-label", plus.title);
+      bar.appendChild(plus);
+      Object.assign(self, { form: box, text: text, button: send, plus: plus, post: post });
+      chain.join(self);
+    }
     bar.appendChild(left);
     bar.appendChild(send);
     var field = el("div", "fd-field");
@@ -2225,6 +2250,162 @@
     if (start && start.gif && gifPanel) putGif(start.gif);
     if (start && start.text) look();
     return box;
+  }
+
+  /* ---- Threads ---- */
+
+  var THREAD = 10; // posts in one
+
+  // The box for a new post. With + there are more of them: each is sent as an answer to the one
+  // before. "done" gets the first one, or nothing when that is in the Feed already.
+  function threads(done, start) {
+    var node = el("div", "fd-chain");
+    var list = [];
+    var busy = false;
+    var first = (start && start.after) || null; // what was sent of it
+    var last = first;
+    var told = !!first;
+    var chain = { add: add, send: send, changed: changed, join: join };
+
+    function join(one) {
+      list.push(one);
+    }
+
+    function put(opts) {
+      var at = list.length;
+      var one = null;
+      var form = writer(
+        null,
+        null,
+        Object.assign({}, opts, {
+          chain: chain,
+          full: function (on) {
+            one = one || list[at];
+            one.full = on;
+            if (start && start.full)
+              start.full(
+                list.some(function (each) {
+                  return each.full;
+                })
+              );
+          },
+        })
+      );
+      one = list[at];
+      form.addEventListener("focusin", function () {
+        light(one);
+      });
+      if (at) {
+        form.classList.add("fd-open");
+        one.text.placeholder = "Add another post";
+        var off = A.button("\u00d7", false, function () {
+          if (one.full && !confirm("Remove this post?")) return;
+          var before = list[list.indexOf(one) - 1] || list[1];
+          list.splice(list.indexOf(one), 1);
+          form.remove();
+          light(before);
+          before.text.focus();
+        });
+        off.classList.add("usr-x", "usr-red", "fd-off");
+        off.setAttribute("aria-label", "Remove post");
+        form.appendChild(off);
+      }
+      node.appendChild(form);
+      return one;
+    }
+
+    // only this one shows its buttons
+    function light(one) {
+      list.forEach(function (each) {
+        each.form.classList.toggle("fd-now", each === one);
+      });
+      changed();
+    }
+
+    function changed() {
+      var stuck =
+        busy ||
+        list.some(function (one) {
+          return one.stuck;
+        });
+      list.forEach(function (one) {
+        one.button.disabled = stuck;
+        if (!busy) one.button.textContent = (list.length > 1 || last) && !phone() ? "Post all" : "Post";
+        one.plus.disabled = one.stuck || list.length >= THREAD;
+      });
+    }
+
+    function add() {
+      if (list.length >= THREAD) return;
+      var empty = list.filter(function (one) {
+        return one.stuck && !one.full;
+      })[0];
+      var one = empty || put({});
+      light(one);
+      one.text.focus();
+      one.form.scrollIntoView({ block: "nearest" });
+    }
+
+    function send() {
+      if (busy) return;
+      busy = true;
+      node.inert = true;
+      changed();
+      next();
+    }
+
+    function next() {
+      var one = list[0];
+      light(one);
+      one.post(last).then(function (got) {
+        if (!got) return stop();
+        if (got.post) {
+          if (told) recount(first.id, 1);
+          else if (first) first.replies++;
+          first = first || got.post;
+          last = got.post;
+        }
+        if (list.length < 2) return finish();
+        list.shift();
+        one.form.remove();
+        next();
+      });
+    }
+
+    // the rest stays, to be tried again
+    function stop() {
+      busy = false;
+      node.inert = false;
+      if (lost) {
+        lost.after = last;
+        lost.more = list.slice(1).map(function (one) {
+          return one.text.value;
+        });
+      }
+      if (first && !told && feed) {
+        told = true;
+        feed.add(first);
+      }
+      changed();
+    }
+
+    function finish() {
+      var made = told ? null : first;
+      busy = told = false;
+      first = last = null;
+      list = [];
+      node.inert = false;
+      node.innerHTML = "";
+      light(put({}));
+      done(made);
+    }
+
+    light(put(start || {}));
+    ((start && start.more) || []).forEach(function (text) {
+      put({ text: text });
+    });
+    changed();
+    return node;
   }
 
   /* ---- The Feed ---- */
@@ -2330,7 +2511,7 @@
       }
       if (me)
         top.appendChild(
-          writer(null, function (post) {
+          threads(function (post) {
             if (post) mine.add(post);
           })
         );

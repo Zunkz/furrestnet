@@ -5116,7 +5116,7 @@ button.mx-takedown {
   height: 150px;
   margin-top: -84px;
   box-sizing: border-box;
-  border: 4px solid rgb(var(--usr, var(--tc-hi)));
+  border: 4px solid var(--ring, rgba(var(--tc-edge), 0.6));
   background: rgb(var(--tc-surface));
   transform: rotate(-2deg);
   position: relative;
@@ -6002,7 +6002,7 @@ input.usr-pron:focus {
 .usr-card {
   box-sizing: border-box;
   padding: 12px;
-  border: 4px solid rgb(var(--usr, var(--tc-hi)));
+  border: 4px solid var(--ring, rgba(var(--tc-edge), 0.6));
   background: rgb(var(--tc-surface));
   transform: rotate(-1.5deg);
   z-index: 1; /* the message of a badge, over what is below */
@@ -6012,7 +6012,7 @@ input.usr-pron:focus {
   height: auto;
   aspect-ratio: 1;
   margin: 0;
-  border: 3px solid rgba(var(--tc-edge), 0.6);
+  border: 3px solid var(--ring, rgba(var(--tc-edge), 0.6));
   transform: none;
 }
 .usr-card .usr-badges {
@@ -6560,6 +6560,20 @@ html.on-profile .view.on.on {
 :is(.usr-move, .usr-who button, .usr-colors button):focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+.usr-border {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+}
+.usr-border .usr-site {
+  flex: 1 1 220px;
+}
+@media (max-width: 640px) {
+  .usr-border > * {
+    flex: 1 0 100%;
+  }
 }
 .usr-rename {
   display: flex;

@@ -40,6 +40,12 @@
 .fd-bar .qbtn.fd-gifbtn {
   min-width: 46px;
 }
+@media (max-width: 640px) {
+  .fd-bar .qbtn.fd-gifbtn {
+    min-width: 0;
+    font-size: 15px;
+  }
+}
 .fd-gifs {
   display: grid;
   gap: 8px;
